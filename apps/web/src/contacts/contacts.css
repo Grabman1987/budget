@@ -529,8 +529,13 @@
   text-align: left;
   overflow: visible;
 }
+/* Phone-only cell (Zweck · Notiz on the date line); the table shows separate columns instead. */
+.contact-ledger .c-meta {
+  display: none;
+}
 @media (max-width: 767px) {
-  /* Phone: still one row per item, a two-line grid: recipient + amount, date + status. */
+  /* Phone: one item per row block: kind · recipient + amount; date · purpose · note + balance;
+     status (only when there is one). The tick spans the right edge. */
   .contact-ledger,
   .contact-ledger tbody,
   .contact-ledger tfoot {
@@ -547,23 +552,48 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'payee payee amount'
-      'date status settle';
+      'payee amount settle'
+      'meta bal settle'
+      'status status settle';
     column-gap: 8px;
-    align-items: center;
-    padding: 4px 0;
+    row-gap: 2px;
+    align-items: baseline;
+    padding: 6px 0;
     border-bottom: 1px solid var(--rule);
   }
-  .contact-ledger tr.contact-row td {
+  .contact-ledger tr.contact-row td,
+  .report-table-scroll table.report-table.contact-ledger tr.contact-row td {
     display: block;
     padding: 0;
     border: 0;
     min-width: 0;
   }
-  .contact-ledger :is(.c-art, .c-purpose, .c-note) {
+  .contact-ledger tr.contact-row td.c-meta {
+    grid-area: meta;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--ink-2);
+    font-size: var(--fs-meta);
+  }
+  .contact-ledger tr.contact-row td.c-bal {
+    grid-area: bal;
+    text-align: right;
+    color: var(--ink-2);
+    font-size: var(--fs-meta);
+  }
+  .contact-ledger tr.contact-row td.c-bal::before {
+    content: 'Stand ';
+  }
+  .contact-ledger .contact-source {
+    padding: 0;
+    text-align: left;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .contact-ledger tr.contact-row :is(.c-art, .c-purpose, .c-note, .c-date) {
     display: none !important;
   }
-  .contact-ledger tr.contact-row td.c-bal,
   .contact-ledger tr.contact-month-head td:not(.c-date),
   .contact-ledger tr.contact-foot td:empty,
   .contact-ledger tr.contact-row td:empty {
@@ -586,12 +616,19 @@
   .contact-ledger td.c-back {
     grid-area: amount;
   }
-  .contact-ledger td.c-status {
+  .contact-ledger tr.contact-row td.c-status {
     grid-area: status;
     font-size: var(--fs-meta);
+    white-space: normal;
+  }
+  /* A bare dash says nothing on the phone. */
+  .contact-ledger tr.contact-row td.c-status:has(> .contact-status-none:only-child) {
+    display: none;
   }
   .contact-ledger td.c-settle {
     grid-area: settle;
+    align-self: center;
+    text-align: center;
   }
   .contact-ledger tr.contact-month-head {
     display: block;

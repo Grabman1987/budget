@@ -92,3 +92,13 @@
     min-width: 700px;
   }
 }
+
+/* Z1 (#872): the rule table of the current stage overflowed the 320 px viewport by 28 px. */
+@media (max-width: 760px) {
+  :root:has([data-budget-redesign='1']) .fc-stage-rules .ov-table td {
+    overflow-wrap: anywhere;
+  }
+  :root:has([data-budget-redesign='1']) .fc-stage-rules .ov-status {
+    white-space: normal;
+  }
+}
