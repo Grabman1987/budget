@@ -170,6 +170,8 @@ Als Nutzer will ich bei einer wiederkehrenden Zahlung statt eines Prozentanteils
 
 - **Kontaktdetail › „Guthaben verwenden“ (#1380):** Es erscheinen nur offene Guthaben (verfügbarer Betrag über 0); verrechnete stehen eingeklappt unter „Verrechnete Guthaben (N)“. — **Status:** live mit Train 25 (Nutzerabnahme offen) — **Verweis:** #1380
 
+- **Kontakt-Tabelle am Handy (#1393):** Jede Zeile zeigt „Art · Empfänger“ und den Betrag, darunter „Datum · Zweck · Notiz“ und den Stand, darunter den Status (nur wenn es einen gibt); der Haken steht rechts. Nichts überlappt. — **Status:** live (Nutzerabnahme offen) — **Verweis:** #1393
+
 ## Kontakt in einem Schritt ausgleichen
 
 Als Nutzer will ich eine Sammelüberweisung eines Kontakts (Mietanteil plus gemeinsame Einkäufe bis zu einem Datum) in einem Schritt abhaken und dem Kontakt eine Liste der offenen Beträge schicken können, damit nichts einzeln angehakt werden muss und keine kleinen Reste ungewollt offen bleiben.

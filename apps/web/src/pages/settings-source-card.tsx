@@ -270,6 +270,8 @@ export function SourceRegister({ sources }: { sources: SourceRow[] }) {
     target.scrollIntoView?.({ block: 'center' });
     followedAnchor.current = true;
   }, [loading]);
+  // A failed read is not something the owner has to fix: say so, and announce it as an alert.
+  const unreadable = problems.length > 0 && problems.every(({ state }) => state === 'unavailable');
   const running = sources.some(({ state }) => state === 'running');
   const allCurrent = sources.every(({ state }) => state === 'connected');
   const latest = sources
@@ -279,19 +281,21 @@ export function SourceRegister({ sources }: { sources: SourceRow[] }) {
   return (
     <section ref={register} className="settings-source-register" aria-label="Quellenregister">
       <div className="settings-source-summary">
-        <p role="status">
+        <p role={!loading && unreadable ? 'alert' : 'status'}>
           <SourceMark
             tone={loading ? 'neutral' : problems.length ? 'act' : running ? 'neutral' : 'good'}
           />
           {loading
             ? 'Wird geladen'
-            : problems.length
-              ? `${problems.length} von ${sources.length} Quellen brauchen dich`
-              : running
-                ? 'Abruf läuft'
-                : allCurrent
-                  ? `Alle ${sources.length} Quellen aktuell`
-                  : 'Keine Quelle braucht dich'}
+            : unreadable
+              ? `${problems.length} von ${sources.length} Quellen nicht erreichbar – Stand kann veraltet sein`
+              : problems.length
+                ? `${problems.length} von ${sources.length} Quellen brauchen dich`
+                : running
+                  ? 'Abruf läuft'
+                  : allCurrent
+                    ? `Alle ${sources.length} Quellen aktuell`
+                    : 'Keine Quelle braucht dich'}
           {!loading && !running && !problems.length && latest && (
             <>
               {' '}
