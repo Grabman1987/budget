@@ -275,6 +275,8 @@ export function ContactMovementTable({
             >
               ausgeglichen {settledBy.date.slice(8, 10)}.{settledBy.date.slice(5, 7)}.
             </button>
+          ) : status === '–' ? (
+            <span className="contact-status-none">–</span>
           ) : (
             status
           )}
@@ -327,6 +329,10 @@ export function ContactMovementTable({
               –
             </span>
           )}
+        </td>
+        {/* Phone only, last so column positions stay: Datum · Zweck · Notiz in one line. */}
+        <td className="c-meta">
+          {[longDay(movement.date), purpose, note].filter(Boolean).join(' · ')}
         </td>
       </tr>
     );
