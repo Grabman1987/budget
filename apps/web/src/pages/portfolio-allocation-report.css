@@ -131,6 +131,7 @@
 }
 .composition-line > :first-child {
   overflow-wrap: anywhere;
+  white-space: normal;
 }
 .composition-line > :not(:first-child) {
   text-align: right;
@@ -267,5 +268,15 @@
   }
   .alloc-table {
     min-width: 520px;
+  }
+}
+
+/* Z1 (#872): the long Soll legend entries pushed the page 4 px past the 320 px viewport. */
+@media (max-width: 760px) {
+  :root:has([data-budget-redesign='1']) .alloc-chart .chart-legend li {
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }
