@@ -34,7 +34,8 @@ export function ContactReportRows({
   // Everything since the balance was last zero stays in the main table; older rows are history.
   const stretchStart = currentStretchStart(statement.movements, openIds);
   const current = statement.movements.slice(stretchStart);
-  const past = statement.movements.slice(0, stretchStart);
+  // Newest first, so page one of the history is the most recent past.
+  const past = statement.movements.slice(0, stretchStart).reverse();
   const lastPage = Math.max(0, Math.ceil(past.length / PAGE_SIZE) - 1);
   const currentPage = Math.min(page, lastPage);
   const settledOutlays = statement.outlays.filter((outlay) => outlay.remainingCents === 0);

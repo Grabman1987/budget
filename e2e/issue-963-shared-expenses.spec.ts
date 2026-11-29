@@ -54,7 +54,10 @@ test('shared repayment shows its category and offers undoable credit choices', a
   await sheet.locator('[data-r8-detail="contact-history"] > summary').click();
   // Dense one-line table: the advance row shows the category its share stayed in (Zweck),
   // the repayment row what it covers (Status).
-  const advanceRow = sheet.locator('tbody tr.contact-row').filter({ hasText: 'Auslage' }).first();
+  // Newest first: the repayment ("deckt 1 Auslage") sits above the advance, so match the kind cell.
+  const advanceRow = sheet
+    .locator('tbody tr.contact-row')
+    .filter({ has: page.locator('.c-art', { hasText: /^Auslage$/ }) });
   await expect(advanceRow.locator('.c-purpose')).toHaveText('Beispiel Möbel');
   await expect(advanceRow.locator('.c-out')).toHaveText('20,00 €');
   const repaymentRow = sheet.locator('tbody tr.contact-row').filter({ hasText: 'Rückzahlung' });

@@ -171,6 +171,7 @@ Als Nutzer will ich bei einer wiederkehrenden Zahlung statt eines Prozentanteils
 - **Kontaktdetail › „Guthaben verwenden“ (#1380):** Es erscheinen nur offene Guthaben (verfügbarer Betrag über 0); verrechnete stehen eingeklappt unter „Verrechnete Guthaben (N)“. — **Status:** live mit Train 25 (Nutzerabnahme offen) — **Verweis:** #1380
 
 - **Kontakt-Tabelle am Handy (#1393):** Jede Zeile zeigt „Art · Empfänger“ und den Betrag, darunter „Datum · Zweck · Notiz“ und den Stand, darunter den Status (nur wenn es einen gibt); der Haken steht rechts. Nichts überlappt. — **Status:** live (Nutzerabnahme offen) — **Verweis:** #1393
+- **Kontakt-Report neueste zuerst:** Im Kontakt-Report stehen die Monate und Buchungen mit der neuesten oben; der Stand je Zeile bleibt der Stand nach dieser Buchung. „Vergangene Buchungen“ beginnt auf Seite 1 mit der jüngsten Vergangenheit. — **Status:** live (Nutzerabnahme offen) — **Verweis:** #1393
 
 ## Kontakt in einem Schritt ausgleichen
 
