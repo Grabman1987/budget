@@ -98,9 +98,11 @@ export function ContactMovementTable({
   const { monthEnd } = balances;
   const shown = movements.filter((movement) => !giftReceiptIds.has(movement.splitId));
   // Month grouping with a running balance belongs to the report; the detail page is already
-  // split into month sections.
+  // split into month sections. The report reads newest first; balances stay chronological.
   const groups = register
     ? groupByMonth(shown, monthEnd)
+        .reverse()
+        .map((group) => ({ ...group, rows: [...group.rows].reverse() }))
     : [{ key: 'all', title: '', rows: shown, endBalanceCents: 0 }];
   const asOfMonth = statement.asOf.slice(0, 7);
   const name = statement.contact.name;
