@@ -137,6 +137,8 @@ for (const profile of ['desktop', 'phone'] as const)
         await expect(
           region.getByRole('table', { name: 'Noch offene Auslagen aus früheren Monaten' }),
         ).toContainText('20,00 €');
+        // Settled pairs are hidden by default; the toggle brings the closed history back.
+        await region.getByRole('button', { name: 'Erledigte zeigen' }).click();
         await expect(region.locator('.contacts-closed-history')).not.toHaveAttribute('open');
         await page.evaluate(() => document.fonts.ready);
         const geometry = await region.evaluate((node) => {
