@@ -15,6 +15,7 @@ interface ContactQualityGap {
   amountCents: number;
   missingPayee: boolean;
   missingNote: boolean;
+  duplicate?: boolean;
 }
 
 /**
@@ -38,7 +39,11 @@ export function ContactQualityRows() {
             <span>
               <strong>{maskMoneyText(row.contactName)}</strong> · {longDay(row.date)} ·{' '}
               {eur(row.amountCents, { sign: true })} ·{' '}
-              {[row.missingPayee && 'Empfänger fehlt', row.missingNote && 'Notiz fehlt']
+              {[
+                row.missingPayee && 'Empfänger fehlt',
+                row.missingNote && 'Notiz fehlt',
+                row.duplicate && 'mögliche Doppelbuchung',
+              ]
                 .filter(Boolean)
                 .join(' · ')}
             </span>

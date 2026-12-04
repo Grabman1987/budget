@@ -73,6 +73,8 @@ const dialogMethods = ['showModal', 'close'].map(
   (name) => [name, Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, name)] as const,
 );
 beforeEach(() => {
+  // Settled pairs are hidden by default; these tests edit a settled repayment.
+  localStorage.setItem('contacts.showSettled', '1');
   sent = [];
   allocationReads = 0;
   rejectAllocation = false;
@@ -160,6 +162,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  localStorage.removeItem('contacts.showSettled');
   for (const [name, descriptor] of dialogMethods) {
     if (descriptor) Object.defineProperty(HTMLDialogElement.prototype, name, descriptor);
     else Reflect.deleteProperty(HTMLDialogElement.prototype, name);

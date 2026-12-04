@@ -60,3 +60,16 @@ it('lists only real-money contact movements of the current settlement that lack 
   ]);
   expect(gaps[0]!.contactName).toBe('Freund');
 });
+
+it('flags the same payee, date and amount on two bookings as a possible duplicate', () => {
+  const first = outlay('2026-10-06', { payeeId: 'p1', memo: 'Notiz', amountCents: 1500 });
+  const second = outlay('2026-10-06', { payeeId: 'p1', memo: 'Notiz', amountCents: 1500 });
+  outlay('2026-10-07', { payeeId: 'p1', memo: 'Notiz', amountCents: 1500 });
+  const gaps = contactQualityGaps(opened.db);
+  expect(gaps.map((g) => [g.bookingId, g.duplicate, g.missingPayee, g.missingNote]).sort()).toEqual(
+    [
+      [first, true, false, false],
+      [second, true, false, false],
+    ].sort(),
+  );
+});

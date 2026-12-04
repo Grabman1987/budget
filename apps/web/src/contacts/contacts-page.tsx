@@ -24,7 +24,7 @@ import {
 } from '@budget/domain';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useBlocker, useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Info, Pencil } from 'lucide-react';
 import { request } from '../api/http';
 import { AccountOptions } from '../ledger/account-options';
@@ -42,6 +42,7 @@ import { contactBalanceLine, contactBalanceWords } from './contact-balance';
 import { ContactActionsMenu } from './contact-menu';
 import { ContactOpenSince } from './contact-open-since';
 import { ContactAdvanceReport } from './contact-advance-report';
+import { settledSplitIds } from './contact-statement-rows';
 import {
   ContactBookingSource,
   ContactMovementTable,
@@ -87,6 +88,7 @@ export interface Statement {
     recorded: boolean;
     allocatable?: boolean;
   }[];
+  creditUses?: { receiptSplitId: string; outlaySplitId: string; amountCents: number }[];
   closedThroughSplitId: string | null;
 }
 const META = PAGES.find((p) => p.path === '/konten/kontakte')!;
@@ -453,6 +455,29 @@ export function ContactStatementPage() {
   );
 }
 
+const SHOW_SETTLED_KEY = 'contacts.showSettled';
+/** Per-viewer toggle; storage may be unavailable, then it only lasts for the visit. */
+function useShowSettled() {
+  const [show, setShow] = useState(() => {
+    try {
+      return localStorage.getItem(SHOW_SETTLED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  return [
+    show,
+    (next: boolean) => {
+      setShow(next);
+      try {
+        localStorage.setItem(SHOW_SETTLED_KEY, next ? '1' : '0');
+      } catch {
+        // Remembering is a convenience only.
+      }
+    },
+  ] as const;
+}
+
 export function ContactBody({
   statement,
   ready,
@@ -485,24 +510,36 @@ export function ContactBody({
   const closureIndex = statement.movements.findIndex(
     (movement) => movement.splitId === statement.closedThroughSplitId,
   );
-  const currentMonthMovements = statement.movements.filter(
+  // Settled pairs are hidden by default (display only: balances and totals use the full statement).
+  const [showSettled, setShowSettled] = useShowSettled();
+  const settledIds = useMemo(() => settledSplitIds(statement), [statement]);
+  const hideSettled = !reportReader && !showSettled;
+  const isHidden = (movement: ContactMovement) => hideSettled && settledIds.has(movement.splitId);
+  const settledCount = reportReader
+    ? 0
+    : statement.movements.filter((movement) => settledIds.has(movement.splitId)).length;
+  const allCurrentMonthMovements = statement.movements.filter(
     (movement) => movement.date.slice(0, 7) === currentMonth,
   );
+  const currentMonthMovements = allCurrentMonthMovements.filter((movement) => !isHidden(movement));
   const archived =
     closureIndex < 0
       ? []
       : statement.movements
           .slice(0, closureIndex + 1)
-          .filter((movement) => movement.date.slice(0, 7) !== currentMonth);
+          .filter((movement) => movement.date.slice(0, 7) !== currentMonth && !isHidden(movement));
   const postClosure = statement.movements
     .slice(closureIndex + 1)
-    .filter((movement) => movement.date.slice(0, 7) !== currentMonth);
+    .filter((movement) => movement.date.slice(0, 7) !== currentMonth && !isHidden(movement));
   const openOlderOutlays = statement.outlays.filter(
     (outlay) => outlay.remainingCents > 0 && outlay.date.slice(0, 7) !== currentMonth,
   );
   const openOlderIds = new Set(openOlderOutlays.map((outlay) => outlay.splitId));
   const visibleHistory = (closureIndex < 0 ? statement.movements : postClosure).filter(
-    (movement) => movement.date.slice(0, 7) !== currentMonth && !openOlderIds.has(movement.splitId),
+    (movement) =>
+      movement.date.slice(0, 7) !== currentMonth &&
+      !openOlderIds.has(movement.splitId) &&
+      !isHidden(movement),
   );
   return (
     <div className="contacts-form" ref={readerRoot}>
@@ -588,10 +625,24 @@ export function ContactBody({
       )}
       {ready && (
         <>
+          {settledCount > 0 && (
+            <Button
+              variant="ghost"
+              className="contacts-show-settled"
+              aria-pressed={showSettled}
+              onClick={() => setShowSettled(!showSettled)}
+            >
+              {showSettled ? 'Erledigte ausblenden' : 'Erledigte zeigen'}
+            </Button>
+          )}
           {currentMonthMovements.length === 0 ? (
             <>
               <h3>{monthTitle}</h3>
-              <p>In diesem Monat gibt es noch keine Kontaktbuchungen.</p>
+              <p>
+                {allCurrentMonthMovements.length > 0
+                  ? 'Alle Buchungen dieses Monats sind erledigt.'
+                  : 'In diesem Monat gibt es noch keine Kontaktbuchungen.'}
+              </p>
             </>
           ) : (
             <ContactMovementTable

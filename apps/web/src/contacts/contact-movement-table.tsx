@@ -1,5 +1,6 @@
 import { Button, maskMoneyText, useAmountPrivacy } from '@budget/ui';
 import {
+  contactDuplicateSplitIds,
   contactMovementGaps,
   internalContactKind,
   type ContactMovement,
@@ -17,7 +18,13 @@ import { ErrorNote, LoadingNote } from '../ledger/states';
 import type { ListedBooking } from '../ledger/types';
 import { AppLink } from '../shell/app-link';
 import { contactBalanceLine, contactBalanceWords } from './contact-balance';
-import { giftInfo, groupByMonth, runningBalances } from './contact-statement-rows';
+import {
+  earmarkPairs,
+  giftInfo,
+  groupByMonth,
+  outlaySettlement,
+  runningBalances,
+} from './contact-statement-rows';
 import type { Statement } from './contacts-page';
 
 const movementKind = (movement: ContactMovement) =>
@@ -103,7 +110,19 @@ export function ContactMovementTable({
   const { giftReceiptIds, giftedByOutlay } = giftInfo(statement);
   const balances = runningBalances(statement.movements);
   const { monthEnd } = balances;
-  const shown = movements.filter((movement) => !giftReceiptIds.has(movement.splitId));
+  const { collapsedDebitIds, labels: earmarkLabels } = earmarkPairs(statement.movements);
+  const duplicateIds = contactDuplicateSplitIds(statement.movements);
+  const shown = movements.filter(
+    (movement) => !giftReceiptIds.has(movement.splitId) && !collapsedDebitIds.has(movement.splitId),
+  );
+  // The collapsed debit halves of earmarks still count in month sums (balances never change).
+  const collapsedOutByMonth = new Map<string, number>();
+  for (const m of movements)
+    if (collapsedDebitIds.has(m.splitId))
+      collapsedOutByMonth.set(
+        m.date.slice(0, 7),
+        (collapsedOutByMonth.get(m.date.slice(0, 7)) ?? 0) - m.amountCents,
+      );
   // Month grouping with a running balance belongs to the report; the detail page is already
   // split into month sections. The report reads newest first; balances stay chronological.
   const groups = register
@@ -117,10 +136,7 @@ export function ContactMovementTable({
     const outlay = statement.outlays.find((row) => row.splitId === movement.splitId);
     const giftedCents = giftedByOutlay.get(movement.splitId) ?? 0;
     const waived = !!outlay && giftedCents > 0 && outlay.remainingCents === 0;
-    const rest =
-      outlay && outlay.remainingCents > 0 && outlay.remainingCents < -movement.amountCents
-        ? outlay.remainingCents
-        : undefined;
+    const settlement = outlaySettlement(statement, movement.splitId);
     // Repayments (not gifts) that were allocated to this outlay: when did the contact settle it?
     const settlements = statement.receipts
       .filter(
@@ -133,7 +149,7 @@ export function ContactMovementTable({
         return receipt ? [receipt] : [];
       })
       .sort((a, b) => a.date.localeCompare(b.date));
-    return { outlay, giftedCents, waived, rest, settlements };
+    return { outlay, giftedCents, waived, settlements, settlement };
   };
   // Rebuilt from current rows/privacy on every render and again at the explicit click.
   // An earlier unmasked copy is never retained as fallback state.
@@ -144,13 +160,19 @@ export function ContactMovementTable({
       ...groups.flatMap((group) => [
         ...(register ? [group.title] : []),
         ...group.rows.map((movement) => {
-          const { giftedCents, rest } = rowInfo(movement);
+          const { giftedCents, settlement } = rowInfo(movement);
+          const earmark = earmarkLabels.get(movement.splitId);
           return [
             longDay(movement.date),
-            recipient(movement, name),
+            earmark ? earmark.label : recipient(movement, name),
             ...(purposeOf(movement) ? [`Zweck ${purposeOf(movement)}`] : []),
             eur(movement.amountCents, { sign: true }),
-            ...(rest !== undefined ? [`Rest ${eur(rest)}`] : []),
+            ...(settlement?.state === 'partial'
+              ? [
+                  `teilweise bezahlt ${eur(settlement.paidCents)} · Rest ${eur(settlement.remainingCents)}`,
+                ]
+              : []),
+            ...(duplicateIds.has(movement.splitId) ? ['mögliche Doppelbuchung'] : []),
             ...(giftedCents > 0 ? ['Geschenk'] : []),
           ].join(' · ');
         }),
@@ -173,11 +195,12 @@ export function ContactMovementTable({
   };
   // Report amounts stay in quiet ink: neither direction signals action or success.
   const renderRow = (movement: ContactMovement) => {
-    const { outlay, giftedCents, waived, rest, settlements } = rowInfo(movement);
+    const { outlay, giftedCents, waived, settlements, settlement } = rowInfo(movement);
+    const earmark = earmarkLabels.get(movement.splitId);
     const settledBy = settlements[settlements.length - 1];
     const repayment = statement.receipts.find((row) => row.receiptSplitId === movement.splitId);
     const bookingNote = movement.bookingMemo?.trim();
-    const visible = recipient(movement, name);
+    const visible = earmark ? earmark.label : recipient(movement, name);
     const sourceLabel = [
       `${description(movement)} ${longDay(movement.date)} · ${movementKind(movement)}`,
       movement.payeeName && maskMoneyText(movement.payeeName),
@@ -202,7 +225,7 @@ export function ContactMovementTable({
             : !onGift
               ? 'In dieser Ansicht nicht änderbar'
               : 'Hier nicht änderbar';
-    const kind = movementKind(movement);
+    const kind = earmark ? 'Vormerkung' : movementKind(movement);
     const purpose = purposeOf(movement);
     const note = noteOf(movement);
     // Real-money rows since the current settlement need payee and note; a muted marker, no text.
@@ -217,9 +240,9 @@ export function ContactMovementTable({
         ? outlay.remainingCents === 0
           ? settledBy
             ? null
-            : 'ausgeglichen'
-          : rest !== undefined
-            ? `offen, Rest ${eur(rest)}`
+            : 'erledigt'
+          : settlement?.state === 'partial'
+            ? `teilweise bezahlt ${eur(settlement.paidCents)} · Rest ${eur(settlement.remainingCents)}`
             : 'offen'
         : repayment?.recorded && (allocated > 0 || repayment.creditCents > 0)
           ? [
@@ -257,6 +280,9 @@ export function ContactMovementTable({
             {visible}
           </button>
           {gaps?.payee && <span className="contact-gap">Empfänger fehlt</span>}
+          {duplicateIds.has(movement.splitId) && (
+            <span className="contact-gap">mögliche Doppelbuchung</span>
+          )}
         </td>
         <td className="c-purpose" title={purpose || undefined}>
           {purpose}
@@ -276,17 +302,24 @@ export function ContactMovementTable({
           )}
         </td>
         <td className="n c-bal">{balance === undefined ? '' : eur(balance)}</td>
-        <td className="c-status">
+        <td
+          className="c-status"
+          title={
+            settlement && settlement.payers.length > 0
+              ? `Bezahlt durch: ${settlement.payers.map((p) => `${longDay(p.date)} ${eur(p.amountCents)}`).join(', ')}`
+              : undefined
+          }
+        >
           {status === null && settledBy ? (
             <button
               type="button"
               className="contact-settled-link"
               data-contact-settled={movement.splitId}
               // The accessible name starts with the visible text (axe label-content-name-mismatch).
-              aria-label={`ausgeglichen ${settledBy.date.slice(8, 10)}.${settledBy.date.slice(5, 7)}. – Rückzahlung vom ${longDay(settledBy.date)} öffnen`}
+              aria-label={`erledigt ${settledBy.date.slice(8, 10)}.${settledBy.date.slice(5, 7)}. – Rückzahlung vom ${longDay(settledBy.date)} öffnen`}
               onClick={() => onOpen(settledBy)}
             >
-              ausgeglichen {settledBy.date.slice(8, 10)}.{settledBy.date.slice(5, 7)}.
+              erledigt {settledBy.date.slice(8, 10)}.{settledBy.date.slice(5, 7)}.
             </button>
           ) : status === '–' ? (
             <span className="contact-status-none">–</span>
@@ -350,8 +383,10 @@ export function ContactMovementTable({
       </tr>
     );
   };
-  const monthSums = (group: { rows: ContactMovement[] }) => ({
-    out: group.rows.reduce((sum, m) => (m.amountCents < 0 ? sum - m.amountCents : sum), 0),
+  const monthSums = (group: { key: string; rows: ContactMovement[] }) => ({
+    out:
+      group.rows.reduce((sum, m) => (m.amountCents < 0 ? sum - m.amountCents : sum), 0) +
+      (collapsedOutByMonth.get(group.key) ?? 0),
     back: group.rows.reduce((sum, m) => (m.amountCents > 0 ? sum + m.amountCents : sum), 0),
   });
   const rows = (

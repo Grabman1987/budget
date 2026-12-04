@@ -38,6 +38,32 @@ export function contactMovementGaps(
   return payee || note ? { payee, note } : null;
 }
 
+/**
+ * Split ids of real-money movements that look booked twice: same contact, date, amount and payee
+ * on different bookings, since the current settlement. A hint only, nothing is blocked. Internal
+ * zero bookings (both halves of one earmark) never count.
+ */
+export function contactDuplicateSplitIds(
+  movements: readonly (Pick<
+    ContactMovement,
+    'splitId' | 'bookingId' | 'date' | 'amountCents' | 'payeeName' | 'bookingAmountCents'
+  > & { contactId?: string })[],
+): Set<string> {
+  const groups = new Map<string, { splitId: string; bookingId: string }[]>();
+  for (const m of movements) {
+    const payee = m.payeeName?.trim().toLowerCase();
+    if (!payee || !m.amountCents || !m.bookingAmountCents || m.date < CONTACT_QUALITY_SINCE)
+      continue;
+    const key = [m.contactId ?? '', m.date, m.amountCents, payee].join('|');
+    groups.set(key, [...(groups.get(key) ?? []), m]);
+  }
+  const result = new Set<string>();
+  for (const group of groups.values())
+    if (new Set(group.map((g) => g.bookingId)).size > 1)
+      for (const g of group) result.add(g.splitId);
+  return result;
+}
+
 /** Label of an internal zero booking the app creates itself; null for real money. */
 export function internalContactKind(
   m: Pick<ContactMovement, 'bookingAmountCents' | 'memo' | 'bookingMemo'>,
