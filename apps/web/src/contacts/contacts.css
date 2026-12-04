@@ -697,3 +697,14 @@
   font-style: italic;
   white-space: nowrap;
 }
+
+/* Why an outlay was proposed for a repayment: quiet chip text, same line. */
+:root:has([data-budget-redesign='1']) .contact-reason {
+  color: var(--ink-2);
+  font-size: var(--fs-meta);
+  font-style: italic;
+  white-space: nowrap;
+}
+:root:has([data-budget-redesign='1']) .contacts-show-settled {
+  align-self: flex-start;
+}

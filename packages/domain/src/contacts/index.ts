@@ -427,3 +427,4 @@ export function contactTotals(
 export * from './checklist';
 export * from './open-summary';
 export * from './advance-report';
+export * from './suggest-allocation';

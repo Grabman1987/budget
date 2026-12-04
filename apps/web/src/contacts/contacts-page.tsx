@@ -16,6 +16,7 @@ import {
   cents,
   formatDecimal,
   parseAmount,
+  suggestContactAllocation,
   todayInVienna,
   type ContactAllocation,
   type ContactMovement,
@@ -42,7 +43,7 @@ import { contactBalanceLine, contactBalanceWords } from './contact-balance';
 import { ContactActionsMenu } from './contact-menu';
 import { ContactOpenSince } from './contact-open-since';
 import { ContactAdvanceReport } from './contact-advance-report';
-import { settledSplitIds } from './contact-statement-rows';
+import { allocationReasonText, settledSplitIds } from './contact-statement-rows';
 import {
   ContactBookingSource,
   ContactMovementTable,
@@ -1215,6 +1216,10 @@ interface RepaymentAllocation {
   amountCents: number;
   retainedCreditCents?: number;
   requiresAdoption?: boolean;
+  /** False: the shown allocation is only the automatic default, so a proposal may replace it. */
+  recorded?: boolean;
+  date?: string;
+  note?: string | null;
   locked?: boolean;
   allocations: ContactAllocation[];
   outlays: OpenContactOutlay[];
@@ -1245,17 +1250,37 @@ function ContactAllocationDialog({
   const open = preview.data?.outlays ?? [];
   const lockConfirmed = !preview.data?.locked || unlock;
   const canSave = sourceReady && lockConfirmed && !preview.data?.requiresAdoption;
-  const values =
-    chosen ??
+  // Proposal only: it pre-fills an automatic default, never overrides a stored allocation.
+  const suggestion = preview.data
+    ? suggestContactAllocation(open, {
+        date: preview.data.date ?? '',
+        amountCents: preview.data.amountCents,
+        note: preview.data.note,
+      })
+    : undefined;
+  const suggested = (plan: { allocations: ContactAllocation[] } | undefined) =>
     Object.fromEntries(
       open.map((outlay) => [
         outlay.splitId,
         decimal(
-          preview.data?.allocations.find((a) => a.outlaySplitId === outlay.splitId)?.amountCents ??
-            0,
+          plan?.allocations.find((a) => a.outlaySplitId === outlay.splitId)?.amountCents ?? 0,
         ),
       ]),
     );
+  const reasons = new Map(suggestion?.allocations.map((a) => [a.outlaySplitId, a.reason]));
+  const values =
+    chosen ??
+    (preview.data?.recorded === false
+      ? suggested(suggestion)
+      : Object.fromEntries(
+          open.map((outlay) => [
+            outlay.splitId,
+            decimal(
+              preview.data?.allocations.find((a) => a.outlaySplitId === outlay.splitId)
+                ?.amountCents ?? 0,
+            ),
+          ]),
+        ));
   let allocations: ContactAllocation[] = [];
   let allocationError = '';
   let creditCents = 0;
@@ -1368,12 +1393,25 @@ function ContactAllocationDialog({
             >
               Älteste Auslagen zuerst
             </Button>
+            <Button
+              variant="ghost"
+              disabled={busy || !suggestion}
+              onClick={() => setChosen(suggested(suggestion))}
+            >
+              Vorschlag übernehmen
+            </Button>
             {open.map((outlay, index) => (
               <div key={outlay.splitId} className="contact-receipt-allocation">
                 <p>
                   {maskMoneyText(outlay.memo?.trim() || `Auslage ${index + 1}`)} ·{' '}
                   {longDay(outlay.date)}
                   {outlay.categoryName && ` · ${maskMoneyText(outlay.categoryName)}`}
+                  {reasons.get(outlay.splitId) && (
+                    <span className="contact-reason">
+                      {' '}
+                      {allocationReasonText(reasons.get(outlay.splitId)!)}
+                    </span>
+                  )}
                 </p>
                 <AmountInput
                   label={`Zuordnung Auslage ${index + 1} · verfügbar ${eur(outlay.remainingCents)}`}
@@ -1630,6 +1668,7 @@ function ReceiptForm({
   const [accountId, setAccountId] = useState('');
   const [date, setDate] = useState(todayInVienna());
   const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
   const [chosen, setChosen] = useState<Record<string, string> | null>(null);
   const [creditChoice, setCreditChoice] = useState<'free' | 'category' | 'gift'>('free');
   const [creditCategoryId, setCreditCategoryId] = useState('');
@@ -1649,7 +1688,9 @@ function ReceiptForm({
   const open = target.data?.outlays.filter((o) => o.remainingCents > 0) ?? [];
   const parsed = parseAmount(amount);
   const amountCents = parsed.ok && parsed.cents > 0 ? parsed.cents : 0;
-  const plan = allocateContactReceipt(open, amountCents);
+  // Proposal only: nothing is stored until the owner saves the form.
+  const plan = suggestContactAllocation(open, { date, amountCents, note });
+  const reasons = new Map(plan.allocations.map((a) => [a.outlaySplitId, a.reason]));
   const chosenAccount = cash.find((a) => a.id === (accountId || cash[0]?.id));
   const validExcessDestination =
     plan.creditCents === 0 ||
@@ -1697,6 +1738,7 @@ function ReceiptForm({
               date,
               amountCents,
               allocations,
+              ...(note.trim() ? { memo: note.trim() } : {}),
               creditChoice,
               ...(creditChoice === 'category' ? { creditCategoryId } : {}),
             }),
@@ -1742,7 +1784,23 @@ function ReceiptForm({
           setAmount(v);
         }}
       />
-      <p>Standard: älteste offene Auslage zuerst. Anteile vor dem Speichern ändern.</p>
+      <Field label="Notiz (optional)">
+        {({ id }) => (
+          <TextInput
+            id={id}
+            value={note}
+            maxLength={200}
+            onChange={(e) => {
+              setNote(e.target.value);
+              setChosen(null);
+            }}
+          />
+        )}
+      </Field>
+      <p>
+        Vorschlag aus Betrag, Stichwort und Datum, sonst älteste offene Auslage zuerst. Anteile vor
+        dem Speichern ändern.
+      </p>
       <p>
         Auslagen auswählen und die tatsächliche Rückzahlung prüfen. Die Auswahl allein bucht kein
         Geld.
@@ -1783,6 +1841,12 @@ function ReceiptForm({
             Für Rückzahlung:{' '}
             {sourceReady ? maskMoneyText(o.memo?.trim() || `Auslage ${i + 1}`) : `Auslage ${i + 1}`}{' '}
             ausgleichen
+            {reasons.get(o.splitId) && (
+              <span className="contact-reason">
+                {' '}
+                {allocationReasonText(reasons.get(o.splitId)!)}
+              </span>
+            )}
           </label>
           <Field
             label={

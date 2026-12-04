@@ -1,4 +1,4 @@
-import type { ContactMovement } from '@budget/domain';
+import type { AllocationReason, ContactMovement } from '@budget/domain';
 import { monthName } from '../ledger/format';
 import { receivableDelta } from './contact-balance';
 
@@ -192,4 +192,18 @@ export function settledSplitIds(statement: SettlementStatementLike): Set<string>
     if (targets.length > 0 && targets.every((id) => hidden.has(id))) hidden.add(r.receiptSplitId);
   }
   return hidden;
+}
+
+/** Short chip text for why an outlay was proposed for a repayment. */
+export function allocationReasonText(reason: AllocationReason): string {
+  switch (reason.kind) {
+    case 'amount':
+      return 'gleicher Betrag';
+    case 'keyword':
+      return `Stichwort ${reason.keyword.charAt(0).toUpperCase()}${reason.keyword.slice(1)}`;
+    case 'date':
+      return 'nächstes Datum';
+    default:
+      return 'ältester offener Posten';
+  }
 }

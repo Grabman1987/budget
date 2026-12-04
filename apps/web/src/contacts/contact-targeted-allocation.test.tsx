@@ -69,10 +69,12 @@ let statement: Statement;
 let rejectAllocation: boolean;
 let requiresAdoption: boolean;
 let locked: boolean;
+let previewExtras: Record<string, unknown> = {};
 const dialogMethods = ['showModal', 'close'].map(
   (name) => [name, Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, name)] as const,
 );
 beforeEach(() => {
+  previewExtras = {};
   // Settled pairs are hidden by default; these tests edit a settled repayment.
   localStorage.setItem('contacts.showSettled', '1');
   sent = [];
@@ -115,6 +117,7 @@ beforeEach(() => {
           amountCents: 1001,
           requiresAdoption,
           locked,
+          ...previewExtras,
           allocations: base.receipts[0]!.allocations,
           outlays: [{ ...first, remainingCents: 1001 }, second],
         }),
@@ -358,4 +361,22 @@ it('waives the open share on a locked partially settled outlay without changing 
     url: '/api/contacts/contact-example/outlays/second-outlay/waive',
     body: { amountCents: 1001, categoryId: 'category-example', unlock: true },
   });
+});
+
+it('pre-fills an automatic default with the keyword proposal and shows its reason', async () => {
+  previewExtras = {
+    recorded: false,
+    amountCents: 800,
+    date: '2026-10-03',
+    note: 'Spätere Zahlung',
+  };
+  show();
+  openAllocation();
+  const dialog = within(screen.getByRole('dialog', { name: 'Rückzahlung neu zuordnen' }));
+  const second = await dialog.findByRole('textbox', { name: /Zuordnung Auslage 2/ });
+  expect(value(second)).toBe('8,00');
+  expect(value(dialog.getByRole('textbox', { name: /Zuordnung Auslage 1/ }))).toBe('0,00');
+  expect(dialog.getByText('Stichwort Spätere')).toBeTruthy();
+  // Nothing is saved until the owner confirms.
+  expect(sent).toHaveLength(0);
 });
