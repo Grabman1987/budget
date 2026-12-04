@@ -39,7 +39,7 @@ const movementKind = (movement: ContactMovement) =>
         ? 'Auslage'
         : 'Rückzahlung';
 /** „Vorauszahlung Dezember 2026“ for a receipt marked as paid ahead; null otherwise. */
-const prepaymentLabel = (movement: ContactMovement) => {
+export const prepaymentLabel = (movement: ContactMovement) => {
   if (!movement.prepaymentFrom || !movement.prepaymentCents || movement.amountCents <= 0)
     return null;
   const month = new Intl.DateTimeFormat('de-AT', {
@@ -61,11 +61,11 @@ const purposeOf = (movement: ContactMovement) =>
       movement.purposeName?.trim() || (movement.categoryId ? movement.categoryName : '') || '',
     ),
   );
-const noteOf = (movement: ContactMovement) =>
+export const noteOf = (movement: ContactMovement) =>
   lineText(maskMoneyText(movement.memo?.trim() || movement.bookingMemo?.trim() || ''));
 
 /** Payee only; a repayment without payee shows the contact. No kind words, memo or category. */
-const recipient = (movement: ContactMovement, contactName: string) =>
+export const recipient = (movement: ContactMovement, contactName: string) =>
   lineText(
     maskMoneyText(
       movement.payeeName?.trim() ||
