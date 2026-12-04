@@ -434,6 +434,7 @@ export function ContactStatementPage() {
   const context = verlauf === 1 ? { verlauf } : {};
   // Stichtag: null = today (no parameter, the plain statement).
   const [stichtag, setStichtag] = useState<string | null>(null);
+  const [stichtagUsed, setStichtagUsed] = useState(false);
   const statement = useQuery({
     queryKey: stichtag ? [...LEDGER_KEY, 'contact', id, stichtag] : [...LEDGER_KEY, 'contact', id],
     enabled: !!id,
@@ -449,6 +450,20 @@ export function ContactStatementPage() {
         <nav aria-label="Brotkrumen">
           <BackButton to="/konten/kontakte" search={context} label="Zurück zu Kontakte" />
         </nav>
+        {/* Outside the statement body, so it stays mounted (and focused) while the statement reloads. */}
+        <label className="contacts-asof">
+          Stand am
+          <input
+            type="date"
+            value={stichtag ?? todayInVienna()}
+            onChange={(event) => {
+              if (/^\d{4}-\d{2}-\d{2}$/.test(event.target.value)) {
+                setStichtagUsed(true);
+                setStichtag(event.target.value === todayInVienna() ? null : event.target.value);
+              }
+            }}
+          />
+        </label>
         {(statement.isPending || statement.isFetching) && <LoadingNote what="Kontoblatt" />}
         {statement.isError && (
           <ErrorNote
@@ -463,7 +478,7 @@ export function ContactStatementPage() {
             key={id}
             statement={statement.data}
             ready={!statement.isFetching && !statement.isError}
-            onAsOfChange={(day) => setStichtag(day)}
+            focusHeading={!stichtagUsed}
           />
         )}
       </section>
@@ -528,19 +543,21 @@ export function ContactBody({
   statement,
   ready,
   reportReader = false,
-  onAsOfChange,
+  focusHeading = true,
 }: {
   statement: Statement;
   ready: boolean;
   reportReader?: boolean;
-  /** Set on the detail page: shows the Stichtag input and reloads the statement as of that day. */
-  onAsOfChange?: ((day: string | null) => void) | undefined;
+  /** False after the Stichtag input was used: the body remounts on reload and must not steal focus. */
+  focusHeading?: boolean;
 }) {
   useAmountPrivacy();
   const heading = useRef<HTMLHeadingElement>(null);
   const readerRoot = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!reportReader) heading.current?.focus({ preventScroll: true });
+    if (!reportReader && focusHeading) heading.current?.focus({ preventScroll: true });
+    // Only on mount / contact change; `focusHeading` is read as of that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statement.contact.id, reportReader]);
   const [receipt, setReceipt] = useState(false);
   const [writeOff, setWriteOff] = useState(false);
@@ -699,21 +716,6 @@ export function ContactBody({
                 value={view}
                 onChange={setView}
               />
-              {onAsOfChange && (
-                <label className="contacts-asof">
-                  Stand am
-                  <input
-                    type="date"
-                    value={statement.asOf}
-                    onChange={(event) => {
-                      if (/^\d{4}-\d{2}-\d{2}$/.test(event.target.value))
-                        onAsOfChange(
-                          event.target.value === todayInVienna() ? null : event.target.value,
-                        );
-                    }}
-                  />
-                </label>
-              )}
             </div>
           )}
           {settledCount > 0 && (
