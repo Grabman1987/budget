@@ -143,6 +143,9 @@ export function ContactMovementTable({
   const shown = movements.filter(
     (movement) => !giftReceiptIds.has(movement.splitId) && !collapsedDebitIds.has(movement.splitId),
   );
+  /** Earmarks move no money: the amount stands in the text only. */
+  const earmarkText = (label: string, movement: ContactMovement) =>
+    maskMoneyText(`${label} · ${eur(Math.abs(movement.amountCents))}`);
   const monthly = register || carry;
   const indexOf = (movement: ContactMovement) =>
     statement.movements.findIndex((m) => m.splitId === movement.splitId);
@@ -222,7 +225,9 @@ export function ContactMovementTable({
           const row = model.bySplit.get(movement.splitId)!;
           return [
             longDay(movement.date),
-            earmark ? earmark.label : (prepaymentLabel(movement) ?? recipient(movement, name)),
+            earmark
+              ? earmarkText(earmark.label, movement)
+              : (prepaymentLabel(movement) ?? recipient(movement, name)),
             ...(purposeOf(movement) ? [`Zweck ${purposeOf(movement)}`] : []),
             ...(row.ausgelegtCents ? [`Ausgelegt ${eur(row.ausgelegtCents)}`] : []),
             ...(row.zurueckCents ? [`Zurück ${eur(row.zurueckCents)}`] : []),
@@ -267,7 +272,7 @@ export function ContactMovementTable({
     const repayment = statement.receipts.find((row) => row.receiptSplitId === movement.splitId);
     const bookingNote = movement.bookingMemo?.trim();
     const visible = earmark
-      ? earmark.label
+      ? earmarkText(earmark.label, movement)
       : (prepaymentLabel(movement) ?? recipient(movement, name));
     const sourceLabel = [
       `${description(movement)} ${longDay(movement.date)} · ${movementKind(movement)}`,

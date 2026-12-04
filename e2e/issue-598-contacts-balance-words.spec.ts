@@ -185,8 +185,7 @@ test('contacts: open first, balance in words and colour, one title, Ausgleichen 
   await page.goto(`/konten/kontakte/${credit.id}`);
   await expect(detail.locator('.contacts-balance')).toHaveText('Du schuldest 12,00 €');
   await expect(detail.locator('.contacts-balance')).toHaveCSS('color', ROLE.light.minus);
-  // The settled outlay is hidden by default.
-  await detail.getByRole('button', { name: 'Erledigte zeigen' }).click();
+  // The repayment keeps credit, so it and the outlay it settled stay visible (hidden rows net to 0).
   const creditTable = detail.getByRole('table', { name: 'Kontaktbuchungen im aktuellen Monat' });
   await expect(creditTable.locator('tbody tr.contact-row .c-out')).toHaveText(['30,00 €', '']);
   await expect(creditTable.locator('tbody tr.contact-row .c-back')).toHaveText(['', '42,00 €']);

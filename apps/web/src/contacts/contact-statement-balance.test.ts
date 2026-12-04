@@ -155,9 +155,9 @@ describe('statement rows add up to the balance', () => {
     });
     expect(row('r2').zurueckCents).toBe(2600);
     expect(row('o1')).toMatchObject({ ausgelegtCents: 3000, geschenkCents: 0 });
-    // Earmark: one row carrying both halves, net zero.
+    // Earmark: one row without money columns.
     expect(row('e1').merged).toBe(true);
-    expect(row('e2')).toMatchObject({ ausgelegtCents: 300, zurueckCents: 300 });
+    expect(row('e2')).toMatchObject({ ausgelegtCents: 0, zurueckCents: 0 });
     expect(row('r3').zurueckCents).toBe(1000);
   });
 
@@ -168,21 +168,27 @@ describe('statement rows add up to the balance', () => {
     expect(model.balanceBeforeMonth('2026-10')).toBe(statement.balanceCents);
   });
 
-  it('hidden settled pairs net to zero for plain pairs, not always in general', () => {
+  it('hidden settled rows net to exactly zero, so visible rows add up with „Erledigte“ off', () => {
     const hidden = settledSplitIds(statement);
-    const net = (ids: Set<string>) =>
-      model.rows
-        .filter((row) => ids.has(row.splitId))
-        .reduce((sum, row) => sum + row.ausgelegtCents - row.zurueckCents, 0);
-    expect(hidden.has('o0') && hidden.has('r0')).toBe(true);
-    expect(net(new Set(['o0', 'r0']))).toBe(0);
-    expect(hidden.has('o4') && hidden.has('r4')).toBe(true);
-    expect(net(new Set(['o4', 'r4']))).toBe(0);
-    // Not guaranteed in general: o1 is settled and hidden, but r2 (which settled most of it and
-    // keeps a credit lot) stays visible, so the hidden rows alone do not net to zero. The
-    // invariant therefore holds for the full row set; with „Erledigte“ hidden the Übertrag and
-    // Stand figures (computed from the full statement) remain the truth.
-    expect(hidden.has('o1') && !hidden.has('r2')).toBe(true);
-    expect(net(hidden)).toBe(1800);
+    const col = (row: (typeof model.rows)[number]) => row.ausgelegtCents - row.zurueckCents;
+    // Plain pairs are hidden; o1 stays visible because r2 (surplus credit) is not hideable.
+    expect(['o0', 'r0', 'o4', 'r4'].every((id) => hidden.has(id))).toBe(true);
+    expect(['o1', 'r1', 'r2'].some((id) => hidden.has(id))).toBe(false);
+    expect(model.rows.filter((r) => hidden.has(r.splitId)).reduce((a, r) => a + col(r), 0)).toBe(0);
+    // Hidden rows only differ from the shown Stand while a hidden pair is still open (between
+    // its outlay and its repayment); everywhere else the visible rows add up exactly.
+    const inPair = (day: string) =>
+      (day >= '2026-05-02' && day < '2026-05-10') || (day >= '2026-08-15' && day < '2026-09-02');
+    for (const day of dates) {
+      const visible = model.rows.reduce(
+        (acc, row, i) =>
+          statement.movements[i]!.date <= day && !hidden.has(row.splitId) ? acc + col(row) : acc,
+        0,
+      );
+      if (!inPair(day)) expect(at(day, shown), day).toBe(visible);
+    }
+    expect(model.rows.at(-1)!.balanceCents).toBe(
+      model.rows.filter((r) => !hidden.has(r.splitId)).reduce((a, r) => a + col(r), 0),
+    );
   });
 });

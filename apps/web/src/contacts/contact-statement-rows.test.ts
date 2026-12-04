@@ -112,8 +112,8 @@ it('hides settled outlays and receipts that only touch them, keeping open and cr
     ],
     credits: [{ receiptSplitId: 'r2', remainingCents: 700 }],
   };
-  // r1 also paid an open outlay and r2 keeps credit: only o1 is hidden.
-  expect([...settledSplitIds(statement)]).toEqual(['o1']);
+  // r1 also paid an open outlay, so r1 stays and so does o1 (hidden rows must net to zero).
+  expect([...settledSplitIds(statement)]).toEqual([]);
   statement.outlays[1] = outlayRow('o2', -3000, 0);
   statement.receipts[0]!.allocations[1]!.amountCents = 2000;
   statement.receipts[0]!.allocations[0]!.amountCents = 1000;
