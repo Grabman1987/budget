@@ -212,7 +212,7 @@ Als Nutzer will ich, dass jede Kontaktbewegung einen Empfänger und eine Notiz t
   4. In „Prüfen“ steht der Abschnitt „Kontakt-Buchungen ohne Empfänger oder Notiz“ mit einer Zeile je Bewegung und dem Link „Buchung öffnen“. Die App rät nichts.
   5. Interne Nullbuchungen zeigen statt „Ohne Empfänger“ die Art: „Vormerkung“, „Geschenk“ oder „Verrechnung“.
 - **Regeln:** Die Pflicht gilt nur für Eingaben des Nutzers; Bankabruf, Import, Betreiber-Werkzeuge und die internen Nullbuchungen (Guthaben vormerken, Geschenk, Ausgleich) sind ausgenommen.
-- **Status:** geplant (PR offen, Durchsicht ausstehend) — **Verweis:** #1401
+- **Status:** live (Nutzerabnahme offen) — **Verweis:** #1401
 
 ## Kontakt-Auszug: Erledigtes, Vormerkungen, Vorschlag, Vorauszahlung (#1403)
 
@@ -226,4 +226,16 @@ Als Nutzer will ich im Kontakt-Auszug auf einen Blick sehen, was offen ist, und 
   5. Beim Buchen einer Rückzahlung (neues Feld „Notiz“) und im Dialog „Rückzahlung neu zuordnen“ schlägt die App Auslagen vor: gleicher Betrag, dann Stichwort (Wort ab 4 Buchstaben), dann nächstes Datum (bis 7 Tage), sonst ältester offener Posten; je Auslage steht der Grund. „Vorschlag übernehmen“ setzt ihn zurück. Gespeichert wird erst mit „Speichern“.
   6. „Als Vorauszahlung vormerken“ (Monat, Standard nächster Monat; Betrag leer = ganze Rückzahlung) hält den Betrag als Guthaben; er gleicht keine Auslage vor dem Monat aus und wird ab dem Monatsanfang automatisch verrechnet. Dasselbe geht später unter „Guthaben verwenden“ → „Vorauszahlung für einen Monat“. Die Zeile heißt „Vorauszahlung Dezember 2026“, der Bericht zeigt „Vorauszahlung:“ als eigene Fußzeile.
 - **Regeln:** Alles unter 1–4 ist reine Anzeige. Der Vorschlag ändert nichts ohne Bestätigung (`settleContact` und die Verrechnungsregeln bleiben). Die Vorauszahlung liegt im bestehenden Guthaben-Eintrag (optionales Feld); Daten ohne dieses Feld rechnen byte-identisch wie vorher. Geldlogik (Punkt 6) bleibt bis zur Durchsicht offen.
-- **Status:** geplant (PR offen, Durchsicht ausstehend) — **Verweis:** #1403, #1402
+- **Status:** live (Nutzerabnahme offen) — **Verweis:** #1403, #1402
+
+## Kontakt-Auszug rechnet nachvollziehbar (#1405)
+
+Als Nutzer will ich im Kontakt-Auszug jede Zahl aus den sichtbaren Zeilen nachrechnen können, auch wenn Geschenke im Spiel sind.
+
+- **Ablauf:**
+  1. Unter dem Saldo steht eine leise Zeile „Positiv: <Name> schuldet dir · Negativ: du schuldest <Name>“.
+  2. Eine als Geschenk übernommene Auslage steht einmal da: der Rest bleibt in „Ausgelegt“, der geschenkte Teil steht in der eigenen Spalte „Geschenk“. Ein Geschenk vom Kontakt (Guthaben behalten) steht einmal als „Geschenk erhalten“ in der Spalte „Geschenk“. Geschenke verändern den Stand nie.
+  3. Die Fußzeile zeigt „Geschenkt:“ und „Geschenk erhalten:“, nur wenn sie nicht null sind.
+  4. Am Anfang der aktuellen Abrechnung steht „Eröffnungssaldo <Datum>: <Betrag>“ mit Notiz und Link zur Abschlussbuchung; jeder Monat beginnt mit „Übertrag <Vormonat>: <Betrag>“. Eröffnung + Σ Ausgelegt − Σ Zurück ergibt den angezeigten Stand.
+- **Regeln:** Reine Anzeige, Salden und Verrechnung bleiben unverändert. Wird ein Geschenk später als die Auslage beschlossen, zeigt die Tabelle es ab der Auslage; nur in der Zwischenzeit weicht der Stand vom Buchungsstand ab. Ausgeblendete erledigte Zeilen ergeben zusammen genau 0 (eine Auslage bleibt sichtbar, solange eine Rückzahlung, Gutschrift oder ein Geschenk dazu sichtbar ist; eine Rückzahlung mit Restguthaben bleibt sichtbar); nur zwischen Auslage und Rückzahlung eines ausgeblendeten Paars weichen die sichtbaren Zeilen vom Stand ab. Eine Vormerkung hat keine Geldspalten, der Betrag steht im Text. Der Kopiertext folgt derselben Struktur.
+- **Status:** geplant (PR offen, Durchsicht ausstehend) — **Verweis:** #1405

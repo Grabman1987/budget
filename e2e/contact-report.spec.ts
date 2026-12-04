@@ -123,7 +123,9 @@ test('fixed EUR report preserves credit, running history, source links and recei
     on ? `Du schuldest ${data.contact.name} 20,00 €` : 'Du schuldest 20,00 €',
   );
   const movements = sheet.locator(
-    on ? '.report-table tbody tr:has([data-contact-source])' : '.contact-movements tbody tr',
+    on
+      ? '.report-table tbody tr:has([data-contact-source])'
+      : '.contact-movements tbody tr.contact-row',
   );
   await expect(movements).toHaveCount(2);
   const outlay = movements.filter({
@@ -223,7 +225,9 @@ test('balanced contacts stay hidden by default and retain deep-linked full histo
   if (!on && (await closed.count())) await closed.click();
   await expect(
     sheet.locator(
-      on ? '.report-table tbody tr:has([data-contact-source])' : '.contact-movements tbody tr',
+      on
+        ? '.report-table tbody tr:has([data-contact-source])'
+        : '.contact-movements tbody tr.contact-row',
     ),
   ).toHaveCount(2);
   await expect(
@@ -235,7 +239,9 @@ test('balanced contacts stay hidden by default and retain deep-linked full histo
   await closed.click();
   await expect(
     sheet.locator(
-      on ? '.report-table tbody tr:has([data-contact-source])' : '.contact-movements tbody tr',
+      on
+        ? '.report-table tbody tr:has([data-contact-source])'
+        : '.contact-movements tbody tr.contact-row',
     ),
   ).toHaveCount(2);
   await expect(

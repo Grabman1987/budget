@@ -146,7 +146,11 @@ it('keeps current-month movements out of history when no recorded closure exists
   const monthTable = await screen.findByRole('table', {
     name: 'Kontaktbuchungen im aktuellen Monat',
   });
-  expect(monthTable.querySelectorAll('tbody tr')).toHaveLength(2);
+  // Two movements plus the opening row of the settlement (no closure yet: start of data).
+  expect(monthTable.querySelectorAll('tbody tr')).toHaveLength(3);
+  expect(monthTable.querySelector('.contact-carry')!.textContent).toContain(
+    'Eröffnungssaldo: 0,00 €',
+  );
   const heading = screen.getByRole('heading', { name: 'Kontakt Beispiel' });
   expect(document.activeElement).toBe(heading);
   expect(heading.getAttribute('tabindex')).toBe('-1');

@@ -45,3 +45,7 @@ export function contactBalanceSentence(name: string, balanceCents: number): stri
       ? `Du schuldest ${name} ${amount}`
       : 'ausgeglichen';
 }
+
+/** One muted line under the balance: what the sign of Stand and Übertrag means. */
+export const contactSignLegend = (name: string): string =>
+  `Positiv: ${name} schuldet dir · Negativ: du schuldest ${name}`;

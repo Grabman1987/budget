@@ -4,6 +4,8 @@ import { receivableDelta } from './contact-balance';
 
 /** Memo of the booking that `waiveContactOutlay` creates; it is the only marker of a gift. */
 export const GIFT_MEMO = 'Geschenk an Kontakt';
+/** Memo of the booking `chooseContactCredit` creates when the owner keeps a contact's surplus. */
+export const GIFT_RECEIVED_MEMO = 'Geschenk erhalten';
 
 interface StatementLike {
   movements: ContactMovement[];
@@ -44,6 +46,100 @@ export function runningBalances(movements: readonly ContactMovement[]) {
     monthEnd.set(monthKey(m.date), balance);
   }
   return { after, monthEnd };
+}
+
+export interface StatementRow {
+  splitId: string;
+  /** What the contact owes more because of this row (Ausgelegt). */
+  ausgelegtCents: number;
+  /** What the contact owes less because of this row (Zurück). */
+  zurueckCents: number;
+  /** Gift amount carried by this row; never part of the balance. */
+  geschenkCents: number;
+  /** `given`: owner took an outlay over as a gift; `received`: owner kept the contact's surplus. */
+  geschenkKind: 'given' | 'received' | null;
+  /** Receivable balance after this row, derived from the columns only (positive = contact owes). */
+  balanceCents: number;
+  /** Not a row of its own: gift counter-receipt (merged into its outlay) or earmark debit half. */
+  merged: boolean;
+}
+
+/**
+ * Row model of the statement table. Every movement becomes one row with Ausgelegt / Zurück /
+ * Geschenk columns and a running balance that is the plain sum of those columns, so visible rows
+ * always add up: opening + Σ Ausgelegt − Σ Zurück = Stand.
+ *
+ * - An outlay taken over as a gift shows once: the gifted part moves to Geschenk, the owed rest
+ *   stays in Ausgelegt; its counter-receipt ("Geschenk an Kontakt") is merged away.
+ * - A kept surplus ("Geschenk erhalten") shows once in Geschenk; the repayment that created the
+ *   surplus shows only the part that was not kept (Zurück).
+ * - An earmark pair is one row without money columns (it moves nothing).
+ * The gift effect sits on the row of the outlay/repayment, i.e. from the day of that row, even if
+ * the owner decided the gift later; the domain balance differs only in that in-between period.
+ */
+export function statementRows(statement: StatementLike) {
+  const movements = statement.movements;
+  const { giftReceiptIds, giftedByOutlay } = giftInfo(statement);
+  const { collapsedDebitIds, labels } = earmarkPairs(movements);
+  const keptBySource = new Map<string, number>();
+  const receivedIds = new Set<string>();
+  for (const m of movements)
+    if (m.amountCents < 0 && m.creditSourceSplitId && m.memo?.trim() === GIFT_RECEIVED_MEMO) {
+      receivedIds.add(m.splitId);
+      keptBySource.set(
+        m.creditSourceSplitId,
+        (keptBySource.get(m.creditSourceSplitId) ?? 0) - m.amountCents,
+      );
+    }
+  const rows: StatementRow[] = [];
+  const bySplit = new Map<string, StatementRow>();
+  const monthEnd = new Map<string, number>();
+  let balance = 0;
+  for (const m of movements) {
+    let ausgelegt = m.amountCents < 0 ? -m.amountCents : 0;
+    let zurueck = m.amountCents > 0 ? m.amountCents : 0;
+    let geschenk = 0;
+    let geschenkKind: StatementRow['geschenkKind'] = null;
+    const merged = giftReceiptIds.has(m.splitId) || collapsedDebitIds.has(m.splitId);
+    if (giftReceiptIds.has(m.splitId)) zurueck = 0;
+    else if (collapsedDebitIds.has(m.splitId)) ausgelegt = 0;
+    else if (labels.has(m.splitId))
+      zurueck = 0; // earmark: moves no money
+    else if (receivedIds.has(m.splitId)) {
+      geschenk = ausgelegt;
+      ausgelegt = 0;
+      geschenkKind = 'received';
+    } else {
+      if (ausgelegt > 0 && (giftedByOutlay.get(m.splitId) ?? 0) > 0) {
+        geschenk = Math.min(ausgelegt, giftedByOutlay.get(m.splitId)!);
+        ausgelegt -= geschenk;
+        geschenkKind = 'given';
+      }
+      if (zurueck > 0) zurueck = Math.max(0, zurueck - (keptBySource.get(m.splitId) ?? 0));
+    }
+    balance += ausgelegt - zurueck;
+    const row = {
+      splitId: m.splitId,
+      ausgelegtCents: ausgelegt,
+      zurueckCents: zurueck,
+      geschenkCents: geschenk,
+      geschenkKind,
+      balanceCents: balance,
+      merged,
+    };
+    rows.push(row);
+    bySplit.set(m.splitId, row);
+    monthEnd.set(monthKey(m.date), balance);
+  }
+  /** Balance before the given month starts (0 before the first movement). */
+  const balanceBeforeMonth = (key: string) => {
+    let before = 0;
+    movements.forEach((m, i) => {
+      if (monthKey(m.date) < key) before = rows[i]!.balanceCents;
+    });
+    return before;
+  };
+  return { rows, bySplit, monthEnd, balanceBeforeMonth };
 }
 
 /** First index of the "current" stretch: after the last zero balance, never past an open outlay. */
@@ -159,17 +255,24 @@ export function earmarkPairs(movements: readonly ContactMovement[]) {
 }
 
 /**
- * Settled rows hidden by default: outlays with nothing remaining, repayments whose allocations
- * only touch such outlays and that keep no credit, and earmark bookings whose credit is used up.
+ * Settled rows hidden by default, as a closed set (greatest fixpoint) so that the hidden rows net
+ * to exactly zero in the row model:
+ * - an outlay with nothing remaining is hidden only if every repayment, credit use or gift that
+ *   settled it is hidden too (credit from an earmark counts as its source repayment);
+ * - a repayment is hidden only if it keeps no credit and all its cents went to hidden outlays
+ *   (never into an earmark, which has no money columns of its own);
+ * - an earmark pair whose credit is used up is hidden (it carries no amounts).
  * Display only: totals and balances are always computed over the full statement.
  */
 export function settledSplitIds(statement: SettlementStatementLike): Set<string> {
-  const hidden = new Set<string>();
   const lotOpen = (receiptSplitId: string) =>
     statement.credits
       ? statement.credits.some((c) => c.receiptSplitId === receiptSplitId && c.remainingCents > 0)
       : (statement.receipts.find((r) => r.receiptSplitId === receiptSplitId)?.creditCents ?? 0) > 0;
   const paired = new Set<string>();
+  const pairedDebits = new Set<string>();
+  const earmarkSource = new Map<string, string>();
+  const hidden = new Set<string>();
   for (const credit of statement.movements) {
     if (!credit.creditOnly || credit.bookingAmountCents !== 0) continue;
     const debit = statement.movements.find(
@@ -177,19 +280,48 @@ export function settledSplitIds(statement: SettlementStatementLike): Set<string>
     );
     if (!debit) continue;
     paired.add(credit.splitId).add(debit.splitId);
+    pairedDebits.add(debit.splitId);
+    earmarkSource.set(credit.splitId, debit.creditSourceSplitId!);
     if (!lotOpen(credit.splitId)) hidden.add(credit.splitId).add(debit.splitId);
   }
+  const origin = (id: string) => {
+    let current = id;
+    for (let i = 0; i < 20 && earmarkSource.has(current); i += 1)
+      current = earmarkSource.get(current)!;
+    return current;
+  };
+  // settlers: outlay -> repayments that paid it; targets: repayment -> outlays it paid.
+  const settlers = new Map<string, Set<string>>();
+  const targets = new Map<string, Set<string>>();
+  const link = (receiptId: string, outlayId: string) => {
+    const receipt = origin(receiptId);
+    (settlers.get(outlayId) ?? settlers.set(outlayId, new Set()).get(outlayId)!).add(receipt);
+    (targets.get(receipt) ?? targets.set(receipt, new Set()).get(receipt)!).add(outlayId);
+  };
+  for (const r of statement.receipts)
+    for (const a of r.allocations) if (a.amountCents > 0) link(r.receiptSplitId, a.outlaySplitId);
+  for (const u of statement.creditUses ?? [])
+    if (u.amountCents > 0) link(u.receiptSplitId, u.outlaySplitId);
+  const candidates = new Set<string>();
   for (const o of statement.outlays)
-    if (o.remainingCents === 0 && !paired.has(o.splitId)) hidden.add(o.splitId);
+    if (o.remainingCents === 0 && !paired.has(o.splitId)) candidates.add(o.splitId);
   for (const r of statement.receipts) {
-    if (paired.has(r.receiptSplitId) || lotOpen(r.receiptSplitId)) continue;
-    const targets = [
-      ...r.allocations.map((a) => a.outlaySplitId),
-      ...(statement.creditUses ?? [])
-        .filter((u) => u.receiptSplitId === r.receiptSplitId)
-        .map((u) => u.outlaySplitId),
-    ];
-    if (targets.length > 0 && targets.every((id) => hidden.has(id))) hidden.add(r.receiptSplitId);
+    const reach = targets.get(r.receiptSplitId);
+    if (paired.has(r.receiptSplitId) || lotOpen(r.receiptSplitId) || !reach?.size) continue;
+    if ([...reach].some((id) => pairedDebits.has(id))) continue;
+    candidates.add(r.receiptSplitId);
+  }
+  for (const id of candidates) hidden.add(id);
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const id of candidates) {
+      if (!hidden.has(id)) continue;
+      const others = settlers.get(id) ?? targets.get(id) ?? new Set<string>();
+      if ([...others].some((other) => !hidden.has(other))) {
+        hidden.delete(id);
+        changed = true;
+      }
+    }
   }
   return hidden;
 }

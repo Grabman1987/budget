@@ -207,7 +207,7 @@ it('detail history shows the advance under Ausgelegt and the repayment under Zur
     { name: 'Kontaktbuchungen im aktuellen Monat' },
     { timeout: 10000 },
   );
-  const rows = table.querySelectorAll('tbody tr');
+  const rows = table.querySelectorAll('tbody tr.contact-row');
   expect(rows[0]?.querySelector('.c-out')?.textContent).toBe('30,00 €');
   expect(rows[0]?.querySelector('.c-back')?.textContent).toBe('');
   expect(rows[0]?.querySelector('.c-status')?.textContent).toBe(
@@ -261,8 +261,10 @@ it('hides settled pairs by default and shows them with the toggle, balance uncha
   expect(screen.queryByRole('table', { name: 'Kontaktbuchungen im aktuellen Monat' })).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Erledigte zeigen' }));
   const table = await screen.findByRole('table', { name: 'Kontaktbuchungen im aktuellen Monat' });
-  expect(table.querySelectorAll('tbody tr')).toHaveLength(2);
-  expect(table.querySelector('tbody .c-status')?.textContent).toBe('erledigt 02.10.');
+  expect(table.querySelectorAll('tbody tr.contact-row')).toHaveLength(2);
+  expect(table.querySelector('tbody tr.contact-row .c-status')?.textContent).toBe(
+    'erledigt 02.10.',
+  );
   expect(screen.getByRole('button', { name: 'Erledigte ausblenden' })).toBeDefined();
   localStorage.removeItem('contacts.showSettled');
 });

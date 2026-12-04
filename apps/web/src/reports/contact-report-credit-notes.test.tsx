@@ -435,7 +435,7 @@ it('shows every open sheet including zero net with credit, keeping settled sheet
     expect(screen.getByRole('heading', { name: `Kontoblatt ${name}` })).toBeTruthy();
   expect(screen.queryByRole('heading', { name: 'Kontoblatt Beispiel Ausgeglichen' })).toBeNull();
   const table = screen.getByRole('table', { name: 'Offene Forderungen von Beispiel Nullsaldo' });
-  expect(table.querySelector('tfoot td.n')!.textContent).toBe('10,01 €');
+  expect(table.querySelector('tfoot td.c-bal')!.textContent).toBe('10,01 €');
   expect(screen.getAllByRole('link', { name: 'Guthaben ändern' })).toHaveLength(2);
   act(() => setAmountsHidden(true));
   expect(container.innerHTML).not.toMatch(/10,01|50,00/);
