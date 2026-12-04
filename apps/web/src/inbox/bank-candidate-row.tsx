@@ -20,6 +20,7 @@ import type { InboxStored } from './api';
 import { BankCandidate, type PreparedBankSuggestion } from './bank-candidate';
 import { bankRowMissing } from './bank-row-model';
 
+const TRANSFER_OPTION = '__transfer-account';
 type Match = {
   id: string;
   accountId?: string;
@@ -33,6 +34,8 @@ type Draft = {
   ruleId?: string | null | undefined;
   revision: string;
   target?: string | undefined;
+  /** Owner-picked own account for a transfer without a counter-booking (confirm path as for rules). */
+  transferAccountId?: string | undefined;
 };
 
 /** Local choices only: confirmation and rejection retain the audited writers and grouped Undo. */
@@ -71,7 +74,7 @@ export const BankCandidateRow = memo(function BankCandidateRow({
   const payees = useQuery({ ...payeesQuery(), enabled: loadLookups, subscribed: loadLookups });
   const accounts = useQuery({ ...accountsQuery(), enabled: loadLookups, subscribed: loadLookups });
   const [draft, setDraft] = useState<Draft>();
-  const [editing, setEditing] = useState<'payee' | 'suggestion' | 'category'>();
+  const [editing, setEditing] = useState<'payee' | 'suggestion' | 'category' | 'transferAccount'>();
   const [saving, setSaving] = useState(false);
   const [fullRequest, setFullRequest] = useState(0);
   const [formPrepared, setFormPrepared] = useState<{
@@ -122,6 +125,7 @@ export const BankCandidateRow = memo(function BankCandidateRow({
   const payeeId = draft?.payeeId ?? rule?.actions.payeeId ?? data?.cleanup.payeeId ?? '';
   const payee = payees.data?.payees.find((payee) => payee.id === payeeId);
   const transferId =
+    draft?.transferAccountId ??
     rule?.actions.transferAccountId ??
     (!rule && !draft && transferTargets.size === 0 ? data?.recurringTransferAccountId : undefined);
   const needsHistory =
@@ -168,6 +172,12 @@ export const BankCandidateRow = memo(function BankCandidateRow({
         matchingCounterparts.length === 1
       ? matchingCounterparts[0]
       : undefined;
+  const transferChoices = (accounts.data?.accounts ?? []).filter(
+    (account) =>
+      !account.closedAt &&
+      account.id !== data?.candidate.accountId &&
+      account.currency === item.bankCandidate?.currency,
+  );
   const transferring = Boolean(counterAccount || target?.action === 'transfer');
   const canPrefillTransfer =
     counterAccount && (draft?.ruleId !== undefined || transferTargets.size <= 1);
@@ -394,7 +404,7 @@ export const BankCandidateRow = memo(function BankCandidateRow({
   const listLabel = item.bankCandidate?.suggestion?.label;
   const listLabelText =
     !listLabel || listLabel.startsWith('Kategorie prüfen') ? undefined : listLabel;
-  const openEditor = (cell: 'payee' | 'suggestion' | 'category') => {
+  const openEditor = (cell: 'payee' | 'suggestion' | 'category' | 'transferAccount') => {
     setActive(true);
     setEditing(cell);
   };
@@ -519,8 +529,13 @@ export const BankCandidateRow = memo(function BankCandidateRow({
               aria-label="Vorschlag"
               value=""
               onChange={(event) => {
+                if (event.target.value === TRANSFER_OPTION) {
+                  setEditing('transferAccount');
+                  return;
+                }
                 const selectedRule = suggestions.find((entry) => entry.id === event.target.value);
                 choose({
+                  transferAccountId: undefined,
                   ruleId: event.target.value === 'manual' ? null : event.target.value,
                   // An explicit rule choice adopts its values; other suggestions retain edits.
                   ...(selectedRule
@@ -567,10 +582,46 @@ export const BankCandidateRow = memo(function BankCandidateRow({
                 </option>
               ))}
               <option value="manual">Manuell zuordnen</option>
+              <option value={TRANSFER_OPTION}>Umbuchung auf Konto …</option>
             </Select>
           </div>
+        ) : editing === 'transferAccount' ? (
+          <div className="bank-row-editor bank-row-editor-confirm">
+            <Select
+              aria-label="Umbuchung auf Konto"
+              value=""
+              onChange={(event) =>
+                choose({
+                  transferAccountId: event.target.value,
+                  ruleId: null,
+                  target: undefined,
+                })
+              }
+            >
+              <option value="" disabled hidden>
+                Zielkonto wählen
+              </option>
+              {transferChoices.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
+              ))}
+            </Select>
+            <button
+              type="button"
+              className="bank-row-full-form"
+              aria-label="Abbrechen"
+              title="Abbrechen"
+              onClick={() => {
+                setEditing(undefined);
+                row.current?.focus();
+              }}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
         ) : editing === 'category' && !transferring ? (
-          <div className="bank-row-editor">
+          <div className="bank-row-editor bank-row-editor-confirm">
             <CategoryCombobox
               label="Kategorie"
               categories={categories.filter((entry) => entry.id !== category?.id)}
@@ -579,10 +630,43 @@ export const BankCandidateRow = memo(function BankCandidateRow({
               allowCreate
               selectedName={category?.name ?? ''}
               leading={category ? [{ id: category.id, label: `${category.name} · Vorschlag` }] : []}
+              trailing={
+                transferChoices.length
+                  ? [{ id: TRANSFER_OPTION, label: 'Umbuchung auf Konto …' }]
+                  : []
+              }
               onSelect={(id) =>
-                choose({ categoryId: id, ruleId: null, payeeId, target: undefined })
+                id === TRANSFER_OPTION
+                  ? setEditing('transferAccount')
+                  : choose({ categoryId: id, ruleId: null, payeeId, target: undefined })
               }
             />
+            <button
+              type="button"
+              className="bank-row-editor-accept"
+              aria-label="Übernehmen"
+              title={missing?.reason ?? 'Vorschlag übernehmen'}
+              disabled={locked || Boolean(missing)}
+              onClick={() => {
+                setEditing(undefined);
+                confirm();
+              }}
+            >
+              <Check size={14} aria-hidden="true" />
+              Übernehmen
+            </button>
+            <button
+              type="button"
+              className="bank-row-full-form"
+              aria-label="Abbrechen"
+              title="Abbrechen"
+              onClick={() => {
+                setEditing(undefined);
+                row.current?.focus();
+              }}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
           </div>
         ) : (
           <div className="bank-suggestion-actions">

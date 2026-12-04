@@ -119,8 +119,16 @@ beforeEach(() => {
               : path.endsWith('/accounts')
                 ? {
                     accounts: [
-                      { id: 'account', name: 'Synthetic account' },
-                      { id: 'savings', name: 'Synthetic savings' },
+                      { id: 'account', name: 'Synthetic account', currency: 'EUR', closedAt: null },
+                      { id: 'savings', name: 'Synthetic savings', currency: 'EUR', closedAt: null },
+                      { id: 'card', name: 'Synthetic card', currency: 'EUR', closedAt: null },
+                      {
+                        id: 'closed',
+                        name: 'Synthetic closed',
+                        currency: 'EUR',
+                        closedAt: '2026-01-01',
+                      },
+                      { id: 'usd', name: 'Synthetic dollar', currency: 'USD', closedAt: null },
                     ],
                   }
                 : {
@@ -704,4 +712,81 @@ it.each([
   expect(
     screen.getByRole('button', { name: 'Vorschlag bestätigen: Regel: Synthetic rule' }),
   ).toBeTruthy();
+});
+
+it('books a transfer to a chosen own account without a counter-booking', async () => {
+  suggestions = [
+    {
+      id: 'rule',
+      name: 'Synthetic rule',
+      revision: 'rule-revision',
+      automatic: false,
+      unavailable: false,
+      actions: { categoryId: 'category' },
+    },
+  ];
+  show();
+  fireEvent.focus(screen.getByTestId('inbox-row'));
+  await screen.findByRole('button', { name: 'Regelvorschlag bitte im Formular prüfen.' });
+  editSuggestion();
+  fireEvent.change(screen.getByRole('combobox', { name: 'Vorschlag' }), {
+    target: { value: '__transfer-account' },
+  });
+  const target = screen.getByRole('combobox', { name: 'Umbuchung auf Konto' });
+  // Only open own accounts of the same currency, never the source account.
+  expect(
+    within(target)
+      .getAllByRole('option')
+      .map((o) => o.textContent),
+  ).toEqual(['Synthetic savings', 'Synthetic card']);
+  expect(writes).toEqual([]);
+  fireEvent.change(target, { target: { value: 'card' } });
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: /^Vorschlag bestätigen: Überweisung an Synthetic card/,
+    }),
+  );
+  await waitFor(() =>
+    expect(writes).toEqual([
+      {
+        categoryId: null,
+        candidateRevision: 'synthetic-revision',
+        verifyNewTransfer: true,
+        actions: { transferAccountId: 'card' },
+      },
+    ]),
+  );
+});
+
+it('offers the transfer to an own account in the category editor too', async () => {
+  show();
+  fireEvent.focus(screen.getByTestId('inbox-row'));
+  await screen.findByRole('button', { name: CONFIRM });
+  editCategory();
+  fireEvent.focus(screen.getByRole('combobox', { name: 'Kategorie' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Umbuchung auf Konto …' }));
+  expect(screen.getByRole('combobox', { name: 'Umbuchung auf Konto' })).toBeTruthy();
+});
+
+it('category editor confirms the suggestion with Übernehmen or returns with Abbrechen', async () => {
+  show();
+  fireEvent.focus(screen.getByTestId('inbox-row'));
+  await screen.findByRole('button', { name: CONFIRM });
+  editCategory();
+  expect(screen.getByRole('combobox', { name: 'Kategorie' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+  expect(screen.queryByRole('combobox', { name: 'Kategorie' })).toBeNull();
+  expect(screen.getByRole('button', { name: CONFIRM })).toBeTruthy();
+  expect(writes).toEqual([]);
+  editCategory();
+  fireEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
+  await waitFor(() =>
+    expect(writes).toEqual([
+      {
+        categoryId: 'category',
+        candidateRevision: 'synthetic-revision',
+        actions: { categoryId: 'category', payeeId: 'payee' },
+      },
+    ]),
+  );
 });
