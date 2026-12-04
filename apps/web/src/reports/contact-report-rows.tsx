@@ -66,6 +66,9 @@ export function ContactReportRows({
               creditCents={freeCredit}
               prepaidCents={prepaid}
               creditHref={creditHref}
+              opening={{
+                closing: stretchStart > 0 ? statement.movements[stretchStart - 1]! : null,
+              }}
               onOpen={onOpen}
               onGift={setGiftOutlay}
             />

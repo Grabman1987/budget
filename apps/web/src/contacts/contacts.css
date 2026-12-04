@@ -316,15 +316,6 @@
     min-height: var(--touch);
   }
 }
-.contact-gift-tag {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 0 6px;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-md);
-  color: var(--ink-2);
-  font-size: var(--fs-meta);
-}
 .contact-row-waived :is(.contact-date, .contact-amount, .contact-source) {
   color: var(--ink-2);
 }
@@ -490,14 +481,6 @@
   padding: 0;
   margin-inline-start: 4px;
 }
-.contact-ledger .contact-gift-tag {
-  margin: 0;
-  border: 0;
-  padding: 0;
-  font-style: italic;
-  color: var(--ink-2);
-  font-size: inherit;
-}
 .contact-ledger .contact-art {
   color: var(--ink-2);
   font-size: var(--fs-meta);
@@ -524,6 +507,22 @@
 }
 .contact-ledger .contact-foot :is(th, td) {
   font-weight: 600;
+}
+.contact-ledger .contact-carry td {
+  font-size: var(--fs-meta);
+  color: var(--ink-2);
+}
+.contact-ledger .contact-carry .c-date {
+  overflow: visible;
+  white-space: nowrap;
+}
+.contact-ledger .contact-carry-link {
+  margin-inline-start: 8px;
+}
+.contacts-sign-legend {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-meta);
 }
 .contact-ledger .contact-foot th {
   text-align: left;
@@ -595,6 +594,7 @@
     display: none !important;
   }
   .contact-ledger tr.contact-month-head td:not(.c-date),
+  .contact-ledger tr.contact-foot td.c-gift:empty,
   .contact-ledger tr.contact-foot td:empty,
   .contact-ledger tr.contact-row td:empty {
     display: none !important;
@@ -630,8 +630,19 @@
     align-self: center;
     text-align: center;
   }
-  .contact-ledger tr.contact-month-head {
+  .contact-ledger tr.contact-month-head,
+  .contact-ledger tr.contact-carry {
     display: block;
+    padding: 4px 0;
+  }
+  .contact-ledger tr.contact-carry td:not(.c-date),
+  .contact-ledger tr.contact-row td.c-gift {
+    display: none !important;
+  }
+  .contact-ledger tr.contact-carry td.c-date {
+    display: block;
+    padding: 0;
+    white-space: normal;
   }
   .contact-ledger tr.contact-month-head td.c-date {
     display: block;

@@ -42,7 +42,7 @@ import { PAGES } from '../nav/pages';
 import { PageFrame } from '../pages/placeholder-page';
 import { AppLink } from '../shell/app-link';
 import { BackButton } from '../shell/back-button';
-import { contactBalanceLine, contactBalanceWords } from './contact-balance';
+import { contactBalanceLine, contactBalanceWords, contactSignLegend } from './contact-balance';
 import { ContactActionsMenu } from './contact-menu';
 import { ContactOpenSince } from './contact-open-since';
 import { ContactAdvanceReport } from './contact-advance-report';
@@ -520,6 +520,7 @@ export function ContactBody({
   const closureIndex = statement.movements.findIndex(
     (movement) => movement.splitId === statement.closedThroughSplitId,
   );
+  const closingMovement = closureIndex >= 0 ? statement.movements[closureIndex]! : null;
   // Settled pairs are hidden by default (display only: balances and totals use the full statement).
   const [showSettled, setShowSettled] = useShowSettled();
   const settledIds = useMemo(() => settledSplitIds(statement), [statement]);
@@ -566,6 +567,9 @@ export function ContactBody({
           <p className={`contacts-balance is-${balance.tone}`}>
             <span className="contacts-balance-words">{balance.words}</span>{' '}
             <span className="contacts-balance-amount">{balance.amount}</span>
+          </p>
+          <p className="contacts-sign-legend">
+            {contactSignLegend(maskMoneyText(statement.contact.name))}
           </p>
           <div className="contacts-actions">
             <Button onClick={() => setReceipt((r) => !r)}>
@@ -660,6 +664,8 @@ export function ContactBody({
               movements={currentMonthMovements}
               title={monthTitle}
               caption="Kontaktbuchungen im aktuellen Monat"
+              carry
+              {...(visibleHistory.length === 0 ? { opening: { closing: closingMovement } } : {})}
               onOpen={openSource}
               onAllocate={setAllocationReceipt}
               onGift={reportReader ? undefined : setGiftOutlay}
@@ -691,6 +697,8 @@ export function ContactBody({
               title="Verlauf außerhalb des aktuellen Monats"
               heading="Verlauf"
               caption="Kontaktbuchungen außerhalb des aktuellen Monats"
+              carry
+              opening={{ closing: closingMovement }}
               onOpen={openSource}
               onAllocate={setAllocationReceipt}
               onGift={reportReader ? undefined : setGiftOutlay}
@@ -707,6 +715,7 @@ export function ContactBody({
                 title="Abgeschlossene Historie bis zum Ausgleich"
                 heading={false}
                 caption="Abgeschlossene Kontaktbuchungen bis zum Ausgleich"
+                carry
                 onOpen={openSource}
                 onAllocate={setAllocationReceipt}
                 onGift={reportReader ? undefined : setGiftOutlay}

@@ -4,6 +4,8 @@ import { receivableDelta } from './contact-balance';
 
 /** Memo of the booking that `waiveContactOutlay` creates; it is the only marker of a gift. */
 export const GIFT_MEMO = 'Geschenk an Kontakt';
+/** Memo of the booking `chooseContactCredit` creates when the owner keeps a contact's surplus. */
+export const GIFT_RECEIVED_MEMO = 'Geschenk erhalten';
 
 interface StatementLike {
   movements: ContactMovement[];
@@ -44,6 +46,104 @@ export function runningBalances(movements: readonly ContactMovement[]) {
     monthEnd.set(monthKey(m.date), balance);
   }
   return { after, monthEnd };
+}
+
+export interface StatementRow {
+  splitId: string;
+  /** What the contact owes more because of this row (Ausgelegt). */
+  ausgelegtCents: number;
+  /** What the contact owes less because of this row (Zurück). */
+  zurueckCents: number;
+  /** Gift amount carried by this row; never part of the balance. */
+  geschenkCents: number;
+  /** `given`: owner took an outlay over as a gift; `received`: owner kept the contact's surplus. */
+  geschenkKind: 'given' | 'received' | null;
+  /** Receivable balance after this row, derived from the columns only (positive = contact owes). */
+  balanceCents: number;
+  /** Not a row of its own: gift counter-receipt (merged into its outlay) or earmark debit half. */
+  merged: boolean;
+}
+
+/**
+ * Row model of the statement table. Every movement becomes one row with Ausgelegt / Zurück /
+ * Geschenk columns and a running balance that is the plain sum of those columns, so visible rows
+ * always add up: opening + Σ Ausgelegt − Σ Zurück = Stand.
+ *
+ * - An outlay taken over as a gift shows once: the gifted part moves to Geschenk, the owed rest
+ *   stays in Ausgelegt; its counter-receipt ("Geschenk an Kontakt") is merged away.
+ * - A kept surplus ("Geschenk erhalten") shows once in Geschenk; the repayment that created the
+ *   surplus shows only the part that was not kept (Zurück).
+ * - An earmark pair is one row carrying both halves (Ausgelegt and Zurück, net 0).
+ * The gift effect sits on the row of the outlay/repayment, i.e. from the day of that row, even if
+ * the owner decided the gift later; the domain balance differs only in that in-between period.
+ */
+export function statementRows(statement: StatementLike) {
+  const movements = statement.movements;
+  const { giftReceiptIds, giftedByOutlay } = giftInfo(statement);
+  const { collapsedDebitIds, labels } = earmarkPairs(movements);
+  const keptBySource = new Map<string, number>();
+  const receivedIds = new Set<string>();
+  for (const m of movements)
+    if (m.amountCents < 0 && m.creditSourceSplitId && m.memo?.trim() === GIFT_RECEIVED_MEMO) {
+      receivedIds.add(m.splitId);
+      keptBySource.set(
+        m.creditSourceSplitId,
+        (keptBySource.get(m.creditSourceSplitId) ?? 0) - m.amountCents,
+      );
+    }
+  const rows: StatementRow[] = [];
+  const bySplit = new Map<string, StatementRow>();
+  const monthEnd = new Map<string, number>();
+  let balance = 0;
+  for (const m of movements) {
+    let ausgelegt = m.amountCents < 0 ? -m.amountCents : 0;
+    let zurueck = m.amountCents > 0 ? m.amountCents : 0;
+    let geschenk = 0;
+    let geschenkKind: StatementRow['geschenkKind'] = null;
+    const merged = giftReceiptIds.has(m.splitId) || collapsedDebitIds.has(m.splitId);
+    if (giftReceiptIds.has(m.splitId)) zurueck = 0;
+    else if (collapsedDebitIds.has(m.splitId)) ausgelegt = 0;
+    else if (receivedIds.has(m.splitId)) {
+      geschenk = ausgelegt;
+      ausgelegt = 0;
+      geschenkKind = 'received';
+    } else {
+      if (ausgelegt > 0 && (giftedByOutlay.get(m.splitId) ?? 0) > 0) {
+        geschenk = Math.min(ausgelegt, giftedByOutlay.get(m.splitId)!);
+        ausgelegt -= geschenk;
+        geschenkKind = 'given';
+      }
+      if (zurueck > 0) zurueck = Math.max(0, zurueck - (keptBySource.get(m.splitId) ?? 0));
+    }
+    // The debit half of an earmark is shown on its credit row.
+    for (const [creditId, pair] of labels)
+      if (creditId === m.splitId) {
+        const debit = movements.find((x) => x.splitId === pair.debitSplitId)!;
+        ausgelegt += -debit.amountCents;
+      }
+    balance += ausgelegt - zurueck;
+    const row = {
+      splitId: m.splitId,
+      ausgelegtCents: ausgelegt,
+      zurueckCents: zurueck,
+      geschenkCents: geschenk,
+      geschenkKind,
+      balanceCents: balance,
+      merged,
+    };
+    rows.push(row);
+    bySplit.set(m.splitId, row);
+    monthEnd.set(monthKey(m.date), balance);
+  }
+  /** Balance before the given month starts (0 before the first movement). */
+  const balanceBeforeMonth = (key: string) => {
+    let before = 0;
+    movements.forEach((m, i) => {
+      if (monthKey(m.date) < key) before = rows[i]!.balanceCents;
+    });
+    return before;
+  };
+  return { rows, bySplit, monthEnd, balanceBeforeMonth };
 }
 
 /** First index of the "current" stretch: after the last zero balance, never past an open outlay. */

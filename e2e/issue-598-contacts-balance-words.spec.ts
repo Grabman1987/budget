@@ -147,9 +147,10 @@ test('contacts: open first, balance in words and colour, one title, Ausgleichen 
   await expect(detail.getByRole('button', { name: 'Ausgleichen', exact: true })).toHaveCount(0);
   // History: unsigned amounts, the Auslage sits in the Ausgelegt column.
   const month = detail.getByRole('table', { name: 'Kontaktbuchungen im aktuellen Monat' });
-  await expect(month.locator('tbody tr')).toHaveCount(1);
-  await expect(month.locator('tbody .c-out')).toHaveText('45,00 €');
-  await expect(month.locator('tbody .c-back')).toHaveText('');
+  await expect(month.locator('tbody tr.contact-row')).toHaveCount(1);
+  await expect(month.locator('tbody tr.contact-carry')).toHaveText(/Eröffnungssaldo: 0,00 €/);
+  await expect(month.locator('tbody tr.contact-row .c-out')).toHaveText('45,00 €');
+  await expect(month.locator('tbody tr.contact-row .c-back')).toHaveText('');
   await detail.getByRole('button', { name: `Weitere Aktionen: ${owes.name}` }).click();
   await expect(
     detail.getByRole('menuitem', { name: 'Ausgleichen ohne Geldbewegung' }),
@@ -187,8 +188,8 @@ test('contacts: open first, balance in words and colour, one title, Ausgleichen 
   // The settled outlay is hidden by default.
   await detail.getByRole('button', { name: 'Erledigte zeigen' }).click();
   const creditTable = detail.getByRole('table', { name: 'Kontaktbuchungen im aktuellen Monat' });
-  await expect(creditTable.locator('tbody .c-out')).toHaveText(['30,00 €', '']);
-  await expect(creditTable.locator('tbody .c-back')).toHaveText(['', '42,00 €']);
+  await expect(creditTable.locator('tbody tr.contact-row .c-out')).toHaveText(['30,00 €', '']);
+  await expect(creditTable.locator('tbody tr.contact-row .c-back')).toHaveText(['', '42,00 €']);
 
   // Zero: settled in words, neutral colour, no settle menu and no full-width button.
   await page.goto(`/konten/kontakte/${settled.id}?verlauf=1`);

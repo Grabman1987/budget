@@ -130,7 +130,8 @@ for (const profile of ['desktop', 'phone'] as const)
           name: /Ursprungsbuchung öffnen.*Synthetischer Geschenkanteil/,
         });
         await expect(open).toBeVisible();
-        await expect(table.getByRole('row')).toHaveCount(2);
+        // Header, the settlement's opening row and the one movement.
+        await expect(table.getByRole('row')).toHaveCount(3);
         // Dense ledger: the outlay stands unsigned in the "Ausgelegt" column.
         await expect(table.getByRole('cell', { name: '40,00 €', exact: true })).toBeVisible();
         await expect(region.locator('.contacts-balance')).toHaveText('Schuldet dir 60,00 €');
@@ -200,7 +201,8 @@ for (const profile of ['desktop', 'phone'] as const)
           [
             'Contact Alpha',
             'Zahlungen im Oktober 2026',
-            '01.10.2026 · Synthetischer Geschenkanteil · −40,00 €',
+            'Übertrag September: 20,00 €',
+            '01.10.2026 · Synthetischer Geschenkanteil · Ausgelegt 40,00 € · Stand 60,00 €',
             'Gesamtsaldo bis 20.10.2026: Schuldet dir 60,00 €',
           ].join('\n'),
         );

@@ -102,7 +102,9 @@ test('contact statement: edited allocation, excess credit, undo and retained bal
   await saveReceipt.click();
   await expect(panel.locator('.contacts-balance')).toContainText('60,00 €');
   await expect(
-    panel.getByRole('table', { name: 'Kontaktbuchungen im aktuellen Monat' }).locator('tbody tr'),
+    panel
+      .getByRole('table', { name: 'Kontaktbuchungen im aktuellen Monat' })
+      .locator('tbody tr.contact-row'),
   ).toContainText('deckt 1 Auslage');
   const readStatement = async () =>
     (await request.get(`${origin}/api/contacts/${contactId}`)).json();
@@ -167,7 +169,7 @@ test('contact statement: edited allocation, excess credit, undo and retained bal
   // Settled pairs are hidden by default.
   await panel.getByRole('button', { name: 'Erledigte zeigen' }).click();
   const statementRows = panel.getByRole('table', { name: 'Kontaktbuchungen im aktuellen Monat' });
-  await expect(statementRows.locator('tbody tr')).toHaveCount(2);
+  await expect(statementRows.locator('tbody tr.contact-row')).toHaveCount(2);
   const oldHistory = panel.getByText(
     /Abgeschlossene Historie bis zum Ausgleich anzeigen \(2 Buchungen\)/,
   );
@@ -176,7 +178,7 @@ test('contact statement: edited allocation, excess credit, undo and retained bal
   await expect(
     panel
       .getByRole('table', { name: 'Abgeschlossene Kontaktbuchungen bis zum Ausgleich' })
-      .locator('tbody tr'),
+      .locator('tbody tr.contact-row'),
   ).toHaveCount(2);
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });

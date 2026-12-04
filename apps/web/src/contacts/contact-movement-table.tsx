@@ -23,16 +23,21 @@ import {
   giftInfo,
   groupByMonth,
   outlaySettlement,
-  runningBalances,
+  statementRows,
+  GIFT_RECEIVED_MEMO,
 } from './contact-statement-rows';
 import type { Statement } from './contacts-page';
 
 const movementKind = (movement: ContactMovement) =>
   movement.memo?.startsWith('Ausgleich Kontakt')
     ? 'Ausgleich'
-    : movement.amountCents < 0
-      ? 'Auslage'
-      : 'Rückzahlung';
+    : movement.amountCents < 0 &&
+        movement.creditSourceSplitId &&
+        movement.memo?.trim() === GIFT_RECEIVED_MEMO
+      ? 'Geschenk erhalten'
+      : movement.amountCents < 0
+        ? 'Auslage'
+        : 'Rückzahlung';
 /** „Vorauszahlung Dezember 2026“ for a receipt marked as paid ahead; null otherwise. */
 const prepaymentLabel = (movement: ContactMovement) => {
   if (!movement.prepaymentFrom || !movement.prepaymentCents || movement.amountCents <= 0)
@@ -99,8 +104,17 @@ export function ContactMovementTable({
   creditCents,
   prepaidCents,
   creditHref,
+  carry = register,
+  opening,
 }: {
   register?: boolean;
+  /** Month groups start with „Übertrag <Vormonat>“ (default: report register only). */
+  carry?: boolean;
+  /**
+   * Start of the current settlement: this table shows „Eröffnungssaldo“ at its chronological start
+   * when all its rows lie after `closing` (the movement where everything was zero; null = start).
+   */
+  opening?: { closing: ContactMovement | null };
   totalCents?: number;
   creditCents?: number;
   /** Remaining prepaid credit; its own footer line, not part of `creditCents`. */
@@ -122,28 +136,52 @@ export function ContactMovementTable({
   // A tick only marks a row; the gift dialog opens from its own explicit button.
   const [skippedIds, setSkippedIds] = useState<ReadonlySet<string>>(new Set());
   const { giftReceiptIds, giftedByOutlay } = giftInfo(statement);
-  const balances = runningBalances(statement.movements);
-  const { monthEnd } = balances;
+  const model = statementRows(statement);
+  const { monthEnd } = model;
   const { collapsedDebitIds, labels: earmarkLabels } = earmarkPairs(statement.movements);
   const duplicateIds = contactDuplicateSplitIds(statement.movements);
   const shown = movements.filter(
     (movement) => !giftReceiptIds.has(movement.splitId) && !collapsedDebitIds.has(movement.splitId),
   );
-  // The collapsed debit halves of earmarks still count in month sums (balances never change).
-  const collapsedOutByMonth = new Map<string, number>();
-  for (const m of movements)
-    if (collapsedDebitIds.has(m.splitId))
-      collapsedOutByMonth.set(
-        m.date.slice(0, 7),
-        (collapsedOutByMonth.get(m.date.slice(0, 7)) ?? 0) - m.amountCents,
-      );
+  const monthly = register || carry;
+  const indexOf = (movement: ContactMovement) =>
+    statement.movements.findIndex((m) => m.splitId === movement.splitId);
+  const closingMovement = opening?.closing ?? null;
+  const showOpening =
+    !!opening &&
+    shown.length > 0 &&
+    Math.min(...shown.map(indexOf)) > (closingMovement ? indexOf(closingMovement) : -1);
+  const openingCents = closingMovement
+    ? (model.bySplit.get(closingMovement.splitId)?.balanceCents ?? 0)
+    : 0;
+  const openingNote = closingMovement ? noteOf(closingMovement) : '';
+  const openingText = `Eröffnungssaldo${closingMovement ? ` ${longDay(closingMovement.date)}` : ''}: ${eur(openingCents)}`;
+  const carryText = (key: string) => {
+    const previous = new Date(`${key}-01T00:00:00Z`);
+    previous.setUTCMonth(previous.getUTCMonth() - 1);
+    return `Übertrag ${new Intl.DateTimeFormat('de-AT', { month: 'long', timeZone: 'UTC' }).format(previous)}: ${eur(model.balanceBeforeMonth(key))}`;
+  };
+  const sumsOf = (rows: readonly ContactMovement[]) => {
+    const sums = { out: 0, back: 0, given: 0, received: 0 };
+    for (const m of rows) {
+      const row = model.bySplit.get(m.splitId);
+      if (!row) continue;
+      sums.out += row.ausgelegtCents;
+      sums.back += row.zurueckCents;
+      if (row.geschenkKind === 'given') sums.given += row.geschenkCents;
+      if (row.geschenkKind === 'received') sums.received += row.geschenkCents;
+    }
+    return sums;
+  };
   // Month grouping with a running balance belongs to the report; the detail page is already
   // split into month sections. The report reads newest first; balances stay chronological.
+  const chronological = monthly ? groupByMonth(shown, monthEnd) : [];
+  const firstKey = chronological[0]?.key;
   const groups = register
-    ? groupByMonth(shown, monthEnd)
-        .reverse()
-        .map((group) => ({ ...group, rows: [...group.rows].reverse() }))
-    : [{ key: 'all', title: '', rows: shown, endBalanceCents: 0 }];
+    ? chronological.reverse().map((group) => ({ ...group, rows: [...group.rows].reverse() }))
+    : monthly
+      ? chronological
+      : [{ key: 'all', title: '', rows: shown, endBalanceCents: 0 }];
   const asOfMonth = statement.asOf.slice(0, 7);
   const name = statement.contact.name;
   const rowInfo = (movement: ContactMovement) => {
@@ -165,29 +203,41 @@ export function ContactMovementTable({
       .sort((a, b) => a.date.localeCompare(b.date));
     return { outlay, giftedCents, waived, settlements, settlement };
   };
+  const gifts = sumsOf(shown);
+  // The Geschenk column only exists while the table holds a gift (dense rows, no empty column).
+  const giftCol = shown.some((m) => (model.bySplit.get(m.splitId)?.geschenkCents ?? 0) > 0);
   // Rebuilt from current rows/privacy on every render and again at the explicit click.
   // An earlier unmasked copy is never retained as fallback state.
   const text = () =>
     [
       lineText(maskMoneyText(name)),
       title,
+      ...(showOpening ? [[openingText, ...(openingNote ? [openingNote] : [])].join(' · ')] : []),
       ...groups.flatMap((group) => [
         ...(register ? [group.title] : []),
+        ...(monthly && !(showOpening && group.key === firstKey) ? [carryText(group.key)] : []),
         ...group.rows.map((movement) => {
-          const { giftedCents, settlement } = rowInfo(movement);
+          const { settlement } = rowInfo(movement);
           const earmark = earmarkLabels.get(movement.splitId);
+          const row = model.bySplit.get(movement.splitId)!;
           return [
             longDay(movement.date),
             earmark ? earmark.label : (prepaymentLabel(movement) ?? recipient(movement, name)),
             ...(purposeOf(movement) ? [`Zweck ${purposeOf(movement)}`] : []),
-            eur(movement.amountCents, { sign: true }),
+            ...(row.ausgelegtCents ? [`Ausgelegt ${eur(row.ausgelegtCents)}`] : []),
+            ...(row.zurueckCents ? [`Zurück ${eur(row.zurueckCents)}`] : []),
+            ...(row.geschenkCents
+              ? [
+                  `${row.geschenkKind === 'received' ? 'Geschenk erhalten' : 'Geschenk'} ${eur(row.geschenkCents)}`,
+                ]
+              : []),
             ...(settlement?.state === 'partial'
               ? [
                   `teilweise bezahlt ${eur(settlement.paidCents)} · Rest ${eur(settlement.remainingCents)}`,
                 ]
               : []),
             ...(duplicateIds.has(movement.splitId) ? ['mögliche Doppelbuchung'] : []),
-            ...(giftedCents > 0 ? ['Geschenk'] : []),
+            `Stand ${eur(row.balanceCents)}`,
           ].join(' · ');
         }),
         ...(register
@@ -195,6 +245,8 @@ export function ContactMovementTable({
           : []),
       ]),
       ...(totalCents !== undefined ? [`Offen: ${eur(totalCents)}`] : []),
+      ...(gifts.given ? [`Geschenkt: ${eur(gifts.given)}`] : []),
+      ...(gifts.received ? [`Geschenk erhalten: ${eur(gifts.received)}`] : []),
       `Gesamtsaldo bis ${longDay(statement.asOf)}: ${contactBalanceLine(statement.balanceCents)}`,
     ].join('\n');
   const copy = async () => {
@@ -209,7 +261,7 @@ export function ContactMovementTable({
   };
   // Report amounts stay in quiet ink: neither direction signals action or success.
   const renderRow = (movement: ContactMovement) => {
-    const { outlay, giftedCents, waived, settlements, settlement } = rowInfo(movement);
+    const { outlay, waived, settlements, settlement } = rowInfo(movement);
     const earmark = earmarkLabels.get(movement.splitId);
     const settledBy = settlements[settlements.length - 1];
     const repayment = statement.receipts.find((row) => row.receiptSplitId === movement.splitId);
@@ -246,9 +298,15 @@ export function ContactMovementTable({
     const note = noteOf(movement);
     // Real-money rows since the current settlement need payee and note; a muted marker, no text.
     const gaps = contactMovementGaps(movement);
-    const outlayCents = movement.amountCents < 0 ? -movement.amountCents : 0;
-    const backCents = movement.amountCents > 0 ? movement.amountCents : 0;
-    const balance = balances.after.get(movement.splitId);
+    const split = model.bySplit.get(movement.splitId);
+    const outlayCents = split?.ausgelegtCents ?? 0;
+    const backCents = split?.zurueckCents ?? 0;
+    const giftCents = split?.geschenkCents ?? 0;
+    const balance = split?.balanceCents;
+    const giftText =
+      giftCents > 0
+        ? `${kind === 'Geschenk erhalten' ? 'Geschenk erhalten' : 'Geschenk'} ${eur(giftCents)}`
+        : '';
     const allocated = repayment?.recorded ? repayment.allocations.length : 0;
     const status = waived
       ? 'Geschenk'
@@ -308,15 +366,8 @@ export function ContactMovementTable({
           {gaps?.note && <span className="contact-gap">Notiz fehlt</span>}
         </td>
         <td className="n contact-amount c-out">{outlayCents ? eur(outlayCents) : ''}</td>
-        <td className="n contact-amount c-back">
-          {backCents ? (
-            eur(backCents)
-          ) : giftedCents > 0 ? (
-            <span className="contact-gift-tag">Geschenk {eur(giftedCents)}</span>
-          ) : (
-            ''
-          )}
-        </td>
+        <td className="n contact-amount c-back">{backCents ? eur(backCents) : ''}</td>
+        {giftCol && <td className="n contact-amount c-gift">{giftCents ? eur(giftCents) : ''}</td>}
         <td className="n c-bal">{balance === undefined ? '' : eur(balance)}</td>
         <td
           className="c-status"
@@ -394,17 +445,41 @@ export function ContactMovementTable({
         </td>
         {/* Phone only, last so column positions stay: Datum · Zweck · Notiz in one line. */}
         <td className="c-meta">
-          {[longDay(movement.date), purpose, note].filter(Boolean).join(' · ')}
+          {[longDay(movement.date), purpose, note, giftText].filter(Boolean).join(' · ')}
         </td>
       </tr>
     );
   };
-  const monthSums = (group: { key: string; rows: ContactMovement[] }) => ({
-    out:
-      group.rows.reduce((sum, m) => (m.amountCents < 0 ? sum - m.amountCents : sum), 0) +
-      (collapsedOutByMonth.get(group.key) ?? 0),
-    back: group.rows.reduce((sum, m) => (m.amountCents > 0 ? sum + m.amountCents : sum), 0),
-  });
+  const monthSums = (group: { rows: ContactMovement[] }) => {
+    const sums = sumsOf(group.rows);
+    return { ...sums, gift: sums.given + sums.received };
+  };
+  /** Carry row: the balance brought into the month, or the start of the current settlement. */
+  const carryRow = (key: string, opens: boolean) => (
+    <tr className="contact-carry" key={`carry-${key}`}>
+      <td className="c-date" colSpan={5}>
+        <span className="contact-carry-text">{opens ? openingText : carryText(key)}</span>
+        {opens && openingNote && <span className="contact-carry-note"> · {openingNote}</span>}
+        {opens && closingMovement && (
+          <button
+            type="button"
+            className="contact-settled-link contact-carry-link"
+            data-contact-opening={closingMovement.splitId}
+            aria-label={`Buchung zum Eröffnungssaldo vom ${longDay(closingMovement.date)} öffnen`}
+            onClick={() => onOpen(closingMovement)}
+          >
+            Buchung öffnen
+          </button>
+        )}
+      </td>
+      <td className="n c-out" />
+      <td className="n c-back" />
+      {giftCol && <td className="n c-gift" />}
+      <td className="n c-bal" />
+      <td className="c-status" />
+      <td className="c-settle" />
+    </tr>
+  );
   const rows = (
     <>
       <thead>
@@ -430,6 +505,11 @@ export function ContactMovementTable({
           <th scope="col" className="n c-back">
             Zurück
           </th>
+          {giftCol && (
+            <th scope="col" className="n c-gift">
+              Geschenk
+            </th>
+          )}
           <th scope="col" className="n c-bal">
             Stand
           </th>
@@ -447,6 +527,8 @@ export function ContactMovementTable({
       </thead>
       {groups.map((group) => {
         const sums = monthSums(group);
+        const opens = showOpening && group.key === firstKey;
+        const carryNode = monthly && group.rows.length > 0 ? carryRow(group.key, opens) : null;
         return (
           <tbody key={group.key}>
             {register && group.rows.length > 0 && (
@@ -458,22 +540,32 @@ export function ContactMovementTable({
                 <td className="c-note" />
                 <td className="n c-out">{sums.out ? eur(sums.out) : ''}</td>
                 <td className="n c-back">{sums.back ? eur(sums.back) : ''}</td>
+                {giftCol && <td className="n c-gift">{sums.gift ? eur(sums.gift) : ''}</td>}
                 <td className="n c-bal">{eur(group.endBalanceCents)}</td>
                 <td className="c-status" />
                 <td className="c-settle" />
               </tr>
             )}
+            {/* Chronological start of the group: top, or bottom in the newest-first register. */}
+            {!register && carryNode}
             {group.rows.map(renderRow)}
+            {register && carryNode}
           </tbody>
         );
       })}
-      {totalCents !== undefined && (
+      {(totalCents !== undefined || gifts.given > 0 || gifts.received > 0) && (
         <tfoot>
           {[
-            { label: 'Offen:', cents: totalCents, key: 'open' },
+            ...(totalCents !== undefined
+              ? [{ label: 'Offen:', cents: totalCents, key: 'open' }]
+              : []),
             ...(creditCents ? [{ label: 'Guthaben:', cents: creditCents, key: 'credit' }] : []),
             ...(prepaidCents
               ? [{ label: 'Vorauszahlung:', cents: prepaidCents, key: 'prepaid' }]
+              : []),
+            ...(gifts.given > 0 ? [{ label: 'Geschenkt:', cents: gifts.given, key: 'given' }] : []),
+            ...(gifts.received > 0
+              ? [{ label: 'Geschenk erhalten:', cents: gifts.received, key: 'received' }]
               : []),
           ].map((line) => (
             <tr className="contact-foot" key={line.key}>
@@ -487,7 +579,14 @@ export function ContactMovementTable({
               <td className="c-note" />
               <td className="c-out" />
               <td className="c-back" />
-              <td className="n c-bal">{eur(line.cents)}</td>
+              {giftCol && (
+                <td className="n c-gift">
+                  {line.key === 'given' || line.key === 'received' ? eur(line.cents) : ''}
+                </td>
+              )}
+              <td className="n c-bal">
+                {line.key === 'given' || line.key === 'received' ? '' : eur(line.cents)}
+              </td>
               <td className="c-status">
                 {line.key === 'credit' && creditHref && (
                   <AppLink to={creditHref}>Guthaben ändern</AppLink>

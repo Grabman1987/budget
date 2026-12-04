@@ -221,7 +221,7 @@ test('1149 all open contacts stay visible and settled history stays closed, incl
   const netTable = page.getByRole('table', { name: `Offene Forderungen von ${netZero.name}` });
   // The open outlay and the repayment that left the credit are both part of the open stretch.
   await expect(netTable.locator('tbody tr:has([data-contact-source])')).toHaveCount(2);
-  await expect(netTable.locator('tfoot td.n').first()).toHaveText('10,01 €');
+  await expect(netTable.locator('tfoot td.c-bal').first()).toHaveText('10,01 €');
   await expect(page.getByRole('link', { name: 'Guthaben ändern', exact: true })).toHaveCount(2);
   for (const theme of ['light', 'dark']) {
     await page.evaluate((value) => (document.documentElement.dataset['theme'] = value), theme);
@@ -274,7 +274,7 @@ test('1149 all open contacts stay visible and settled history stays closed, incl
     exact: true,
   });
   await privacy.press('Enter');
-  await expect(netTable.locator('tfoot td.n').first()).toHaveText('••• €');
+  await expect(netTable.locator('tfoot td.c-bal').first()).toHaveText('••• €');
   await expect(page.locator('.r4-contact-report')).not.toContainText('10,01');
   await expect(page.locator('.r4-contact-report')).not.toContainText('50,00');
   await page.reload();

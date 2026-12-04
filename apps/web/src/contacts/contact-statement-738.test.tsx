@@ -183,8 +183,9 @@ function mount() {
 const EXPECTED_COPY = [
   'Contact Alpha',
   'Zahlungen im Oktober 2026',
-  '01.10.2026 · Synthetische Auslage · −40,00 € · teilweise bezahlt 15,00 € · Rest 25,00 €',
-  '02.10.2026 · Contact Alpha · +15,00 €',
+  'Übertrag September: 20,00 €',
+  '01.10.2026 · Synthetische Auslage · Ausgelegt 40,00 € · teilweise bezahlt 15,00 € · Rest 25,00 € · Stand 60,00 €',
+  '02.10.2026 · Contact Alpha · Zurück 15,00 € · Stand 45,00 €',
   'Gesamtsaldo bis 20.10.2026: Schuldet dir 45,00 €',
 ].join('\n');
 
@@ -195,7 +196,8 @@ it('keeps every movement in its exact section and copies only the named month wi
   const currentTable = await screen.findByRole('table', {
     name: 'Kontaktbuchungen im aktuellen Monat',
   });
-  expect(within(currentTable).getAllByRole('row')).toHaveLength(3);
+  // Header, Übertrag row and the two movements.
+  expect(within(currentTable).getAllByRole('row')).toHaveLength(4);
   // One line per row: Ausgelegt and Zurück are separate columns, the rest sits in the status.
   expect(
     Array.from(
@@ -205,7 +207,7 @@ it('keeps every movement in its exact section and copies only the named month wi
   ).toEqual(['40,00 €', '15,00 €']);
   expect(
     Array.from(currentTable.querySelectorAll('tbody .c-status'), (node) => node.textContent),
-  ).toEqual(['teilweise bezahlt 15,00 € · Rest 25,00 €', 'deckt 1 Auslage']);
+  ).toEqual(['', 'teilweise bezahlt 15,00 € · Rest 25,00 €', 'deckt 1 Auslage']);
   expect(within(currentTable).getByRole('columnheader', { name: 'Verrechnen' })).toBeTruthy();
   expect(
     within(currentTable).getByRole('button', {
@@ -245,8 +247,9 @@ it('copies masked money under privacy mode without retaining an unmasked fallbac
     [
       'Contact Alpha',
       'Zahlungen im Oktober 2026',
-      '01.10.2026 · Synthetische Auslage · ••• € · teilweise bezahlt ••• € · Rest ••• €',
-      '02.10.2026 · Contact Alpha · ••• €',
+      'Übertrag September: ••• €',
+      '01.10.2026 · Synthetische Auslage · Ausgelegt ••• € · teilweise bezahlt ••• € · Rest ••• € · Stand ••• €',
+      '02.10.2026 · Contact Alpha · Zurück ••• € · Stand ••• €',
       'Gesamtsaldo bis 20.10.2026: Schuldet dir ••• €',
     ].join('\n'),
   );
