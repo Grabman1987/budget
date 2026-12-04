@@ -470,7 +470,7 @@ export function ContactMovementTable({
             type="button"
             className="contact-settled-link contact-carry-link"
             data-contact-opening={closingMovement.splitId}
-            aria-label={`Buchung zum Eröffnungssaldo vom ${longDay(closingMovement.date)} öffnen`}
+            aria-label={`Buchung öffnen · Eröffnungssaldo vom ${longDay(closingMovement.date)}`}
             onClick={() => onOpen(closingMovement)}
           >
             Buchung öffnen
