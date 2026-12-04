@@ -26,7 +26,7 @@ import {
   type ContactCredit,
   type OpenContactOutlay,
 } from '@budget/domain';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useBlocker, useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Info, Pencil } from 'lucide-react';
@@ -47,9 +47,14 @@ import { ContactActionsMenu } from './contact-menu';
 import { ContactOpenSince } from './contact-open-since';
 import { ContactAdvanceReport } from './contact-advance-report';
 import { allocationReasonText, settledSplitIds } from './contact-statement-rows';
+import { exportItems } from './contact-export';
+import { ContactMerchantGroups, ContactSummary } from './contact-summary';
 import {
   ContactBookingSource,
   ContactMovementTable,
+  noteOf,
+  prepaymentLabel,
+  recipient,
   type ContactSourceOpening,
 } from './contact-movement-table';
 import './contacts.css';
@@ -427,10 +432,17 @@ export function ContactStatementPage() {
   const { id } = useParams({ strict: false }) as { id: string };
   const { verlauf } = useSearch({ strict: false }) as { verlauf?: number };
   const context = verlauf === 1 ? { verlauf } : {};
+  // Stichtag: null = today (no parameter, the plain statement).
+  const [stichtag, setStichtag] = useState<string | null>(null);
   const statement = useQuery({
-    queryKey: [...LEDGER_KEY, 'contact', id],
+    queryKey: [...LEDGER_KEY, 'contact', id, stichtag],
     enabled: !!id,
-    queryFn: () => request<Statement>('GET', contactUrl(id)),
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      request<Statement>(
+        'GET',
+        stichtag ? `${contactUrl(id)}?asOf=${encodeURIComponent(stichtag)}` : contactUrl(id),
+      ),
   });
   return (
     <PageFrame meta={META}>
@@ -452,6 +464,7 @@ export function ContactStatementPage() {
             key={id}
             statement={statement.data}
             ready={!statement.isFetching && !statement.isError}
+            onAsOfChange={(day) => setStichtag(day)}
           />
         )}
       </section>
@@ -488,14 +501,41 @@ function useShowSettled() {
   ] as const;
 }
 
+const VIEW_KEY = 'contacts.view';
+type ContactView = 'chronological' | 'merchant';
+/** Per-viewer view choice; storage may be unavailable, then it only lasts for the visit. */
+function useContactView() {
+  const [view, setView] = useState<ContactView>(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === 'merchant' ? 'merchant' : 'chronological';
+    } catch {
+      return 'chronological';
+    }
+  });
+  return [
+    view,
+    (next: ContactView) => {
+      setView(next);
+      try {
+        localStorage.setItem(VIEW_KEY, next);
+      } catch {
+        // Remembering is a convenience only.
+      }
+    },
+  ] as const;
+}
+
 export function ContactBody({
   statement,
   ready,
   reportReader = false,
+  onAsOfChange,
 }: {
   statement: Statement;
   ready: boolean;
   reportReader?: boolean;
+  /** Set on the detail page: shows the Stichtag input and reloads the statement as of that day. */
+  onAsOfChange?: ((day: string | null) => void) | undefined;
 }) {
   useAmountPrivacy();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -524,6 +564,8 @@ export function ContactBody({
   // Settled pairs are hidden by default (display only: balances and totals use the full statement).
   const [showSettled, setShowSettled] = useShowSettled();
   const settledIds = useMemo(() => settledSplitIds(statement), [statement]);
+  const [view, setView] = useContactView();
+  const showMerchants = !reportReader && view === 'merchant';
   const hideSettled = !reportReader && !showSettled;
   const isHidden = (movement: ContactMovement) => hideSettled && settledIds.has(movement.splitId);
   const settledCount = reportReader
@@ -551,6 +593,14 @@ export function ContactBody({
       movement.date.slice(0, 7) !== currentMonth &&
       !openOlderIds.has(movement.splitId) &&
       !isHidden(movement),
+  );
+  const items = exportItems(
+    statement,
+    (movement) => ({
+      label: prepaymentLabel(movement) ?? recipient(movement, statement.contact.name),
+      note: noteOf(movement),
+    }),
+    hideSettled ? settledIds : new Set(),
   );
   return (
     <div className="contacts-form" ref={readerRoot}>
@@ -639,6 +689,34 @@ export function ContactBody({
       )}
       {ready && (
         <>
+          {!reportReader && (
+            <div className="contacts-view-tools">
+              <Segmented
+                label="Ansicht"
+                options={[
+                  { value: 'chronological', label: 'Chronologisch' },
+                  { value: 'merchant', label: 'Nach Händler' },
+                ]}
+                value={view}
+                onChange={setView}
+              />
+              {onAsOfChange && (
+                <label className="contacts-asof">
+                  Stand am
+                  <input
+                    type="date"
+                    value={statement.asOf}
+                    onChange={(event) => {
+                      if (/^\d{4}-\d{2}-\d{2}$/.test(event.target.value))
+                        onAsOfChange(
+                          event.target.value === todayInVienna() ? null : event.target.value,
+                        );
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+          )}
           {settledCount > 0 && (
             <Button
               variant="ghost"
@@ -649,79 +727,88 @@ export function ContactBody({
               {showSettled ? 'Erledigte ausblenden' : 'Erledigte zeigen'}
             </Button>
           )}
-          {currentMonthMovements.length === 0 ? (
-            <>
-              <h3>{monthTitle}</h3>
-              <p>
-                {allCurrentMonthMovements.length > 0
-                  ? 'Alle Buchungen dieses Monats sind erledigt.'
-                  : 'In diesem Monat gibt es noch keine Kontaktbuchungen.'}
-              </p>
-            </>
+          {showMerchants ? (
+            <ContactMerchantGroups items={items} />
           ) : (
-            <ContactMovementTable
-              statement={statement}
-              movements={currentMonthMovements}
-              title={monthTitle}
-              caption="Kontaktbuchungen im aktuellen Monat"
-              carry
-              {...(visibleHistory.length === 0 ? { opening: { closing: closingMovement } } : {})}
-              onOpen={openSource}
-              onAllocate={setAllocationReceipt}
-              onGift={reportReader ? undefined : setGiftOutlay}
-            />
-          )}
-          {openOlderOutlays.length > 0 && (
-            <section aria-labelledby="contacts-open-older">
-              <ContactMovementTable
-                statement={statement}
-                movements={openOlderOutlays}
-                title="Offene ältere Auslagen"
-                headingId="contacts-open-older"
-                caption="Noch offene Auslagen aus früheren Monaten"
-                onOpen={openSource}
-                onAllocate={setAllocationReceipt}
-                onGift={reportReader ? undefined : setGiftOutlay}
-              />
-            </section>
-          )}
-          {visibleHistory.length === 0 ? (
             <>
-              <h3>Verlauf</h3>
-              <p>Noch keine ältere oder spätere Kontaktbewegung.</p>
+              {currentMonthMovements.length === 0 ? (
+                <>
+                  <h3>{monthTitle}</h3>
+                  <p>
+                    {allCurrentMonthMovements.length > 0
+                      ? 'Alle Buchungen dieses Monats sind erledigt.'
+                      : 'In diesem Monat gibt es noch keine Kontaktbuchungen.'}
+                  </p>
+                </>
+              ) : (
+                <ContactMovementTable
+                  statement={statement}
+                  movements={currentMonthMovements}
+                  title={monthTitle}
+                  caption="Kontaktbuchungen im aktuellen Monat"
+                  carry
+                  {...(visibleHistory.length === 0
+                    ? { opening: { closing: closingMovement } }
+                    : {})}
+                  onOpen={openSource}
+                  onAllocate={setAllocationReceipt}
+                  onGift={reportReader ? undefined : setGiftOutlay}
+                />
+              )}
+              {openOlderOutlays.length > 0 && (
+                <section aria-labelledby="contacts-open-older">
+                  <ContactMovementTable
+                    statement={statement}
+                    movements={openOlderOutlays}
+                    title="Offene ältere Auslagen"
+                    headingId="contacts-open-older"
+                    caption="Noch offene Auslagen aus früheren Monaten"
+                    onOpen={openSource}
+                    onAllocate={setAllocationReceipt}
+                    onGift={reportReader ? undefined : setGiftOutlay}
+                  />
+                </section>
+              )}
+              {visibleHistory.length === 0 ? (
+                <>
+                  <h3>Verlauf</h3>
+                  <p>Noch keine ältere oder spätere Kontaktbewegung.</p>
+                </>
+              ) : (
+                <ContactMovementTable
+                  statement={statement}
+                  movements={visibleHistory}
+                  title="Verlauf außerhalb des aktuellen Monats"
+                  heading="Verlauf"
+                  caption="Kontaktbuchungen außerhalb des aktuellen Monats"
+                  carry
+                  opening={{ closing: closingMovement }}
+                  onOpen={openSource}
+                  onAllocate={setAllocationReceipt}
+                  onGift={reportReader ? undefined : setGiftOutlay}
+                />
+              )}
+              {archived.length > 0 && (
+                <details className="contacts-closed-history">
+                  <summary>
+                    Abgeschlossene Historie bis zum Ausgleich anzeigen ({archived.length} Buchungen)
+                  </summary>
+                  <ContactMovementTable
+                    statement={statement}
+                    movements={archived}
+                    title="Abgeschlossene Historie bis zum Ausgleich"
+                    heading={false}
+                    caption="Abgeschlossene Kontaktbuchungen bis zum Ausgleich"
+                    carry
+                    onOpen={openSource}
+                    onAllocate={setAllocationReceipt}
+                    onGift={reportReader ? undefined : setGiftOutlay}
+                  />
+                </details>
+              )}
             </>
-          ) : (
-            <ContactMovementTable
-              statement={statement}
-              movements={visibleHistory}
-              title="Verlauf außerhalb des aktuellen Monats"
-              heading="Verlauf"
-              caption="Kontaktbuchungen außerhalb des aktuellen Monats"
-              carry
-              opening={{ closing: closingMovement }}
-              onOpen={openSource}
-              onAllocate={setAllocationReceipt}
-              onGift={reportReader ? undefined : setGiftOutlay}
-            />
           )}
-          {archived.length > 0 && (
-            <details className="contacts-closed-history">
-              <summary>
-                Abgeschlossene Historie bis zum Ausgleich anzeigen ({archived.length} Buchungen)
-              </summary>
-              <ContactMovementTable
-                statement={statement}
-                movements={archived}
-                title="Abgeschlossene Historie bis zum Ausgleich"
-                heading={false}
-                caption="Abgeschlossene Kontaktbuchungen bis zum Ausgleich"
-                carry
-                onOpen={openSource}
-                onAllocate={setAllocationReceipt}
-                onGift={reportReader ? undefined : setGiftOutlay}
-              />
-            </details>
-          )}
+          {!reportReader && <ContactSummary statement={statement} items={items} />}
         </>
       )}
       <ContactRenameDialog
