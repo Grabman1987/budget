@@ -58,6 +58,8 @@ import {
 } from './api';
 import {
   buildCreate,
+  contactEntryErrors,
+  hasContactShare,
   buildPatch,
   draftFromBooking,
   emptyDraft,
@@ -816,6 +818,8 @@ export function CaptureForm({
       // write the payee, then the booking: a refused save leaves no payee behind.
       const { name, known } = typedPayee();
       const planned = name === '' ? null : (known?.id ?? 'new-payee');
+      const contactProblems = contactEntryErrors(filled, name !== '');
+      if (Object.keys(contactProblems).length > 0) return setErrors(contactProblems);
       if (editing) {
         const plan = (payeeId: string | null) =>
           buildPatch(editing, filled, payeeId, unlock, advance);
@@ -1492,6 +1496,7 @@ export function CaptureForm({
                 )}
                 <Combobox
                   label={draft.kind === 'income' ? 'Von (Zahler)' : 'Empfänger'}
+                  error={errors.payee}
                   value={draft.payee}
                   placeholder={mobileRedesign ? 'Empfänger wählen' : 'Suchen oder neu anlegen'}
                   captureOverlay={mobileRedesign}
@@ -1645,7 +1650,7 @@ export function CaptureForm({
             </div>
           )}
           <div className="bk-col-memo">
-            <Field label="Notiz">
+            <Field label="Notiz" error={errors.memo}>
               {({ id }) => (
                 <textarea
                   ref={noteRef}
@@ -1653,7 +1658,7 @@ export function CaptureForm({
                   className="input bk-note"
                   rows={1}
                   value={draft.memo}
-                  placeholder="Optional"
+                  placeholder={hasContactShare(lineDraft) ? 'Pflicht bei Kontakt' : 'Optional'}
                   autoComplete="off"
                   onChange={(e) => set('memo', e.target.value)}
                 />

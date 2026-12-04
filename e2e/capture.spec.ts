@@ -331,6 +331,7 @@ test('a split with a contact share: the chain shows what is left, saving waits u
   await expect(chain).toContainText(/\d,\d\d €/);
   await expect(chain).toContainText('Rest: 0,00');
   await expect(save).toBeEnabled();
+  await panel.getByLabel('Notiz', { exact: true }).fill('Synthetische Notiz');
   await save.click();
 
   const row = page.getByRole('row', { name: new RegExp(`Restaurant ${tag}`) });
@@ -387,6 +388,7 @@ test('an income with a contact share (repayment) books through Auslagen', async 
   await panel.getByLabel('Kategorie', { exact: true }).fill('Anna Muster');
   await panel.getByRole('option', { name: /Anna Muster/ }).click();
   await expect(panel.getByLabel('Kategorie', { exact: true })).toHaveValue(/Anna Muster/);
+  await panel.getByLabel('Notiz', { exact: true }).fill('Synthetische Notiz');
   await captureSaveControl(panel).click();
   const row = page.getByRole('row', { name: new RegExp(`Anna ${tag}`) });
   await expect(row).toContainText('Auslagen');
@@ -586,6 +588,7 @@ test('Auslage für Kontakt: a new contact is created in place and selected at on
   // The contact is there for the contacts API as well.
   const response = await page.request.get('/api/contacts?history=1');
   expect(JSON.stringify(await response.json())).toContain(name);
+  await panel.getByLabel('Notiz', { exact: true }).fill('Synthetische Notiz');
   await page.keyboard.press('Control+Enter');
   const row = page.getByRole('row', { name: new RegExp(`Kino ${tag}`) });
   await expect(row).toContainText('Auslagen');

@@ -59,6 +59,8 @@ test('contact statement: edited allocation, excess credit, undo and retained bal
       accountId,
       date,
       amountCents,
+      payeeName: 'Händler X',
+      memo: 'Notiz',
       splits: [{ categoryId: advance.id, contactId, amountCents }],
     });
   }

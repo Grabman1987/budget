@@ -54,6 +54,7 @@ test('a shared purchase can retain contact credit and leave the share open', asy
   await choice.uncheck();
   await expect(share).toContainText('vorher und danach 3,01 €');
   await expect(share).toContainText('Der Anteil bleibt bis zur Rückzahlung offen.');
+  await dialog.getByLabel('Notiz', { exact: true }).fill('Synthetische Notiz');
   await captureSaveControl(dialog).click();
   await expect(dialog).toBeHidden();
   expect(await statement()).toMatchObject({

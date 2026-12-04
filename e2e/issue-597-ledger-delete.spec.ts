@@ -82,7 +82,7 @@ test('597 immediate delete, protected explanation, paired bulk preview and exact
     statementBalanceCents: -890,
   });
   const linked = await expense('Synthetic delete linked', -300, {
-    payeeName: 'Händler X',
+    payeeName: 'Synthetic delete linked',
     splits: [{ categoryId: advance.id, contactId: contact.id, amountCents: -300 }],
   });
   await post('/contacts/' + contact.id + '/settlements', {
