@@ -238,4 +238,16 @@ Als Nutzer will ich im Kontakt-Auszug jede Zahl aus den sichtbaren Zeilen nachre
   3. Die Fußzeile zeigt „Geschenkt:“ und „Geschenk erhalten:“, nur wenn sie nicht null sind.
   4. Am Anfang der aktuellen Abrechnung steht „Eröffnungssaldo <Datum>: <Betrag>“ mit Notiz und Link zur Abschlussbuchung; jeder Monat beginnt mit „Übertrag <Vormonat>: <Betrag>“. Eröffnung + Σ Ausgelegt − Σ Zurück ergibt den angezeigten Stand.
 - **Regeln:** Reine Anzeige, Salden und Verrechnung bleiben unverändert. Wird ein Geschenk später als die Auslage beschlossen, zeigt die Tabelle es ab der Auslage; nur in der Zwischenzeit weicht der Stand vom Buchungsstand ab. Ausgeblendete erledigte Zeilen ergeben zusammen genau 0 (eine Auslage bleibt sichtbar, solange eine Rückzahlung, Gutschrift oder ein Geschenk dazu sichtbar ist; eine Rückzahlung mit Restguthaben bleibt sichtbar); nur zwischen Auslage und Rückzahlung eines ausgeblendeten Paars weichen die sichtbaren Zeilen vom Stand ab. Eine Vormerkung hat keine Geldspalten, der Betrag steht im Text. Der Kopiertext folgt derselben Struktur.
-- **Status:** geplant (PR offen, Durchsicht ausstehend) — **Verweis:** #1405
+- **Status:** live (Nutzerabnahme offen) — **Verweis:** #1405
+
+## Kontakt-Detail: nach Händler, Summen, Stichtag, Export (#1407)
+
+Als Nutzer will ich im Kontakt-Detail sehen, wofür ich wie viel ausgelegt habe, die Summen zu einem Stichtag prüfen und die Liste kopieren, um sie dem Kontakt zu schicken.
+
+- **Ablauf:**
+  1. Über der Tabelle wechselt „Chronologisch | Nach Händler“ die Ansicht (wird je Gerät gemerkt). „Nach Händler“ zeigt eine Zeile je Empfänger mit Anzahl und den Summen Ausgelegt, Zurück, Geschenk, nach Ausgelegt absteigend sortiert; Aufklappen zeigt die einzelnen Buchungen mit Notiz. Interne Zeilen stehen unter ihrer Art, Rückzahlungen unter dem Namen des Kontakts. „Erledigte zeigen“ gilt auch hier.
+  2. Unter beiden Ansichten stehen die Summen: Σ Ausgelegt, Σ Zurück, Σ offene Forderungen, Vorauszahlungen, Geschenkt und Geschenk erhalten (nur wenn nicht null) und Saldo.
+  3. „Stand am“ (Standard heute) rechnet Zeilen, Summen und Saldo zu diesem Tag; spätere Bewegungen zählen nicht.
+  4. „In Zwischenablage kopieren“ kopiert je Zeile `* <Posten> (TT.MM.JJJJ), <Betrag>` (Händler und Notiz, Ausgelegt positiv, Zurück negativ, z. B. `1.234,56` und `-800,00`), Geschenke mit dem Zusatz „ (Geschenk)“ ohne Einfluss auf die Summe, am Ende `Summe: <Saldo>`. Der Text folgt Ansicht, Stichtag und „Erledigte zeigen“; Vormerkungen (kein Geld) fehlen.
+- **Regeln:** Reine Anzeige, keine Buchung aus dem Bericht. Summen und Export kommen aus demselben Zeilenmodell wie die Tabelle; der Stichtag nutzt den bestehenden Parameter `asOf` des Kontoauszugs. „Abschnitt kopieren“ an den Tabellen bleibt unverändert.
+- **Status:** geplant (PR offen, Durchsicht ausstehend) — **Verweis:** #1407

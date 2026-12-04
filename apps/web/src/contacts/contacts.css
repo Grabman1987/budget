@@ -719,3 +719,47 @@
 :root:has([data-budget-redesign='1']) .contacts-show-settled {
   align-self: flex-start;
 }
+
+/* Detail view: view switch, Stichtag, merchant groups, summary footer. */
+:root:has([data-budget-redesign='1']) .contacts-view-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3, 12px);
+}
+:root:has([data-budget-redesign='1']) .contacts-asof {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+:root:has([data-budget-redesign='1']) .contact-merchant > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.5rem repeat(3, minmax(5.5rem, auto));
+  gap: var(--space-2, 8px);
+  align-items: baseline;
+  cursor: pointer;
+  padding: 6px 0;
+}
+:root:has([data-budget-redesign='1']) .contact-merchant-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root:has([data-budget-redesign='1']) .contact-merchant-count {
+  text-align: right;
+}
+:root:has([data-budget-redesign='1']) .contact-summary-lines {
+  margin: 0;
+}
+:root:has([data-budget-redesign='1']) .contact-summary-line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+}
+:root:has([data-budget-redesign='1']) .contact-summary-line dt,
+:root:has([data-budget-redesign='1']) .contact-summary-line dd {
+  margin: 0;
+}
+:root:has([data-budget-redesign='1']) .contact-summary-line.is-balance {
+  font-weight: 600;
+}
