@@ -26,7 +26,7 @@ import {
   type ContactCredit,
   type OpenContactOutlay,
 } from '@budget/domain';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useBlocker, useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Info, Pencil } from 'lucide-react';
@@ -435,9 +435,8 @@ export function ContactStatementPage() {
   // Stichtag: null = today (no parameter, the plain statement).
   const [stichtag, setStichtag] = useState<string | null>(null);
   const statement = useQuery({
-    queryKey: [...LEDGER_KEY, 'contact', id, stichtag],
+    queryKey: stichtag ? [...LEDGER_KEY, 'contact', id, stichtag] : [...LEDGER_KEY, 'contact', id],
     enabled: !!id,
-    placeholderData: keepPreviousData,
     queryFn: () =>
       request<Statement>(
         'GET',
