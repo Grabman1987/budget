@@ -104,6 +104,8 @@ for (const scenario of [
       accountId: account.id,
       date: '2026-10-10',
       amountCents: -1234,
+      payeeName: 'Händler X',
+      memo: 'Notiz',
       splits: [{ categoryId: categories[3], contactId: contact.id, amountCents: -1234 }],
     });
     const before = await (await request.get('/api/budget/2026-10')).json();

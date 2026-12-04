@@ -32,6 +32,7 @@ async function fixture(request: APIRequestContext, info: TestInfo) {
     date: '2026-09-01',
     amountCents: -10000,
     status: 'pending',
+    payeeName: 'Händler X',
     splits: [
       {
         categoryId: 'e2e-auslagen',

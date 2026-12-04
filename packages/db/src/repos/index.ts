@@ -135,3 +135,4 @@ export * from './statement-purchase-check';
 export * from './scenario-baseline';
 export * from './contact-checklist';
 export * from './contact-advance-report';
+export * from './contact-quality';

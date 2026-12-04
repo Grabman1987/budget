@@ -59,6 +59,7 @@ for (const profile of ['desktop', 'phone'] as const)
             accountId: account.id,
             date,
             amountCents,
+            payeeName: memo,
             splits: [{ categoryId: advance.id, contactId: contact.id, amountCents, memo }],
           })
         ).bookings[0];
@@ -81,6 +82,7 @@ for (const profile of ['desktop', 'phone'] as const)
           date: '2026-10-01',
           amountCents: -5500,
           memo: 'Synthetische gemeinsame Zahlung',
+          payeeName: 'Synthetischer Geschenkanteil',
           splits: [
             {
               categoryId: advance.id,

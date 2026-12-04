@@ -49,6 +49,7 @@ test('596 native selected total, protected skips and one exact Undo', async ({
     statementBalanceCents: -890,
   });
   const linked = await booking('Synthetic linked', -300, {
+    payeeName: 'Händler X',
     splits: [{ categoryId: advance.id, contactId: contact.id, amountCents: -300 }],
   });
   const ids = [a.id, b.id, locked.id, linked.id];

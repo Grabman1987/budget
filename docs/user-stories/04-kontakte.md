@@ -200,3 +200,16 @@ Als Nutzer will ich, dass meine Kategorie-Auswertungen nur meinen eigenen Anteil
   2. „Zurückgezahlt“ zählt am Tag der Zahlung; Guthaben, das eine spätere Auslage deckt, zählt am Tag dieser Auslage. Geschenke („Geschenk an Kontakt“) gelten als ausgeglichen, aber nicht als zurückgezahlt.
   3. Beträge in Cent; der Bericht liest nur und ändert nichts.
 - **Status:** live (Nutzerabnahme offen) — **Verweis:** #1322, #1393
+
+## Kontaktbuchungen brauchen Empfänger und Notiz (#1401)
+
+Als Nutzer will ich, dass jede Kontaktbewegung einen Empfänger und eine Notiz trägt, damit der Kontoauszug eines Kontakts ohne Nachfragen lesbar ist.
+
+- **Ablauf:**
+  1. Speichere ich eine Buchung mit Kontaktanteil, verlangt die App einen Empfänger und eine Notiz (Buchungsnotiz oder Notiz des Anteils); sonst steht „Kontakt-Buchungen brauchen Empfänger und Notiz.“ und nichts wird gespeichert.
+  2. Den Empfänger einer bereits mit einer Rückzahlung verknüpften Auslage kann ich ändern, ohne die Verknüpfung zu lösen; Betrag und Teilbeträge bleiben gesperrt.
+  3. In der Kontakttabelle zeigt eine Bewegung ab 01.10.2026 mit echtem Geld ohne Empfänger oder ohne Notiz einen leisen Hinweis „Empfänger fehlt“ bzw. „Notiz fehlt“. Ältere Bewegungen sind ausgenommen.
+  4. In „Prüfen“ steht der Abschnitt „Kontakt-Buchungen ohne Empfänger oder Notiz“ mit einer Zeile je Bewegung und dem Link „Buchung öffnen“. Die App rät nichts.
+  5. Interne Nullbuchungen zeigen statt „Ohne Empfänger“ die Art: „Vormerkung“, „Geschenk“ oder „Verrechnung“.
+- **Regeln:** Die Pflicht gilt nur für Eingaben des Nutzers; Bankabruf, Import, Betreiber-Werkzeuge und die internen Nullbuchungen (Guthaben vormerken, Geschenk, Ausgleich) sind ausgenommen.
+- **Status:** geplant (PR offen, Durchsicht ausstehend) — **Verweis:** #1401

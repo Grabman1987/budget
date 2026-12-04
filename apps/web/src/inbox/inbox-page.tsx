@@ -39,6 +39,7 @@ import { ReconciliationChanges } from './reconciliation-changes';
 import { QuoteCause, storedQuoteWarningText } from './quote-cause';
 import { ReadSourceSummaries } from './read-source-summaries';
 import { AccountReviewRows } from './account-review-rows';
+import { ContactQualityRows } from './contact-quality-rows';
 import { AutoResolvedHistory } from './auto-resolved-history';
 import { inboxCause, type InboxSegment } from '@budget/domain';
 import { useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
@@ -850,6 +851,7 @@ function PaginatedInboxBodyContent({
                     : undefined
                 }
               />
+              {REDESIGN_ENABLED && <ContactQualityRows />}
               {!REDESIGN_ENABLED && taskSource === 'accounts' && (
                 <section aria-labelledby="account-reminder-title">
                   <h3 id="account-reminder-title">Konten prüfen</h3>

@@ -149,6 +149,8 @@ async function debtFixture(request: APIRequestContext, origin: string) {
     accountId: account.id,
     date: '2026-10-01',
     amountCents: -5000,
+    payeeName: 'Händler X',
+    memo: 'Notiz',
     splits: [{ categoryId: advance.id, contactId: owed.id, amountCents: -5000 }],
   });
   await post(`/contacts/${credit.id}/settlements`, {
@@ -182,6 +184,8 @@ test('1149 all open contacts stay visible and settled history stays closed, incl
       accountId: account.id,
       date: '2026-10-01',
       amountCents: -1001,
+      payeeName: 'Händler X',
+      memo: 'Notiz',
       splits: [{ categoryId: advance.id, contactId: contact.id, amountCents: -1001 }],
     });
     await post(`/contacts/${contact.id}/settlements`, {

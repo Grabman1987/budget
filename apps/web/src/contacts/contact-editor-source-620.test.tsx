@@ -99,6 +99,7 @@ async function mount(page: 'list' | 'statement', simulateStaleProtection = false
     accountId: 'giro',
     date: '2026-09-01',
     amountCents: -3000,
+    payeeName: 'Händler X',
     splits: [
       {
         categoryId: 'auslagen',

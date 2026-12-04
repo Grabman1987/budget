@@ -240,6 +240,8 @@ test('capture rows, native calendar and dropdowns keep the draft on desktop and 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     page.viewportSize()!.width,
   );
+  // A contact share needs a note besides the payee.
+  await dialog.getByLabel('Notiz', { exact: true }).fill('Synthetische Notiz');
   await accountSelect.selectOption(account.id);
   await captureSaveControl(dialog).click();
   await expect(dialog).toBeHidden({ timeout: 30000 });
@@ -344,6 +346,9 @@ for (const scenario of ['category', 'outlay', 'percent', 'amount', 'several'] as
     }
     await amount.fill(scenario === 'percent' ? '100,01' : '120');
     await dialog.getByLabel('Empfänger', { exact: true }).fill(`Laden Muster ${tag}`);
+    // A contact share needs a note besides the payee.
+    if (scenario !== 'category')
+      await dialog.getByLabel('Notiz', { exact: true }).fill('Synthetische Notiz');
     if (scenario === 'outlay')
       await choose(dialog, 'Kategorie', contact.name, /^Für Kontakt auslegen/);
     else await choose(dialog, 'Kategorie', 'Essen', /^Essen/);

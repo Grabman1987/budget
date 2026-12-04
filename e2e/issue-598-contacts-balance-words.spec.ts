@@ -47,6 +47,8 @@ test('contacts: open first, balance in words and colour, one title, Ausgleichen 
       accountId: account.id,
       date: '2026-10-01',
       amountCents: -amountCents,
+      payeeName: 'Händler X',
+      memo: 'Notiz',
       splits: [{ categoryId: advance.id, contactId, amountCents: -amountCents }],
     });
   const repay = async (contactId: string, amountCents: number) =>

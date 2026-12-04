@@ -10,6 +10,7 @@ import {
   createPayee,
   chooseContactCredit,
   contactAdvanceReport,
+  contactQualityGaps,
   convertContactOutlayToGift,
   getContactStatement,
   getContactCreditAvailability,
@@ -89,6 +90,8 @@ export function contactRoutes(db: Db, today: () => string): Hono {
     const row = createEntity(db, schema.contact, input, ctx);
     return c.json({ contact: row, groupId: ctx.groupId }, 201);
   });
+  /** Prüfen: contact bookings of the current settlement without payee or note (read-only). */
+  app.get('/quality-gaps', (c) => c.json({ gaps: contactQualityGaps(db) }));
   app.get('/:id', (c) => {
     const q = readQuery(c, query);
     return c.json(getContactStatement(db, c.req.param('id'), q.asOf ?? today()));

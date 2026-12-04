@@ -24,6 +24,7 @@ import { createApp, type AuthGate } from '../app';
 import { BankSync } from '../bank-sync/service';
 import { bankSecretBox } from '../bank-sync/secrets';
 import type { BankProvider } from '../bank-sync/provider';
+import { withContactNote } from './contact-note-fixture';
 
 let opened: OpenedDatabase, app: ReturnType<typeof createApp>, sync: BankSync;
 let authenticated: boolean;
@@ -78,7 +79,7 @@ async function call(
   const response = await app.request('/api' + path, {
     method,
     headers: { origin, 'content-type': 'application/json' },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(body === undefined ? {} : { body: JSON.stringify(withContactNote(method, path, body)) }),
   });
   return { status: response.status, body: (await response.json()) as any };
 }

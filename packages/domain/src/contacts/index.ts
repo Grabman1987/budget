@@ -8,6 +8,8 @@ export interface ContactMovement {
   /** Optional source labels supplied by the statement reader, never calculation inputs. */
   bookingMemo?: string | null;
   payeeName?: string | null;
+  /** Amount of the whole booking; 0 marks an internal earmark, gift or write-off booking. */
+  bookingAmountCents?: number;
   categoryName?: string | null;
   categoryId?: string | null;
   /** What an advance was for (name of its purpose category), when recorded. */
@@ -20,6 +22,34 @@ export interface ContactMovement {
   /** Recorded automatic and owner-adjusted uses are fixed, including an empty saved choice. */
   creditAllocations?: { receiptSplitId: string; amountCents: number }[];
 }
+/**
+ * Start of the current settlement: contact movements from this day on need a payee and a note.
+ * Older YNAB history is exempt by owner decision (04.12.2026).
+ */
+export const CONTACT_QUALITY_SINCE = '2026-10-01';
+
+/** What a real-money contact movement still lacks; null when complete, exempt or unknown. */
+export function contactMovementGaps(
+  m: Pick<ContactMovement, 'date' | 'bookingAmountCents' | 'payeeName' | 'memo' | 'bookingMemo'>,
+): { payee: boolean; note: boolean } | null {
+  if (m.date < CONTACT_QUALITY_SINCE || !m.bookingAmountCents) return null;
+  const payee = !m.payeeName?.trim();
+  const note = !m.memo?.trim() && !m.bookingMemo?.trim();
+  return payee || note ? { payee, note } : null;
+}
+
+/** Label of an internal zero booking the app creates itself; null for real money. */
+export function internalContactKind(
+  m: Pick<ContactMovement, 'bookingAmountCents' | 'memo' | 'bookingMemo'>,
+): 'Vormerkung' | 'Geschenk' | 'Verrechnung' | null {
+  if (m.bookingAmountCents !== 0) return null;
+  const memo = (m.memo?.trim() || m.bookingMemo?.trim() || '').toLowerCase();
+  if (memo.startsWith('geschenk')) return 'Geschenk';
+  if (memo.startsWith('kontaktguthaben vorgemerkt') || memo.startsWith('freies kontaktguthaben'))
+    return 'Vormerkung';
+  return 'Verrechnung';
+}
+
 export interface ContactAllocation {
   outlaySplitId: string;
   amountCents: number;

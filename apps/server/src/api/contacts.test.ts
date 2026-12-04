@@ -13,6 +13,7 @@ import { monthHouseholdIncome, incomeExpenseSources } from '@budget/domain';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createLedgerApi } from './index';
 import { seedBasics } from '../../../../packages/db/src/repos/test-helpers';
+import { withContactNote } from './contact-note-fixture';
 let opened: OpenedDatabase;
 let app: Hono;
 beforeEach(() => {
@@ -30,7 +31,10 @@ async function call(method: string, path: string, body?: unknown) {
     method,
     ...(body === undefined
       ? {}
-      : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+      : {
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(withContactNote(method, path, body)),
+        }),
   });
   return { status: response.status, body: (await response.json().catch(() => null)) as any };
 }
@@ -218,7 +222,10 @@ describe('contacts API', () => {
     expect(JSON.stringify(del.body)).toMatch(/Ausgleich/);
     expect((await call('GET', '/contacts/k1')).body.balanceCents).toBe(6100);
     expect((await call('POST', '/undo', { groupId: w.body.groupId })).status).toBe(200);
-    expect((await call('PATCH', `/bookings/${id}`, { amountCents: -2000 })).status).toBe(200);
+    expect(
+      (await call('PATCH', `/bookings/${id}`, { amountCents: -2000, payeeId: 'p1', memo: 'Notiz' }))
+        .status,
+    ).toBe(200);
   });
   it('refuses a backdated write-off that would break later allocations with a German 422', async () => {
     const mk = (date: string) =>

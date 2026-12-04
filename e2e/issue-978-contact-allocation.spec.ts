@@ -50,6 +50,7 @@ test('targeted repayments and consumed credit choices preserve cash and support 
       accountId: account.id,
       date,
       amountCents: -amountCents,
+      payeeName: memo,
       splits: [{ categoryId: category.id, contactId: contact.id, amountCents: -amountCents, memo }],
     });
   const undo = async () =>
@@ -172,6 +173,7 @@ test('owner confirms locked reallocation, keeps credit and waives an exact conta
       accountId: account.id,
       date,
       amountCents: -amountCents,
+      payeeName: memo,
       splits: [{ categoryId: category.id, contactId: contact.id, amountCents: -amountCents, memo }],
     });
   const first = await purchase('2026-09-01', 1001, 'Abgeglichene Beispielauslage');

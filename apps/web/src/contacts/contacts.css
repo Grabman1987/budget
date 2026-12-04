@@ -688,3 +688,12 @@
     display: none;
   }
 }
+
+/* Quiet marker for a real-money contact row without payee or note (one line, no weight). */
+:root:has([data-budget-redesign='1']) .contact-ledger .contact-gap {
+  margin-left: 8px;
+  color: var(--ink-2);
+  font-size: var(--fs-meta);
+  font-style: italic;
+  white-space: nowrap;
+}

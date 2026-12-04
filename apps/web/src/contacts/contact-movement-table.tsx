@@ -1,5 +1,10 @@
 import { Button, maskMoneyText, useAmountPrivacy } from '@budget/ui';
-import type { ContactMovement, OpenContactOutlay } from '@budget/domain';
+import {
+  contactMovementGaps,
+  internalContactKind,
+  type ContactMovement,
+  type OpenContactOutlay,
+} from '@budget/domain';
 import { useQuery } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -41,6 +46,8 @@ const recipient = (movement: ContactMovement, contactName: string) =>
   lineText(
     maskMoneyText(
       movement.payeeName?.trim() ||
+        // Internal zero bookings (earmark, gift, write-off) have no payee by design.
+        internalContactKind(movement) ||
         (movement.amountCents > 0 ? contactName : '') ||
         movement.memo?.trim() ||
         'Ohne Empfänger',
@@ -198,6 +205,8 @@ export function ContactMovementTable({
     const kind = movementKind(movement);
     const purpose = purposeOf(movement);
     const note = noteOf(movement);
+    // Real-money rows since the current settlement need payee and note; a muted marker, no text.
+    const gaps = contactMovementGaps(movement);
     const outlayCents = movement.amountCents < 0 ? -movement.amountCents : 0;
     const backCents = movement.amountCents > 0 ? movement.amountCents : 0;
     const balance = balances.after.get(movement.splitId);
@@ -247,12 +256,14 @@ export function ContactMovementTable({
           >
             {visible}
           </button>
+          {gaps?.payee && <span className="contact-gap">Empfänger fehlt</span>}
         </td>
         <td className="c-purpose" title={purpose || undefined}>
           {purpose}
         </td>
         <td className="c-note" title={note || undefined}>
           {note}
+          {gaps?.note && <span className="contact-gap">Notiz fehlt</span>}
         </td>
         <td className="n contact-amount c-out">{outlayCents ? eur(outlayCents) : ''}</td>
         <td className="n contact-amount c-back">
