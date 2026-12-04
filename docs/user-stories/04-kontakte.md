@@ -213,3 +213,17 @@ Als Nutzer will ich, dass jede Kontaktbewegung einen Empfänger und eine Notiz t
   5. Interne Nullbuchungen zeigen statt „Ohne Empfänger“ die Art: „Vormerkung“, „Geschenk“ oder „Verrechnung“.
 - **Regeln:** Die Pflicht gilt nur für Eingaben des Nutzers; Bankabruf, Import, Betreiber-Werkzeuge und die internen Nullbuchungen (Guthaben vormerken, Geschenk, Ausgleich) sind ausgenommen.
 - **Status:** geplant (PR offen, Durchsicht ausstehend) — **Verweis:** #1401
+
+## Kontakt-Auszug: Erledigtes, Vormerkungen, Vorschlag, Vorauszahlung (#1403)
+
+Als Nutzer will ich im Kontakt-Auszug auf einen Blick sehen, was offen ist, und Rückzahlungen mit Vorschlag zuordnen, auch wenn jemand im Voraus zahlt.
+
+- **Ablauf:**
+  1. Jede Auslage zeigt ihren Stand: „offen“, „teilweise bezahlt 8,00 € · Rest 2,25 €“ oder „erledigt 04.12.“ (der Link öffnet die Rückzahlung). Beim Darüberfahren stehen die Rückzahlungen mit Datum und Betrag.
+  2. Im Kontaktdetail sind erledigte Auslagen und Rückzahlungen, die nur solche Auslagen ausgleichen und kein Guthaben hinterlassen, standardmäßig ausgeblendet; „Erledigte zeigen“ blendet sie ein. Saldo, laufender Stand und Monatsstände rechnen immer über den ganzen Auszug, der Kopiertext folgt der Anzeige.
+  3. Eine Vormerkung („Guthaben für Kategorie vormerken“) steht als eine Zeile „Guthaben vorgemerkt für <Kategorie>“ (Betrag einmal), bei Umwidmung „umgewidmet für <Kategorie>“. Der Saldo ändert sich nicht.
+  4. Gleiche Bewegungen (Kontakt, Datum, Betrag, Empfänger) ab 01.10.2026 zeigen leise „mögliche Doppelbuchung“ und stehen in „Prüfen“; nichts wird blockiert.
+  5. Beim Buchen einer Rückzahlung (neues Feld „Notiz“) und im Dialog „Rückzahlung neu zuordnen“ schlägt die App Auslagen vor: gleicher Betrag, dann Stichwort (Wort ab 4 Buchstaben), dann nächstes Datum (bis 7 Tage), sonst ältester offener Posten; je Auslage steht der Grund. „Vorschlag übernehmen“ setzt ihn zurück. Gespeichert wird erst mit „Speichern“.
+  6. „Als Vorauszahlung vormerken“ (Monat, Standard nächster Monat; Betrag leer = ganze Rückzahlung) hält den Betrag als Guthaben; er gleicht keine Auslage vor dem Monat aus und wird ab dem Monatsanfang automatisch verrechnet. Dasselbe geht später unter „Guthaben verwenden“ → „Vorauszahlung für einen Monat“. Die Zeile heißt „Vorauszahlung Dezember 2026“, der Bericht zeigt „Vorauszahlung:“ als eigene Fußzeile.
+- **Regeln:** Alles unter 1–4 ist reine Anzeige. Der Vorschlag ändert nichts ohne Bestätigung (`settleContact` und die Verrechnungsregeln bleiben). Die Vorauszahlung liegt im bestehenden Guthaben-Eintrag (optionales Feld); Daten ohne dieses Feld rechnen byte-identisch wie vorher. Geldlogik (Punkt 6) bleibt bis zur Durchsicht offen.
+- **Status:** geplant (PR offen, Durchsicht ausstehend) — **Verweis:** #1403, #1402
