@@ -151,6 +151,12 @@ export function actualContactMovements(
         ...(decision?.creditSplitId === m.splitId
           ? { creditOnly: true, creditCategoryId: decision.categoryId }
           : {}),
+        ...(record?.prepayment?.receiptSplitId === m.splitId && m.amountCents > 0
+          ? {
+              prepaymentFrom: record.prepayment.fromMonth,
+              prepaymentCents: record.prepayment.amountCents,
+            }
+          : {}),
       };
     });
 }

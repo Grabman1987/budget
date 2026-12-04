@@ -266,3 +266,33 @@ it('hides settled pairs by default and shows them with the toggle, balance uncha
   expect(screen.getByRole('button', { name: 'Erledigte ausblenden' })).toBeDefined();
   localStorage.removeItem('contacts.showSettled');
 });
+
+it('labels a prepaid receipt with its month', async () => {
+  const prepaid = {
+    ...statement(-2000),
+    movements: [
+      {
+        splitId: 'receipt',
+        bookingId: 'b2',
+        date: '2026-10-02',
+        amountCents: 2000,
+        memo: null,
+        prepaymentFrom: '2026-12',
+        prepaymentCents: 2000,
+      },
+    ],
+    outlays: [],
+    receipts: [{ receiptSplitId: 'receipt', allocations: [], creditCents: 2000, recorded: true }],
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify(prepaid))),
+  );
+  render(wrap(<ContactStatementPage />));
+  const table = await screen.findByRole(
+    'table',
+    { name: 'Kontaktbuchungen im aktuellen Monat' },
+    { timeout: 10000 },
+  );
+  expect(table.querySelector('tbody .c-payee')?.textContent).toBe('Vorauszahlung Dezember 2026');
+});

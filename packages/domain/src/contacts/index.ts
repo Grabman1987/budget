@@ -21,6 +21,12 @@ export interface ContactMovement {
   creditOnly?: boolean;
   /** Recorded automatic and owner-adjusted uses are fixed, including an empty saved choice. */
   creditAllocations?: { receiptSplitId: string; amountCents: number }[];
+  /**
+   * Prepayment mark of a receipt (`YYYY-MM`, cents): that part stays credit and automatic use only
+   * covers outlays dated from the first day of the month on. Absent = behaviour as before.
+   */
+  prepaymentFrom?: string;
+  prepaymentCents?: number;
 }
 /**
  * Start of the current settlement: contact movements from this day on need a payee and a note.
@@ -96,6 +102,9 @@ export interface ContactCredit {
   onBudget?: boolean;
   /** A saved repayment can reserve an outlay booked after its receipt date. */
   targetOutlaySplitId?: string;
+  /** Prepaid part of this credit; automatic use before `notBefore` (a date) must leave it. */
+  prepaidCents?: number;
+  notBefore?: string;
 }
 
 /** A contact decision conflicts with its saved allocations; safe to show at the API boundary. */
@@ -160,6 +169,61 @@ export function allocateContactReceipt(
       'Allocate the receipt up to the open balance; retain only the excess as credit',
     );
   return { allocations, creditCents: amountCents - allocated };
+}
+
+export interface ContactPrepayment {
+  /** `YYYY-MM`: the first month the prepaid amount may settle outlays of. */
+  fromMonth: string;
+  amountCents: number;
+}
+export const PREPAYMENT_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+/** First day the prepayment may settle an outlay of. */
+export const prepaymentStart = (fromMonth: string) => `${fromMonth}-01`;
+
+/**
+ * Receipt with a prepayment: the prepaid part is kept as credit and never settles an outlay dated
+ * before the month start. Without chosen allocations the rest goes oldest first and the prepaid
+ * part then covers open outlays of its month on or after the start; whatever stays is credit.
+ */
+export function allocateContactReceiptWithPrepayment(
+  outlays: readonly OpenContactOutlay[],
+  amountCents: number,
+  prepayment: ContactPrepayment,
+  chosen?: readonly ContactAllocation[],
+): { allocations: ContactAllocation[]; creditCents: number } {
+  money(amountCents);
+  money(prepayment.amountCents);
+  if (
+    !PREPAYMENT_MONTH.test(prepayment.fromMonth) ||
+    prepayment.amountCents <= 0 ||
+    prepayment.amountCents > amountCents
+  )
+    throw new ContactAllocationError('Invalid prepayment');
+  const notBefore = prepaymentStart(prepayment.fromMonth);
+  if (chosen) {
+    const older = chosen
+      .filter((a) => outlays.some((o) => o.splitId === a.outlaySplitId && o.date < notBefore))
+      .reduce((sum, a) => sum + a.amountCents, 0);
+    if (older > amountCents - prepayment.amountCents)
+      throw new ContactAllocationError('A prepayment never settles an older outlay');
+    return allocateContactReceipt(outlays, amountCents, chosen, { retainCredit: true });
+  }
+  const base = allocateContactReceipt(outlays, amountCents - prepayment.amountCents);
+  const taken = new Map(base.allocations.map((a) => [a.outlaySplitId, a.amountCents]));
+  const eligible = outlays
+    .filter((o) => o.date >= notBefore)
+    .map((o) => ({ ...o, remainingCents: o.remainingCents - (taken.get(o.splitId) ?? 0) }))
+    .filter((o) => o.remainingCents > 0);
+  const prepaid = allocateContactReceipt(eligible, prepayment.amountCents);
+  for (const a of prepaid.allocations)
+    taken.set(a.outlaySplitId, (taken.get(a.outlaySplitId) ?? 0) + a.amountCents);
+  return {
+    allocations: [...taken].map(([outlaySplitId, amount]) => ({
+      outlaySplitId,
+      amountCents: amount,
+    })),
+    creditCents: base.creditCents + prepaid.creditCents,
+  };
 }
 
 /** Credit a contact holds that a new shared outlay can use (`categoryId` null = any category). */
@@ -253,9 +317,14 @@ export function contactStatement<T extends ContactMovement>(
         const explicit = chosen?.find((a) => a.receiptSplitId === credit.receiptSplitId);
         // Recorded uses retain their cents even when an earlier purchase is inserted.
         const reserved = reservations.get(credit.receiptSplitId) ?? 0;
+        // A prepaid part is held back for outlays of its month; explicit uses are never limited.
+        const held =
+          credit.notBefore && m.date < credit.notBefore
+            ? Math.min(credit.prepaidCents ?? 0, credit.remainingCents)
+            : 0;
         const amountCents = chosen
           ? (explicit?.amountCents ?? 0)
-          : Math.min(Math.max(0, credit.remainingCents - reserved), uncovered);
+          : Math.min(Math.max(0, credit.remainingCents - held - reserved), uncovered);
         money(amountCents);
         if (amountCents > credit.remainingCents || amountCents > uncovered)
           throw new ContactAllocationError('Selected contact credit is no longer available');
@@ -301,6 +370,13 @@ export function contactStatement<T extends ContactMovement>(
           .reduce((sum, c) => sum + c.remainingCents, 0);
         return [{ ...target, remainingCents: -target.amountCents - reserved }];
       });
+      const prepayment =
+        m.prepaymentFrom && m.prepaymentCents && !m.creditOnly
+          ? {
+              fromMonth: m.prepaymentFrom,
+              amountCents: Math.min(m.prepaymentCents, m.amountCents),
+            }
+          : undefined;
       const plan = m.creditOnly
         ? { allocations: [], creditCents: m.amountCents }
         : persisted
@@ -312,7 +388,9 @@ export function contactStatement<T extends ContactMovement>(
               ),
               creditCents: persisted.creditCents,
             }
-          : allocateContactReceipt(outlays, m.amountCents);
+          : prepayment
+            ? allocateContactReceiptWithPrepayment(outlays, m.amountCents, prepayment)
+            : allocateContactReceipt(outlays, m.amountCents);
       money(plan.creditCents);
       if (
         plan.allocations.reduce((sum, a) => sum + a.amountCents, 0) + plan.creditCents !==
@@ -341,6 +419,12 @@ export function contactStatement<T extends ContactMovement>(
           remainingCents: plan.creditCents,
           categoryId: m.creditCategoryId ?? null,
           ...(m.onBudget === undefined ? {} : { onBudget: m.onBudget }),
+          ...(prepayment && Math.min(prepayment.amountCents, plan.creditCents) > 0
+            ? {
+                prepaidCents: Math.min(prepayment.amountCents, plan.creditCents),
+                notBefore: prepaymentStart(prepayment.fromMonth),
+              }
+            : {}),
         });
       receipts.push({ receiptSplitId: m.splitId, ...plan, recorded: persisted !== undefined });
       if (

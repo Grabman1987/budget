@@ -33,6 +33,17 @@ const movementKind = (movement: ContactMovement) =>
     : movement.amountCents < 0
       ? 'Auslage'
       : 'Rückzahlung';
+/** „Vorauszahlung Dezember 2026“ for a receipt marked as paid ahead; null otherwise. */
+const prepaymentLabel = (movement: ContactMovement) => {
+  if (!movement.prepaymentFrom || !movement.prepaymentCents || movement.amountCents <= 0)
+    return null;
+  const month = new Intl.DateTimeFormat('de-AT', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${movement.prepaymentFrom}-01T00:00:00Z`));
+  return `Vorauszahlung ${month}`;
+};
 const description = (movement: ContactMovement) =>
   maskMoneyText(movement.memo?.trim() || movementKind(movement));
 
@@ -86,11 +97,14 @@ export function ContactMovementTable({
   register = false,
   totalCents,
   creditCents,
+  prepaidCents,
   creditHref,
 }: {
   register?: boolean;
   totalCents?: number;
   creditCents?: number;
+  /** Remaining prepaid credit; its own footer line, not part of `creditCents`. */
+  prepaidCents?: number;
   creditHref?: string;
   statement: Statement;
   movements: ContactMovement[];
@@ -164,7 +178,7 @@ export function ContactMovementTable({
           const earmark = earmarkLabels.get(movement.splitId);
           return [
             longDay(movement.date),
-            earmark ? earmark.label : recipient(movement, name),
+            earmark ? earmark.label : (prepaymentLabel(movement) ?? recipient(movement, name)),
             ...(purposeOf(movement) ? [`Zweck ${purposeOf(movement)}`] : []),
             eur(movement.amountCents, { sign: true }),
             ...(settlement?.state === 'partial'
@@ -200,7 +214,9 @@ export function ContactMovementTable({
     const settledBy = settlements[settlements.length - 1];
     const repayment = statement.receipts.find((row) => row.receiptSplitId === movement.splitId);
     const bookingNote = movement.bookingMemo?.trim();
-    const visible = earmark ? earmark.label : recipient(movement, name);
+    const visible = earmark
+      ? earmark.label
+      : (prepaymentLabel(movement) ?? recipient(movement, name));
     const sourceLabel = [
       `${description(movement)} ${longDay(movement.date)} · ${movementKind(movement)}`,
       movement.payeeName && maskMoneyText(movement.payeeName),
@@ -456,6 +472,9 @@ export function ContactMovementTable({
           {[
             { label: 'Offen:', cents: totalCents, key: 'open' },
             ...(creditCents ? [{ label: 'Guthaben:', cents: creditCents, key: 'credit' }] : []),
+            ...(prepaidCents
+              ? [{ label: 'Vorauszahlung:', cents: prepaidCents, key: 'prepaid' }]
+              : []),
           ].map((line) => (
             <tr className="contact-foot" key={line.key}>
               <th scope="row" className="c-date">

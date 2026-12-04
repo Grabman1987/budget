@@ -39,9 +39,15 @@ export function ContactReportRows({
   const lastPage = Math.max(0, Math.ceil(past.length / PAGE_SIZE) - 1);
   const currentPage = Math.min(page, lastPage);
   const settledOutlays = statement.outlays.filter((outlay) => outlay.remainingCents === 0);
-  const freeCredit = (statement.credits ?? [])
-    .filter((credit) => credit.categoryId === null && credit.remainingCents > 0)
-    .reduce((sum, credit) => sum + credit.remainingCents, 0);
+  const freeLots = (statement.credits ?? []).filter(
+    (credit) => credit.categoryId === null && credit.remainingCents > 0,
+  );
+  // Prepaid credit is its own footer line, so Guthaben never counts it twice.
+  const prepaid = freeLots.reduce(
+    (sum, credit) => sum + Math.min(credit.prepaidCents ?? 0, credit.remainingCents),
+    0,
+  );
+  const freeCredit = freeLots.reduce((sum, credit) => sum + credit.remainingCents, 0) - prepaid;
   const creditHref = `/konten/kontakte/${encodeURIComponent(statement.contact.id)}`;
   const onOpen = (movement: ContactMovement) =>
     setOpening({ movement, generation: ++generation.current });
@@ -58,6 +64,7 @@ export function ContactReportRows({
               caption={`Offene Forderungen von ${maskMoneyText(statement.contact.name)}`}
               totalCents={open.reduce((sum, outlay) => sum + outlay.remainingCents, 0)}
               creditCents={freeCredit}
+              prepaidCents={prepaid}
               creditHref={creditHref}
               onOpen={onOpen}
               onGift={setGiftOutlay}
@@ -65,9 +72,9 @@ export function ContactReportRows({
           ) : (
             <p>Keine offenen Auslagen.</p>
           )}
-          {freeCredit > 0 && current.length === 0 && (
+          {freeCredit + prepaid > 0 && current.length === 0 && (
             <p className="r4-contact-credit">
-              Guthaben von {maskMoneyText(statement.contact.name)}: {eur(freeCredit)}
+              Guthaben von {maskMoneyText(statement.contact.name)}: {eur(freeCredit + prepaid)}
               {' · '}
               <AppLink to={creditHref}>Guthaben ändern</AppLink>
             </p>

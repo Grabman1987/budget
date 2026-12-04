@@ -14,6 +14,7 @@ import {
   convertContactOutlayToGift,
   getContactStatement,
   getContactCreditAvailability,
+  setContactPrepayment,
   getContactRepaymentAllocation,
   reallocateContactRepayment,
   adoptContactRepayment,
@@ -32,7 +33,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { contactTotals } from '@budget/domain';
+import { contactTotals, PREPAYMENT_MONTH } from '@budget/domain';
 import { ACTOR, ApiError, defined, readBody, readQuery } from './http';
 const day = z
   .string()
@@ -43,6 +44,12 @@ const day = z
   }, 'Invalid date');
 const expectedAt = z.string().min(1).max(40).optional();
 const query = z.object({ asOf: day.optional(), history: z.enum(['0', '1']).optional() });
+const prepaymentSchema = z
+  .object({
+    fromMonth: z.string().regex(PREPAYMENT_MONTH),
+    amountCents: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  })
+  .strict();
 const receipt = z
   .object({
     accountId: z.string().min(1).max(100),
@@ -52,6 +59,8 @@ const receipt = z
     excessToBudget: z.boolean().optional(),
     creditChoice: z.enum(['free', 'category', 'gift']).optional(),
     creditCategoryId: z.string().min(1).max(100).optional(),
+    /** Part of the receipt paid ahead for a month; kept as credit, never settles older outlays. */
+    prepayment: prepaymentSchema.optional(),
     allocations: z
       .array(
         z
@@ -286,6 +295,7 @@ export function contactRoutes(db: Db, today: () => string): Hono {
           amountCents: input.amountCents,
           ...(input.memo === undefined ? {} : { memo: input.memo }),
           ...(input.allocations === undefined ? {} : { allocations: input.allocations }),
+          ...(input.prepayment === undefined ? {} : { prepayment: input.prepayment }),
         },
         ctx,
       );
@@ -330,6 +340,21 @@ export function contactRoutes(db: Db, today: () => string): Hono {
       return { ...settled, budgetConversion };
     });
     return c.json(result, 201);
+  });
+  /** Mark (or clear with null) part of a receipt's credit as a prepayment for a month. */
+  app.post('/:id/credits/:splitId/prepayment', async (c) => {
+    const input = await readBody(c, z.object({ prepayment: prepaymentSchema.nullable() }).strict());
+    return c.json(
+      setContactPrepayment(
+        db,
+        c.req.param('id'),
+        c.req.param('splitId'),
+        input.prepayment,
+        audit(),
+        today(),
+      ),
+      201,
+    );
   });
   app.post('/:id/credits/:splitId', async (c) => {
     const input = await readBody(

@@ -1,3 +1,4 @@
+import { PREPAYMENT_MONTH } from '@budget/domain';
 import { eq, like } from 'drizzle-orm';
 import { z } from 'zod';
 import {
@@ -96,6 +97,14 @@ const contactCreditRecordSchema = z.object({
   adjustmentFor: z
     .object({ bookingId: idSchema, kind: z.enum(['refunds', 'repaymentRefunds']) })
     .optional(),
+  /** Part of a receipt kept as credit for outlays of `fromMonth` on; absent on all older data. */
+  prepayment: z
+    .object({
+      receiptSplitId: idSchema,
+      fromMonth: z.string().regex(PREPAYMENT_MONTH),
+      amountCents: centsSchema,
+    })
+    .optional(),
 });
 export type ContactCreditRecord = z.infer<typeof contactCreditRecordSchema>;
 
@@ -158,6 +167,8 @@ export function saveContactCreditRecord(
   db: Executor,
   record: ContactCreditRecord,
   ctx: GroupedContext,
+  /** Store exactly `record` instead of merging into the saved one (needed to drop a field). */
+  replace = false,
 ) {
   const id = `${PREFIX}${record.bookingId}`;
   const current = db.select().from(appSetting).where(eq(appSetting.id, id)).get();
@@ -166,7 +177,11 @@ export function saveContactCreditRecord(
       db,
       appSetting,
       [id],
-      { value: JSON.stringify({ ...parseContactCreditRecord(current), ...record }) },
+      {
+        value: JSON.stringify(
+          replace ? record : { ...parseContactCreditRecord(current), ...record },
+        ),
+      },
       ctx,
     );
   else insertTracked(db, appSetting, { id, value: JSON.stringify(record) }, ctx);
