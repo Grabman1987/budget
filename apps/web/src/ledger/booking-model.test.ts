@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   amountOf,
   buildCreate,
+  contactEntryErrors,
   isTransferBooking,
   splitChain,
   buildPatch,
@@ -722,5 +723,17 @@ describe('advance purpose', () => {
     const cleared = buildPatch(original, { ...draft, purposeCategoryId: '' }, 'p1', false);
     expect(JSON.stringify(cleared)).not.toContain('purposeCategoryId');
     expect(cleared).toMatchObject({ ok: true, value: { splits: [{ contactId: 'anna' }] } });
+  });
+});
+
+describe('contact entry needs payee and note', () => {
+  it('asks for both on a contact share and accepts a booking or share note', () => {
+    const shared = draft({ contactId: 'k1' });
+    expect(contactEntryErrors(shared, false)).toEqual({
+      payee: 'Kontakt-Buchungen brauchen einen Empfänger.',
+      memo: 'Kontakt-Buchungen brauchen eine Notiz.',
+    });
+    expect(contactEntryErrors({ ...shared, memo: 'Notiz' }, true)).toEqual({});
+    expect(contactEntryErrors(draft(), false)).toEqual({});
   });
 });

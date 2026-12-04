@@ -1,14 +1,22 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { setAmountsHidden, ToastProvider } from '@budget/ui';
 import { incomeQuery, incomeReceiptCandidatesQuery, type MonthIncome } from './api';
 import { IncomeBody } from './income-panel';
 
+// The fixture month is October 2026; links are only offered from the previous month on, so pin
+// "today" inside that window instead of letting the test expire with the calendar.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-20T10:00:00Z'));
+});
+
 afterEach(() => {
   cleanup();
   setAmountsHidden(false);
+  vi.useRealTimers();
 });
 
 function showOctoberIncome(closed = false, currency = 'EUR', proposal = false) {

@@ -59,6 +59,7 @@ for (const profile of ['desktop', 'phone'] as const)
             accountId: account.id,
             date,
             amountCents,
+            payeeName: memo,
             splits: [{ categoryId: advance.id, contactId: contact.id, amountCents, memo }],
           })
         ).bookings[0];
@@ -81,6 +82,7 @@ for (const profile of ['desktop', 'phone'] as const)
           date: '2026-10-01',
           amountCents: -5500,
           memo: 'Synthetische gemeinsame Zahlung',
+          payeeName: 'Synthetischer Geschenkanteil',
           splits: [
             {
               categoryId: advance.id,
@@ -135,6 +137,8 @@ for (const profile of ['desktop', 'phone'] as const)
         await expect(
           region.getByRole('table', { name: 'Noch offene Auslagen aus früheren Monaten' }),
         ).toContainText('20,00 €');
+        // Settled pairs are hidden by default; the toggle brings the closed history back.
+        await region.getByRole('button', { name: 'Erledigte zeigen' }).click();
         await expect(region.locator('.contacts-closed-history')).not.toHaveAttribute('open');
         await page.evaluate(() => document.fonts.ready);
         const geometry = await region.evaluate((node) => {

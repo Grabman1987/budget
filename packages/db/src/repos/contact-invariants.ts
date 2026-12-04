@@ -100,6 +100,7 @@ export function actualContactMovements(
       amountCents: bookingSplit.amountCents,
       memo: bookingSplit.memo,
       bookingMemo: booking.memo,
+      bookingAmountCents: booking.amountCents,
       payeeName: payee.name,
       categoryName: category.name,
       purposeName: purposeCategory.name,
@@ -149,6 +150,12 @@ export function actualContactMovements(
           : {}),
         ...(decision?.creditSplitId === m.splitId
           ? { creditOnly: true, creditCategoryId: decision.categoryId }
+          : {}),
+        ...(record?.prepayment?.receiptSplitId === m.splitId && m.amountCents > 0
+          ? {
+              prepaymentFrom: record.prepayment.fromMonth,
+              prepaymentCents: record.prepayment.amountCents,
+            }
           : {}),
       };
     });
@@ -453,6 +460,9 @@ function linkedSettlementDates(tx: Executor, bookingId: string): string[] {
     .sort();
 }
 
+/** A payee label does not change any amount, split or link, so it never touches settled shares. */
+const CONTACT_NON_ECONOMIC_FIELDS = ['memo', 'status', 'flag', 'payeeId'];
+
 /** Economic edits of a settlement or its allocated outlay must go through undo of the settlement. */
 export function assertContactBookingWrite(
   tx: Executor,
@@ -481,7 +491,7 @@ export function assertContactBookingWrite(
     .get();
   const fieldList = [...fields];
   const economic =
-    operation === 'update' && !fieldList.every((f) => ['memo', 'status', 'flag'].includes(f));
+    operation === 'update' && !fieldList.every((f) => CONTACT_NON_ECONOMIC_FIELDS.includes(f));
   if (operation === 'delete' || economic) assertNoLaterWriteOff(tx, bookingId);
   const creditRecord = contactCreditRecords(tx).find((r) => r.bookingId === bookingId);
   if (
@@ -498,7 +508,7 @@ export function assertContactBookingWrite(
     !creditRecord?.repayments?.length
   )
     return;
-  if (operation === 'update' && [...fields].every((f) => ['memo', 'status', 'flag'].includes(f)))
+  if (operation === 'update' && [...fields].every((f) => CONTACT_NON_ECONOMIC_FIELDS.includes(f)))
     return;
   // #1108: an outlay that only carries allocations of plain repayments may be edited after the
   // owner's confirmation. Receipts, gifts, credit uses and category returns keep the refusal.

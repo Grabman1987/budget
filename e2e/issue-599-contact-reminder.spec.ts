@@ -43,6 +43,8 @@ test('599 Heute shows one overdue contact row and follows settlement and Undo', 
       accountId: account.id,
       date,
       amountCents: -amountCents,
+      payeeName: 'Händler X',
+      memo: 'Notiz',
       splits: [{ categoryId: advance.id, contactId: contact.id, amountCents: -amountCents }],
     });
 

@@ -47,6 +47,8 @@ test('contacts: open first, balance in words and colour, one title, Ausgleichen 
       accountId: account.id,
       date: '2026-10-01',
       amountCents: -amountCents,
+      payeeName: 'Händler X',
+      memo: 'Notiz',
       splits: [{ categoryId: advance.id, contactId, amountCents: -amountCents }],
     });
   const repay = async (contactId: string, amountCents: number) =>
@@ -182,6 +184,8 @@ test('contacts: open first, balance in words and colour, one title, Ausgleichen 
   await page.goto(`/konten/kontakte/${credit.id}`);
   await expect(detail.locator('.contacts-balance')).toHaveText('Du schuldest 12,00 €');
   await expect(detail.locator('.contacts-balance')).toHaveCSS('color', ROLE.light.minus);
+  // The settled outlay is hidden by default.
+  await detail.getByRole('button', { name: 'Erledigte zeigen' }).click();
   const creditTable = detail.getByRole('table', { name: 'Kontaktbuchungen im aktuellen Monat' });
   await expect(creditTable.locator('tbody .c-out')).toHaveText(['30,00 €', '']);
   await expect(creditTable.locator('tbody .c-back')).toHaveText(['', '42,00 €']);

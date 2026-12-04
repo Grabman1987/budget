@@ -39,6 +39,8 @@ test('shared repayment shows its category and offers undoable credit choices', a
     accountId: account.id,
     date: '2026-10-01',
     amountCents: -4000,
+    payeeName: 'Händler X',
+    memo: 'Notiz',
     splits: [
       { categoryId: category.id, amountCents: -2000 },
       { categoryId: category.id, contactId: contact.id, amountCents: -2000 },

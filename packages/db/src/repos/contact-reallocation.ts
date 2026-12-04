@@ -405,6 +405,10 @@ export function getContactRepaymentAllocation(
     allocations,
     outlays,
     requiresAdoption: !!saved && !record?.repayments?.includes(receiptSplitId),
+    /** Without a stored settlement the allocation is only the automatic default. */
+    recorded: !!saved,
+    date: source.date,
+    note: source.memo?.trim() || source.bookingMemo?.trim() || null,
     locked: statement.movements
       .map((o) => o.bookingId)
       .some((id) => getBooking(db, id)?.status === 'reconciled'),

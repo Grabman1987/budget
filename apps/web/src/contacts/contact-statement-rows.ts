@@ -1,4 +1,4 @@
-import type { ContactMovement } from '@budget/domain';
+import type { AllocationReason, ContactMovement } from '@budget/domain';
 import { monthName } from '../ledger/format';
 import { receivableDelta } from './contact-balance';
 
@@ -88,4 +88,122 @@ export function groupByMonth<T extends ContactMovement>(
     group.rows.push(row);
   }
   return groups;
+}
+
+interface SettlementStatementLike extends StatementLike {
+  outlays: { splitId: string; amountCents: number; remainingCents: number }[];
+  receipts: {
+    receiptSplitId: string;
+    allocations: { outlaySplitId: string; amountCents: number }[];
+    creditCents: number;
+  }[];
+  credits?: { receiptSplitId: string; remainingCents: number }[] | undefined;
+  creditUses?: { receiptSplitId: string; outlaySplitId: string; amountCents: number }[] | undefined;
+}
+
+export type OutlaySettlementState = 'open' | 'partial' | 'settled';
+
+/**
+ * Settlement state of one outlay, derived from the replayed statement (no logic of its own):
+ * paid and remaining cents plus the repayments (not gifts) allocated to it, oldest first.
+ */
+export function outlaySettlement(statement: SettlementStatementLike, outlaySplitId: string) {
+  const outlay = statement.outlays.find((o) => o.splitId === outlaySplitId);
+  if (!outlay) return null;
+  const { giftReceiptIds } = giftInfo(statement);
+  const total = -(
+    statement.movements.find((m) => m.splitId === outlaySplitId)?.amountCents ?? outlay.amountCents
+  );
+  const paidCents = total - outlay.remainingCents;
+  const state: OutlaySettlementState =
+    outlay.remainingCents === 0 ? 'settled' : paidCents > 0 ? 'partial' : 'open';
+  const payers = statement.receipts
+    .filter((r) => !giftReceiptIds.has(r.receiptSplitId))
+    .flatMap((r) => {
+      const amountCents = r.allocations
+        .filter((a) => a.outlaySplitId === outlaySplitId)
+        .reduce((sum, a) => sum + a.amountCents, 0);
+      const movement = statement.movements.find((m) => m.splitId === r.receiptSplitId);
+      return amountCents > 0 && movement
+        ? [{ splitId: movement.splitId, date: movement.date, amountCents }]
+        : [];
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return { state, totalCents: total, paidCents, remainingCents: outlay.remainingCents, payers };
+}
+
+/**
+ * The ±0 booking of `chooseContactCredit` with a category is one earmark: a debit half that uses
+ * a credit lot and a credit half bound to the category. It is shown as one row (the credit half);
+ * the debit half is collapsed. A source lot that was an earmark itself makes it a re-purposing.
+ */
+export function earmarkPairs(movements: readonly ContactMovement[]) {
+  const collapsedDebitIds = new Set<string>();
+  const labels = new Map<string, { label: string; debitSplitId: string }>();
+  for (const credit of movements) {
+    if (!credit.creditOnly || !credit.creditCategoryId || credit.bookingAmountCents !== 0) continue;
+    const debit = movements.find(
+      (m) => m.bookingId === credit.bookingId && m.creditSourceSplitId && m.amountCents < 0,
+    );
+    if (!debit) continue;
+    const source = movements.find((m) => m.splitId === debit.creditSourceSplitId);
+    const name = (credit.categoryName ?? '').replace(/^Vorgemerkt:\s*/, '').trim();
+    const repurposed = !!source?.creditOnly && !!source.creditCategoryId;
+    collapsedDebitIds.add(debit.splitId);
+    labels.set(credit.splitId, {
+      label: `${repurposed ? 'umgewidmet für' : 'Guthaben vorgemerkt für'} ${name || 'Kategorie'}`,
+      debitSplitId: debit.splitId,
+    });
+  }
+  return { collapsedDebitIds, labels };
+}
+
+/**
+ * Settled rows hidden by default: outlays with nothing remaining, repayments whose allocations
+ * only touch such outlays and that keep no credit, and earmark bookings whose credit is used up.
+ * Display only: totals and balances are always computed over the full statement.
+ */
+export function settledSplitIds(statement: SettlementStatementLike): Set<string> {
+  const hidden = new Set<string>();
+  const lotOpen = (receiptSplitId: string) =>
+    statement.credits
+      ? statement.credits.some((c) => c.receiptSplitId === receiptSplitId && c.remainingCents > 0)
+      : (statement.receipts.find((r) => r.receiptSplitId === receiptSplitId)?.creditCents ?? 0) > 0;
+  const paired = new Set<string>();
+  for (const credit of statement.movements) {
+    if (!credit.creditOnly || credit.bookingAmountCents !== 0) continue;
+    const debit = statement.movements.find(
+      (m) => m.bookingId === credit.bookingId && m.creditSourceSplitId && m.amountCents < 0,
+    );
+    if (!debit) continue;
+    paired.add(credit.splitId).add(debit.splitId);
+    if (!lotOpen(credit.splitId)) hidden.add(credit.splitId).add(debit.splitId);
+  }
+  for (const o of statement.outlays)
+    if (o.remainingCents === 0 && !paired.has(o.splitId)) hidden.add(o.splitId);
+  for (const r of statement.receipts) {
+    if (paired.has(r.receiptSplitId) || lotOpen(r.receiptSplitId)) continue;
+    const targets = [
+      ...r.allocations.map((a) => a.outlaySplitId),
+      ...(statement.creditUses ?? [])
+        .filter((u) => u.receiptSplitId === r.receiptSplitId)
+        .map((u) => u.outlaySplitId),
+    ];
+    if (targets.length > 0 && targets.every((id) => hidden.has(id))) hidden.add(r.receiptSplitId);
+  }
+  return hidden;
+}
+
+/** Short chip text for why an outlay was proposed for a repayment. */
+export function allocationReasonText(reason: AllocationReason): string {
+  switch (reason.kind) {
+    case 'amount':
+      return 'gleicher Betrag';
+    case 'keyword':
+      return `Stichwort ${reason.keyword.charAt(0).toUpperCase()}${reason.keyword.slice(1)}`;
+    case 'date':
+      return 'nächstes Datum';
+    default:
+      return 'ältester offener Posten';
+  }
 }

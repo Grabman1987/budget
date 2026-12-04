@@ -59,6 +59,8 @@ test('contact statement: edited allocation, excess credit, undo and retained bal
       accountId,
       date,
       amountCents,
+      payeeName: 'Händler X',
+      memo: 'Notiz',
       splits: [{ categoryId: advance.id, contactId, amountCents }],
     });
   }
@@ -162,6 +164,8 @@ test('contact statement: edited allocation, excess credit, undo and retained bal
   await page.getByRole('link', { name: tag, exact: true }).click();
   await expect(panel.locator('.contacts-balance')).toContainText('0,00 €');
   await expect(panel).toContainText('Verlauf');
+  // Settled pairs are hidden by default.
+  await panel.getByRole('button', { name: 'Erledigte zeigen' }).click();
   const statementRows = panel.getByRole('table', { name: 'Kontaktbuchungen im aktuellen Monat' });
   await expect(statementRows.locator('tbody tr')).toHaveCount(2);
   const oldHistory = panel.getByText(

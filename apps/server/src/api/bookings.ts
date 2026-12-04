@@ -50,6 +50,29 @@ import {
 import { ACTOR, ApiError, defined, errorAnswer, readBody, readQuery } from './http';
 import { bookingDeleteQuery, bookingPatch, bookingQuery, bulkBody, createBody } from './schemas';
 
+/**
+ * Owner entry of a contact booking needs a payee and a note (booking memo or the share's memo).
+ * Internal zero bookings (earmark, gift, write-off) are created by the app itself, never here, and
+ * a zero amount is exempt. Bank sync, import and operator paths do not use these routes.
+ */
+function assertContactPayeeAndNote(input: {
+  amountCents: number;
+  payeeId: string | null | undefined;
+  memo: string | null | undefined;
+  splits: readonly { contactId?: string | null; memo?: string | null }[];
+}): void {
+  if (input.amountCents === 0) return;
+  const shares = input.splits.filter((s) => s.contactId);
+  if (shares.length === 0) return;
+  const hasNote = (text: string | null | undefined) => !!text?.trim();
+  if (!input.payeeId || shares.some((s) => !hasNote(input.memo) && !hasNote(s.memo)))
+    throw new ApiError(
+      422,
+      'contact_payee_note_required',
+      'Kontakt-Buchungen brauchen Empfänger und Notiz.',
+    );
+}
+
 /** Keep booking input messages local to its write routes. */
 async function readBookingBody<T>(c: Context, schema: ZodType<T>): Promise<T> {
   try {
@@ -358,6 +381,12 @@ export function bookingRoutes(db: Db, today = () => todayInVienna()): Hono {
             'future_receipt',
             'Eine Rückzahlung von einem Kontakt braucht ein tatsächliches Zahlungsdatum.',
           );
+        assertContactPayeeAndNote({
+          amountCents: body.amountCents,
+          payeeId: columns.payeeId,
+          memo: columns.memo,
+          splits: lines,
+        });
         // One transaction: a refused booking must not leave a freshly created Auslagen category.
         const id = createBooking(
           tx,
@@ -475,6 +504,20 @@ export function bookingRoutes(db: Db, today = () => todayInVienna()): Hono {
         contactModel: true,
         unlockContactLinked: unlockContactLinked ?? false,
       });
+      // After the money guards, so their more specific refusals win. Content edits only: a status,
+      // flag or date change never trips over older contact bookings (the transaction rolls back).
+      if (
+        patch.payeeId !== undefined ||
+        patch.memo !== undefined ||
+        patch.splits !== undefined ||
+        patch.amountCents !== undefined
+      )
+        assertContactPayeeAndNote({
+          amountCents: patch.amountCents ?? previous.amountCents,
+          payeeId: patch.payeeId !== undefined ? patch.payeeId : previous.payeeId,
+          memo: patch.memo !== undefined ? patch.memo : previous.memo,
+          splits: patch.splits ?? previous.splits,
+        });
       if (repeat) repeatFrom(tx, id, repeat, ctx);
       if (acceptInReview) recordBookingReview(tx, id, today(), ctx);
       if (

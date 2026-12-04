@@ -210,7 +210,9 @@ it('detail history shows the advance under Ausgelegt and the repayment under Zur
   const rows = table.querySelectorAll('tbody tr');
   expect(rows[0]?.querySelector('.c-out')?.textContent).toBe('30,00 €');
   expect(rows[0]?.querySelector('.c-back')?.textContent).toBe('');
-  expect(rows[0]?.querySelector('.c-status')?.textContent).toBe('offen, Rest 20,00 €');
+  expect(rows[0]?.querySelector('.c-status')?.textContent).toBe(
+    'teilweise bezahlt 10,00 € · Rest 20,00 €',
+  );
   expect(rows[1]?.querySelector('.c-back')?.textContent).toBe('10,00 €');
   expect(rows[1]?.querySelector('.c-out')?.textContent).toBe('');
 });
@@ -230,4 +232,67 @@ it('marks a contact whose settlement needs review with a link to its detail (#11
   const hint = await screen.findByRole('link', { name: 'Verrechnung prüfen' }, { timeout: 10000 });
   expect(hint.getAttribute('href')).toBe('/konten/kontakte/review?verlauf=1');
   expect(screen.getAllByRole('link', { name: 'Verrechnung prüfen' })).toHaveLength(1);
+});
+
+it('hides settled pairs by default and shows them with the toggle, balance unchanged', async () => {
+  localStorage.removeItem('contacts.showSettled');
+  const settled = {
+    ...statement(0),
+    outlays: [{ splitId: 'outlay', date: '2026-10-01', memo: null, remainingCents: 0 }],
+    receipts: [
+      {
+        receiptSplitId: 'receipt',
+        allocations: [{ outlaySplitId: 'outlay', amountCents: 3000 }],
+        creditCents: 0,
+        recorded: true,
+      },
+    ],
+    movements: [
+      { splitId: 'outlay', bookingId: 'b1', date: '2026-10-01', amountCents: -3000, memo: null },
+      { splitId: 'receipt', bookingId: 'b2', date: '2026-10-02', amountCents: 3000, memo: null },
+    ],
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify(settled))),
+  );
+  render(wrap(<ContactStatementPage />));
+  await screen.findByText('Alle Buchungen dieses Monats sind erledigt.', {}, { timeout: 10000 });
+  expect(screen.queryByRole('table', { name: 'Kontaktbuchungen im aktuellen Monat' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Erledigte zeigen' }));
+  const table = await screen.findByRole('table', { name: 'Kontaktbuchungen im aktuellen Monat' });
+  expect(table.querySelectorAll('tbody tr')).toHaveLength(2);
+  expect(table.querySelector('tbody .c-status')?.textContent).toBe('erledigt 02.10.');
+  expect(screen.getByRole('button', { name: 'Erledigte ausblenden' })).toBeDefined();
+  localStorage.removeItem('contacts.showSettled');
+});
+
+it('labels a prepaid receipt with its month', async () => {
+  const prepaid = {
+    ...statement(-2000),
+    movements: [
+      {
+        splitId: 'receipt',
+        bookingId: 'b2',
+        date: '2026-10-02',
+        amountCents: 2000,
+        memo: null,
+        prepaymentFrom: '2026-12',
+        prepaymentCents: 2000,
+      },
+    ],
+    outlays: [],
+    receipts: [{ receiptSplitId: 'receipt', allocations: [], creditCents: 2000, recorded: true }],
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify(prepaid))),
+  );
+  render(wrap(<ContactStatementPage />));
+  const table = await screen.findByRole(
+    'table',
+    { name: 'Kontaktbuchungen im aktuellen Monat' },
+    { timeout: 10000 },
+  );
+  expect(table.querySelector('tbody .c-payee')?.textContent).toBe('Vorauszahlung Dezember 2026');
 });

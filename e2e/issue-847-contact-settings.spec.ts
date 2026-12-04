@@ -43,6 +43,8 @@ for (const theme of ['light', 'dark'] as const) {
       date: '2026-09-01',
       amountCents: -2300,
       status: 'confirmed',
+      payeeName: 'Händler X',
+      memo: 'Notiz',
       splits: [{ categoryId: category.id, contactId: contact.id, amountCents: -2300 }],
     });
     await post(`/contacts/${contact.id}/settlements`, {

@@ -14,6 +14,7 @@ import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type AuthGate } from '../app';
+import { withContactNote } from './contact-note-fixture';
 
 const TODAY = '2026-03-31';
 const webDir = mkdtempSync(join(tmpdir(), 'budget-api-'));
@@ -54,7 +55,10 @@ async function call(method: string, path: string, body?: unknown) {
     method,
     ...(body === undefined
       ? {}
-      : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+      : {
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(withContactNote(method, path, body)),
+        }),
   });
   return { status: res.status, body: (await res.json()) as Record<string, any> };
 }
@@ -748,7 +752,11 @@ describe('booking validation (#1144)', () => {
             ...(deliveryKey ? { 'idempotency-key': 'synthetic-rejected-1144' } : {}),
           },
           body: JSON.stringify(
-            existing ? input : { type: 'booking', accountId: a.id, ...single, ...input },
+            withContactNote(
+              method,
+              path,
+              existing ? input : { type: 'booking', accountId: a.id, ...single, ...input },
+            ),
           ),
         });
         expect(res.status).toBe(422);
@@ -861,6 +869,8 @@ describe('booking validation (#1144)', () => {
     const edited = await call('PATCH', `/bookings/${b.id}`, {
       date: '2026-03-11',
       amountCents: 1000,
+      payeeId: 'p1',
+      memo: 'Notiz',
       splits: [receipt],
     });
     expect(edited.status).toBe(200);

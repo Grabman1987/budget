@@ -83,6 +83,7 @@ const movement = {
   amountCents: 5000,
   memo: 'Vorauszahlung',
   bookingMemo: note,
+  bookingAmountCents: 5000,
   payeeName: 'Beispielempfänger',
   categoryName: 'Beispielauslagen',
   categoryId: null,

@@ -46,6 +46,8 @@ test('contacts: cashless credit adoption from list and partial debt forgiveness 
     accountId: account.id,
     date: '2026-09-03',
     amountCents: -8400,
+    payeeName: 'Händler X',
+    memo: 'Notiz',
     splits: [{ categoryId: advance.id, contactId: debt.id, amountCents: -8400 }],
   });
   const read = async (path: string) => (await request.get(`${origin}/api${path}`)).json();

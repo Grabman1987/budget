@@ -41,6 +41,8 @@ test('E2d merges a contact through preview and confirm, keeps booking facts and 
     date: '2026-09-01',
     amountCents: -2300,
     status: 'confirmed',
+    payeeName: 'Händler X',
+    memo: 'Notiz',
     splits: [{ categoryId: category.id, contactId: source.id, amountCents: -2300 }],
   });
   const readBooking = async () =>

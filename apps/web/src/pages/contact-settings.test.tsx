@@ -77,6 +77,8 @@ async function mount({ empty = false, failRead = false } = {}) {
       accountId: 'giro',
       date: '2026-09-01',
       amountCents: -2300,
+      payeeName: 'Händler X',
+      memo: 'Notiz',
       splits: [{ categoryId: 'auslagen', contactId: 'k1', amountCents: -2300 }],
     });
     expect(booking.status).toBe(201);

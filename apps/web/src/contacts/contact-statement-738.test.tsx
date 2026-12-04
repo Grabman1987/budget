@@ -102,6 +102,8 @@ let sourceGate: Promise<void> | undefined;
 let sourceError: boolean;
 let responseStatement: typeof statement;
 beforeEach(() => {
+  // Settled pairs are hidden by default; this file checks the complete section layout.
+  localStorage.setItem('contacts.showSettled', '1');
   calls = [];
   amount = -5500;
   sourceGate = undefined;
@@ -147,6 +149,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  localStorage.removeItem('contacts.showSettled');
   const actualCalls = [...calls];
   cleanup();
   setAmountsHidden(false);
@@ -180,7 +183,7 @@ function mount() {
 const EXPECTED_COPY = [
   'Contact Alpha',
   'Zahlungen im Oktober 2026',
-  '01.10.2026 · Synthetische Auslage · −40,00 € · Rest 25,00 €',
+  '01.10.2026 · Synthetische Auslage · −40,00 € · teilweise bezahlt 15,00 € · Rest 25,00 €',
   '02.10.2026 · Contact Alpha · +15,00 €',
   'Gesamtsaldo bis 20.10.2026: Schuldet dir 45,00 €',
 ].join('\n');
@@ -202,7 +205,7 @@ it('keeps every movement in its exact section and copies only the named month wi
   ).toEqual(['40,00 €', '15,00 €']);
   expect(
     Array.from(currentTable.querySelectorAll('tbody .c-status'), (node) => node.textContent),
-  ).toEqual(['offen, Rest 25,00 €', 'deckt 1 Auslage']);
+  ).toEqual(['teilweise bezahlt 15,00 € · Rest 25,00 €', 'deckt 1 Auslage']);
   expect(within(currentTable).getByRole('columnheader', { name: 'Verrechnen' })).toBeTruthy();
   expect(
     within(currentTable).getByRole('button', {
@@ -242,7 +245,7 @@ it('copies masked money under privacy mode without retaining an unmasked fallbac
     [
       'Contact Alpha',
       'Zahlungen im Oktober 2026',
-      '01.10.2026 · Synthetische Auslage · ••• € · Rest ••• €',
+      '01.10.2026 · Synthetische Auslage · ••• € · teilweise bezahlt ••• € · Rest ••• €',
       '02.10.2026 · Contact Alpha · ••• €',
       'Gesamtsaldo bis 20.10.2026: Schuldet dir ••• €',
     ].join('\n'),

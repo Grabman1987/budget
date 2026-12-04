@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto';
 import {
   addDays,
   allocateContactReceipt,
+  allocateContactReceiptWithPrepayment,
   ContactAllocationError,
+  PREPAYMENT_MONTH,
+  prepaymentStart,
+  type ContactPrepayment,
   contactStatement,
   type ContactAllocation,
 } from '@budget/domain';
@@ -181,7 +185,78 @@ export function getContactCreditAvailability(db: Executor, askedId: string, date
   const settlements = savedContactSettlements(db, ids, undefined, records).filter((s) =>
     included.has(s.receiptSplitId),
   );
-  return contactStatement(throughDate, settlements, movements, true).availableCredits ?? [];
+  // A prepaid part is not usable by a booking dated before its month.
+  return (contactStatement(throughDate, settlements, movements, true).availableCredits ?? [])
+    .map((c) =>
+      c.notBefore && date < c.notBefore
+        ? { ...c, remainingCents: c.remainingCents - (c.prepaidCents ?? 0) }
+        : c,
+    )
+    .filter((c) => c.remainingCents > 0);
+}
+
+/**
+ * Mark (or clear with `null`) part of a receipt's remaining credit as a prepayment for a month.
+ * Nothing moves: the replay just holds that credit back from outlays before the month. Refused when
+ * the credit already covered an earlier outlay or the stored decisions would contradict.
+ */
+export function setContactPrepayment(
+  db: Executor,
+  contactId: string,
+  receiptSplitId: string,
+  prepayment: ContactPrepayment | null,
+  ctx: AuditContext,
+  today: string,
+) {
+  const grouped = withGroup(ctx);
+  return runInTransaction(db, (tx) => {
+    contactId = resolveContactForWrite(tx, contactId);
+    const current = getContactStatement(tx, contactId, today);
+    const receipt = current.movements.find(
+      (m) => m.splitId === receiptSplitId && m.amountCents > 0,
+    );
+    const plan = current.receipts.find((r) => r.receiptSplitId === receiptSplitId);
+    if (!receipt || !plan || receipt.creditOnly)
+      throw new EntityNotFoundError('contact receipt', receiptSplitId);
+    // Credit of this receipt that outlays before the month already used cannot be held back.
+    const usedBefore = (statement: typeof current, fromMonth: string) =>
+      statement.creditUses
+        .filter(
+          (u) =>
+            u.receiptSplitId === receiptSplitId &&
+            statement.outlays.some(
+              (o) => o.splitId === u.outlaySplitId && o.date < prepaymentStart(fromMonth),
+            ),
+        )
+        .reduce((sum, u) => sum + u.amountCents, 0);
+    if (prepayment) {
+      if (
+        !PREPAYMENT_MONTH.test(prepayment.fromMonth) ||
+        !Number.isSafeInteger(prepayment.amountCents) ||
+        prepayment.amountCents <= 0 ||
+        prepayment.amountCents + usedBefore(current, prepayment.fromMonth) > plan.creditCents
+      )
+        throw new BookingInvariantError('Die Vorauszahlung passt nicht zum verfügbaren Guthaben.');
+    }
+    const record = contactCreditRecords(tx).find((r) => r.bookingId === receipt.bookingId);
+    const { prepayment: previous, ...rest } = record ?? { bookingId: receipt.bookingId };
+    void previous;
+    saveContactCreditRecord(
+      tx,
+      prepayment ? { ...rest, prepayment: { receiptSplitId, ...prepayment } } : rest,
+      grouped,
+      true,
+    );
+    // Replay with the new mark (throws on contradictions); the held part must stay unused.
+    const after = getContactStatement(tx, contactId, today);
+    if (
+      prepayment &&
+      prepayment.amountCents + usedBefore(after, prepayment.fromMonth) > plan.creditCents
+    )
+      throw new BookingInvariantError('Das Guthaben deckt bereits eine frühere Auslage.');
+    assertContactSettlementInvariants(tx);
+    return { groupId: grouped.groupId };
+  });
 }
 
 export function listContactStatements(db: Executor, asOf: string, history = false) {
@@ -278,6 +353,8 @@ export interface ContactReceiptInput {
   allocations?: ContactAllocation[];
   /** Keep the part no allocation takes as contact credit although other outlays stay open. */
   retainCredit?: boolean;
+  /** Part of the receipt paid ahead: kept as credit, never settles outlays before the month. */
+  prepayment?: ContactPrepayment;
   /** Payer of the cash receipt, as on a plain booking. */
   payeeId?: string | null;
   /**
@@ -639,12 +716,19 @@ export function settleContact(
     const before = getContactStatement(tx, contactId, input.date);
     let plan;
     try {
-      plan = allocateContactReceipt(
-        before.outlays,
-        input.amountCents,
-        input.allocations,
-        input.retainCredit ? { retainCredit: true } : {},
-      );
+      plan = input.prepayment
+        ? allocateContactReceiptWithPrepayment(
+            before.outlays,
+            input.amountCents,
+            input.prepayment,
+            input.allocations,
+          )
+        : allocateContactReceipt(
+            before.outlays,
+            input.amountCents,
+            input.allocations,
+            input.retainCredit ? { retainCredit: true } : {},
+          );
     } catch (error) {
       throw new BookingInvariantError(
         error instanceof Error ? error.message : 'Invalid contact allocation',
@@ -711,6 +795,9 @@ export function settleContact(
           categoryId,
           amountCents,
         })),
+        ...(input.prepayment && plan.creditCents > 0
+          ? { prepayment: { receiptSplitId: split.id, ...input.prepayment } }
+          : {}),
       },
       grouped,
     );

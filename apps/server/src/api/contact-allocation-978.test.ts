@@ -11,6 +11,7 @@ import type { Hono } from 'hono';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { seedBasics } from '../../../../packages/db/src/repos/test-helpers';
 import { createLedgerApi } from './index';
+import { withContactNote } from './contact-note-fixture';
 
 let opened: OpenedDatabase;
 let app: Hono;
@@ -31,7 +32,7 @@ async function call(method: string, path: string, body?: unknown) {
       ? {}
       : {
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(body),
+          body: JSON.stringify(withContactNote(method, path, body)),
         }),
   });
   return { status: response.status, body: (await response.json()) as any };

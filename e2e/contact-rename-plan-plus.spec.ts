@@ -37,6 +37,8 @@ test('rename retains contact bookings and supports undo from list and statement'
     accountId: account.id,
     date: '2026-09-02',
     amountCents: -2300,
+    payeeName: 'Händler X',
+    memo: 'Notiz',
     splits: [{ categoryId: category.id, contactId: contact.id, amountCents: -2300 }],
   });
   await page.goto('/konten/kontakte?verlauf=1');

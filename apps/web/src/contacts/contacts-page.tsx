@@ -13,10 +13,14 @@ import {
 } from '@budget/ui';
 import {
   allocateContactReceipt,
+  allocateContactReceiptWithPrepayment,
   cents,
+  PREPAYMENT_MONTH,
   formatDecimal,
   parseAmount,
+  suggestContactAllocation,
   todayInVienna,
+  type AllocationReason,
   type ContactAllocation,
   type ContactMovement,
   type ContactCredit,
@@ -24,7 +28,7 @@ import {
 } from '@budget/domain';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useBlocker, useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Info, Pencil } from 'lucide-react';
 import { request } from '../api/http';
 import { AccountOptions } from '../ledger/account-options';
@@ -42,6 +46,7 @@ import { contactBalanceLine, contactBalanceWords } from './contact-balance';
 import { ContactActionsMenu } from './contact-menu';
 import { ContactOpenSince } from './contact-open-since';
 import { ContactAdvanceReport } from './contact-advance-report';
+import { allocationReasonText, settledSplitIds } from './contact-statement-rows';
 import {
   ContactBookingSource,
   ContactMovementTable,
@@ -87,6 +92,7 @@ export interface Statement {
     recorded: boolean;
     allocatable?: boolean;
   }[];
+  creditUses?: { receiptSplitId: string; outlaySplitId: string; amountCents: number }[];
   closedThroughSplitId: string | null;
 }
 const META = PAGES.find((p) => p.path === '/konten/kontakte')!;
@@ -453,6 +459,35 @@ export function ContactStatementPage() {
   );
 }
 
+/** First month after the given day's month (`YYYY-MM`), the default month of a prepayment. */
+function nextMonth(day: string) {
+  const [year, month] = day.split('-').map(Number) as [number, number];
+  return month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, '0')}`;
+}
+
+const SHOW_SETTLED_KEY = 'contacts.showSettled';
+/** Per-viewer toggle; storage may be unavailable, then it only lasts for the visit. */
+function useShowSettled() {
+  const [show, setShow] = useState(() => {
+    try {
+      return localStorage.getItem(SHOW_SETTLED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  return [
+    show,
+    (next: boolean) => {
+      setShow(next);
+      try {
+        localStorage.setItem(SHOW_SETTLED_KEY, next ? '1' : '0');
+      } catch {
+        // Remembering is a convenience only.
+      }
+    },
+  ] as const;
+}
+
 export function ContactBody({
   statement,
   ready,
@@ -485,24 +520,36 @@ export function ContactBody({
   const closureIndex = statement.movements.findIndex(
     (movement) => movement.splitId === statement.closedThroughSplitId,
   );
-  const currentMonthMovements = statement.movements.filter(
+  // Settled pairs are hidden by default (display only: balances and totals use the full statement).
+  const [showSettled, setShowSettled] = useShowSettled();
+  const settledIds = useMemo(() => settledSplitIds(statement), [statement]);
+  const hideSettled = !reportReader && !showSettled;
+  const isHidden = (movement: ContactMovement) => hideSettled && settledIds.has(movement.splitId);
+  const settledCount = reportReader
+    ? 0
+    : statement.movements.filter((movement) => settledIds.has(movement.splitId)).length;
+  const allCurrentMonthMovements = statement.movements.filter(
     (movement) => movement.date.slice(0, 7) === currentMonth,
   );
+  const currentMonthMovements = allCurrentMonthMovements.filter((movement) => !isHidden(movement));
   const archived =
     closureIndex < 0
       ? []
       : statement.movements
           .slice(0, closureIndex + 1)
-          .filter((movement) => movement.date.slice(0, 7) !== currentMonth);
+          .filter((movement) => movement.date.slice(0, 7) !== currentMonth && !isHidden(movement));
   const postClosure = statement.movements
     .slice(closureIndex + 1)
-    .filter((movement) => movement.date.slice(0, 7) !== currentMonth);
+    .filter((movement) => movement.date.slice(0, 7) !== currentMonth && !isHidden(movement));
   const openOlderOutlays = statement.outlays.filter(
     (outlay) => outlay.remainingCents > 0 && outlay.date.slice(0, 7) !== currentMonth,
   );
   const openOlderIds = new Set(openOlderOutlays.map((outlay) => outlay.splitId));
   const visibleHistory = (closureIndex < 0 ? statement.movements : postClosure).filter(
-    (movement) => movement.date.slice(0, 7) !== currentMonth && !openOlderIds.has(movement.splitId),
+    (movement) =>
+      movement.date.slice(0, 7) !== currentMonth &&
+      !openOlderIds.has(movement.splitId) &&
+      !isHidden(movement),
   );
   return (
     <div className="contacts-form" ref={readerRoot}>
@@ -588,10 +635,24 @@ export function ContactBody({
       )}
       {ready && (
         <>
+          {settledCount > 0 && (
+            <Button
+              variant="ghost"
+              className="contacts-show-settled"
+              aria-pressed={showSettled}
+              onClick={() => setShowSettled(!showSettled)}
+            >
+              {showSettled ? 'Erledigte ausblenden' : 'Erledigte zeigen'}
+            </Button>
+          )}
           {currentMonthMovements.length === 0 ? (
             <>
               <h3>{monthTitle}</h3>
-              <p>In diesem Monat gibt es noch keine Kontaktbuchungen.</p>
+              <p>
+                {allCurrentMonthMovements.length > 0
+                  ? 'Alle Buchungen dieses Monats sind erledigt.'
+                  : 'In diesem Monat gibt es noch keine Kontaktbuchungen.'}
+              </p>
             </>
           ) : (
             <ContactMovementTable
@@ -1164,6 +1225,10 @@ interface RepaymentAllocation {
   amountCents: number;
   retainedCreditCents?: number;
   requiresAdoption?: boolean;
+  /** False: the shown allocation is only the automatic default, so a proposal may replace it. */
+  recorded?: boolean;
+  date?: string;
+  note?: string | null;
   locked?: boolean;
   allocations: ContactAllocation[];
   outlays: OpenContactOutlay[];
@@ -1194,17 +1259,37 @@ function ContactAllocationDialog({
   const open = preview.data?.outlays ?? [];
   const lockConfirmed = !preview.data?.locked || unlock;
   const canSave = sourceReady && lockConfirmed && !preview.data?.requiresAdoption;
-  const values =
-    chosen ??
+  // Proposal only: it pre-fills an automatic default, never overrides a stored allocation.
+  const suggestion = preview.data
+    ? suggestContactAllocation(open, {
+        date: preview.data.date ?? '',
+        amountCents: preview.data.amountCents,
+        note: preview.data.note,
+      })
+    : undefined;
+  const suggested = (plan: { allocations: ContactAllocation[] } | undefined) =>
     Object.fromEntries(
       open.map((outlay) => [
         outlay.splitId,
         decimal(
-          preview.data?.allocations.find((a) => a.outlaySplitId === outlay.splitId)?.amountCents ??
-            0,
+          plan?.allocations.find((a) => a.outlaySplitId === outlay.splitId)?.amountCents ?? 0,
         ),
       ]),
     );
+  const reasons = new Map(suggestion?.allocations.map((a) => [a.outlaySplitId, a.reason]));
+  const values =
+    chosen ??
+    (preview.data?.recorded === false
+      ? suggested(suggestion)
+      : Object.fromEntries(
+          open.map((outlay) => [
+            outlay.splitId,
+            decimal(
+              preview.data?.allocations.find((a) => a.outlaySplitId === outlay.splitId)
+                ?.amountCents ?? 0,
+            ),
+          ]),
+        ));
   let allocations: ContactAllocation[] = [];
   let allocationError = '';
   let creditCents = 0;
@@ -1317,12 +1402,25 @@ function ContactAllocationDialog({
             >
               Älteste Auslagen zuerst
             </Button>
+            <Button
+              variant="ghost"
+              disabled={busy || !suggestion}
+              onClick={() => setChosen(suggested(suggestion))}
+            >
+              Vorschlag übernehmen
+            </Button>
             {open.map((outlay, index) => (
               <div key={outlay.splitId} className="contact-receipt-allocation">
                 <p>
                   {maskMoneyText(outlay.memo?.trim() || `Auslage ${index + 1}`)} ·{' '}
                   {longDay(outlay.date)}
                   {outlay.categoryName && ` · ${maskMoneyText(outlay.categoryName)}`}
+                  {reasons.get(outlay.splitId) && (
+                    <span className="contact-reason">
+                      {' '}
+                      {allocationReasonText(reasons.get(outlay.splitId)!)}
+                    </span>
+                  )}
                 </p>
                 <AmountInput
                   label={`Zuordnung Auslage ${index + 1} · verfügbar ${eur(outlay.remainingCents)}`}
@@ -1348,16 +1446,23 @@ function ContactAllocationDialog({
   );
 }
 
+type CreditChoice = 'free' | 'category' | 'gift' | 'prepayment';
+
 function CreditChoiceFields({
   choice,
   onChoice,
   categoryId,
   onCategory,
+  month,
+  onMonth,
 }: {
-  choice: 'free' | 'category' | 'gift';
-  onChoice: (choice: 'free' | 'category' | 'gift') => void;
+  choice: CreditChoice;
+  onChoice: (choice: CreditChoice) => void;
   categoryId: string;
   onCategory: (id: string) => void;
+  /** Only the credit decision offers „Vorauszahlung“ (the receipt form has its own checkbox). */
+  month?: string;
+  onMonth?: (month: string) => void;
 }) {
   const lookups = useQuery(lookupsQuery());
   const categories =
@@ -1376,9 +1481,23 @@ function CreditChoiceFields({
             <option value="free">Als freies Kontaktguthaben behalten</option>
             <option value="category">Für Kategorie vormerken</option>
             <option value="gift">Geschenk erhalten (Einnahme)</option>
+            {onMonth && <option value="prepayment">Vorauszahlung für einen Monat</option>}
           </Select>
         )}
       </Field>
+      {choice === 'prepayment' && onMonth && (
+        <Field label="Vorauszahlung für Monat">
+          {({ id }) => (
+            <TextInput
+              id={id}
+              type="month"
+              value={month ?? ''}
+              required
+              onChange={(e) => onMonth(e.target.value)}
+            />
+          )}
+        </Field>
+      )}
       {choice === 'category' && (
         <Field label="Kategorie für Guthaben">
           {({ id }) => (
@@ -1410,7 +1529,8 @@ function ContactCredits({ statement }: { statement: Statement }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [unlock, setUnlock] = useState(false);
   const [amount, setAmount] = useState('');
-  const [choice, setChoice] = useState<'free' | 'category' | 'gift'>('free');
+  const [choice, setChoice] = useState<CreditChoice>('free');
+  const [month, setMonth] = useState(() => nextMonth(todayInVienna()));
   const [categoryId, setCategoryId] = useState('');
   const [busy, setBusy] = useState(false);
   const [accountId, setAccountId] = useState('');
@@ -1463,7 +1583,8 @@ function ContactCredits({ statement }: { statement: Statement }) {
     credit &&
     parsed.ok &&
     parsed.cents > 0 &&
-    parsed.cents <= credit.availableCents &&
+    parsed.cents <= (choice === 'prepayment' ? credit.remainingCents : credit.availableCents) &&
+    (choice !== 'prepayment' || PREPAYMENT_MONTH.test(month)) &&
     (choice !== 'category' || !!categoryId) &&
     (choice !== 'gift' ||
       (accounts.isSuccess && !accounts.isFetching && !!(accountId || cash[0]?.id)));
@@ -1497,18 +1618,24 @@ function ContactCredits({ statement }: { statement: Statement }) {
               setBusy(true);
               void write(
                 () =>
-                  request(
-                    'POST',
-                    `${contactUrl(statement.contact.id)}/credits/${encodeURIComponent(credit.receiptSplitId)}`,
-                    {
-                      date: todayInVienna(),
-                      amountCents: parsed.cents,
-                      choice,
-                      ...(unlock ? { unlock: true } : {}),
-                      ...(choice === 'category' ? { categoryId } : {}),
-                      ...(choice === 'gift' ? { accountId: accountId || cash[0]?.id } : {}),
-                    },
-                  ),
+                  choice === 'prepayment'
+                    ? request(
+                        'POST',
+                        `${contactUrl(statement.contact.id)}/credits/${encodeURIComponent(credit.receiptSplitId)}/prepayment`,
+                        { prepayment: { fromMonth: month, amountCents: parsed.cents } },
+                      )
+                    : request(
+                        'POST',
+                        `${contactUrl(statement.contact.id)}/credits/${encodeURIComponent(credit.receiptSplitId)}`,
+                        {
+                          date: todayInVienna(),
+                          amountCents: parsed.cents,
+                          choice,
+                          ...(unlock ? { unlock: true } : {}),
+                          ...(choice === 'category' ? { categoryId } : {}),
+                          ...(choice === 'gift' ? { accountId: accountId || cash[0]?.id } : {}),
+                        },
+                      ),
                 'Guthaben geändert.',
               ).then((ok) => {
                 setBusy(false);
@@ -1530,6 +1657,8 @@ function ContactCredits({ statement }: { statement: Statement }) {
               onChoice={setChoice}
               categoryId={categoryId}
               onCategory={setCategoryId}
+              month={month}
+              onMonth={setMonth}
             />
             {choice === 'gift' && (
               <Field label="Konto für Zuordnung">
@@ -1579,6 +1708,10 @@ function ReceiptForm({
   const [accountId, setAccountId] = useState('');
   const [date, setDate] = useState(todayInVienna());
   const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
+  const [prepay, setPrepay] = useState(false);
+  const [prepayMonth, setPrepayMonth] = useState(() => nextMonth(todayInVienna()));
+  const [prepayAmount, setPrepayAmount] = useState('');
   const [chosen, setChosen] = useState<Record<string, string> | null>(null);
   const [creditChoice, setCreditChoice] = useState<'free' | 'category' | 'gift'>('free');
   const [creditCategoryId, setCreditCategoryId] = useState('');
@@ -1598,10 +1731,37 @@ function ReceiptForm({
   const open = target.data?.outlays.filter((o) => o.remainingCents > 0) ?? [];
   const parsed = parseAmount(amount);
   const amountCents = parsed.ok && parsed.cents > 0 ? parsed.cents : 0;
-  const plan = allocateContactReceipt(open, amountCents);
+  // Proposal only: nothing is stored until the owner saves the form.
+  const prepayParsed = parseAmount(prepayAmount);
+  // Empty amount = the whole receipt is paid ahead.
+  const prepayCents = prepay
+    ? prepayAmount.trim() === ''
+      ? amountCents
+      : prepayParsed.ok && prepayParsed.cents > 0
+        ? prepayParsed.cents
+        : 0
+    : 0;
+  const prepayment =
+    prepay && PREPAYMENT_MONTH.test(prepayMonth) && prepayCents > 0 && prepayCents <= amountCents
+      ? { fromMonth: prepayMonth, amountCents: prepayCents }
+      : undefined;
+  const prepayInvalid = prepay && !prepayment;
+  let plan: {
+    allocations: (ContactAllocation & { reason?: AllocationReason })[];
+    creditCents: number;
+  };
+  try {
+    plan = prepayment
+      ? allocateContactReceiptWithPrepayment(open, amountCents, prepayment)
+      : suggestContactAllocation(open, { date, amountCents, note });
+  } catch {
+    plan = { allocations: [], creditCents: amountCents };
+  }
+  const reasons = new Map(plan.allocations.map((a) => [a.outlaySplitId, a.reason]));
   const chosenAccount = cash.find((a) => a.id === (accountId || cash[0]?.id));
   const validExcessDestination =
     plan.creditCents === 0 ||
+    prepay ||
     creditChoice === 'free' ||
     (chosenAccount?.onBudget === true && (creditChoice !== 'category' || !!creditCategoryId));
   const values =
@@ -1620,10 +1780,13 @@ function ReceiptForm({
       if (!value.ok || value.cents < 0) throw new Error('Bitte gültige Anteile eintragen.');
       return value.cents ? [{ outlaySplitId: o.splitId, amountCents: value.cents }] : [];
     });
-    allocateContactReceipt(open, amountCents, allocations);
+    if (prepayment)
+      allocateContactReceiptWithPrepayment(open, amountCents, prepayment, allocations);
+    else allocateContactReceipt(open, amountCents, allocations);
   } catch {
-    allocationError =
-      'Die Anteile müssen zur Rückzahlung passen und dürfen die offene Auslage nicht übersteigen.';
+    allocationError = prepayment
+      ? 'Die Anteile müssen zur Rückzahlung passen, dürfen die offene Auslage nicht übersteigen und die Vorauszahlung deckt keine ältere Auslage.'
+      : 'Die Anteile müssen zur Rückzahlung passen und dürfen die offene Auslage nicht übersteigen.';
   }
   return (
     <form
@@ -1635,6 +1798,7 @@ function ReceiptForm({
           !amountCents ||
           allocationError ||
           !validExcessDestination ||
+          prepayInvalid ||
           !target.data
         )
           return;
@@ -1646,8 +1810,10 @@ function ReceiptForm({
               date,
               amountCents,
               allocations,
-              creditChoice,
-              ...(creditChoice === 'category' ? { creditCategoryId } : {}),
+              ...(note.trim() ? { memo: note.trim() } : {}),
+              ...(prepayment ? { prepayment } : {}),
+              creditChoice: prepayment ? 'free' : creditChoice,
+              ...(creditChoice === 'category' && !prepayment ? { creditCategoryId } : {}),
             }),
           'Rückzahlung gebucht.',
         ).then((ok) => {
@@ -1691,7 +1857,23 @@ function ReceiptForm({
           setAmount(v);
         }}
       />
-      <p>Standard: älteste offene Auslage zuerst. Anteile vor dem Speichern ändern.</p>
+      <Field label="Notiz (optional)">
+        {({ id }) => (
+          <TextInput
+            id={id}
+            value={note}
+            maxLength={200}
+            onChange={(e) => {
+              setNote(e.target.value);
+              setChosen(null);
+            }}
+          />
+        )}
+      </Field>
+      <p>
+        Vorschlag aus Betrag, Stichwort und Datum, sonst älteste offene Auslage zuerst. Anteile vor
+        dem Speichern ändern.
+      </p>
       <p>
         Auslagen auswählen und die tatsächliche Rückzahlung prüfen. Die Auswahl allein bucht kein
         Geld.
@@ -1732,6 +1914,12 @@ function ReceiptForm({
             Für Rückzahlung:{' '}
             {sourceReady ? maskMoneyText(o.memo?.trim() || `Auslage ${i + 1}`) : `Auslage ${i + 1}`}{' '}
             ausgleichen
+            {reasons.get(o.splitId) && (
+              <span className="contact-reason">
+                {' '}
+                {allocationReasonText(reasons.get(o.splitId)!)}
+              </span>
+            )}
           </label>
           <Field
             label={
@@ -1752,12 +1940,42 @@ function ReceiptForm({
           </Field>
         </div>
       ))}
-      <CreditChoiceFields
-        choice={creditChoice}
-        onChoice={setCreditChoice}
-        categoryId={creditCategoryId}
-        onCategory={setCreditCategoryId}
-      />
+      <label className="contact-prepay-toggle">
+        <input type="checkbox" checked={prepay} onChange={(e) => setPrepay(e.target.checked)} />
+        Als Vorauszahlung vormerken
+      </label>
+      {prepay && (
+        <>
+          <Field label="Vorauszahlung für Monat">
+            {({ id }) => (
+              <TextInput
+                id={id}
+                type="month"
+                value={prepayMonth}
+                required
+                onChange={(e) => setPrepayMonth(e.target.value)}
+              />
+            )}
+          </Field>
+          <AmountInput
+            label="Vorauszahlung Betrag (leer = ganze Rückzahlung)"
+            value={prepayAmount}
+            onChange={setPrepayAmount}
+          />
+          <p>
+            Dieser Betrag bleibt Guthaben und gleicht keine Auslage vor dem gewählten Monat aus. Ab
+            dem Monatsanfang wird er automatisch verrechnet.
+          </p>
+        </>
+      )}
+      {!prepay && (
+        <CreditChoiceFields
+          choice={creditChoice}
+          onChoice={(next) => setCreditChoice(next === 'prepayment' ? 'free' : next)}
+          categoryId={creditCategoryId}
+          onCategory={setCreditCategoryId}
+        />
+      )}
       {sourceReady && (
         <p>
           Guthaben aus dieser Rückzahlung: <strong>{eur(plan.creditCents)}</strong>
@@ -1780,6 +1998,7 @@ function ReceiptForm({
           !amountCents ||
           !!allocationError ||
           !validExcessDestination ||
+          prepayInvalid ||
           !target.data ||
           target.isFetching
         }

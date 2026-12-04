@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createLedgerApi } from './index';
 import { seedIdentityContacts } from '../../../../packages/db/src/repos/contact-identity-fixture';
 import { seedBasics } from '../../../../packages/db/src/repos/test-helpers';
+import { withContactNote } from './contact-note-fixture';
 
 let opened: OpenedDatabase;
 let app: Hono;
@@ -35,7 +36,10 @@ async function call(method: string, path: string, body?: unknown) {
     method,
     ...(body === undefined
       ? {}
-      : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+      : {
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(withContactNote(method, path, body)),
+        }),
   });
   return { status: response.status, body: (await response.json().catch(() => null)) as any };
 }
