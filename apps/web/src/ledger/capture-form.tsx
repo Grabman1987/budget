@@ -818,7 +818,10 @@ export function CaptureForm({
       // write the payee, then the booking: a refused save leaves no payee behind.
       const { name, known } = typedPayee();
       const planned = name === '' ? null : (known?.id ?? 'new-payee');
-      const contactProblems = contactEntryErrors(filled, name !== '');
+      // A checklist receipt (#1322) is saved as a contact settlement, which the server does not
+      // block; only the plain booking routes need payee and note.
+      const viaChecklist = !editing && !queued && checklistContactId !== '';
+      const contactProblems = viaChecklist ? {} : contactEntryErrors(filled, name !== '');
       if (Object.keys(contactProblems).length > 0) return setErrors(contactProblems);
       if (editing) {
         const plan = (payeeId: string | null) =>
