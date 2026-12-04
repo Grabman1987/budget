@@ -561,6 +561,8 @@ for (const profile of ['configured', 'desktop1440'] as const) {
           await dialog.getByLabel('Kontakt 1.1', { exact: true }).selectOption(contact.id);
           // owner 26.11.2026: euro only.
           await dialog.getByLabel('Anteil 1.1 (€)').fill('5');
+          await dialog.getByLabel('Empfänger', { exact: true }).fill('Händler X');
+          await dialog.getByLabel('Notiz', { exact: true }).fill('Synthetische Notiz');
           const saved = page.waitForResponse(
             (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/bookings',
           );

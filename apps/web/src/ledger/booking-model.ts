@@ -64,7 +64,18 @@ export interface BookingDraft {
 }
 
 export type DraftErrors = Partial<
-  Record<'amount' | 'account' | 'toAccount' | 'date' | 'splits' | 'category' | 'contact', string>
+  Record<
+    | 'amount'
+    | 'account'
+    | 'toAccount'
+    | 'date'
+    | 'splits'
+    | 'category'
+    | 'contact'
+    | 'payee'
+    | 'memo',
+    string
+  >
 >;
 
 let splitSeq = 0;
@@ -373,6 +384,25 @@ function validate(
     else splits = draft.splits.map((s) => splitInput(draft, s, options));
   }
   return { errors, ...(abs !== undefined ? { abs } : {}), ...(splits ? { splits } : {}) };
+}
+
+/** Whether the draft carries a contact share (the server then needs payee and note). */
+export function hasContactShare(draft: BookingDraft): boolean {
+  const d = expandBookingLines(draft);
+  if (d.kind === 'transfer') return false;
+  return d.splitOn ? d.splits.some((s) => s.type === 'contact' || s.contactId) : !!d.contactId;
+}
+
+/** A contact booking needs a payee and a note (booking note or the share's note), like the server. */
+export function contactEntryErrors(draft: BookingDraft, hasPayee: boolean): DraftErrors {
+  if (!hasContactShare(draft)) return {};
+  const d = expandBookingLines(draft);
+  const shares = d.splitOn ? d.splits.filter((s) => s.type === 'contact' || s.contactId) : [];
+  const noted = d.memo.trim() !== '' || (shares.length > 0 && shares.every((s) => s.memo.trim()));
+  return {
+    ...(hasPayee ? {} : { payee: 'Kontakt-Buchungen brauchen einen Empfänger.' }),
+    ...(noted ? {} : { memo: 'Kontakt-Buchungen brauchen eine Notiz.' }),
+  };
 }
 
 /** Payload for `POST /bookings`. `payeeId` was resolved from the typed name by the caller. */
