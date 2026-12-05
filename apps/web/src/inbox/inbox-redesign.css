@@ -820,6 +820,31 @@
 .bank-row-editor .combo-list {
   z-index: 30;
 }
+:root:has([data-budget-redesign='1']) .bank-row-editor-confirm {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+:root:has([data-budget-redesign='1']) .bank-row-editor-confirm > :first-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+:root:has([data-budget-redesign='1']) .bank-row-editor-accept {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--touch);
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  white-space: nowrap;
+}
+:root:has([data-budget-redesign='1']) .bank-row-editor-accept:disabled {
+  opacity: 0.45;
+}
 .bank-editable-row .kstatus-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;

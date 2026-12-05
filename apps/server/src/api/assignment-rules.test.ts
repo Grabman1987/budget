@@ -20,6 +20,7 @@ import { type AssignmentRuleInput } from '@budget/domain';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedBasics } from '../../../../packages/db/src/repos/test-helpers';
+import { recordBookingReview } from '../../../../packages/db/src/repos/booking-review';
 import { createApp, type AuthGate } from '../app';
 import { BankSync } from '../bank-sync/service';
 import { bankSecretBox } from '../bank-sync/secrets';
@@ -589,6 +590,86 @@ describe('assignment API and owner confirmation', () => {
     const review = (await call('GET', '/assignment-rules/bookings/' + third)).body;
     expect(review.suggestions).toHaveLength(1);
     expect(review.suggestions[0].actions.categoryId).toBe('essen');
+  });
+  it('a learned suggestion never replaces an existing category with none, also for legacy rules', async () => {
+    // The owner confirms a booking with payee but without category: the learned rule is payee-only.
+    const first = bankBooking(-2307, 'Shop A');
+    expect(
+      (await call('PATCH', '/bookings/' + first, { payeeId: 'p1', status: 'confirmed' })).status,
+    ).toBe(200);
+    const learned = listAssignmentRules(opened.db).filter((r) => r.id.startsWith('inbox-learn:'));
+    expect(learned.length).toBeGreaterThan(0);
+    for (const rule of learned) expect(rule.actions.categoryId).toBeUndefined();
+    // A rule stored before the fix still says "no category": it is read without that action.
+    for (const rule of learned)
+      opened.db
+        .update(schema.assignmentRule)
+        .set({ actionJson: JSON.stringify({ ...rule.actions, categoryId: null }) })
+        .where(eq(schema.assignmentRule.id, rule.id))
+        .run();
+    const second = bankBooking(-2307, 'Shop A');
+    expect(
+      (
+        await call('PATCH', '/bookings/' + second, {
+          splits: [{ amountCents: -2307, categoryId: 'essen' }],
+        })
+      ).status,
+    ).toBe(200);
+    const review = (await call('GET', '/assignment-rules/bookings/' + second)).body;
+    const suggestion = review.suggestions.find((r: any) => r.id.startsWith('inbox-learn:'));
+    expect(suggestion).toBeDefined();
+    expect('categoryId' in suggestion.actions).toBe(false);
+    expect(
+      (
+        await call('POST', '/assignment-rules/bookings/' + second + '/apply', {
+          ruleId: suggestion.id,
+          revision: suggestion.revision,
+        })
+      ).status,
+    ).toBe(200);
+    expect(getBooking(opened.db, second)?.splits[0]?.categoryId).toBe('essen');
+  });
+  it('applying a learned suggestion to a booking confirmed in Prüfen needs the explicit release', async () => {
+    const make = () =>
+      createBooking(
+        opened.db,
+        {
+          accountId: 'giro',
+          date: today,
+          amountCents: -2307,
+          payeeId: 'p1',
+          status: 'pending',
+          splits: [{ amountCents: -2307 }],
+        },
+        { actor: 'test' },
+      );
+    const first = make();
+    expect(
+      (
+        await call('PATCH', '/bookings/' + first, {
+          status: 'confirmed',
+          splits: [{ amountCents: -2307, categoryId: 'essen' }],
+        })
+      ).status,
+    ).toBe(200);
+    const second = make();
+    expect((await call('PATCH', '/bookings/' + second, { status: 'confirmed' })).status).toBe(200);
+    recordBookingReview(opened.db, second, today, { actor: 'test' });
+    const review = (await call('GET', '/assignment-rules/bookings/' + second)).body;
+    expect(review.reviewedOn).toBe(today);
+    const body = { ruleId: review.suggestions[0].id, revision: review.suggestions[0].revision };
+    const refused = await call('POST', '/assignment-rules/bookings/' + second + '/apply', body);
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+    expect(getBooking(opened.db, second)?.splits[0]?.categoryId ?? null).toBeNull();
+    expect(
+      (
+        await call('POST', '/assignment-rules/bookings/' + second + '/apply', {
+          ...body,
+          release: true,
+        })
+      ).status,
+    ).toBe(200);
+    expect(getBooking(opened.db, second)?.splits[0]?.categoryId).toBe('essen');
   });
   it('retains category and income type together when learning and applying an inflow', async () => {
     opened.db.insert(schema.incomeType).values({ id: 'income-a', name: 'Einkommen A' }).run();

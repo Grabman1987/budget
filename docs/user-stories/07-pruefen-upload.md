@@ -373,3 +373,11 @@ using the [acceptance procedure](../acceptance-tolerances.md#5-document-recognit
 - **Als Nutzer** will ich, dass gelernte Zuordnungsregeln nur den Händlernamen merken (ohne Beträge, Datum, Karten-/Referenznummern und „SPESEN“-Zusätze), damit die Regel beim nächsten Umsatz desselben Händlers greift. Bereits gespeicherte Regeln mit variablen Teilen greifen beim Abgleich ebenfalls; gespeicherte Daten werden nicht umgeschrieben.
 - **Status:** live mit Train 25 (Nutzerabnahme offen) — **Verweis:** #1379
 - Plan-Zeile ergänzt (#1378): Die Plan-Zeile unter Prüfen nennt zusätzlich „… ungedeckt aus dem Vormonat“ (dieselbe Zahl wie in der Plan-Monatsübersicht), wenn sie größer als 0 ist. Status: live mit Train 25 (Nutzerabnahme offen).
+
+### I-12 – Bankzeile als Umbuchung, Kategorie übernehmen, gelernter Vorschlag auf geprüfter Buchung (#1408)
+- **Story:** Als Nutzer möchte ich eine Bankzeile, die ein anderes eigenes Konto bezahlt (z. B. eine Kreditkarte ohne eigene Buchungen), als Umbuchung buchen, die Kategorie-Bearbeitung klar bestätigen oder abbrechen und bei einer schon in Prüfen bestätigten Buchung einen gelernten Vorschlag nur nach ausdrücklicher Freigabe anwenden.
+- **Ablauf:**
+  1. Im Vorschlagsfeld der Bankzeile steht „Umbuchung auf Konto …“ (auch in der Kategorie-Liste); danach wird ein offenes eigenes Konto derselben Währung gewählt (nie das Quellkonto). Bestätigen bucht die Zeile als Umbuchung und legt die Gegenbuchung am Zielkonto an, wie bei einer Regel mit Umbuchungsziel; Rückgängig löst beide Seiten gemeinsam.
+  2. Im Kategorie-Editor einer Bankzeile gibt es neben der Auswahl „Übernehmen“ (bestätigt die vorgeschlagene Kategorie) und „Abbrechen“ (zurück zur normalen Zeile).
+  3. Der gelernte Vorschlag („wie zuletzt bei …“) auf einer in Prüfen bestätigten Buchung zeigt zuerst „Diese Buchung wurde am … in Prüfen bestätigt.“ mit „Bearbeitung freigeben“. Ein gelernter Vorschlag ersetzt nie eine vorhandene Kategorie durch „keine“, und eine nicht auflösbare Kategorie erscheint nie als „Ohne Kategorie“.
+- **Status:** geplant (PR offen, Durchsicht ausstehend) — **Verweis:** #1408

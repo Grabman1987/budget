@@ -63,6 +63,7 @@ import {
   type BookingPatch,
   type SplitInput,
 } from './bookings';
+import { bookingReviewedOn } from './booking-review';
 import { SETTLEMENT_DEBIT_WINDOW_DAYS } from './statement-settlement';
 import { runInTransaction, type Executor } from './types';
 
@@ -752,6 +753,8 @@ export function readBookingAssignments(db: Executor, id: string) {
       : null;
   return {
     cleanup,
+    /** Prüfen date of an already confirmed booking: applying a suggestion needs the owner's release. */
+    reviewedOn: bookingReviewedOn(db, id) ?? null,
     suggestions: [
       ...(card ? [card] : []),
       ...(own ? [own] : []),
@@ -761,11 +764,24 @@ export function readBookingAssignments(db: Executor, id: string) {
         payeeId: row.payeeId ?? cleanup.payeeId,
         rawText: bankAssignmentText(row.bankRawPayee, row.bankRawText ?? row.memo ?? ''),
         counterparty,
-      }).filter(
-        (rule) =>
-          (row.source === 'bank' || rule.id.startsWith('inbox-learn:')) &&
-          !(card && !rule.actions.transferAccountId),
-      ),
+      })
+        .filter(
+          (rule) =>
+            (row.source === 'bank' || rule.id.startsWith('inbox-learn:')) &&
+            !(card && !rule.actions.transferAccountId),
+        )
+        // Learned before the fix: a stored "no category" must not replace the booking's category.
+        .map((rule) => {
+          if (
+            !rule.id.startsWith('inbox-learn:') ||
+            rule.actions.categoryId !== null ||
+            rule.actions.incomeTypeId
+          )
+            return rule;
+          const { categoryId, ...actions } = rule.actions;
+          void categoryId;
+          return { ...rule, actions: actions as typeof rule.actions };
+        }),
     ],
   };
 }
@@ -800,6 +816,8 @@ export function applyBookingAssignment(
   ruleId: string,
   ctx: AuditContext,
   revision?: string,
+  /** Owner released a booking that was confirmed in Prüfen (explicit question in the UI). */
+  releaseReviewed = false,
 ) {
   const grouped = withGroup(ctx);
   return runInTransaction(db, (tx) => {
@@ -820,6 +838,7 @@ export function applyBookingAssignment(
           ...(rule.id.startsWith('inbox-learn:') ? { status: 'confirmed' as const } : {}),
         },
         grouped,
+        releaseReviewed ? { unlockReconciled: true } : {},
       );
     return { groupId: grouped.groupId, bookingId: id };
   });
@@ -978,8 +997,10 @@ function learnInboxRule(db: Executor, id: string, ctx: AuditContext) {
   let actions: AssignmentRuleInput['actions'];
   if (row.splits.length === 1) {
     const s = row.splits[0]!;
+    // A learned suggestion never carries "no category" on its own: applying it would wipe a
+    // category. Only an income-type template keeps its explicit "without category".
     actions = {
-      categoryId: s.categoryId,
+      ...(s.categoryId || s.incomeTypeId ? { categoryId: s.categoryId } : {}),
       ...(s.incomeTypeId ? { incomeTypeId: s.incomeTypeId } : {}),
     };
   } else {
@@ -1118,8 +1139,10 @@ function bookingClassification(
   let actions: AssignmentRuleInput['actions'];
   if (row.splits.length === 1) {
     const s = row.splits[0]!;
+    // A learned suggestion never carries "no category" on its own: applying it would wipe a
+    // category. Only an income-type template keeps its explicit "without category".
     actions = {
-      categoryId: s.categoryId,
+      ...(s.categoryId || s.incomeTypeId ? { categoryId: s.categoryId } : {}),
       ...(s.incomeTypeId ? { incomeTypeId: s.incomeTypeId } : {}),
     };
   } else {

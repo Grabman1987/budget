@@ -55,7 +55,9 @@ export function assignmentRoutes(db: Db, today = () => todayInVienna()) {
   app.post('/bookings/:id/apply', async (c) => {
     const input = await readBody(
       c,
-      z.object({ ruleId: id, revision: z.string().length(64) }).strict(),
+      z
+        .object({ ruleId: id, revision: z.string().length(64), release: z.boolean().optional() })
+        .strict(),
     );
     const bookingId = id.parse(c.req.param('id'));
     return c.json(
@@ -67,6 +69,7 @@ export function assignmentRoutes(db: Db, today = () => todayInVienna()) {
           input.ruleId,
           { actor: ACTOR },
           input.revision,
+          input.release === true,
         );
         if (before === 'pending' && getBooking(tx, bookingId)?.status === 'confirmed')
           recordBookingReview(tx, bookingId, today(), { actor: ACTOR, groupId: result.groupId });

@@ -8,6 +8,7 @@ import { errorText } from '../ledger/labels';
 import { lookupsQuery, payeesQuery, accountsQuery } from '../ledger/queries';
 import { AssignmentEditor } from './rule-editor';
 import { bookingAssignmentQuery, learnAssignment } from './api';
+import { BookingReleaseQuestion } from '../ledger/booking-release-question';
 import type { AssignmentRuleInput } from '@budget/domain';
 
 export function AssignmentSummary({
@@ -18,8 +19,13 @@ export function AssignmentSummary({
   const lookups = useQuery(lookupsQuery()),
     payees = useQuery(payeesQuery()),
     accounts = useQuery(accountsQuery());
+  // Only an explicit null means "no category"; an id that is not resolved (yet) shows no name.
   const category = (id: string | null) =>
-    lookups.data?.categories.find((c) => c.id === id)?.name ?? 'Ohne Kategorie / Zu verteilen';
+    id === null
+      ? 'Ohne Kategorie / Zu verteilen'
+      : lookups.data
+        ? (lookups.data.categories.find((c) => c.id === id)?.name ?? 'nicht verfügbar')
+        : '…';
   const a = rule.actions;
   return (
     <div className="assignment-review">
@@ -75,9 +81,31 @@ export function BookingAssignmentReview({
 }) {
   const query = useQuery(bookingAssignmentQuery(id));
   const [rejected, setRejected] = useState(false),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [releasing, setReleasing] = useState(false);
   const write = useBudgetWrite();
   const rule = query.data?.suggestions[0];
+  const reviewedOn = query.data?.reviewedOn ?? null;
+  const apply = (release: boolean) => {
+    if (!rule) return;
+    setBusy(true);
+    void write(
+      () =>
+        request<{ groupId: string }>(
+          'POST',
+          '/api/assignment-rules/bookings/' + encodeURIComponent(id) + '/apply',
+          { ruleId: rule.id, revision: rule.revision, ...(release ? { release: true } : {}) },
+        ),
+      () => 'Zuordnungsvorschlag übernommen.',
+    )
+      .then((r) => {
+        if (r)
+          onApplied?.(
+            !rule.actions.transferAccountId && !!(rule.actions.categoryId || rule.actions.splits),
+          );
+      })
+      .finally(() => setBusy(false));
+  };
   useEffect(() => {
     onPrepared?.(!rejected && !query.isError && !rule?.unavailable ? rule : undefined);
   }, [onPrepared, rejected, query.isError, rule]);
@@ -86,33 +114,25 @@ export function BookingAssignmentReview({
     <section className="assignment-review" aria-label="Zuordnungsvorschlag">
       <AssignmentSummary rule={rule} />
       <Button
-        disabled={busy || !!rule.unavailable}
-        onClick={() => {
-          setBusy(true);
-          void write(
-            () =>
-              request<{ groupId: string }>(
-                'POST',
-                '/api/assignment-rules/bookings/' + encodeURIComponent(id) + '/apply',
-                { ruleId: rule.id, revision: rule.revision },
-              ),
-            () => 'Zuordnungsvorschlag übernommen.',
-          )
-            .then((r) => {
-              if (r)
-                onApplied?.(
-                  !rule.actions.transferAccountId &&
-                    !!(rule.actions.categoryId || rule.actions.splits),
-                );
-            })
-            .finally(() => setBusy(false));
-        }}
+        disabled={busy || releasing || !!rule.unavailable}
+        onClick={() => (reviewedOn ? setReleasing(true) : apply(false))}
       >
         {rule.id.startsWith('inbox-learn:') ? 'Übernehmen' : 'Vorschlag übernehmen'}
       </Button>
       <Button variant="ghost" onClick={() => setRejected(true)}>
         Vorschlag ablehnen
       </Button>
+      {releasing && reviewedOn && (
+        <BookingReleaseQuestion
+          reconciled={false}
+          reviewedOn={[reviewedOn]}
+          onCancel={() => setReleasing(false)}
+          onConfirm={() => {
+            setReleasing(false);
+            apply(true);
+          }}
+        />
+      )}
     </section>
   );
 }
