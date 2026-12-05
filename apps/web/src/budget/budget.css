@@ -152,3 +152,8 @@
 .cat-icon[data-emoji]::before {
   content: attr(data-emoji);
 }
+
+/* Grouped form fields: the last input must not sit on the fieldset's bottom border. */
+:root:has([data-budget-redesign='1']) .kform-set {
+  padding-bottom: 12px;
+}
