@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { useLedgerWrites } from './mutations';
+import { useLedgerWrites, usePendingBookingPatches } from './mutations';
 import type { BookingPage, ListedBooking } from './types';
 
 const delivery = vi.hoisted(() => ({ queued: false }));
@@ -325,3 +325,41 @@ it.each([
     }
   },
 );
+
+it('keeps each booking pending until its own patch settles', async () => {
+  const client = new QueryClient();
+  const responses = new Map<string, (response: Response) => void>();
+  vi.stubGlobal(
+    'fetch',
+    (path: string) =>
+      new Promise<Response>((resolve) => {
+        responses.set(path, resolve);
+      }),
+  );
+  const { result, unmount } = renderHook(
+    () => ({ patch: useLedgerWrites().patch, pending: usePendingBookingPatches() }),
+    {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
+  );
+  try {
+    act(() => result.current.patch.mutate({ id: 'booking-a', patch: { memo: 'Händler X' } }));
+    await waitFor(() => expect(result.current.pending).toEqual(new Set(['booking-a'])));
+    act(() => result.current.patch.mutate({ id: 'booking-b', patch: { memo: 'Händler Y' } }));
+    await waitFor(() => expect(responses.size).toBe(2));
+    expect(result.current.pending).toEqual(new Set(['booking-a', 'booking-b']));
+    await act(async () => {
+      responses.get('/api/bookings/booking-b')?.(Response.json({ groupId: 'synthetic-group' }));
+    });
+    await waitFor(() => expect(result.current.pending).toEqual(new Set(['booking-a'])));
+    await act(async () => {
+      responses.get('/api/bookings/booking-a')?.(Response.json({ groupId: 'synthetic-group' }));
+    });
+    await waitFor(() => expect(result.current.pending.size).toBe(0));
+  } finally {
+    unmount();
+    client.clear();
+  }
+});

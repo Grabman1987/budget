@@ -88,6 +88,23 @@ export function notifyApiWrite(path?: string): void {
   for (const listener of writeListeners) listener(path);
 }
 
+/** Bound the whole delivery, including a stalled response body. */
+async function withBookingDeadline<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new ApiError(0, 'booking_timeout'));
+      controller.abort();
+    }, 20_000);
+  });
+  try {
+    return await Promise.race([run(controller.signal), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** JSON request against the same origin; every failure becomes an `ApiError`. */
 export async function request<T>(
   method: HttpMethod,
@@ -109,17 +126,17 @@ export async function request<T>(
     body.get('file') instanceof Blob &&
     body.getAll('bookingId').length <= 1 &&
     [...body.keys()].every((key) => ['file', 'bookingId', 'uploadIntent'].includes(key));
+  const bookingDelivery =
+    intent &&
+    ((method === 'POST' &&
+      (path === '/api/bookings' ||
+        /^\/api\/bookings\/delivery\/[a-zA-Z0-9-]{16,80}$/.test(path))) ||
+      (method === 'PATCH' && /^\/api\/bookings\/[^/]+$/.test(path)));
   if (multipart && !queuedReceipt) throw new ApiError(400, 'invalid_receipt_intent');
   if (
     method !== 'GET' &&
     offlineReadOnly() &&
-    !(
-      ((method === 'POST' &&
-        (path === '/api/bookings' ||
-          /^\/api\/bookings\/delivery\/[a-zA-Z0-9-]{16,80}$/.test(path))) ||
-        (method === 'PATCH' && /^\/api\/bookings\/[^/]+$/.test(path))) &&
-      headers?.['Idempotency-Key']
-    ) &&
+    !bookingDelivery &&
     !queuedReceipt &&
     !(
       method === 'POST' &&
@@ -141,29 +158,36 @@ export async function request<T>(
       ])
     : null;
   if (epochTimer) clearTimeout(epochTimer);
-  let response: Response;
-  try {
-    response = await fetch(path, {
-      method,
-      credentials: 'same-origin',
-      ...(method === 'GET'
-        ? {}
-        : {
-            headers: { ...(multipart ? {} : { 'content-type': 'application/json' }), ...headers },
-            ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }),
-          }),
-    });
-  } catch {
-    // The server is unreachable; status 0 marks "no response at all".
-    throw new ApiError(0, 'network');
-  }
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    if (response.ok) throw new ApiError(0, 'network');
-    payload = undefined;
-  }
+  const fetchJson = async (signal?: AbortSignal) => {
+    let response: Response;
+    try {
+      response = await fetch(path, {
+        method,
+        ...(signal ? { signal } : {}),
+        credentials: 'same-origin',
+        ...(method === 'GET'
+          ? {}
+          : {
+              headers: { ...(multipart ? {} : { 'content-type': 'application/json' }), ...headers },
+              ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }),
+            }),
+      });
+    } catch {
+      // The server is unreachable; status 0 marks "no response at all".
+      throw new ApiError(0, 'network');
+    }
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      if (response.ok) throw new ApiError(0, 'network');
+      payload = undefined;
+    }
+    return { response, payload };
+  };
+  const { response, payload } = bookingDelivery
+    ? await withBookingDeadline(fetchJson)
+    : await fetchJson();
   if (!response.ok) {
     if (
       response.status === 401 &&

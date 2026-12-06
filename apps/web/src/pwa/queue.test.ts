@@ -418,3 +418,18 @@ describe('durable booking delivery', () => {
     ).toBe('Die Anfrage konnte nicht verarbeitet werden.');
   });
 });
+
+it('rejects a timed-out edit and checks its original key before retrying', async () => {
+  const change = { bookingId: 'booking-a', patch: { memo: 'Händler X' } };
+  const error = new ApiError(0, 'booking_timeout');
+  patch.mockRejectedValueOnce(error).mockResolvedValueOnce(result);
+  await expect(
+    submitCapture({ type: 'change', bookingId: 'booking-a' }, draft, change),
+  ).rejects.toBe(error);
+  expect(memory.rows[0]).toMatchObject({ uncertain: true, sending: false });
+  const key = memory.rows[0]?.id;
+  await sendQueue(vi.fn());
+  expect(check).toHaveBeenCalledWith(key, { type: 'patch', ...change });
+  expect(patch.mock.calls.map((call) => call[2])).toEqual([key, key]);
+  expect(memory.rows).toHaveLength(0);
+});

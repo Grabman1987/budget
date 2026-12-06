@@ -19,6 +19,9 @@ const CODE_TEXT: Record<string, string> = {
   undo_refused: 'Rückgängig machen ist nicht mehr möglich.',
   valuation_unavailable: 'Die Bewertung ist gerade nicht möglich: Es fehlt ein Wechselkurs.',
   server_error: 'Auf dem Server ist ein Fehler aufgetreten. Versuch es später noch einmal.',
+  queue_lock_timeout: 'Zeitlimit beim Warten auf die Warteschlange erreicht. Versuch es erneut.',
+  booking_timeout:
+    'Zeitlimit für die Anfrage erreicht. Der Speicherstatus wird beim nächsten Senden geprüft.',
   network: 'Keine Verbindung zum Server.',
   unauthorized: 'Bitte melde dich neu an.',
 };
@@ -47,6 +50,7 @@ export interface ApiErrorLike {
  * caller's own fallback.
  */
 export function apiErrorText(error: ApiErrorLike): string | undefined {
+  if (error.status === 0 && error.code === 'booking_timeout') return CODE_TEXT['booking_timeout'];
   if (error.status === 0) return CODE_TEXT['network'];
   if (error.detail && isUserText(error.detail)) return error.detail;
   if (error.code && CODE_TEXT[error.code]) return CODE_TEXT[error.code];

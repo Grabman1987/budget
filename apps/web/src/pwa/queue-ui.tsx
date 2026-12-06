@@ -42,6 +42,7 @@ export const useBookingQueue = () => useContext(QueueContext);
 export function QueueProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<QueuedBooking[]>([]);
   const sendingRef = useRef(false);
+  const wakePending = useRef(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<QueuedBooking>();
@@ -54,8 +55,11 @@ export function QueueProvider({ children }: { children: ReactNode }) {
     offer.current = offerUndo;
   }, [offerUndo]);
   const send = useCallback(
-    (manual?: boolean) => {
-      if (sendingRef.current) return;
+    function send(manual?: boolean, probeConnection = false): void {
+      if (sendingRef.current) {
+        if (probeConnection) wakePending.current = true;
+        return;
+      }
       sendingRef.current = true;
       setSending(true);
       void sendQueue(
@@ -65,6 +69,7 @@ export function QueueProvider({ children }: { children: ReactNode }) {
         },
         () => held.current,
         manual === true,
+        probeConnection,
       )
         .then((settled) => {
           if (settled) void qc.invalidateQueries();
@@ -73,6 +78,10 @@ export function QueueProvider({ children }: { children: ReactNode }) {
         .finally(() => {
           sendingRef.current = false;
           setSending(false);
+          if (wakePending.current) {
+            wakePending.current = false;
+            send(false, true);
+          }
         });
     },
     [qc],
@@ -103,8 +112,15 @@ export function QueueProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     const auto = () => send();
-    window.addEventListener('online', auto);
+    const wake = () => {
+      if (auth.data?.authenticated) send(false, true);
+    };
+    window.addEventListener('online', wake);
     window.addEventListener('focus', auto);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') wake();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     const message = (event: MessageEvent) => {
       if (event.data?.type === 'SEND_BOOKINGS') send();
     };
@@ -112,8 +128,10 @@ export function QueueProvider({ children }: { children: ReactNode }) {
     const initial = auth.data?.authenticated ? window.setTimeout(send, 0) : undefined;
     return () => {
       window.clearTimeout(initial);
-      window.removeEventListener('online', auto);
+      wakePending.current = false;
+      window.removeEventListener('online', wake);
       window.removeEventListener('focus', auto);
+      document.removeEventListener('visibilitychange', onVisibility);
       navigator.serviceWorker?.removeEventListener('message', message);
     };
   }, [send, auth.data?.authenticated]);

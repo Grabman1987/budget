@@ -68,7 +68,8 @@ import { useBudgetWrite } from '../budget/use-category-writes';
 import { BookingPanel } from '../ledger/booking-panel';
 import { longDay, shortDay, nativeCurrency } from '../ledger/format';
 import { errorText } from '../ledger/labels';
-import { useLedgerWrites } from '../ledger/mutations';
+import { QueuedChangeStatus } from './queued-change-status';
+import { useLedgerWrites, usePendingBookingPatches } from '../ledger/mutations';
 import { LEDGER_KEY } from '../ledger/queries';
 import { EmptyNote, ErrorNote, LoadingNote } from '../ledger/states';
 import type { ListedBooking } from '../ledger/types';
@@ -995,6 +996,7 @@ function InboxBodyContent({
   const search: Partial<InboxSearch> = accountScoped ? {} : routeSearch;
   const navigate = useNavigate();
   const writes = useLedgerWrites();
+  const pendingPatches = usePendingBookingPatches();
   const write = useBudgetWrite();
   const [busy, setBusy] = useState<string | null>(null);
   const [learnBookingId, setLearnBookingId] = useState<string | null>(null);
@@ -1442,7 +1444,9 @@ function InboxBodyContent({
                                   onConfirmInline={(id, patch) =>
                                     writes.patch.mutate({ id, patch })
                                   }
-                                  confirming={writes.patch.isPending}
+                                  confirming={
+                                    item.type === 'booking' && pendingPatches.has(item.bookingId)
+                                  }
                                 />
                               ))),
                         ];
@@ -1611,6 +1615,7 @@ function InboxRow({
                   : maskMoneyText(item.detail ?? '')}
           </span>
         )}
+        {item.type === 'booking' && <QueuedChangeStatus bookingId={item.bookingId} />}
         {item.type === 'booking' && item.status !== 'reconciled' && (
           <BookingAssignmentReview
             id={item.bookingId}
@@ -1957,6 +1962,7 @@ function BankInboxRow({
               : ''}
         </span>
         {suggestion && <span>{suggestion.label}</span>}
+        {item.type === 'booking' && <QueuedChangeStatus bookingId={item.bookingId} />}
       </td>
       <td className="rev-act kact">{actions}</td>
     </tr>
