@@ -209,3 +209,50 @@ it('serves no transfer proposal for a payee that never settled the card', async 
     .run();
   expect((await inboxBooking(other)).suggestion.transfer).toBeUndefined();
 });
+
+it('converts an imported debit to an owner-selected card transfer', async () => {
+  const id = bankDebit('2026-11-23', -1200, 'pending');
+  const response = await app.request('/bookings/' + id + '/transfer', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ targetAccountId: CARD }),
+  });
+  expect(response.status).toBe(200);
+  const { counterpartId } = (await response.json()) as { counterpartId: string };
+  expect(getBooking(opened.db, counterpartId)).toMatchObject({
+    accountId: CARD,
+    amountCents: 1200,
+  });
+  expect(await inboxBooking(id)).toBeUndefined();
+});
+
+it('returns a 409 with ambiguous counter-bookings and saves the owner-selected one', async () => {
+  const id = bankDebit('2026-11-23', -1200, 'pending');
+  const alternatives = ['2026-11-16', '2026-11-24'].map((date) =>
+    createBooking(
+      opened.db,
+      {
+        accountId: CARD,
+        date,
+        amountCents: 1200,
+        splits: [{ amountCents: 1200 }],
+      },
+      ctx,
+    ),
+  );
+  const path = '/bookings/' + id + '/transfer';
+  const refused = await post(path, { targetAccountId: CARD });
+  expect(refused.status).toBe(409);
+  expect(refused.body).toMatchObject({
+    error: 'ambiguous_bank_transfer',
+    bookingIds: expect.arrayContaining(alternatives),
+    candidates: expect.arrayContaining(
+      alternatives.map((candidateId) =>
+        expect.objectContaining({ id: candidateId, amountCents: 1200 }),
+      ),
+    ),
+  });
+  const selected = await post(path, { targetAccountId: CARD, counterpartId: alternatives[1] });
+  expect(selected.status).toBe(200);
+  expect(selected.body.counterpartId).toBe(alternatives[1]);
+});

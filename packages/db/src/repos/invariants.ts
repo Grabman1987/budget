@@ -1,7 +1,16 @@
 import { assertContactSettlementInvariants } from './contact-invariants';
-import { isIncomeTrade, settlementCents, withinBankWindow } from '@budget/domain';
+import { addDays, isIncomeTrade, settlementCents, withinBankWindow } from '@budget/domain';
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
-import { account, auditLog, booking, bookingSplit, category, INCOME_TYPES, trade } from '../schema';
+import {
+  account,
+  appSetting,
+  auditLog,
+  booking,
+  bookingSplit,
+  category,
+  INCOME_TYPES,
+  trade,
+} from '../schema';
 import { BookingIntegrityError, BookingInvariantError } from './errors';
 import type { Executor } from './types';
 
@@ -12,7 +21,7 @@ import type { Executor } from './types';
  *
  * - a live booking uses its account's currency and has at least one split whose sum equals amount;
  * - a transfer has exactly two live legs (whole bookings or single splits) on two different
- *   accounts in the same currency, within five days, with opposite amounts; a leg never survives
+ *   accounts in the same currency, within the applicable date window, with opposite amounts; a leg never survives
  *   alone.
  */
 export function assertLedgerInvariants(
@@ -83,7 +92,7 @@ export function assertLedgerInvariants(
     }
   }
   const legs = transferLegsOfMany(tx, [...transferIds]);
-  for (const transferId of transferIds) assertTransfer(transferId, legs.get(transferId) ?? []);
+  for (const transferId of transferIds) assertTransfer(tx, transferId, legs.get(transferId) ?? []);
 }
 
 /** Validate the reciprocal trade/cash link after a complete repository action or undo group. */
@@ -317,7 +326,11 @@ export function transferLegsOf(tx: Executor, transferId: string) {
   return [...whole, ...parts];
 }
 
-function assertTransfer(transferId: string, legs: readonly Leg[]): void {
+export const IMPORTED_TRANSFER_DAYS = 7;
+
+export const importedTransferWindowKey = (id: string) => 'ledger.transfer-window.' + id;
+
+function assertTransfer(tx: Executor, transferId: string, legs: readonly Leg[]): void {
   if (legs.length === 0) return; // deleted as a whole
   if (legs.length !== 2) {
     throw new BookingIntegrityError(
@@ -328,8 +341,19 @@ function assertTransfer(transferId: string, legs: readonly Leg[]): void {
   if (a.currency !== b.currency) {
     throw new BookingIntegrityError(`Transfer ${transferId} legs use different currencies`);
   }
-  if (!withinBankWindow(a.date, b.date))
-    throw new BookingIntegrityError('Transfer legs fall outside the five-day window');
+  if (!withinBankWindow(a.date, b.date)) {
+    const widened = tx
+      .select()
+      .from(appSetting)
+      .where(eq(appSetting.id, importedTransferWindowKey(transferId)))
+      .get();
+    if (!widened) throw new BookingIntegrityError('Transfer legs fall outside the five-day window');
+    if (
+      b.date < addDays(a.date, -IMPORTED_TRANSFER_DAYS) ||
+      b.date > addDays(a.date, IMPORTED_TRANSFER_DAYS)
+    )
+      throw new BookingIntegrityError('Transfer legs fall outside the seven-day window');
+  }
   if (a.accountId === b.accountId || a.cents + b.cents !== 0 || a.cents === 0) {
     throw new BookingIntegrityError(
       `Transfer ${transferId} legs must be on two accounts with opposite non-zero amounts`,

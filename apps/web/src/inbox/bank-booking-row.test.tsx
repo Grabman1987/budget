@@ -61,6 +61,7 @@ afterEach(() => {
 function renderRow(item: InboxBooking) {
   const onConfirmInline = vi.fn();
   const onEdit = vi.fn();
+  const onConfirmed = vi.fn();
   render(
     <QueryClientProvider client={client}>
       <ToastProvider>
@@ -72,7 +73,7 @@ function renderRow(item: InboxBooking) {
               onSelect={undefined}
               onPrepared={() => undefined}
               onEdit={onEdit}
-              onConfirmed={() => undefined}
+              onConfirmed={onConfirmed}
               onConfirmInline={onConfirmInline}
               busy={false}
             />
@@ -81,7 +82,7 @@ function renderRow(item: InboxBooking) {
       </ToastProvider>
     </QueryClientProvider>,
   );
-  return { onConfirmInline, onEdit };
+  return { onConfirmInline, onEdit, onConfirmed };
 }
 
 it('shows the suggested payee and category in one pill that confirms with one patch', () => {
@@ -192,4 +193,75 @@ it('proposes a card bill as a transfer to the card and applies it through the gu
     }),
   );
   expect(onConfirmInline).not.toHaveBeenCalled();
+});
+
+it('waits for Übernehmen after a category choice and discards an abandoned choice', async () => {
+  matchBody = {
+    ...matchBody,
+    accounts: [],
+    payees: [],
+    groups: [{ id: 'group', name: 'Gruppe X' }],
+    categories: [
+      {
+        id: 'c2',
+        name: 'Kategorie X',
+        groupId: 'group',
+        kind: 'variable',
+        class: 'need',
+        hiddenAt: null,
+        sortOrder: 1,
+      },
+    ],
+  };
+  const { onConfirmInline } = renderRow(base);
+  const edit = () => fireEvent.click(screen.getByRole('button', { name: 'Vorschlag ändern' }));
+  edit();
+  fireEvent.click(await screen.findByRole('option', { name: 'Kategorie X' }));
+  expect(onConfirmInline).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+  expect(screen.getByRole('button', { name: /Vorschlag bestätigen.*Haushalt/ })).toBeTruthy();
+  edit();
+  fireEvent.click(await screen.findByRole('option', { name: 'Kategorie X' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
+  expect(onConfirmInline).toHaveBeenCalledWith(
+    'b1',
+    expect.objectContaining({
+      splits: [{ amountCents: -1500, categoryId: 'c2' }],
+    }),
+  );
+});
+
+it('offers only open same-currency destination accounts, including credit cards', async () => {
+  const calls: unknown[] = [];
+  matchBody = {
+    ...matchBody,
+    groups: [],
+    categories: [],
+    payees: [],
+    accounts: [
+      { id: 'a', name: 'Konto A', currency: 'EUR', closedAt: null },
+      { id: 'b', name: 'Konto B', currency: 'EUR', closedAt: null, type: 'credit_card' },
+      { id: 'c', name: 'Konto C', currency: 'USD', closedAt: null },
+      { id: 'd', name: 'Konto D', currency: 'EUR', closedAt: '2026-09-01' },
+    ],
+  };
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') calls.push([String(url), JSON.parse(String(init.body))]);
+    return Response.json(init?.method === 'POST' ? { groupId: 'group' } : matchBody);
+  });
+  const { onConfirmed } = renderRow({ ...base, accountId: 'a' });
+  fireEvent.click(screen.getByRole('button', { name: 'Vorschlag ändern' }));
+  await screen.findByRole('option', { name: 'Konto B' });
+  const input = screen.getByRole('combobox', { name: 'Kategorie' });
+  fireEvent.change(input, { target: { value: 'Konto B' } });
+  fireEvent.blur(input);
+  expect(calls).toEqual([]);
+  fireEvent.focus(input);
+  const card = await screen.findByRole('option', { name: 'Konto B' });
+  expect(screen.getByText('Konten')).toBeTruthy();
+  for (const name of ['Konto A', 'Konto C', 'Konto D'])
+    expect(screen.queryByRole('option', { name })).toBeNull();
+  fireEvent.click(card);
+  await waitFor(() => expect(onConfirmed).toHaveBeenCalledWith('b1', true));
+  expect(calls).toEqual([['/api/bookings/b1/transfer', { targetAccountId: 'b' }]]);
 });

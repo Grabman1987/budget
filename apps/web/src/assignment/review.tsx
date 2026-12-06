@@ -137,10 +137,19 @@ export function BookingAssignmentReview({
   );
 }
 
-export function AssignmentLearnOffer({ bookingId }: { bookingId: string }) {
+export function AssignmentLearnOffer({
+  bookingId,
+  transfer = false,
+}: {
+  bookingId: string;
+  transfer?: boolean;
+}) {
   const [draft, setDraft] = useState<AssignmentRuleInput | null>(null),
     [busy, setBusy] = useState(false);
   const toast = useToast();
+  const write = useBudgetWrite();
+  const [savedFor, setSavedFor] = useState<string>();
+  if (savedFor === bookingId) return null;
   return (
     <>
       <Button
@@ -148,6 +157,22 @@ export function AssignmentLearnOffer({ bookingId }: { bookingId: string }) {
         disabled={busy}
         onClick={() => {
           setBusy(true);
+          if (transfer) {
+            void write(
+              async () => {
+                const { draft } = await learnAssignment(bookingId);
+                if (!draft.actions.transferAccountId)
+                  throw new Error('Umbuchung ist nicht mehr verfügbar.');
+                return request<{ groupId: string }>('POST', '/api/assignment-rules', draft);
+              },
+              () => 'Umbuchungsregel gespeichert.',
+            )
+              .then((result) => {
+                if (result) setSavedFor(bookingId);
+              })
+              .finally(() => setBusy(false));
+            return;
+          }
           void learnAssignment(bookingId)
             .then(
               (r) => setDraft(r.draft),
@@ -156,7 +181,7 @@ export function AssignmentLearnOffer({ bookingId }: { bookingId: string }) {
             .finally(() => setBusy(false));
         }}
       >
-        Regel daraus erstellen
+        {transfer ? 'Immer so buchen' : 'Regel daraus erstellen'}
       </Button>
       {draft && <AssignmentEditor initial={draft} onClose={() => setDraft(null)} />}
     </>
