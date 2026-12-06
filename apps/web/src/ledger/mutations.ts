@@ -1,6 +1,7 @@
 import { useToast } from '@budget/ui';
 import {
   useMutation,
+  useMutationState,
   useQueryClient,
   type InfiniteData,
   type QueryClient,
@@ -55,6 +56,16 @@ async function optimistic(
 const rollback = (qc: QueryClient, snapshot: Snapshot | undefined) => {
   for (const [key, data] of snapshot ?? []) qc.setQueryData(key, data);
 };
+
+const BOOKING_PATCH_KEY = ['booking-patch'] as const;
+
+export function usePendingBookingPatches() {
+  const ids = useMutationState({
+    filters: { mutationKey: BOOKING_PATCH_KEY, exact: true, status: 'pending' },
+    select: (mutation) => (mutation.state.variables as { id: string } | undefined)?.id,
+  });
+  return new Set(ids);
+}
 
 /**
  * Writes of the ledger with optimistic updates and rollback: edits, deletes and bulk edits show at
@@ -165,6 +176,7 @@ export function useLedgerWrites() {
   });
 
   const patch = useMutation({
+    mutationKey: BOOKING_PATCH_KEY,
     networkMode: 'always',
     mutationFn: async ({
       id,
@@ -196,6 +208,8 @@ export function useLedgerWrites() {
           message: 'Änderung auf diesem Gerät gespeichert. Status in der Warteschlange prüfen.',
         });
         void requestQueueSync().catch(() => undefined);
+      } else if (error instanceof ApiError && error.code === 'booking_timeout') {
+        toast.show({ message: errorText(error) });
       } else if (!(error instanceof ApiError && error.code === 'contact_linked'))
         failed('Änderung')(error);
     },

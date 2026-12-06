@@ -1,3 +1,4 @@
+import { apiErrorText } from '../api/error-text';
 import { ApiError } from '../api/http';
 import { createBooking, patchBooking, readBookingDelivery } from '../ledger/api';
 import type { BookingDraft } from '../ledger/booking-model';
@@ -25,7 +26,11 @@ export const isRejection = (error: unknown): boolean =>
 
 export function queueReason(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 0) return 'Keine Verbindung. Der Eintrag bleibt auf diesem Gerät.';
+    if (error.status === 0)
+      return (
+        (error.code === 'booking_timeout' && apiErrorText(error)) ||
+        'Keine Verbindung. Der Eintrag bleibt auf diesem Gerät.'
+      );
     if (error.status === 401) return 'Bitte erneut anmelden. Der Eintrag bleibt auf diesem Gerät.';
     if (
       error.code === 'reconciled_locked' ||
@@ -181,9 +186,8 @@ export async function submitCapture(
       if (
         change &&
         error instanceof ApiError &&
-        error.status > 0 &&
-        error.status < 500 &&
-        error.code !== 'idempotency_conflict'
+        (error.code === 'booking_timeout' ||
+          (error.status > 0 && error.status < 500 && error.code !== 'idempotency_conflict'))
       )
         throw error;
       return null;
@@ -204,10 +208,11 @@ export const sendQueue = (
   heldItem: () => string | undefined = () => undefined,
   /** Only the owner's explicit "Jetzt senden" tries a rejected draft again. */
   retryRejected = false,
+  probeConnection = false,
 ) =>
   withQueueLock(async () => {
     let settled = 0;
-    if (!navigator.onLine) return settled;
+    if (!probeConnection && !navigator.onLine) return settled;
     for (const item of await listQueue()) {
       if (heldItem() === item.id) break;
       if (item.rejected && !retryRejected) continue;

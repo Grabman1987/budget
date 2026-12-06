@@ -1,3 +1,4 @@
+import { QueuedChangeStatus } from './queued-change-status';
 import { Button, Select, useAmountPrivacy, useIsPhone } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Check, CircleHelp, MoreHorizontal, Pencil } from 'lucide-react';
@@ -270,6 +271,7 @@ export function BankBookingRow({
           )}
           <small className="bank-v1-phone-source">{item.accountName} · Bankbuchung</small>
         </div>
+        <QueuedChangeStatus bookingId={item.bookingId} />
       </td>
       <td className="bank-v1-source">
         <span>{item.accountName}</span>

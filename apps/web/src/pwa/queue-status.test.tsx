@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { QueuedChangeStatus } from '../inbox/queued-change-status';
 import { emptyDraft } from '../ledger/booking-model';
 import { QueueList, QueueProvider } from './queue-ui';
 import { queuedStatus, type QueuedBooking } from './queue-store';
@@ -9,6 +10,7 @@ import { queuedStatus, type QueuedBooking } from './queue-store';
 const device = vi.hoisted(() => ({
   items: [] as QueuedBooking[],
   refresh: () => {},
+  send: vi.fn(async () => 0),
 }));
 vi.mock('./queue-store', async (original) => ({
   ...(await original<object>()),
@@ -24,7 +26,7 @@ vi.mock('../auth/status-query', () => ({
 }));
 vi.mock('../ledger/capture-form', () => ({ CaptureForm: () => null }));
 vi.mock('../ledger/mutations', () => ({ useLedgerWrites: () => ({ offerUndo: () => {} }) }));
-vi.mock('./queue', () => ({ sendQueue: async () => {}, queueReason: () => 'Synthetic failure' }));
+vi.mock('./queue', () => ({ sendQueue: device.send, queueReason: () => 'Synthetic failure' }));
 vi.mock('@budget/ui', async (original) => ({
   ...(await original<object>()),
   useAmountPrivacy: () => {},
@@ -97,4 +99,82 @@ it('shows a rejected entry as a draft with its error id and copies the details',
   act(() => screen.getByRole('button', { name: 'Details kopieren' }).click());
   expect(writeText).toHaveBeenCalledWith('Synthetic failure · Fehler-ID: abc123def456');
   client.clear();
+});
+
+it('marks only the booking waiting in the queue and clears it after delivery', async () => {
+  const change = { bookingId: 'booking-a', patch: { memo: 'Händler X' } };
+  device.items = [{ ...pending, change }];
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <QueueProvider>
+        <div data-testid="booking-a">
+          <QueuedChangeStatus bookingId="booking-a" />
+        </div>
+        <div data-testid="booking-b">
+          <QueuedChangeStatus bookingId="booking-b" />
+        </div>
+      </QueueProvider>
+    </QueryClientProvider>,
+  );
+  expect((await screen.findByText('Wartet auf Verbindung')).parentElement).toBe(
+    screen.getByTestId('booking-a'),
+  );
+  device.items = [];
+  act(device.refresh);
+  await waitFor(() => expect(screen.queryByText('Wartet auf Verbindung')).toBeNull());
+  client.clear();
+});
+
+it('wakes the authenticated queue on visible and online events', async () => {
+  device.items = [];
+  const client = new QueryClient();
+  client.setQueryDefaults(['status'], { staleTime: Infinity });
+  client.setQueryData(['status'], { authenticated: true });
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  let finishInitial!: (settled: number) => void;
+  device.send.mockImplementationOnce(
+    () =>
+      new Promise<number>((resolve) => {
+        finishInitial = resolve;
+      }),
+  );
+  try {
+    render(
+      <QueryClientProvider client={client}>
+        <QueueProvider>
+          <span>Prüfen</span>
+        </QueueProvider>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(device.send).toHaveBeenCalledTimes(1));
+    act(() => document.dispatchEvent(new Event('visibilitychange')));
+    expect(device.send).toHaveBeenCalledTimes(1);
+    visibility.mockReturnValue('visible');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(device.send).toHaveBeenCalledTimes(1);
+    await act(async () => finishInitial(0));
+    expect(device.send).toHaveBeenCalledTimes(2);
+    expect(device.send).toHaveBeenLastCalledWith(
+      expect.any(Function),
+      expect.any(Function),
+      false,
+      true,
+    );
+    await act(async () => window.dispatchEvent(new Event('online')));
+    expect(device.send).toHaveBeenCalledTimes(3);
+    expect(device.send).toHaveBeenLastCalledWith(
+      expect.any(Function),
+      expect.any(Function),
+      false,
+      true,
+    );
+  } finally {
+    visibility.mockRestore();
+    device.send.mockClear();
+    client.clear();
+  }
 });

@@ -1,3 +1,4 @@
+import { apiErrorText } from '../api/error-text';
 import type { BookingCreate, BookingPatch } from '../ledger/api';
 import type { BookingDraft } from '../ledger/booking-model';
 import type { AccountType } from '../ledger/types';
@@ -119,11 +120,33 @@ export const clearChoices = () => access('choices', 'readwrite', (s) => s.clear(
 
 // All tab writers share a lock. The fallback still serializes one page; API keys guard delivery.
 let pending: Promise<unknown> = Promise.resolve();
-export function withQueueLock<T>(fn: () => Promise<T>): Promise<T> {
-  if (navigator.locks) return navigator.locks.request('budget-capture', fn);
-  const next = pending.then(fn, fn);
-  pending = next.catch(() => undefined);
-  return next;
+export async function withQueueLock<T>(fn: () => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  const code = 'queue_lock_timeout';
+  const error = Object.assign(new Error(apiErrorText({ code })), { code });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(error);
+      controller.abort();
+    }, 25_000);
+  });
+  const acquired = () => {
+    clearTimeout(timer);
+    // Also fence late acquisition in the page-local fallback.
+    if (controller.signal.aborted) throw error;
+    return fn();
+  };
+  try {
+    const locks = navigator.locks;
+    const next = locks
+      ? locks.request(DATABASE, { signal: controller.signal }, acquired)
+      : pending.then(acquired);
+    if (!locks) pending = next.catch(() => undefined);
+    return await Promise.race([next, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function editQueued(id: string, input: BookingCreate, draft: BookingDraft) {
