@@ -36,6 +36,7 @@ export function CategoryCombobox({
   categories,
   leading = [],
   trailing = [],
+  explicitTrailing = false,
   capturePicker = false,
   overlayAvoid,
   selectedName,
@@ -51,6 +52,8 @@ export function CategoryCombobox({
   categories: ReadonlyArray<PickCategory>;
   leading?: ReadonlyArray<ComboOption>;
   trailing?: ReadonlyArray<ComboOption>;
+  /** Actions in the trailing section require an explicit list selection. */
+  explicitTrailing?: boolean;
   /** Capture only: retain group order and fit the complete list inside its dialog. */
   capturePicker?: boolean;
   overlayAvoid?: string | undefined;
@@ -93,8 +96,9 @@ export function CategoryCombobox({
       ? undefined
       : options.filter(
           (option) =>
+            (!explicitTrailing || !trailing.includes(option)) &&
             option.label.trim().toLocaleLowerCase('de-AT') ===
-            typing.trim().toLocaleLowerCase('de-AT'),
+              typing.trim().toLocaleLowerCase('de-AT'),
         );
   const unresolved = capturePicker && typing !== null;
   const invalidMessage = 'Bitte eine Kategorie aus der Liste wählen.';

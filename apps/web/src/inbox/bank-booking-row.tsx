@@ -1,7 +1,7 @@
 import { QueuedChangeStatus } from './queued-change-status';
 import { Button, Select, useAmountPrivacy, useIsPhone } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Check, CircleHelp, MoreHorizontal, Pencil } from 'lucide-react';
+import { Check, CircleHelp, MoreHorizontal, Pencil, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { request } from '../api/http';
 import { bookingAssignmentQuery } from '../assignment/api';
@@ -11,7 +11,8 @@ import { CategoryCombobox } from '../ledger/category-picker';
 import { pickableCategories } from '../ledger/capture-model';
 import { nativeCurrency, shortDay } from '../ledger/format';
 import { KontenMenu } from '../ledger/konten-menu';
-import { lookupsQuery, payeesQuery } from '../ledger/queries';
+import { accountsQuery, lookupsQuery, payeesQuery } from '../ledger/queries';
+import { bankTransferTargets, CounterpartPicker, useBankTransfer } from '../ledger/bank-transfer';
 import type { BookingPatch } from '../ledger/api';
 import type { InboxBooking } from './api';
 import {
@@ -54,7 +55,7 @@ export function BankBookingRow({
   onSelect: ((checked: boolean) => void) | undefined;
   onPrepared: (id: string, suggestion: PreparedBankSuggestion | undefined) => void;
   onEdit: (id: string, prefill?: BookingPrefill) => void;
-  onConfirmed: (id: string) => void;
+  onConfirmed: (id: string, transfer?: boolean) => void;
   onConfirmInline: (id: string, patch: BookingPatch) => void;
   busy: boolean;
 }) {
@@ -72,6 +73,10 @@ export function BankBookingRow({
   const write = useBudgetWrite();
   const [transferBusy, setTransferBusy] = useState(false);
   const transfer = suggestion?.transfer;
+  const bankTransfer = useBankTransfer(item.bookingId);
+  const [targetId, setTargetId] = useState('');
+  const [counterpartId, setCounterpartId] = useState('');
+  const accounts = useQuery({ ...accountsQuery(), enabled: active, subscribed: active });
   // Lookups are fetched only once somebody edits the row.
   const lookups = useQuery({ ...lookupsQuery(), enabled: active, subscribed: active });
   const payees = useQuery({ ...payeesQuery(), enabled: active, subscribed: active });
@@ -141,7 +146,11 @@ export function BankBookingRow({
     categories.find((entry) => entry.id === categoryId)?.name ??
     (!payeeChanged ? suggestion?.categoryName : undefined) ??
     '';
-  const locked = busy;
+  const targets =
+    item.status === 'reconciled' || rules.data?.reviewedOn
+      ? []
+      : bankTransferTargets(accounts.data?.accounts ?? [], item.accountId, item.currency);
+  const locked = busy || transferBusy;
   const reason = !categoryId
     ? 'Kategorie wählen, um zu bestätigen.'
     : suggestion === undefined || !suggestion.singleSplit
@@ -183,12 +192,42 @@ export function BankBookingRow({
       () => 'Kartenabrechnung als Umbuchung gebucht.',
     ).finally(() => setTransferBusy(false));
   };
+  const bookTransfer = async (targetAccountId: string, selectedCounterpart?: string) => {
+    if (locked) return;
+    setTargetId(targetAccountId);
+    setTransferBusy(true);
+    try {
+      if (
+        await bankTransfer.submit({
+          targetAccountId,
+          ...(selectedCounterpart ? { counterpartId: selectedCounterpart } : {}),
+        })
+      )
+        onConfirmed(item.bookingId, true);
+    } finally {
+      setTransferBusy(false);
+    }
+  };
+  const cancelCategory = () => {
+    setDraft(({ payeeId: id, payeeName: name }) => ({
+      ...(id !== undefined ? { payeeId: id } : {}),
+      ...(name !== undefined ? { payeeName: name } : {}),
+    }));
+    bankTransfer.reset();
+    setCounterpartId('');
+    setEditing(undefined);
+    row.current?.focus();
+  };
   const keys = (event: KeyboardEvent<HTMLTableRowElement>) => {
     if (event.key === 'Escape' && editing) {
       event.preventDefault();
       event.stopPropagation();
-      setEditing(undefined);
-      row.current?.focus();
+      if (locked) return;
+      if (editing === 'category') cancelCategory();
+      else {
+        setEditing(undefined);
+        row.current?.focus();
+      }
     }
   };
   const label = [payeeName, categoryName].filter(Boolean).join(' · ');
@@ -279,29 +318,76 @@ export function BankBookingRow({
       </td>
       <td className="bank-v1-suggestion">
         {editing === 'category' ? (
-          <div className="bank-row-editor">
-            <CategoryCombobox
-              label="Kategorie"
-              categories={categories.filter((entry) => entry.id !== categoryId)}
-              capturePicker
-              overlayAvoid=".konten-inbox-safe-slot:has(.inbox-safe-action), .tabbar, .toast.is-open"
-              allowCreate
-              selectedName={categoryName}
-              leading={
-                categoryId && categoryName
-                  ? [{ id: categoryId, label: `${categoryName} · Vorschlag` }]
-                  : []
+          <div className="bank-row-editor bank-row-editor-confirm">
+            {bankTransfer.candidates.length > 0 ? (
+              <CounterpartPicker
+                candidates={bankTransfer.candidates}
+                value={counterpartId}
+                onChange={setCounterpartId}
+              />
+            ) : (
+              <CategoryCombobox
+                label="Kategorie"
+                categories={categories.filter((entry) => entry.id !== categoryId)}
+                capturePicker
+                overlayAvoid=".konten-inbox-safe-slot:has(.inbox-safe-action), .tabbar, .toast.is-open"
+                allowCreate
+                explicitTrailing
+                trailing={targets.map((account) => ({
+                  id: 'transfer:' + account.id,
+                  label: account.name,
+                  group: 'Konten',
+                }))}
+                selectedName={categoryName}
+                leading={
+                  categoryId && categoryName
+                    ? [{ id: categoryId, label: `${categoryName} · Vorschlag` }]
+                    : []
+                }
+                onSelect={(id) => {
+                  if (locked) return;
+                  if (id.startsWith('transfer:')) {
+                    bankTransfer.reset();
+                    setCounterpartId('');
+                    void bookTransfer(id.slice('transfer:'.length));
+                    return;
+                  }
+                  bankTransfer.reset();
+                  setDraft((current) => ({
+                    ...current,
+                    categoryId: id,
+                    categoryName: categories.find((entry) => entry.id === id)?.name ?? '',
+                  }));
+                }}
+              />
+            )}
+            <button
+              type="button"
+              className="bank-row-editor-accept"
+              disabled={
+                locked || (bankTransfer.candidates.length ? !counterpartId : Boolean(reason))
               }
-              onSelect={(id) => {
-                setDraft((current) => ({
-                  ...current,
-                  categoryId: id,
-                  categoryName: categories.find((entry) => entry.id === id)?.name ?? '',
-                }));
-                setEditing(undefined);
-                row.current?.focus();
+              onClick={() => {
+                if (bankTransfer.candidates.length) void bookTransfer(targetId, counterpartId);
+                else {
+                  setEditing(undefined);
+                  confirm();
+                }
               }}
-            />
+            >
+              <Check size={14} aria-hidden="true" />
+              Übernehmen
+            </button>
+            <button
+              type="button"
+              className="bank-row-full-form"
+              aria-label="Abbrechen"
+              title="Abbrechen"
+              onClick={cancelCategory}
+              disabled={locked}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
           </div>
         ) : transfer && draft.categoryId === undefined ? (
           <div className="bank-suggestion-actions">

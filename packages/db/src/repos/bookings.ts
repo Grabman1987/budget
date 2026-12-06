@@ -1,5 +1,6 @@
 import { bookingIncomeDefault } from './income-month';
 import {
+  addDays,
   ContactAllocationError,
   contactStatement,
   mulDivRound,
@@ -20,6 +21,7 @@ import { randomUUID } from 'node:crypto';
 import { and, asc, eq, gte, inArray, isNull, lte, ne, type SQL } from 'drizzle-orm';
 import {
   account,
+  appSetting,
   booking,
   bookingSplit,
   category,
@@ -45,18 +47,21 @@ import {
   BookingIntegrityError,
   BookingInvariantError,
   ContactArchivedError,
+  ConflictError,
   EntityNotFoundError,
   ReconciledLockedError,
 } from './errors';
 import {
   assertLedgerInvariants,
+  IMPORTED_TRANSFER_DAYS,
+  importedTransferWindowKey,
   assertCounterTransferRestore,
   assertTradeSettlementBookingWrite,
   relatedTransferBookings,
   connectedTransferBookings,
 } from './invariants';
 import { expectedLinkPatches } from './expected-links';
-import { bookingReviewedOn } from './booking-review';
+import { bookingReviewedOn, recordBookingReview } from './booking-review';
 import { runInTransaction, type Executor } from './types';
 
 /**
@@ -1144,7 +1149,7 @@ function updateBookingImpl(
       return;
     }
 
-    if (cur.transferId) {
+    if (cur.transferId && !splitTransfer) {
       const partner = tx
         .select()
         .from(booking)
@@ -1288,6 +1293,33 @@ function updateBookingImpl(
   });
 }
 
+export class AmbiguousBankTransferError extends BookingInvariantError {
+  constructor(
+    readonly candidates: { id: string; date: string; amountCents: number; memo: string | null }[],
+  ) {
+    super('Mehrere Gegenbuchungen passen. Bitte eine Gegenbuchung wählen.');
+  }
+}
+
+function assertBankTransferWrite(tx: Executor, id: string): void {
+  const fields = ['transferId', 'splits'];
+  assertContactBookingWrite(tx, id, 'update', fields);
+  assertStatementBookingWrite(tx, id, 'update', fields);
+  assertTradeSettlementBookingWrite(tx, id, 'update', fields);
+}
+
+function canLinkImportedCounterpart(tx: Executor, row: BookingRow): boolean {
+  if (bookingReviewedOn(tx, row.id) || row.originalCurrency) return false;
+  try {
+    assertBankTransferWrite(tx, row.id);
+    return true;
+  } catch (error) {
+    if (error instanceof BookingIntegrityError) throw error;
+    if (error instanceof ConflictError || error instanceof BookingInvariantError) return false;
+    throw error;
+  }
+}
+
 /** Owner-selected bank transfer, retaining the original booking identity and source history. */
 export function markBankBookingTransfer(
   db: Executor,
@@ -1296,6 +1328,7 @@ export function markBankBookingTransfer(
   categoryId: string | null,
   ctx: AuditContext,
   counterpartId?: string,
+  review?: { date: string; feeCents?: number | undefined; feeCategoryId?: string | undefined },
 ) {
   const grouped = withGroup(ctx);
   return runInTransaction(db, (tx) => {
@@ -1305,60 +1338,103 @@ export function markBankBookingTransfer(
       row.source !== 'bank' ||
       row.status === 'reconciled' ||
       row.transferId ||
+      (review && bookingReviewedOn(tx, id)) ||
       row.amountCents === 0 ||
       loadSplits(tx, id).some((s) => s.transferId || s.contactId)
     )
       throw new BookingInvariantError(
         'Nur ungeprüfte Bankbuchungen ohne bestehende Umbuchung wählen.',
       );
-    assertContactBookingWrite(tx, id, 'update', ['transferId', 'splits']);
-    assertStatementBookingWrite(tx, id, 'update', ['transferId', 'splits']);
-    assertTradeSettlementBookingWrite(tx, id, 'update', ['transferId', 'splits']);
+    assertBankTransferWrite(tx, id);
     const source = liveAccount(tx, row.accountId),
       target = liveAccount(tx, targetAccountId);
-    if (source.id === target.id || source.currency !== target.currency)
+    if (
+      source.id === target.id ||
+      source.currency !== target.currency ||
+      (review && target.closedAt)
+    )
       throw new BookingInvariantError('Umbuchung benötigt zwei Konten derselben Währung.');
+    const fee = review?.feeCents ?? 0;
+    const feeCategoryId = review?.feeCategoryId;
+    if (
+      !Number.isSafeInteger(fee) ||
+      fee < 0 ||
+      Boolean(fee) !== Boolean(feeCategoryId) ||
+      (fee > 0 && (row.amountCents >= 0 || fee >= -row.amountCents))
+    )
+      throw new BookingInvariantError(
+        'Die Gebühr muss kleiner als der Abbuchungsbetrag sein und braucht eine Kategorie.',
+      );
+    if (feeCategoryId) {
+      const feeCategory = tx.select().from(category).where(eq(category.id, feeCategoryId)).get();
+      if (
+        !feeCategory ||
+        feeCategory.deletedAt ||
+        feeCategory.hiddenAt ||
+        !feeCategory.class ||
+        feeCategory.kind === 'income'
+      )
+        throw new BookingInvariantError(
+          'Bitte eine offene Ausgabenkategorie für die Gebühr wählen.',
+        );
+    }
+    const counterAmount = -(row.amountCents + fee);
+    // TODO: use the shared reconciliation matcher once it supports owner-selected transfers.
+    const fromDate = review ? addDays(row.date, -IMPORTED_TRANSFER_DAYS) : row.date;
+    const toDate = review ? addDays(row.date, IMPORTED_TRANSFER_DAYS) : row.date;
     const legs = categoryLegs(source, target, categoryId);
     // Exact date/currency/amount matching is usable only when there is one unclassified bank leg.
-    const candidates = tx
-      .select({ candidate: bankSyncCandidate })
-      .from(bankSyncCandidate)
-      .innerJoin(inboxItem, eq(inboxItem.id, bankSyncCandidate.id))
-      .where(
-        and(
-          eq(bankSyncCandidate.accountId, targetAccountId),
-          eq(bankSyncCandidate.date, row.date),
-          eq(bankSyncCandidate.amountCents, -row.amountCents),
-          eq(bankSyncCandidate.currency, row.currency),
-          isNull(inboxItem.resolvedAt),
-        ),
-      )
-      .all()
-      .map((r) => r.candidate);
+    const candidates = review
+      ? []
+      : tx
+          .select({ candidate: bankSyncCandidate })
+          .from(bankSyncCandidate)
+          .innerJoin(inboxItem, eq(inboxItem.id, bankSyncCandidate.id))
+          .where(
+            and(
+              eq(bankSyncCandidate.accountId, targetAccountId),
+              eq(bankSyncCandidate.date, row.date),
+              eq(bankSyncCandidate.amountCents, -row.amountCents),
+              eq(bankSyncCandidate.currency, row.currency),
+              isNull(inboxItem.resolvedAt),
+            ),
+          )
+          .all()
+          .map((r) => r.candidate);
     const livePartners = tx
       .select()
       .from(booking)
       .where(
         and(
           eq(booking.accountId, targetAccountId),
-          eq(booking.date, row.date),
-          eq(booking.amountCents, -row.amountCents),
-          eq(booking.source, 'bank'),
+          gte(booking.date, fromDate),
+          lte(booking.date, toDate),
+          eq(booking.amountCents, counterAmount),
+          eq(booking.currency, row.currency),
+          review ? undefined : eq(booking.source, 'bank'),
           isNull(booking.transferId),
           isNull(booking.deletedAt),
         ),
       )
+      .orderBy(asc(booking.date), asc(booking.id))
       .all()
       .filter(
         (b) =>
           b.status !== 'reconciled' &&
           loadSplits(tx, b.id).every(
-            (s) => !s.categoryId && !s.contactId && !s.transferId && !s.incomeTypeId,
-          ),
+            (s) => !s.contactId && !s.transferId && (review || (!s.categoryId && !s.incomeTypeId)),
+          ) &&
+          (!review || canLinkImportedCounterpart(tx, b)),
       );
     const candidatePartners = candidates.filter(
       (c) => !livePartners.some((b) => b.importKey === 'bank-sync:' + c.dedupeKey),
     );
+    if (review && counterpartId && !livePartners.some((b) => b.id === counterpartId))
+      throw new BookingInvariantError('Gegenbuchung passt nicht.');
+    if (review && !counterpartId && livePartners.length > 1)
+      throw new AmbiguousBankTransferError(
+        livePartners.map(({ id, date, amountCents, memo }) => ({ id, date, amountCents, memo })),
+      );
     if (!counterpartId && livePartners.length + candidatePartners.length > 1)
       throw new BookingInvariantError(
         'Mehrere Gegenumsätze passen. Bitte die Buchungen einzeln prüfen.',
@@ -1368,12 +1444,22 @@ export function markBankBookingTransfer(
     const partnerKey = stagedPartner
       ? 'bank-sync:' + stagedPartner.dedupeKey
       : 'bank-transfer:' + id;
-    updateBooking(
-      tx,
-      id,
-      { payeeId: null, splits: [{ amountCents: row.amountCents, categoryId: legs.from }] },
-      grouped,
-    );
+    const sourceSplits = [
+      { amountCents: -counterAmount, categoryId: legs.from },
+      ...(feeCategoryId ? [{ amountCents: -fee, categoryId: feeCategoryId }] : []),
+    ];
+    if (review) {
+      // Write the final shape directly so the fee never looks like a standalone assignment.
+      assertSplitRefs(tx, sourceSplits);
+      syncSplits(tx, id, loadSplits(tx, id), sourceSplits, grouped);
+      updateTracked(
+        tx,
+        booking,
+        [id],
+        { payeeId: null, status: 'confirmed', incomeNextMonth: false },
+        grouped,
+      );
+    } else updateBooking(tx, id, { payeeId: null, splits: sourceSplits }, grouped);
     const transferId = randomUUID();
     tx.insert(transfer).values({ id: transferId }).run();
     let otherId: string;
@@ -1381,19 +1467,24 @@ export function markBankBookingTransfer(
       const other = loadBooking(tx, counterpartId);
       if (
         !other ||
-        other.source !== 'bank' ||
+        (!review && other.source !== 'bank') ||
         other.status === 'reconciled' ||
         other.transferId ||
         other.accountId !== targetAccountId ||
-        other.amountCents !== -row.amountCents ||
-        other.date !== row.date ||
+        other.amountCents !== counterAmount ||
+        other.date < fromDate ||
+        other.date > toDate ||
         loadSplits(tx, counterpartId).some((s) => s.contactId || s.transferId)
       )
         throw new BookingInvariantError('Gegenbuchung passt nicht.');
       updateBooking(
         tx,
         counterpartId,
-        { payeeId: null, splits: [{ amountCents: other.amountCents, categoryId: legs.to }] },
+        {
+          payeeId: null,
+          ...(review ? { incomeNextMonth: false } : {}),
+          splits: [{ amountCents: other.amountCents, categoryId: legs.to }],
+        },
         grouped,
       );
       updateTracked(tx, booking, [counterpartId], { transferId }, grouped);
@@ -1414,10 +1505,10 @@ export function markBankBookingTransfer(
           {
             deletedAt: null,
             transferId,
-            amountCents: -row.amountCents,
+            amountCents: counterAmount,
             date: row.date,
             memo: stagedPartner?.memo ?? row.memo,
-            status: row.status,
+            status: review ? 'confirmed' : row.status,
             bankRawText: stagedPartner?.memo ?? null,
             bankRawPayee: stagedPartner?.rawPayee ?? null,
             bankSourceId: stagedPartner?.sourceId ?? null,
@@ -1429,7 +1520,7 @@ export function markBankBookingTransfer(
           tx,
           old.id,
           loadSplits(tx, old.id),
-          [{ amountCents: -row.amountCents, categoryId: legs.to }],
+          [{ amountCents: counterAmount, categoryId: legs.to }],
           grouped,
         );
         otherId = old.id;
@@ -1439,22 +1530,33 @@ export function markBankBookingTransfer(
           {
             accountId: targetAccountId,
             date: row.date,
-            amountCents: -row.amountCents,
+            amountCents: counterAmount,
             currency: target.currency,
             source: 'bank',
-            status: row.status,
+            status: review ? 'confirmed' : row.status,
             memo: row.memo,
             importKey: partnerKey,
             bankRawText: stagedPartner?.memo ?? null,
             bankRawPayee: stagedPartner?.rawPayee ?? null,
             bankSourceId: stagedPartner?.sourceId ?? null,
-            splits: [{ amountCents: -row.amountCents, categoryId: legs.to }],
+            splits: [{ amountCents: counterAmount, categoryId: legs.to }],
           },
           transferId,
           grouped,
         );
     }
-    updateTracked(tx, booking, [id], { transferId }, grouped);
+    if (fee) updateTracked(tx, bookingSplit, [loadSplits(tx, id)[0]!.id], { transferId }, grouped);
+    else updateTracked(tx, booking, [id], { transferId }, grouped);
+    if (review) {
+      recordBookingReview(tx, id, review.date, grouped);
+      if (counterpartId && !withinBankWindow(row.date, loadBooking(tx, counterpartId)!.date))
+        insertTracked(
+          tx,
+          appSetting,
+          { id: importedTransferWindowKey(transferId), value: '1' },
+          grouped,
+        );
+    }
     assertLedgerInvariants(tx, [id, otherId]);
     for (const { id: occurrenceId, patch } of expectedLinkPatches(tx, [id, otherId]))
       updateTracked(tx, expectedOccurrence, [occurrenceId], patch, grouped);
@@ -1467,7 +1569,7 @@ export function markBankBookingTransfer(
         grouped,
       );
     // A confirmed bank line moved to an own account teaches the same rule as a categorised one.
-    if (grouped.actor === 'owner' && row.status === 'confirmed')
+    if (!review && grouped.actor === 'owner' && row.status === 'confirmed')
       learnInboxAssignment(tx, id, grouped);
     return { bookingId: id, counterpartId: otherId, groupId: grouped.groupId };
   });

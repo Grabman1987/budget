@@ -1,6 +1,8 @@
 import { nextRepeatDate, todayInVienna, type Rhythm } from '@budget/domain';
 import {
   account,
+  AmbiguousBankTransferError,
+  markBankBookingTransfer,
   linkBookings,
   bookingDelivery,
   bookingReviewedOn,
@@ -580,12 +582,42 @@ export function bookingRoutes(db: Db, today = () => todayInVienna()): Hono {
     return c.json({ deleted: id, groupId: ctx.groupId });
   });
 
-  /**
-   * Bulk edit or delete for the multi-select: one audit group, so one undo. A booking that cannot
-   * take the change is skipped and reported with a reason code, the rest goes through. Both legs
-   * of a transfer in one selection are one Umbuchung: a delete takes the pair once (the second leg
-   * counts as changed), a category is refused for both with `transfer_pair`.
-   */
+  app.post('/:id/transfer', async (c) => {
+    const id = c.req.param('id');
+    const body = await readBookingBody(
+      c,
+      z
+        .object({
+          targetAccountId: z.string().min(1).max(200),
+          counterpartId: z.string().min(1).max(200).optional(),
+          feeCents: z.number().int().positive().optional(),
+          feeCategoryId: z.string().min(1).max(200).optional(),
+        })
+        .strict(),
+    );
+    if (!getBooking(db, id)) throw new ApiError(404, 'not_found', 'Buchung nicht gefunden.');
+    try {
+      return c.json(
+        markBankBookingTransfer(db, id, body.targetAccountId, null, audit(), body.counterpartId, {
+          date: today(),
+          feeCents: body.feeCents,
+          feeCategoryId: body.feeCategoryId,
+        }),
+      );
+    } catch (error) {
+      if (!(error instanceof AmbiguousBankTransferError)) throw error;
+      return c.json(
+        {
+          error: 'ambiguous_bank_transfer',
+          message: error.message,
+          bookingIds: error.candidates.map((candidate) => candidate.id),
+          candidates: error.candidates,
+        },
+        409,
+      );
+    }
+  });
+
   app.post('/link-transfer', async (c) => {
     const body = await readBody(
       c,
@@ -704,6 +736,12 @@ export function bookingRoutes(db: Db, today = () => todayInVienna()): Hono {
       ),
     );
   });
+  /**
+   * Bulk edit or delete for the multi-select: one audit group, so one undo. A booking that cannot
+   * take the change is skipped and reported with a reason code, the rest goes through. Both legs
+   * of a transfer in one selection are one Umbuchung: a delete takes the pair once (the second leg
+   * counts as changed), a category is refused for both with `transfer_pair`.
+   */
   app.post('/bulk', async (c) => {
     const body = await readBody(c, bulkBody);
     const ctx = audit();

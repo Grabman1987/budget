@@ -1109,22 +1109,12 @@ function bookingClassification(
   if (!row.amountCents || row.splits.length > 20 || row.splits.some((s) => s.contactId))
     return null;
   if (row.transferId) {
-    const partner = db
-      .select({ accountId: booking.accountId })
-      .from(booking)
-      .where(
-        and(
-          eq(booking.transferId, row.transferId),
-          ne(booking.id, row.id),
-          isNull(booking.deletedAt),
-        ),
-      )
-      .get();
-    if (!partner) return null;
+    const target = transferTargetForBooking(db, row.id, row.transferId);
+    if (!target) return null;
     const categoryId = row.splits.find((s) => s.categoryId)?.categoryId ?? null;
     return {
-      sig: JSON.stringify(['transfer', partner.accountId, categoryId]),
-      actions: { transferAccountId: partner.accountId, ...(categoryId ? { categoryId } : {}) },
+      sig: JSON.stringify(['transfer', target, categoryId]),
+      actions: { transferAccountId: target, ...(categoryId ? { categoryId } : {}) },
     };
   }
   if (
@@ -1272,8 +1262,39 @@ export function learnAutoRule(db: Executor, id: string, ctx: AuditContext) {
   rememberRuleFingerprint(db, ruleId, { ...values, priority }, ctx);
 }
 
+function transferTargetForBooking(db: Executor, id: string, transferId: string) {
+  return db
+    .select({ accountId: booking.accountId })
+    .from(booking)
+    .where(and(eq(booking.transferId, transferId), ne(booking.id, id), isNull(booking.deletedAt)))
+    .get()?.accountId;
+}
+
 export function assignmentFromBooking(db: Executor, id: string): AssignmentRuleInput {
   const row = getBooking(db, id);
+  if (row?.source === 'bank' && bookingReviewedOn(db, id)) {
+    const transferId = row.transferId ?? row.splits.find((split) => split.transferId)?.transferId;
+    const target = transferId ? transferTargetForBooking(db, id, transferId) : undefined;
+    if (target) {
+      const rawIban = row.bankRawText?.toUpperCase().match(IBAN_SHAPE)?.[0];
+      const alias = stableAliasKey(bookingCounterparty(db, row));
+      if (!rawIban && !alias) throw new ConflictError('Ein Empfänger oder Banktext wird benötigt.');
+      return {
+        name: 'Umbuchung ' + (rawIban ? 'vom Bankkonto' : alias.slice(0, 90)),
+        match: {
+          mode: 'all',
+          conditions: [
+            rawIban ? { type: 'contains', text: rawIban } : { type: 'counterparty', text: alias },
+            { type: 'account', accountId: row.accountId },
+            { type: 'direction', direction: row.amountCents < 0 ? 'outflow' : 'inflow' },
+          ],
+        },
+        actions: { transferAccountId: target },
+        enabled: true,
+        automatic: false,
+      };
+    }
+  }
   if (
     !row ||
     row.source !== 'bank' ||

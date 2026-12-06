@@ -286,6 +286,7 @@ export function InboxWorkflow({
 }) {
   useAmountPrivacy();
   const [editing, setEditing] = useState<ListedBooking | null>(null);
+  const [learnTransferId, setLearnTransferId] = useState<string | null>(null);
   const [proposal, setProposal] = useState<SavingsExecutionProposal | null>(null);
   const proposalTrigger = useRef<HTMLElement | null>(null);
   const closeProposal = () => {
@@ -322,6 +323,7 @@ export function InboxWorkflow({
       readSource={readSource}
       onEdit={(id, prefill) => void edit(id, prefill)}
       loadingId={loading}
+      onTransferConfirmed={setLearnTransferId}
       onSavings={(item) => {
         proposalTrigger.current = document.activeElement as HTMLElement;
         setProposal(item);
@@ -337,6 +339,7 @@ export function InboxWorkflow({
       ) : (
         body
       )}
+      {learnTransferId && <AssignmentLearnOffer bookingId={learnTransferId} transfer />}
       <BookingPanel
         state={editing ? { mode: 'edit', booking: editing } : null}
         onClose={() => {
@@ -385,6 +388,7 @@ function InboxBody({
   bankAccountId,
   readSource,
   onEdit,
+  onTransferConfirmed,
   loadingId,
   onSavings,
 }: {
@@ -394,6 +398,7 @@ function InboxBody({
   bankAccountId?: string | undefined;
   readSource?: string | undefined;
   onEdit: (id: string, prefill?: BookingPrefill) => void;
+  onTransferConfirmed: (id: string) => void;
   loadingId: string | null;
   onSavings: (proposal: SavingsExecutionProposal) => void;
 }) {
@@ -402,6 +407,7 @@ function InboxBody({
       <AccountBankInboxBody
         accountId={bankAccountId}
         onEdit={onEdit}
+        onTransferConfirmed={onTransferConfirmed}
         loadingId={loadingId}
         onSavings={onSavings}
       />
@@ -411,6 +417,7 @@ function InboxBody({
       <ReadSourceMovementsBody
         sourceId={readSource}
         onEdit={onEdit}
+        onTransferConfirmed={onTransferConfirmed}
         loadingId={loadingId}
         onSavings={onSavings}
       />
@@ -431,6 +438,7 @@ function InboxBody({
         loadingMore={false}
         loadMore={() => undefined}
         onEdit={onEdit}
+        onTransferConfirmed={onTransferConfirmed}
         loadingId={loadingId}
         onSavings={onSavings}
         detailView
@@ -442,6 +450,7 @@ function InboxBody({
         entryIds={entryIds}
         bankSource={bankSource}
         onEdit={onEdit}
+        onTransferConfirmed={onTransferConfirmed}
         loadingId={loadingId}
         onSavings={onSavings}
       />
@@ -450,6 +459,7 @@ function InboxBody({
     <PaginatedInboxBody
       bankSource={bankSource}
       onEdit={onEdit}
+      onTransferConfirmed={onTransferConfirmed}
       loadingId={loadingId}
       onSavings={onSavings}
     />
@@ -458,6 +468,7 @@ function InboxBody({
 
 type InboxBodyProps = {
   onEdit: (id: string, prefill?: BookingPrefill) => void;
+  onTransferConfirmed: (id: string) => void;
   loadingId: string | null;
   onSavings: (proposal: SavingsExecutionProposal) => void;
 };
@@ -961,6 +972,7 @@ function InboxBodyContent({
   loadingMore,
   loadMore,
   onEdit,
+  onTransferConfirmed,
   loadingId,
   onSavings,
 }: InboxBodyProps & {
@@ -1000,6 +1012,10 @@ function InboxBodyContent({
   const write = useBudgetWrite();
   const [busy, setBusy] = useState<string | null>(null);
   const [learnBookingId, setLearnBookingId] = useState<string | null>(null);
+  const offerBankRule = (id: string, transfer?: boolean) => {
+    if (transfer) onTransferConfirmed(id);
+    else setLearnBookingId(id);
+  };
   const [shown, setShown] = useState(INBOX_PAGE_SIZE);
   const [expandedTitle, setExpandedTitle] = useState<string | null>(null);
   const [selectedBank, setSelectedBank] = useState<Set<string>>(new Set());
@@ -1423,7 +1439,7 @@ function InboxBodyContent({
                                   }
                                   onBankPrepare={prepareBank}
                                   detailView={detailView || groupByTitle}
-                                  onBankConfirmed={setLearnBookingId}
+                                  onBankConfirmed={offerBankRule}
                                   busy={
                                     busy === item.id ||
                                     (loadingId !== null &&
@@ -1509,7 +1525,7 @@ function InboxRow({
   onBankSelect: ((checked: boolean) => void) | undefined;
   onBankPrepare: (id: string, suggestion: PreparedBankSuggestion | undefined) => void;
   detailView?: boolean;
-  onBankConfirmed: (id: string) => void;
+  onBankConfirmed: (id: string, transfer?: boolean) => void;
   item: TaskEntry;
   busy: boolean;
   onEdit: (id: string, prefill?: BookingPrefill) => void;
@@ -1727,7 +1743,7 @@ function BankInboxRow({
   selected: boolean;
   onSelect: ((checked: boolean) => void) | undefined;
   onPrepared: (id: string, suggestion: PreparedBankSuggestion | undefined) => void;
-  onConfirmed: (id: string) => void;
+  onConfirmed: (id: string, transfer?: boolean) => void;
   onEdit: (id: string, prefill?: BookingPrefill) => void;
   onConfirm: (id: string) => void;
   onConfirmInline: (id: string, patch: BookingPatch) => void;
