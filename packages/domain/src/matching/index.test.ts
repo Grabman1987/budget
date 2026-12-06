@@ -138,7 +138,10 @@ describe('matchCandidates', () => {
   });
 
   it('uses a wider amount tolerance when it already covers the mirror difference', () => {
-    const candidates = [leg('within', { amountCents: 2040 }), leg('outside', { amountCents: 2041 })];
+    const candidates = [
+      leg('within', { amountCents: 2040 }),
+      leg('outside', { amountCents: 2041 }),
+    ];
     expect(
       matchCandidates(target, candidates, {
         ...mirror,
@@ -221,7 +224,9 @@ describe('matchCandidates', () => {
           expect(inbound).toEqual(outbound);
           const amountDiff = Math.abs(amount - counterpart);
           expect(outbound.candidates).toEqual(
-            amountDiff <= fee ? [{ id: 'a', dayDistance: 0, amountDiff, exact: amountDiff === 0 }] : [],
+            amountDiff <= fee
+              ? [{ id: 'a', dayDistance: 0, amountDiff, exact: amountDiff === 0 }]
+              : [],
           );
         },
       ),

@@ -42,7 +42,9 @@ export interface MatchResult {
 
 function compareRank(a: RankedMatch, b: RankedMatch): number {
   return (
-    Number(b.exact) - Number(a.exact) || a.dayDistance - b.dayDistance || a.amountDiff - b.amountDiff
+    Number(b.exact) - Number(a.exact) ||
+    a.dayDistance - b.dayDistance ||
+    a.amountDiff - b.amountDiff
   );
 }
 
