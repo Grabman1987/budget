@@ -1,4 +1,4 @@
-import { globalSearch, type Db } from '@budget/db';
+import { globalSearchPage, type Db } from '@budget/db';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { readQuery } from './http';
@@ -7,10 +7,15 @@ import { readQuery } from './http';
 export function searchRoutes(db: Db): Hono {
   const app = new Hono();
   app.get('/', (c) => {
-    const { q, recent } = readQuery(
+    const { q, recent, bookingCursor } = readQuery(
       c,
       z.object({
         q: z.union([z.literal(''), z.string().max(200).trim().min(2)]),
+        bookingCursor: z
+          .string()
+          .max(512)
+          .regex(/^\d{4}-\d{2}-\d{2}:.+$/u)
+          .optional(),
         recent: z
           .string()
           .max(2000)
@@ -35,7 +40,7 @@ export function searchRoutes(db: Db): Hono {
           .optional(),
       }),
     );
-    return c.json({ results: globalSearch(db, q, recent) });
+    return c.json(globalSearchPage(db, q, recent, bookingCursor));
   });
   return app;
 }

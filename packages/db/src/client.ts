@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import { sql } from 'drizzle-orm';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import { registerBookingSearch } from './repos/booking-search';
 import { ensureLedgerVersionTriggers } from './repos/ledger-version';
 import { moduleRelativePath } from './paths';
 import * as schema from './schema';
@@ -29,6 +30,7 @@ export function openDatabase(path: string): OpenedDatabase {
   sqlite.pragma('foreign_keys = ON');
   sqlite.pragma('busy_timeout = 5000');
   sqlite.pragma('synchronous = NORMAL');
+  registerBookingSearch(sqlite);
   const db = drizzle(sqlite, { schema });
   return { db, sqlite, close: () => sqlite.close() };
 }
@@ -39,6 +41,7 @@ export function openDatabase(path: string): OpenedDatabase {
  */
 export function openReadonlyDatabase(path: string): OpenedDatabase {
   const sqlite = new Database(path, { readonly: true, fileMustExist: true });
+  registerBookingSearch(sqlite);
   const db = drizzle(sqlite, { schema });
   return { db, sqlite, close: () => sqlite.close() };
 }
@@ -87,6 +90,7 @@ export function createTestDatabase(): OpenedDatabase {
   sqlite.pragma('foreign_keys = ON');
   sqlite.pragma('busy_timeout = 5000');
   sqlite.pragma('synchronous = NORMAL');
+  registerBookingSearch(sqlite);
   const db = drizzle(sqlite, { schema });
   return { db, sqlite, close: () => sqlite.close() };
 }
