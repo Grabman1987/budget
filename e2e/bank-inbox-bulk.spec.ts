@@ -96,7 +96,7 @@ test('visible safe candidate prepares its tick and bulk action without hover or 
   await page.goto('/konten/posteingang?bankSource=' + sourceId);
   test.skip(!(await redesignLoaded(page)), 'Inline rows require the redesign.');
   const row = page.locator('.bank-editable-row');
-  await expect(row.getByRole('button', { name: /^Vorschlag bestätigen/ })).toBeEnabled();
+  await expect(row.getByRole('button', { name: /^Buchung bestätigen/ })).toBeEnabled();
   expect(rowReads).toEqual([]);
   await page.getByRole('button', { name: 'Alle sicheren bestätigen (1)', exact: true }).click();
   const preview = page.getByRole('dialog', { name: 'Bankauswahl prüfen' });
@@ -266,23 +266,16 @@ test('65 compact bank rows, prepared bulk confirmation, one undo, date controls 
   await bankSelection(page);
   await page.getByLabel('Alle auswählen', { exact: true }).check();
   if (redesign) await page.keyboard.press('Escape');
-  for (const row of await page
-    .locator('.bank-inbox-row')
-    .filter({ hasText: redesign ? 'Shop A' : 'Shop A ·' })
-    .all()) {
-    // The rule suggestion sits in the row's "Weitere Aktionen" menu (both layouts).
-    await row.locator('summary').click();
-    if (redesign) {
-      await expect(
-        row.getByRole('button', { name: 'Vorschlag übernehmen', exact: true }),
-      ).toBeVisible();
+  if (redesign) {
+    for (const row of await page.locator('.bank-inbox-row').filter({ hasText: 'Shop A' }).all())
+      await expect(row.getByRole('button', { name: /^Buchung bestätigen/ })).toBeEnabled();
+  } else {
+    for (const row of await page.locator('.bank-inbox-row').filter({ hasText: 'Shop A ·' }).all())
       await row.locator('summary').click();
-    }
-  }
-  if (!redesign)
     await expect(
       page.getByRole('button', { name: 'Vorschlag übernehmen', exact: true }),
     ).toHaveCount(5);
+  }
   await bankSelection(page);
   // "Nicht übernehmen" never removes booked rows: they are listed as kept, not sent.
   await page.getByRole('button', { name: 'Auswahl nicht übernehmen', exact: true }).click();
@@ -322,10 +315,15 @@ test('65 compact bank rows, prepared bulk confirmation, one undo, date controls 
   await page.getByLabel('Ab Datum', { exact: true }).fill('2026-10-02');
   await expect(page.locator('.bank-inbox-row')).toHaveCount(5);
   if (redesign) await page.keyboard.press('Escape');
-  await page.locator('.bank-inbox-row').first().locator('summary').click();
-  await expect(
-    page.getByRole('button', { name: 'Vorschlag übernehmen', exact: true }),
-  ).toBeVisible();
+  const first = page.locator('.bank-inbox-row').first();
+  if (redesign)
+    await expect(first.getByRole('button', { name: /^Buchung bestätigen/ })).toBeEnabled();
+  else {
+    await first.locator('summary').click();
+    await expect(
+      page.getByRole('button', { name: 'Vorschlag übernehmen', exact: true }),
+    ).toBeVisible();
+  }
   for (const theme of ['light', 'dark']) {
     await page.evaluate((value) => {
       document.documentElement.dataset['theme'] = value;

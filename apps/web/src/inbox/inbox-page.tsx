@@ -2,7 +2,7 @@ import { SpritmonitorReview } from '../pages/spritmonitor-source';
 import { TaskSourceSummary } from './task-source-summary';
 import { usePlanTaskState } from './plan-task-state';
 import { LinkProposalTable, hasLinkProposalView } from './link-proposal-table';
-import { Check, ChevronDown, CircleHelp, CircleCheck, Filter, MoreHorizontal } from 'lucide-react';
+import { ChevronDown, CircleHelp, CircleCheck, Filter } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import { KontenMenu } from '../ledger/konten-menu';
@@ -66,7 +66,7 @@ import {
 import { request } from '../api/http';
 import { useBudgetWrite } from '../budget/use-category-writes';
 import { BookingPanel } from '../ledger/booking-panel';
-import { longDay, shortDay, nativeCurrency } from '../ledger/format';
+import { longDay, nativeCurrency } from '../ledger/format';
 import { errorText } from '../ledger/labels';
 import { QueuedChangeStatus } from './queued-change-status';
 import { useLedgerWrites, usePendingBookingPatches } from '../ledger/mutations';
@@ -373,9 +373,16 @@ function prefillBooking(
     ...(!booking.payeeId && prefill.payeeId
       ? { payeeId: prefill.payeeId, payeeName: prefill.payeeName }
       : {}),
-    ...(open && prefill.categoryId
+    ...(open && (prefill.categoryId || prefill.incomeTypeId)
       ? {
-          splits: [{ ...only, categoryId: prefill.categoryId, categoryName: prefill.categoryName }],
+          splits: [
+            {
+              ...only,
+              categoryId: prefill.categoryId,
+              categoryName: prefill.categoryName,
+              incomeTypeId: prefill.incomeTypeId ?? null,
+            },
+          ],
         }
       : {}),
   };
@@ -1276,9 +1283,6 @@ function InboxBodyContent({
                     Betrag
                   </th>
                   <th scope="col">Aktion</th>
-                  <th scope="col">
-                    <span className="sr-only">Weitere Aktionen</span>
-                  </th>
                 </tr>
               </thead>
             ) : (
@@ -1307,7 +1311,7 @@ function InboxBodyContent({
                     }
                   >
                     {!account && <td className="rev-mark" />}
-                    <th scope="rowgroup" colSpan={account ? 7 : bankLayout ? 6 : 2}>
+                    <th scope="rowgroup" colSpan={bankLayout ? 6 : 2}>
                       {account ? (
                         <BankAccountHeader
                           account={account}
@@ -1751,8 +1755,6 @@ function BankInboxRow({
   busy: boolean;
 }) {
   useAmountPrivacy();
-  const isPhone = useIsPhone();
-  const [candidate, setCandidate] = useState<PreparedBankSuggestion>();
   const [merge, setMerge] = useState<PreparedBankSuggestion>();
   const [rule, setRule] = useState<PreparedBankSuggestion>();
   // Bulk preparation skips untouched candidate renders, while handlers use the latest actions.
@@ -1764,10 +1766,7 @@ function BankInboxRow({
   const resolveRow = useCallback(() => rowActions.current.onResolve(), []);
   const prepared = merge ?? rule;
   const prepareCandidate = useCallback(
-    (suggestion: PreparedBankSuggestion | undefined) => {
-      setCandidate(suggestion);
-      onPrepared(item.id, suggestion);
-    },
+    (suggestion: PreparedBankSuggestion | undefined) => onPrepared(item.id, suggestion),
     [onPrepared, item.id],
   );
   const prepareRule = useCallback(
@@ -1795,7 +1794,6 @@ function BankInboxRow({
   const data =
     item.type === 'booking' ? item : item.type === 'stored' ? item.bankCandidate : undefined;
   const suggestion = item.type === 'stored' ? item.bankCandidate?.suggestion : undefined;
-  const rowPrepared = item.type === 'booking' ? prepared : candidate;
   if (bankLayout && item.type === 'booking')
     return (
       <BankBookingRow
@@ -1827,7 +1825,6 @@ function BankInboxRow({
         <>
           <BankCandidate
             id={item.refId}
-            triggerLabel={bankLayout ? (candidate?.bulkSafe ? 'Bestätigen' : 'Prüfen') : undefined}
             disabled={busy}
             description={
               data
@@ -1837,11 +1834,9 @@ function BankInboxRow({
             onConfirmed={onConfirmed}
             onPrepared={prepareCandidate}
           />
-          {!bankLayout && (
-            <Button size="sm" variant="ghost" disabled={busy} onClick={onResolve}>
-              Nicht übernehmen
-            </Button>
-          )}
+          <Button size="sm" variant="ghost" disabled={busy} onClick={onResolve}>
+            Nicht übernehmen
+          </Button>
         </>
       ) : item.type === 'booking' ? (
         <BankReview suggestion={prepared}>
@@ -1867,83 +1862,6 @@ function BankInboxRow({
       ) : null}
     </div>
   );
-  if (bankLayout)
-    return (
-      <tr className="rev-row bank-inbox-row bank-v1-row" data-testid="inbox-row">
-        <td className="bank-v1-select">
-          {onSelect && !isPhone && (
-            <label className="bank-select">
-              <input
-                type="checkbox"
-                checked={selected}
-                disabled={busy}
-                aria-label={`Bankzeile auswählen: ${data?.payeeName ?? data?.memo ?? item.id}`}
-                onChange={(event) => onSelect(event.target.checked)}
-              />
-            </label>
-          )}
-        </td>
-        <td className="bank-v1-payee">
-          <strong>
-            {data?.payeeName || data?.memo || (item.type === 'stored' ? item.title : 'Bankumsatz')}
-          </strong>
-          <span>{data ? shortDay(data.date) : 'Datum nicht verfügbar'}</span>
-          <small className="bank-v1-phone-source">
-            {data?.accountName} · {item.type === 'stored' ? 'Bank-Sync' : 'Bankbuchung'}
-          </small>
-        </td>
-        <td className="bank-v1-source">
-          <span>{data?.accountName ?? 'Konto nicht verfügbar'}</span>
-          <small>{item.type === 'stored' ? 'Bank-Sync' : 'Bankbuchung'}</small>
-        </td>
-        <td className="bank-v1-suggestion">
-          <span
-            title={suggestion?.label}
-            className={`bank-suggestion-pill${rowPrepared?.bulkSafe ? ' is-safe' : ''}`}
-          >
-            {rowPrepared?.bulkSafe ? (
-              <Check size={14} aria-hidden="true" />
-            ) : (
-              <CircleHelp size={14} aria-hidden="true" />
-            )}
-            {rowPrepared?.label ??
-              (suggestion?.needsReview ? 'Unbekannt' : suggestion?.label) ??
-              'Unbekannt'}
-          </span>
-        </td>
-        <td className="bank-v1-amount num">
-          {data ? nativeCurrency(data.amountCents, data.currency) : '—'}
-        </td>
-        <td className="bank-v1-action">{actions}</td>
-        <td className="bank-v1-more">
-          {(item.type === 'stored' || onSelect) && (
-            <KontenMenu
-              label="Weitere Aktionen"
-              icon={<MoreHorizontal size={16} aria-hidden="true" />}
-              iconOnly
-            >
-              {onSelect && isPhone && (
-                <label className="bank-select">
-                  <input
-                    type="checkbox"
-                    checked={selected}
-                    disabled={busy}
-                    aria-label={`Bankzeile auswählen: ${data?.payeeName ?? data?.memo ?? item.id}`}
-                    onChange={(event) => onSelect(event.target.checked)}
-                  />
-                  Auswählen
-                </label>
-              )}
-              {item.type === 'stored' && (
-                <Button variant="ghost" disabled={busy} onClick={onResolve}>
-                  Nicht übernehmen
-                </Button>
-              )}
-            </KontenMenu>
-          )}
-        </td>
-      </tr>
-    );
   return (
     <tr className="rev-row bank-inbox-row" data-testid="inbox-row">
       <td className="rev-mark">

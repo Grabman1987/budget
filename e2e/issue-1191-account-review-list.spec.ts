@@ -143,9 +143,9 @@ for (const theme of ['light', 'dark']) {
     await expect(row).toBeVisible();
     await row.getByRole('button', { name: /^Empfänger (ändern|wählen)/ }).click();
     await row.getByRole('combobox', { name: 'Empfänger', exact: true }).selectOption(payee.id);
-    await row.getByRole('button', { name: /^(Vorschlag ändern|Kategorie wählen)$/ }).click();
-    await row.getByRole('option', { name: `${category.name} · Vorschlag`, exact: true }).click();
-    await row.getByRole('button', { name: /^Vorschlag bestätigen/ }).click();
+    await row.locator('.bank-inline-value').click();
+    await row.getByRole('option', { name: category.name, exact: true }).click();
+    await row.getByRole('button', { name: /^Buchung bestätigen/ }).click();
     await expect(row).toHaveCount(0);
     const bookings = await (
       await request.get(`${origin}/api/bookings?accountId=${accounts[0].id}`)

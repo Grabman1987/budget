@@ -1,4 +1,4 @@
-import { bankPreviewControl } from './ledger-helpers';
+import { openBankPreview } from './ledger-helpers';
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect } from '@playwright/test';
@@ -75,7 +75,7 @@ test('bank merge, mirror transfer, selected pair and balance lock with undo', as
     staged.close();
   }
   await page.goto('/konten/posteingang');
-  await (await bankPreviewControl(page)).click();
+  await openBankPreview(page);
   await expect(page.getByRole('button', { name: /^Mit Buchung .* zusammenführen$/ })).toBeVisible();
   expect((await new AxeBuilder({ page }).include('.kinbox').analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -162,7 +162,7 @@ test('bank merge, mirror transfer, selected pair and balance lock with undo', as
   await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
   await expect(page.getByText('Rückgängig gemacht.', { exact: true })).toBeVisible();
   await page.goto('/konten/posteingang');
-  await (await bankPreviewControl(page)).click();
+  await openBankPreview(page);
   await page.getByRole('button', { name: /^Mit Buchung .* zusammenführen$/ }).click();
   await expect(
     page.getByText('Bankumsatz mit Buchung zusammengeführt.', { exact: true }),
@@ -197,7 +197,7 @@ test('bank merge, mirror transfer, selected pair and balance lock with undo', as
     db.close();
   }
   await page.goto('/konten/posteingang');
-  await (await bankPreviewControl(page)).click();
+  await openBankPreview(page);
   await page.getByRole('button', { name: 'Als Umbuchung verbinden', exact: true }).click();
   await expect(page.getByText('Als Umbuchung verbunden.', { exact: true })).toBeVisible();
   const balanceDb = openDatabase(databasePath);

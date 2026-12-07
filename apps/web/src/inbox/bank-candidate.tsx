@@ -125,6 +125,10 @@ function setReviewOpen(id: string, open: boolean) {
   else openReviews.delete(id);
   openListeners.forEach((listener) => listener());
 }
+export function openBankCandidateReview(id: string) {
+  setReviewOpen(id, true);
+}
+
 const mountedReviews = new Map<string, number>();
 function useReviewOpen(id: string) {
   // A real unmount closes the dialog; a remount (same commit, new instance) keeps it.
@@ -146,54 +150,49 @@ function useReviewOpen(id: string) {
   );
 }
 
+type BankCandidateDraft = {
+  payeeId: string;
+  categoryId: string;
+  ruleId: string | null;
+  incomeTypeId?: string | null | undefined;
+};
+
 export function BankCandidate({
   id,
   onConfirmed,
+  onDismiss,
   onPrepared,
   description,
   disabled,
   triggerLabel,
-  renderTrigger,
+  hideTrigger = false,
   initialDraft,
-  openRequest = 0,
 }: {
   id: string;
+  onDismiss?: (() => void) | undefined;
   onConfirmed?: ((id: string) => void) | undefined;
   onPrepared?: PreparedCallback | undefined;
   description?: string | undefined;
   disabled?: boolean | undefined;
   triggerLabel?: string | undefined;
-  renderTrigger?: ((open: () => void) => ReactNode) | undefined;
-  initialDraft?: { payeeId: string; categoryId: string; ruleId: string | null } | undefined;
-  openRequest?: number;
+  hideTrigger?: boolean;
+  initialDraft?: BankCandidateDraft | undefined;
 }) {
   useAmountPrivacy();
   const open = useReviewOpen(id);
   const setOpen = (value: boolean) => setReviewOpen(id, value);
   const [busy, setBusy] = useState(false);
   const [visited, setVisited] = useState(false);
-  const [closedRequest, setClosedRequest] = useState(0);
-  // A dialog restored after a remount stays mounted while it closes, like an opened one.
+  // Keep the content mounted on close so prepared bulk choices remain available.
   if (open && !visited) setVisited(true);
-  // Row keyboard/double-click activation must not synthesize a pointer click: the dialog
-  // should return focus to the actual row opener, just like the regular button path.
-  const expanded = open || openRequest > closedRequest;
-  const close = () => {
-    setOpen(false);
-    setClosedRequest(openRequest);
-  };
+  const close = () => setOpen(false);
   const prepare = useCallback<PreparedCallback>(
     (suggestion) => onPrepared?.(suggestion),
     [onPrepared],
   );
   return (
     <>
-      {renderTrigger ? (
-        renderTrigger(() => {
-          setVisited(true);
-          setOpen(true);
-        })
-      ) : (
+      {!hideTrigger && (
         <Button
           size="sm"
           {...(triggerLabel ? { variant: 'ghost' as const } : {})}
@@ -206,9 +205,9 @@ export function BankCandidate({
           {triggerLabel ?? 'Übernehmen'}
         </Button>
       )}
-      {(visited || open || openRequest > 0) && (
+      {(visited || open) && (
         <FormDialog
-          open={expanded}
+          open={open}
           onClose={close}
           title="Buchung übernehmen"
           beforeClose={() => !busy}
@@ -222,8 +221,9 @@ export function BankCandidate({
             onPrepared={prepare}
             description={description}
             onClose={close}
+            onDismiss={onDismiss}
             onBusy={setBusy}
-            open={expanded}
+            open={open}
           />
         </FormDialog>
       )}
@@ -237,6 +237,7 @@ export function BankCandidate({
 function BankCandidateForm({
   id,
   onConfirmed,
+  onDismiss,
   onPrepared,
   description,
   onClose,
@@ -246,12 +247,13 @@ function BankCandidateForm({
 }: {
   id: string;
   onConfirmed?: ((bookingId: string) => void) | undefined;
+  onDismiss: (() => void) | undefined;
   onPrepared: PreparedCallback;
   description?: string | undefined;
   onClose: () => void;
   onBusy: (busy: boolean) => void;
   open?: boolean;
-  initialDraft?: { payeeId: string; categoryId: string; ruleId: string | null } | undefined;
+  initialDraft?: BankCandidateDraft | undefined;
 }) {
   useAmountPrivacy();
   const lookups = useQuery(lookupsQuery()),
@@ -275,6 +277,7 @@ function BankCandidateForm({
     return grouped.filter((g) => g.categories.length > 0);
   }, [lookups.data]);
   const review = useQuery(candidateAssignmentQuery(id));
+  const [incomeTypeId, setIncomeType] = useState(initialDraft?.incomeTypeId ?? '');
   const [categoryId, setCategory] = useState(initialDraft?.categoryId ?? ''),
     [payeeId, setPayee] = useState<string | undefined>(initialDraft?.payeeId);
   const [selected, setSelected] = useState<string | null | undefined>(initialDraft?.ruleId),
@@ -619,9 +622,31 @@ function BankCandidateForm({
                       id={id}
                       value={categoryId}
                       disabled={busy}
-                      onChange={(e) => setCategory(e.target.value)}
+                      onChange={(e) => {
+                        setCategory(e.target.value);
+                        if (e.target.value) setIncomeType('');
+                      }}
                     >
                       {categoryOptions}
+                    </Select>
+                  )}
+                </Field>
+              )}
+              {!fields.splitOn && !categoryId && (candidate?.amountCents ?? 0) > 0 && (
+                <Field label="Einnahmeart">
+                  {({ id }) => (
+                    <Select
+                      id={id}
+                      disabled={busy}
+                      value={incomeTypeId}
+                      onChange={(e) => setIncomeType(e.target.value)}
+                    >
+                      <option value="">keine Angabe</option>
+                      {lookups.data?.incomeTypes.map((type) => (
+                        <option key={type.id} value={type.id}>
+                          {type.name}
+                        </option>
+                      ))}
                     </Select>
                   )}
                 </Field>
@@ -665,6 +690,18 @@ function BankCandidateForm({
         </div>
       </div>
       <div className="bk-foot">
+        {onDismiss && (
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              onDismiss();
+              onClose();
+            }}
+          >
+            Nicht übernehmen
+          </Button>
+        )}
         <Button variant="ghost" disabled={busy} onClick={onClose}>
           Abbrechen
         </Button>
@@ -702,7 +739,11 @@ function BankCandidateForm({
                         : {
                             categoryId: categoryId || null,
                             candidateRevision: review.data?.candidateRevision,
-                            actions: { categoryId: categoryId || null, payeeId: recipient || null },
+                            actions: {
+                              categoryId: categoryId || null,
+                              payeeId: recipient || null,
+                              ...(incomeTypeId ? { incomeTypeId } : {}),
+                            },
                           }),
                     // Untouched "Alle Felder" add nothing, so the request stays as before.
                     ...(extras?.ok ? extras.extras : {}),

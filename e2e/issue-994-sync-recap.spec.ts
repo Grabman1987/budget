@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { openDatabase, schema } from '@budget/db';
 import { expect, type Page, type APIRequestContext } from '@playwright/test';
 import { test } from './isolated-ledger';
-import { bankPreviewControl, toast } from './ledger-helpers';
+import { bankPreviewControl, openBankPreview, toast } from './ledger-helpers';
 import { BankSync } from '../apps/server/src/bank-sync/service';
 import { bankSecretBox } from '../apps/server/src/bank-sync/secrets';
 import type { BankProvider } from '../apps/server/src/bank-sync/provider';
@@ -237,7 +237,7 @@ recapTest(
     await page.goto(`/konten/pruefen?bankSource=${recapSource}`);
     await expect(page.locator('.bank-inbox-row')).toHaveCount(3);
     const one = page.locator('.bank-inbox-row').filter({ hasText: 'Synthetic new A' });
-    await (await bankPreviewControl(one)).click();
+    await openBankPreview(one);
     const dialog = page.getByRole('dialog', { name: 'Buchung übernehmen' });
     await dialog.getByRole('button', { name: 'Als Buchung bestätigen', exact: true }).click();
     await expect(page.locator('.bank-inbox-row')).toHaveCount(2);

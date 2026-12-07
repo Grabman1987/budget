@@ -67,24 +67,16 @@ test('explicit inline counter-account suggestion links a transfer and Undo resto
   const row = page
     .locator('.bank-editable-row')
     .filter({ hasText: 'Synthetic transfer candidate' });
-  // The blocked row has one button in the suggestion cell: it opens the choice list.
-  await row.locator('.bank-v1-suggestion button').first().click();
-  await expect(row.getByRole('option', { name: /Umbuchung: Synthetic destination/ })).toHaveCount(
-    1,
+  await expect(row.locator('.bank-inline-value')).toContainText(
+    'Umbuchung verbinden: Synthetic destination',
   );
-  await row
-    .getByRole('combobox', { name: 'Vorschlag', exact: true })
-    .selectOption(`transfer:${bookingId}`);
-  await expect(
-    row.getByRole('button', {
-      name: 'Vorschlag bestätigen: Überweisung an Synthetic destination',
-    }),
-  ).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Kategorie wählen' })).toHaveCount(0);
+  await row.locator('.bank-inline-value').click();
+  await row.getByRole('combobox', { name: 'Kategorie' }).fill('Umbuchung');
+  await row.getByRole('option', { name: /Umbuchung verbinden: Synthetic destination/ }).click();
   const counterpart = async () =>
     (await (await request.get(`${origin}/api/bookings/${bookingId}`)).json()).booking;
   expect((await counterpart()).transferId).toBeNull();
-  await row.getByRole('button', { name: /^Vorschlag bestätigen/ }).click();
+  await row.getByRole('button', { name: /^Buchung bestätigen/ }).click();
   await expect(row).toHaveCount(0);
   const linked = await counterpart();
   expect(linked.transferId).toBeTruthy();

@@ -1,5 +1,5 @@
 import { controlBoxes } from './control-geometry';
-import { redesignLoaded, bankPreviewControl } from './ledger-helpers';
+import { redesignLoaded, openBankPreview } from './ledger-helpers';
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { createBooking, openDatabase, schema } from '@budget/db';
@@ -138,9 +138,13 @@ test('three prepared bank rows are explicitly reviewed with progress and individ
   await expect(page.getByTestId('inbox-row').filter({ hasText: /Merge 562/ })).toContainText(
     'Mit Buchung',
   );
-  await expect(page.getByTestId('inbox-row').filter({ hasText: /Rule 562/ })).toContainText(
-    'Regel: Synthetic rule 562',
-  );
+  const ruleRow = page.getByTestId('inbox-row').filter({ hasText: /Rule 562/ });
+  if (await redesignLoaded(page))
+    await expect(ruleRow.locator('.bank-inline-editor')).toHaveAttribute(
+      'title',
+      'Regel: Synthetic rule 562',
+    );
+  else await expect(ruleRow).toContainText('Regel: Synthetic rule 562');
   // Case-sensitive memo match: the rule-categorised row also shows the category name "... category 562".
   const categoryRow = page.getByTestId('inbox-row').filter({ hasText: /Category 562/ });
   if (await redesignLoaded(page)) {
@@ -168,7 +172,7 @@ test('three prepared bank rows are explicitly reviewed with progress and individ
     });
   }
   const mergeRow = page.getByTestId('inbox-row').filter({ hasText: /Merge 562/ });
-  await (await bankPreviewControl(mergeRow)).click();
+  await openBankPreview(mergeRow);
   await expect(page.getByRole('dialog', { name: 'Buchung übernehmen' })).toBeVisible();
   expect(writes).toEqual([]);
   await page
@@ -185,7 +189,7 @@ test('three prepared bank rows are explicitly reviewed with progress and individ
   ] as const) {
     const row = page.getByTestId('inbox-row').filter({ hasText: new RegExp(memo) });
     const accept = async () => {
-      await (await bankPreviewControl(row)).click();
+      await openBankPreview(row);
       const dialog = page.getByRole('dialog', { name: 'Buchung übernehmen' });
       if (memo === 'Merge 562')
         await dialog.getByRole('button', { name: /Mit Buchung .* zusammenführen/ }).click();
@@ -247,13 +251,13 @@ test('three prepared bank rows are explicitly reviewed with progress and individ
   }
   await page.reload();
   const ambiguousRow = page.getByTestId('inbox-row').filter({ hasText: 'Ambiguous 562' });
-  if (await redesignLoaded(page))
-    await expect(ambiguousRow.locator('.bank-v1-suggestion')).toContainText(
-      'Vorschlag prüfen · mehrere mögliche Buchungen',
-    );
-  else await expect(ambiguousRow).toContainText('Vorschlag prüfen · mehrere mögliche Buchungen');
+  if (await redesignLoaded(page)) {
+    const confirm = ambiguousRow.getByRole('button', { name: /^Buchung bestätigen/ });
+    await expect(confirm).toBeDisabled();
+    await expect(confirm).toHaveAttribute('title', 'Gegenbuchung wählen, um zu bestätigen.');
+  } else await expect(ambiguousRow).toContainText('Vorschlag prüfen · mehrere mögliche Buchungen');
   const writesBeforeAmbiguous = writes.length;
-  await (await bankPreviewControl(ambiguousRow)).click();
+  await openBankPreview(ambiguousRow);
   await expect(page.getByRole('dialog', { name: 'Buchung übernehmen' })).toBeVisible();
   expect(writes).toHaveLength(writesBeforeAmbiguous);
   await page

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { openDatabase, schema } from '@budget/db';
 import { expect } from '@playwright/test';
 import { test } from './isolated-ledger';
-import { bankPreviewControl } from './ledger-helpers';
+import { openBankPreview } from './ledger-helpers';
 
 test.use({ ledgerToday: '2026-10-27', bankingConfigured: true });
 
@@ -70,7 +70,7 @@ test('bank matching explains ambiguous fifth-day suggestions before any write', 
   });
   await page.goto('/konten/pruefen');
   const row = page.getByTestId('inbox-row').filter({ hasText: 'Synthetic bank source' });
-  await (await bankPreviewControl(row)).click();
+  await openBankPreview(row);
   const dialog = page.getByRole('dialog', { name: 'Buchung übernehmen' });
   const select = dialog.getByRole('combobox', {
     name: 'Passende Buchung',

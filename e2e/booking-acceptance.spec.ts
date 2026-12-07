@@ -1,7 +1,7 @@
 import { captureCloseControl, captureSaveControl } from './ledger-helpers';
 import {
   redesignLoaded,
-  bankPreviewControl,
+  openBankPreview,
   toast,
   categoryLineControl,
   contactShareControl,
@@ -530,7 +530,7 @@ test.describe('safe bank preview recovery', () => {
     };
     await page.goto(`/konten/pruefen?bankSource=${sourceId}`);
     const row = page.locator('.bank-inbox-row').filter({ hasText: 'Synthetic stale preview' });
-    await (await bankPreviewControl(row)).click();
+    await openBankPreview(row);
     const candidate = page.getByRole('dialog', { name: 'Buchung übernehmen' });
     await expect(
       candidate.getByText('Synthetic first automatic rule', { exact: true }),

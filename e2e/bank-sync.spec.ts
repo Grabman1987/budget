@@ -1,5 +1,5 @@
 import { controlBoxes } from './control-geometry';
-import { redesignLoaded, bankDismissControl, bankPreviewControl } from './ledger-helpers';
+import { redesignLoaded, bankPreviewControl, openBankPreview } from './ledger-helpers';
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect } from '@playwright/test';
@@ -363,7 +363,6 @@ test('bank inbox suggestion requires an explicit posting decision', async ({ pag
   await page.goto('/konten/posteingang');
   await expect(page.getByText('Bankumsatz prüfen', { exact: true })).toBeVisible();
   expect(confirmed).toBe(false);
-  await expect(await bankDismissControl(page)).toBeVisible();
   const row = page.getByTestId('inbox-row');
   if ((page.viewportSize()?.width ?? 0) >= 768) {
     const cells = await row.locator(':scope > td').evaluateAll((nodes) =>
@@ -373,17 +372,14 @@ test('bank inbox suggestion requires an explicit posting decision', async ({ pag
         bottom: node.getBoundingClientRect().bottom,
       })),
     );
-    expect(cells).toHaveLength((await redesignLoaded(page)) ? 7 : 3);
+    expect(cells).toHaveLength((await redesignLoaded(page)) ? 6 : 3);
     expect(cells.every((cell) => cell.display === 'table-cell')).toBe(true);
     expect(new Set(cells.map((cell) => cell.top)).size).toBe(1);
     expect(new Set(cells.map((cell) => cell.bottom)).size).toBe(1);
   }
   if (await redesignLoaded(page)) {
-    await expect(row.getByRole('button', { name: 'Prüfen', exact: true })).toBeVisible();
-    await expect(row.getByRole('button', { name: /^Vorschlag bestätigen/ })).toHaveCount(0);
-    await expect(row.getByRole('button', { name: 'Nicht übernehmen', exact: true })).toBeVisible();
-    if ((page.viewportSize()?.width ?? 0) >= 768)
-      await expect(row.locator('.bank-v1-more > .konten-menu')).toHaveCount(0);
+    await expect(row.getByRole('button', { name: /^Buchung bestätigen/ })).toBeDisabled();
+    await expect(row.locator('.bank-v1-action button')).toHaveCount(1);
   } else {
     const actionCenters = await row.locator('.inbox-row-actions > .btn').evaluateAll((buttons) =>
       buttons.map((button) => {
@@ -396,9 +392,11 @@ test('bank inbox suggestion requires an explicit posting decision', async ({ pag
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (await redesignLoaded(page)) await page.keyboard.press('Escape');
-  await (await bankPreviewControl(page)).click();
+  await openBankPreview(page);
   const candidateDialog = page.getByRole('dialog', { name: 'Buchung übernehmen', exact: true });
   await expect(candidateDialog).toBeVisible();
+  if (await redesignLoaded(page))
+    await expect(candidateDialog.getByRole('button', { name: 'Nicht übernehmen' })).toBeVisible();
   await expect(
     candidateDialog.getByRole('button', { name: 'Als Buchung bestätigen' }),
   ).toBeEnabled();
@@ -447,7 +445,7 @@ test('bank inbox suggestion requires an explicit posting decision', async ({ pag
   expect(confirmed).toBe(false);
   await expect(await bankPreviewControl(page)).toBeFocused();
   if (await redesignLoaded(page)) await page.keyboard.press('Escape');
-  await (await bankPreviewControl(page)).click();
+  await openBankPreview(page);
   await page.getByRole('button', { name: 'Als Buchung bestätigen' }).click();
   await expect(
     page.getByText((await redesignLoaded(page)) ? 'Alles geprüft' : 'Prüfen leer.', {

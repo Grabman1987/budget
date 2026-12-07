@@ -62,19 +62,16 @@ test('Prüfen suggests provider funding and links both legs only after confirmat
   await page.goto('/konten/pruefen?von=%2F');
   await openPruefenPart(page, 'Umsätze');
   const row = page.getByTestId('inbox-row').filter({ hasText: 'Zahlungsdienst Aufladung' });
-  // Counterpart choices sit in the row's "Weitere Aktionen" menu.
-  await row.locator('summary').click();
-  const dialog = row;
-  await expect(dialog.getByLabel('Vorgeschlagene Gegenbuchung')).toHaveValue(credit);
+  await expect(row.locator('.bank-inline-value')).toContainText('Umbuchung verbinden');
   expect(await booking(debit)).toMatchObject({ transferId: null, amountCents: -1703 });
   expect(await booking(credit)).toMatchObject({ transferId: null, amountCents: 1703 });
 
-  await dialog.getByRole('button', { name: 'Als Umbuchung verbinden' }).click();
-  await expect(page.getByText('Als Umbuchung verbunden; Kategorien entfernt.')).toBeVisible();
+  await row.getByRole('button', { name: /^Buchung bestätigen/ }).click();
+  await expect(page.getByText('Als Umbuchung verbunden.')).toBeVisible();
   const transferId = (await booking(debit)).transferId;
   expect(transferId).toBeTruthy();
   expect(await booking(credit)).toMatchObject({ transferId, amountCents: 1703 });
-  await expect(dialog.getByLabel('Vorgeschlagene Gegenbuchung')).toHaveCount(0);
+  await expect(row).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
   await expect(page.getByText('Rückgängig gemacht.', { exact: true })).toBeVisible();

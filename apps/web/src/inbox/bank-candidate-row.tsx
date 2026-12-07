@@ -1,14 +1,11 @@
-import { Button, Select, useAmountPrivacy, useIsPhone } from '@budget/ui';
+import { Select, useAmountPrivacy } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Check, CircleHelp, MoreHorizontal, Pencil, X } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { request } from '../api/http';
 import { candidateAssignmentQuery } from '../assignment/api';
 import { useBudgetWrite } from '../budget/use-category-writes';
-import { CategoryCombobox } from '../ledger/category-picker';
 import { pickableCategories } from '../ledger/capture-model';
 import { nativeCurrency, shortDay } from '../ledger/format';
-import { KontenMenu } from '../ledger/konten-menu';
 import {
   accountsQuery,
   bookingsQuery,
@@ -17,10 +14,23 @@ import {
   payeesQuery,
 } from '../ledger/queries';
 import type { InboxStored } from './api';
-import { BankCandidate, type PreparedBankSuggestion } from './bank-candidate';
+import {
+  BankCandidate,
+  openBankCandidateReview,
+  type PreparedBankSuggestion,
+} from './bank-candidate';
+import {
+  BankInlineEditor,
+  BankRowConfirm,
+  bankAccountOptions,
+  bankIncomeOptions,
+  incomeOptionPrefix,
+  isBankRowBackground,
+  transferOptionPrefix,
+} from './bank-inline-editor';
+import { bankTransferTargets } from '../ledger/bank-transfer';
 import { bankRowMissing } from './bank-row-model';
 
-const TRANSFER_OPTION = '__transfer-account';
 type Match = {
   id: string;
   accountId?: string;
@@ -32,6 +42,7 @@ type Draft = {
   payeeId?: string | undefined;
   categoryId?: string | undefined;
   ruleId?: string | null | undefined;
+  incomeTypeId?: string | undefined;
   revision: string;
   target?: string | undefined;
   /** Owner-picked own account for a transfer without a counter-booking (confirm path as for rules). */
@@ -52,12 +63,11 @@ export const BankCandidateRow = memo(function BankCandidateRow({
   selected: boolean;
   onSelect: ((checked: boolean) => void) | undefined;
   onPrepared: (id: string, suggestion: PreparedBankSuggestion | undefined) => void;
-  onConfirmed: (id: string) => void;
+  onConfirmed: (id: string, transfer?: boolean) => void;
   onResolve: () => void;
   busy: boolean;
 }) {
   useAmountPrivacy();
-  const isPhone = useIsPhone();
   const id = item.refId!;
   const [active, setActive] = useState(false);
   const preparation = item.bankCandidate?.preparation;
@@ -74,9 +84,8 @@ export const BankCandidateRow = memo(function BankCandidateRow({
   const payees = useQuery({ ...payeesQuery(), enabled: loadLookups, subscribed: loadLookups });
   const accounts = useQuery({ ...accountsQuery(), enabled: loadLookups, subscribed: loadLookups });
   const [draft, setDraft] = useState<Draft>();
-  const [editing, setEditing] = useState<'payee' | 'suggestion' | 'category' | 'transferAccount'>();
+  const [editing, setEditing] = useState<'payee' | 'category'>();
   const [saving, setSaving] = useState(false);
-  const [fullRequest, setFullRequest] = useState(0);
   const [formPrepared, setFormPrepared] = useState<{
     suggestion: PreparedBankSuggestion | undefined;
   } | null>(null);
@@ -128,12 +137,16 @@ export const BankCandidateRow = memo(function BankCandidateRow({
     draft?.transferAccountId ??
     rule?.actions.transferAccountId ??
     (!rule && !draft && transferTargets.size === 0 ? data?.recurringTransferAccountId : undefined);
+  const preparedCategory =
+    payeeId === preparation?.assignment.cleanup.payeeId ? preparation?.category : undefined;
   const needsHistory =
     !transferId &&
     active &&
     payees.isSuccess &&
     Boolean(payeeId) &&
     !payee?.defaultCategoryId &&
+    !preparedCategory &&
+    draft?.categoryId === undefined &&
     !rule;
   const history = useQuery({
     ...bookingsQuery({ payeeId, sort: 'date', direction: 'desc' }, undefined, 1),
@@ -148,7 +161,8 @@ export const BankCandidateRow = memo(function BankCandidateRow({
     draft?.categoryId ??
     rule?.actions.categoryId ??
     (!ruleTarget
-      ? (payee?.defaultCategoryId ??
+      ? (preparedCategory?.categoryId ??
+        payee?.defaultCategoryId ??
         (latestSplits?.length === 1 ? latestSplits[0]?.categoryId : undefined))
       : undefined) ??
     '';
@@ -166,21 +180,24 @@ export const BankCandidateRow = memo(function BankCandidateRow({
     : [];
   const target = draft?.target
     ? targets.find((match) => `${match.action}:${match.id}` === draft.target)
-    : !draft &&
-        !matchData?.merge.length &&
-        !matchData?.link?.length &&
-        matchingCounterparts.length === 1
+    : draft?.transferAccountId && matchingCounterparts.length === 1
       ? matchingCounterparts[0]
-      : undefined;
-  const transferChoices = (accounts.data?.accounts ?? []).filter(
-    (account) =>
-      !account.closedAt &&
-      account.id !== data?.candidate.accountId &&
-      account.currency === item.bankCandidate?.currency,
+      : !draft && targets.length === 1
+        ? targets[0]
+        : undefined;
+  const transferChoices = bankTransferTargets(
+    accounts.data?.accounts ?? [],
+    data?.candidate.accountId,
+    item.bankCandidate?.currency ?? '',
   );
-  const transferring = Boolean(counterAccount || target?.action === 'transfer');
-  const canPrefillTransfer =
-    counterAccount && (draft?.ruleId !== undefined || transferTargets.size <= 1);
+  const transferring = Boolean(
+    counterAccount || target?.action === 'transfer' || data?.existingTransfer,
+  );
+  const isIncome = draft?.incomeTypeId !== undefined;
+  const incomeTypes =
+    (item.bankCandidate?.amountCents ?? 0) > 0
+      ? bankIncomeOptions(lookups.data?.incomeTypes ?? [])
+      : [];
   const ready =
     (active
       ? review.isSuccess && matches.isSuccess && !review.isFetching && !matches.isFetching
@@ -202,36 +219,24 @@ export const BankCandidateRow = memo(function BankCandidateRow({
       ? 'Vorschläge konnten nicht geladen werden. Bitte im Formular erneut prüfen.'
       : draft && draft.revision !== data?.candidateRevision
         ? 'Bankumsatz hat sich geändert. Bitte im Formular erneut prüfen.'
-        : data?.existingTransfer ||
-            (hasMatches &&
-              (!canPrefillTransfer ||
-                Boolean(matchData?.merge.length || matchData?.link?.length)) &&
-              (!target || targets.length !== 1))
-          ? targets.length === 1 && !data?.existingTransfer
-            ? 'Gegenbuchung unter Vorschlag wählen.'
-            : 'Mehrere mögliche Gegenbuchungen. Bitte im Formular prüfen.'
-          : matchingCounterparts && matchingCounterparts.length > 1
-            ? 'Mehrere mögliche Gegenbuchungen. Bitte im Formular prüfen.'
-            : rule?.unavailable
-              ? 'Regel nicht verfügbar. Bitte im Formular prüfen.'
-              : rule &&
-                  draft?.ruleId === undefined &&
-                  !canPrefillTransfer &&
-                  (!rule.automatic ||
-                    suggestions.filter((suggestion) => !suggestion.unavailable).length !== 1)
-                ? 'Regelvorschlag bitte im Formular prüfen.'
-                : undefined;
+        : (draft?.target && !target) ||
+            (!draft && !target && targets.length > 1) ||
+            (matchingCounterparts.length > 1 && !target)
+          ? 'Gegenbuchung wählen, um zu bestätigen.'
+          : rule?.unavailable
+            ? 'Regelvorschlag ist nicht verfügbar.'
+            : undefined;
   const missing = bankRowMissing({
     ready: ready || Boolean(blocked),
     blocked,
     account: Boolean(data?.candidate.accountId),
     payee: Boolean(payee),
-    category: Boolean(category || rule?.actions.splits?.length || rule?.actions.incomeTypeId),
-    transfer: Boolean((transferId && counterAccount) || target),
+    category: Boolean(
+      category || draft?.incomeTypeId || rule?.actions.splits?.length || rule?.actions.incomeTypeId,
+    ),
+    transfer: Boolean((transferId && counterAccount) || target || data?.existingTransfer),
     knownRule: Boolean(
-      rule &&
-      (rule?.automatic || draft?.ruleId === rule?.id) &&
-      (rule.actions.categoryId || rule.actions.splits?.length || rule.actions.incomeTypeId),
+      rule && (rule.actions.categoryId || rule.actions.splits?.length || rule.actions.incomeTypeId),
     ),
   });
   const locked = busy || saving;
@@ -244,6 +249,7 @@ export const BankCandidateRow = memo(function BankCandidateRow({
   const safeRule =
     ready &&
     !missing &&
+    !data?.existingTransfer &&
     !hasMatches &&
     !ruleOverrides &&
     rule?.automatic &&
@@ -254,7 +260,7 @@ export const BankCandidateRow = memo(function BankCandidateRow({
   useEffect(() => {
     onPrepared(
       item.id,
-      formPrepared
+      formPrepared && !draft
         ? ready && formPrepared.suggestion?.candidateRevision === data?.candidateRevision
           ? formPrepared.suggestion
           : undefined
@@ -276,7 +282,7 @@ export const BankCandidateRow = memo(function BankCandidateRow({
               }
             : undefined,
     );
-  }, [onPrepared, item.id, safeRule, data, target, ready, missingReason, formPrepared]);
+  }, [onPrepared, item.id, safeRule, data, target, ready, missingReason, formPrepared, draft]);
   useEffect(() => {
     if (editing)
       row.current
@@ -294,8 +300,10 @@ export const BankCandidateRow = memo(function BankCandidateRow({
   };
   const openFullForm = () => {
     if (!locked) {
+      row.current?.focus();
       setActive(true);
-      setFullRequest((request) => request + 1);
+      setEditing(undefined);
+      openBankCandidateReview(id);
     }
   };
   const navigate = (event: KeyboardEvent<HTMLTableRowElement>) => {
@@ -304,18 +312,12 @@ export const BankCandidateRow = memo(function BankCandidateRow({
       (event.target as HTMLElement).closest('dialog')
     )
       return;
-    if (editing) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setEditing(undefined);
-        row.current?.focus();
-      }
-      return;
-    }
     if (event.key === 'Enter' && event.target === event.currentTarget) {
       event.preventDefault();
       openFullForm();
+      return;
     }
+    if (editing) return;
     if (
       (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
       (event.target === event.currentTarget || (event.target as HTMLElement).tagName === 'BUTTON')
@@ -333,97 +335,125 @@ export const BankCandidateRow = memo(function BankCandidateRow({
     }
   };
   const confirm = () => {
-    if (!data || missing) return;
+    if (!data || missing || locked) return;
     setSaving(true);
     void write(
       () =>
         request<{ groupId: string; bookingId?: string }>(
           'POST',
-          `/api/bank-sync/candidates/${encodeURIComponent(id)}/${target?.action ?? 'confirm'}`,
-          target
-            ? {
-                bookingId: target.id,
-                ...(!draft && counterAccount && { candidateRevision: data.candidateRevision }),
-              }
-            : rule
+          `/api/bank-sync/candidates/${encodeURIComponent(id)}/${data.existingTransfer ? 'confirm' : (target?.action ?? 'confirm')}`,
+          data.existingTransfer
+            ? { categoryId: null, candidateRevision: data.candidateRevision }
+            : target
               ? {
-                  categoryId: null,
+                  bookingId: target.id,
                   candidateRevision: data.candidateRevision,
-                  ...(counterAccount && { verifyNewTransfer: true }),
-                  ...(ruleOverrides
-                    ? {
-                        actions: {
-                          ...rule.actions,
-                          ...(draft?.payeeId !== undefined ? { payeeId } : {}),
-                          ...(categoryId && !ruleTarget ? { categoryId } : {}),
-                        },
-                      }
-                    : { ruleId: rule.id, revision: rule.revision }),
                 }
-              : counterAccount
+              : rule
                 ? {
                     categoryId: null,
                     candidateRevision: data.candidateRevision,
-                    verifyNewTransfer: true,
-                    actions: { transferAccountId: counterAccount.id },
+                    ...(counterAccount && { verifyNewTransfer: true }),
+                    ...(ruleOverrides
+                      ? {
+                          actions: {
+                            ...rule.actions,
+                            ...(draft?.payeeId !== undefined ? { payeeId } : {}),
+                            ...(categoryId && !ruleTarget ? { categoryId } : {}),
+                          },
+                        }
+                      : { ruleId: rule.id, revision: rule.revision }),
                   }
-                : {
-                    categoryId,
-                    candidateRevision: data.candidateRevision,
-                    actions: { categoryId, payeeId },
-                  },
+                : counterAccount
+                  ? {
+                      categoryId: null,
+                      candidateRevision: data.candidateRevision,
+                      verifyNewTransfer: true,
+                      actions: { transferAccountId: counterAccount.id },
+                    }
+                  : {
+                      categoryId: categoryId || null,
+                      candidateRevision: data.candidateRevision,
+                      actions: {
+                        categoryId: categoryId || null,
+                        payeeId,
+                        ...(isIncome ? { incomeTypeId: draft.incomeTypeId } : {}),
+                      },
+                    },
         ),
       () => 'Bankumsatz als Buchung bestätigt.',
     )
       .then((result) => {
-        if (
-          result?.bookingId &&
-          !target &&
-          (rule
-            ? rule.actions.categoryId || rule.actions.splits || (!ruleTarget && categoryId)
-            : categoryId)
-        )
-          onConfirmed(result.bookingId);
+        if (result?.bookingId && !target && !data.existingTransfer) {
+          if (counterAccount) onConfirmed(result.bookingId, true);
+          else if (categoryId || isIncome || rule?.actions.splits || rule?.actions.incomeTypeId)
+            onConfirmed(result.bookingId);
+        }
       })
       .finally(() => setSaving(false));
   };
   const rawName = item.bankCandidate?.payeeName || item.bankCandidate?.memo || item.title;
-  const confirmLabel =
-    target?.action === 'transfer' || counterAccount
-      ? `Überweisung an ${target?.accountName ?? counterAccount?.name}`
-      : target
-        ? `Zusammenführen: ${target.accountName}`
-        : rule
-          ? `Regel: ${rule.name}`
-          : [payee?.name, category?.name].filter(Boolean).join(' · ');
-  // The payee has its own button; with neither payee nor category the category comes first.
-  const pickCategory =
-    missing?.cell === 'category' || (missing?.cell === 'payee' && !category && !transferring);
-  const PREPARING = 'Vorschläge werden geprüft.';
-  // While the row is still being checked, the list's own preparation label stands in.
-  const listLabel = item.bankCandidate?.suggestion?.label;
-  const listLabelText =
-    !listLabel || listLabel.startsWith('Kategorie prüfen') ? undefined : listLabel;
-  const openEditor = (cell: 'payee' | 'suggestion' | 'category' | 'transferAccount') => {
+  const matchOptions = targets.map((match) => ({
+    id: `${match.action}:${match.id}`,
+    label: `${match.action === 'transfer' ? 'Umbuchung verbinden' : 'Mit Buchung zusammenführen'}: ${match.accountName} · ${shortDay(match.date)}`,
+    ...(match.action === 'transfer' ? { group: 'Konten' } : {}),
+  }));
+  const ruleIncome = rule?.actions.incomeTypeId;
+  const value =
+    (data?.existingTransfer ? 'Bestehende Umbuchung ergänzen' : undefined) ??
+    matchOptions.find((entry) => entry.id === `${target?.action}:${target?.id}`)?.label ??
+    counterAccount?.name ??
+    (isIncome || ruleIncome
+      ? (incomeTypes.find(
+          (entry) => entry.id === incomeOptionPrefix + (draft?.incomeTypeId ?? ruleIncome ?? ''),
+        )?.label ?? 'Zu verteilen')
+      : undefined) ??
+    category?.name ??
+    rule?.name ??
+    '';
+  const hint = target
+    ? 'Passende eigene Buchung'
+    : rule
+      ? `Regel: ${rule.name}`
+      : !draft && transferId
+        ? 'Wiederkehrende Umbuchung'
+        : !draft && category && preparedCategory
+          ? preparedCategory.basis
+          : !draft && category && payee
+            ? payee.defaultCategoryId
+              ? `Standardkategorie für ${payee.name}`
+              : `Wie zuletzt bei ${payee.name}`
+            : undefined;
+  const openEditor = (cell: 'payee' | 'category') => {
     setActive(true);
     setEditing(cell);
   };
-  const editPencil = (
-    <button
-      type="button"
-      className="bank-row-full-form"
-      aria-label="Vorschlag ändern"
-      title="Vorschlag ändern"
-      disabled={locked}
-      onClick={() =>
-        openEditor(
-          transferId || target || suggestions.length || targets.length ? 'suggestion' : 'category',
-        )
-      }
-    >
-      <Pencil size={16} aria-hidden="true" />
-    </button>
-  );
+  const chooseAssignment = (id: string) => {
+    const next = {
+      categoryId: '',
+      incomeTypeId: undefined,
+      ruleId: null,
+      target: undefined,
+      transferAccountId: undefined,
+    };
+    if (id.startsWith(transferOptionPrefix))
+      choose({ ...next, transferAccountId: id.slice(transferOptionPrefix.length) });
+    else if (id.startsWith(incomeOptionPrefix))
+      choose({ ...next, incomeTypeId: id.slice(incomeOptionPrefix.length) });
+    else if (id.startsWith('rule:')) {
+      const ruleId = id.slice('rule:'.length);
+      const selectedRule = availableRules.find((entry) => entry.id === ruleId);
+      choose({
+        ...next,
+        categoryId: undefined,
+        ...(selectedRule?.actions.payeeId || selectedRule?.actions.transferAccountId
+          ? { payeeId: undefined }
+          : {}),
+        ruleId,
+      });
+    } else if (matchOptions.some((entry) => entry.id === id)) choose({ ...next, target: id });
+    else choose({ ...next, categoryId: id });
+  };
   return (
     <tr
       ref={row}
@@ -448,12 +478,12 @@ export const BankCandidateRow = memo(function BankCandidateRow({
           row.current?.focus();
         }
       }}
-      onDoubleClick={(event) => {
-        if (!(event.target as HTMLElement).closest('button, input, select')) openFullForm();
+      onClick={(event) => {
+        if (isBankRowBackground(event)) openFullForm();
       }}
     >
       <td className="bank-v1-select">
-        {onSelect && !isPhone && (
+        {onSelect && (
           <label className="bank-select">
             <input
               type="checkbox"
@@ -468,7 +498,7 @@ export const BankCandidateRow = memo(function BankCandidateRow({
       <td className="bank-v1-payee">
         {transferring ? (
           <strong>{rawName}</strong>
-        ) : editing === 'payee' ? (
+        ) : editing === 'payee' && !locked ? (
           <div className="bank-row-editor">
             <Select
               aria-label="Empfänger"
@@ -476,8 +506,9 @@ export const BankCandidateRow = memo(function BankCandidateRow({
               onChange={(event) =>
                 choose({
                   payeeId: event.target.value,
-                  ruleId: null,
+                  ruleId: draft?.ruleId ?? null,
                   target: undefined,
+                  transferAccountId: undefined,
                 })
               }
             >
@@ -523,228 +554,38 @@ export const BankCandidateRow = memo(function BankCandidateRow({
         <small>Bank-Sync</small>
       </td>
       <td className="bank-v1-suggestion">
-        {editing === 'suggestion' ? (
-          <div className="bank-row-editor">
-            <Select
-              aria-label="Vorschlag"
-              value=""
-              onChange={(event) => {
-                if (event.target.value === TRANSFER_OPTION) {
-                  setEditing('transferAccount');
-                  return;
-                }
-                const selectedRule = suggestions.find((entry) => entry.id === event.target.value);
-                choose({
-                  transferAccountId: undefined,
-                  ruleId: event.target.value === 'manual' ? null : event.target.value,
-                  // An explicit rule choice adopts its values; other suggestions retain edits.
-                  ...(selectedRule
-                    ? {
-                        categoryId:
-                          selectedRule.actions.categoryId ??
-                          (selectedRule.actions.transferAccountId ||
-                          selectedRule.actions.splits ||
-                          selectedRule.actions.incomeTypeId
-                            ? undefined
-                            : draft?.categoryId),
-                        payeeId: selectedRule.actions.transferAccountId
-                          ? undefined
-                          : (selectedRule.actions.payeeId ?? draft?.payeeId),
-                      }
-                    : {}),
-                  target: targets.some(
-                    (match) => `${match.action}:${match.id}` === event.target.value,
-                  )
-                    ? event.target.value
-                    : undefined,
-                });
-                // Manual assignment continues straight in the category picker.
-                if (event.target.value === 'manual' && !transferring) setEditing('category');
-              }}
-            >
-              <option value="" disabled hidden>
-                Vorschlag wählen
-              </option>
-              {targets.map((match) => (
-                <option key={`${match.action}:${match.id}`} value={`${match.action}:${match.id}`}>
-                  {match.action === 'transfer' ? 'Umbuchung' : 'Mit Buchung zusammenführen'}:{' '}
-                  {match.accountName} · {shortDay(match.date)} · Vorschlag
-                </option>
-              ))}
-              {suggestions.map((suggestion) => (
-                <option
-                  key={suggestion.id}
-                  value={suggestion.id}
-                  disabled={Boolean(suggestion.unavailable)}
-                >
-                  Regel: {suggestion.name} · Vorschlag
-                  {suggestion.unavailable ? ' · nicht verfügbar' : ''}
-                </option>
-              ))}
-              <option value="manual">Manuell zuordnen</option>
-              <option value={TRANSFER_OPTION}>Umbuchung auf Konto …</option>
-            </Select>
-          </div>
-        ) : editing === 'transferAccount' ? (
-          <div className="bank-row-editor bank-row-editor-confirm">
-            <Select
-              aria-label="Umbuchung auf Konto"
-              value=""
-              onChange={(event) =>
-                choose({
-                  transferAccountId: event.target.value,
-                  ruleId: null,
-                  target: undefined,
-                })
-              }
-            >
-              <option value="" disabled hidden>
-                Zielkonto wählen
-              </option>
-              {transferChoices.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name}
-                </option>
-              ))}
-            </Select>
-            <button
-              type="button"
-              className="bank-row-full-form"
-              aria-label="Abbrechen"
-              title="Abbrechen"
-              onClick={() => {
-                setEditing(undefined);
-                row.current?.focus();
-              }}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-        ) : editing === 'category' && !transferring ? (
-          <div className="bank-row-editor bank-row-editor-confirm">
-            <CategoryCombobox
-              label="Kategorie"
-              categories={categories.filter((entry) => entry.id !== category?.id)}
-              capturePicker
-              overlayAvoid=".konten-inbox-safe-slot:has(.inbox-safe-action), .tabbar, .toast.is-open"
-              allowCreate
-              selectedName={category?.name ?? ''}
-              leading={category ? [{ id: category.id, label: `${category.name} · Vorschlag` }] : []}
-              trailing={
-                transferChoices.length
-                  ? [{ id: TRANSFER_OPTION, label: 'Umbuchung auf Konto …' }]
-                  : []
-              }
-              onSelect={(id) =>
-                id === TRANSFER_OPTION
-                  ? setEditing('transferAccount')
-                  : choose({ categoryId: id, ruleId: null, payeeId, target: undefined })
-              }
-            />
-            <button
-              type="button"
-              className="bank-row-editor-accept"
-              aria-label="Übernehmen"
-              title={missing?.reason ?? 'Vorschlag übernehmen'}
-              disabled={locked || Boolean(missing)}
-              onClick={() => {
-                setEditing(undefined);
-                confirm();
-              }}
-            >
-              <Check size={14} aria-hidden="true" />
-              Übernehmen
-            </button>
-            <button
-              type="button"
-              className="bank-row-full-form"
-              aria-label="Abbrechen"
-              title="Abbrechen"
-              onClick={() => {
-                setEditing(undefined);
-                row.current?.focus();
-              }}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-        ) : (
-          <div className="bank-suggestion-actions">
-            {missing ? (
-              <>
-                <button
-                  type="button"
-                  className="bank-suggestion-pill is-missing"
-                  // The list's own label ("Mit Buchung … zusammenführen") must not look like the
-                  // dialog's action of the same name.
-                  aria-label={
-                    !pickCategory && missing.cell === 'suggestion' && listLabelText
-                      ? `Vorschlag prüfen: ${listLabelText}`
-                      : undefined
-                  }
-                  title={missing.reason}
-                  disabled={locked || missing.cell === 'source'}
-                  onClick={() =>
-                    openEditor(
-                      pickCategory ? 'category' : missing.cell === 'payee' ? 'payee' : 'suggestion',
-                    )
-                  }
-                >
-                  <CircleHelp size={14} aria-hidden="true" />
-                  {pickCategory
-                    ? 'Kategorie wählen'
-                    : missing.cell === 'payee'
-                      ? 'Empfänger fehlt'
-                      : missing.reason === PREPARING
-                        ? (listLabelText ?? 'Vorschläge prüfen')
-                        : (listLabelText ?? missing.reason)}
-                </button>
-                {missing.cell === 'suggestion' && editPencil}
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="bank-suggestion-pill is-safe bank-suggestion-confirm"
-                  aria-label={`Vorschlag bestätigen: ${confirmLabel}`}
-                  title={confirmLabel}
-                  disabled={locked}
-                  onClick={confirm}
-                >
-                  <Check size={14} aria-hidden="true" />
-                  {confirmLabel}
-                </button>
-                {editPencil}
-              </>
-            )}
-          </div>
-        )}
-      </td>
-      <td className="bank-v1-amount num">
-        {item.bankCandidate
-          ? nativeCurrency(item.bankCandidate.amountCents, item.bankCandidate.currency)
-          : '—'}
-      </td>
-      <td className="bank-v1-action">
-        <div className="inbox-row-actions">
-          <button
-            type="button"
-            className="kstatus-btn"
-            aria-label="Nicht übernehmen"
-            title="Nicht übernehmen"
-            disabled={locked}
-            onClick={onResolve}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
-      </td>
-      <td className="bank-v1-more">
+        <BankInlineEditor
+          value={value}
+          hint={hint}
+          editing={editing === 'category'}
+          disabled={locked || Boolean(data?.existingTransfer)}
+          categories={categories}
+          options={[
+            ...incomeTypes,
+            ...bankAccountOptions(transferChoices),
+            ...matchOptions,
+            ...availableRules.map((entry) => ({
+              id: 'rule:' + entry.id,
+              label: entry.name,
+              group: 'Vorschläge',
+            })),
+          ]}
+          onOpen={() => openEditor('category')}
+          onSelect={chooseAssignment}
+        />
         <BankCandidate
           id={id}
-          openRequest={fullRequest}
-          disabled={locked}
-          initialDraft={draft ? { payeeId, categoryId, ruleId: ruleId ?? null } : undefined}
+          hideTrigger
+          initialDraft={
+            draft
+              ? {
+                  payeeId,
+                  categoryId,
+                  ruleId: ruleId ?? null,
+                  ...(isIncome ? { incomeTypeId: draft.incomeTypeId } : {}),
+                }
+              : undefined
+          }
           description={
             item.bankCandidate
               ? `${item.bankCandidate.payeeName || item.bankCandidate.memo} · ${nativeCurrency(item.bankCandidate.amountCents, item.bankCandidate.currency)} · ${item.bankCandidate.accountName}`
@@ -752,44 +593,26 @@ export const BankCandidateRow = memo(function BankCandidateRow({
           }
           onConfirmed={onConfirmed}
           onPrepared={prepareForm}
-          renderTrigger={(open) => (
-            <button
-              type="button"
-              className="bank-row-full-form"
-              aria-label="Prüfen"
-              title="Alle Felder prüfen"
-              disabled={locked}
-              onClick={() => {
-                setActive(true);
-                open();
-              }}
-            >
-              <Pencil size={16} aria-hidden="true" />
-            </button>
-          )}
+          onDismiss={onResolve}
         />
-        {isPhone && onSelect && (
-          <KontenMenu
-            label="Weitere Aktionen"
-            icon={<MoreHorizontal size={16} aria-hidden="true" />}
-            iconOnly
-          >
-            <label className="bank-select">
-              <input
-                type="checkbox"
-                checked={selected}
-                disabled={locked}
-                aria-label={`Bankzeile auswählen: ${item.bankCandidate?.payeeName ?? item.id}`}
-                onChange={(event) => onSelect(event.target.checked)}
-              />
-              Auswählen
-            </label>
-            <Button variant="ghost" disabled={locked} onClick={openFullForm}>
-              Alle Felder
-            </Button>
-          </KontenMenu>
-        )}
-        {missing && <span className="sr-only">{missing.reason}</span>}
+      </td>
+      <td className="bank-v1-amount num">
+        {item.bankCandidate
+          ? nativeCurrency(item.bankCandidate.amountCents, item.bankCandidate.currency)
+          : '—'}
+      </td>
+      <td className="bank-v1-action">
+        <BankRowConfirm
+          payee={payee?.name ?? rawName}
+          amount={
+            item.bankCandidate
+              ? nativeCurrency(item.bankCandidate.amountCents, item.bankCandidate.currency)
+              : '—'
+          }
+          locked={locked}
+          reason={missingReason}
+          onConfirm={confirm}
+        />
       </td>
     </tr>
   );

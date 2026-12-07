@@ -201,9 +201,6 @@
 .bank-v1-table th:nth-child(6) {
   width: 56px;
 }
-.bank-v1-table th:last-child {
-  width: 52px;
-}
 .kinbox-v1 .bank-v1-row .bank-v1-select {
   padding: 0;
 }
@@ -266,14 +263,6 @@
 }
 .kinbox-v1 .bank-v1-row .inbox-row-actions {
   justify-content: flex-start;
-}
-.kinbox-v1 .bank-v1-more {
-  padding-inline: 4px;
-}
-.bank-v1-more > .konten-menu > summary {
-  width: 44px;
-  padding: 0;
-  border: 0;
 }
 .konten-frame-inbox section[aria-label='Aufgaben nach Quelle'] > h2 {
   font-size: var(--fs-title);
@@ -403,8 +392,8 @@
   }
   .bank-v1-table .bank-v1-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto 44px;
-    grid-template-areas: 'payee amount amount' 'suggestion action more';
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'payee amount' 'suggestion action';
     padding: 8px 0;
     column-gap: 8px;
     row-gap: 4px;
@@ -454,9 +443,6 @@
   }
   .bank-v1-table .bank-v1-action {
     grid-area: action;
-  }
-  .bank-v1-table .bank-v1-more {
-    grid-area: more;
   }
   .bank-suggestion-pill {
     font-size: var(--fs-label);
@@ -519,7 +505,7 @@
 }
 @media (max-width: 767px) {
   .bank-v1-table .bank-v1-row {
-    grid-template-areas: 'payee payee payee' 'suggestion action more';
+    grid-template-areas: 'payee amount' 'suggestion action';
     min-height: 96px;
   }
   .bank-v1-payee strong {
@@ -628,8 +614,8 @@
   }
   .kinbox-v1 .bank-v1-table .bank-v1-row {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) auto 44px;
-    grid-template-areas: 'select payee amount more' 'select source source more' '. suggestion action action';
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas: 'select payee amount' 'select source source' '. suggestion action';
     gap: var(--space-xs) var(--space-sm);
     align-items: start;
     padding: var(--space-sm) var(--space-md);
@@ -655,9 +641,6 @@
   }
   .kinbox-v1 .bank-v1-row .bank-v1-amount {
     grid-area: amount;
-  }
-  .kinbox-v1 .bank-v1-row .bank-v1-more {
-    grid-area: more;
   }
   .kinbox-v1 .bank-v1-row .bank-v1-suggestion {
     grid-area: suggestion;
@@ -741,7 +724,7 @@
 .bank-v1-table th:nth-child(6) {
   width: 56px;
 }
-/* One suggestion per row: the pill confirms, the pencil edits; the payee name is the picker. */
+/* The payee name opens its inline picker. */
 .bank-payee-btn {
   display: flex;
   align-items: flex-start;
@@ -784,28 +767,10 @@
 .bank-payee-btn:hover strong {
   text-decoration: underline;
 }
-.bank-suggestion-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-.bank-suggestion-actions .bank-suggestion-confirm {
-  flex: 1 1 auto;
-  min-width: 0;
-  text-align: start;
-}
 .bank-editable-row:focus-visible {
   outline: 2px solid var(--line);
   outline-offset: -2px;
 }
-.bank-editable-row .bank-suggestion-pill {
-  min-height: var(--touch);
-  text-align: start;
-  background: transparent;
-  font-family: inherit;
-}
-.bank-editable-row .bank-suggestion-pill.is-missing,
 .bank-editable-row [data-missing] {
   border-color: var(--red);
 }
@@ -820,60 +785,16 @@
 .bank-row-editor .combo-list {
   z-index: 30;
 }
-:root:has([data-budget-redesign='1']) .bank-row-editor-confirm {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-:root:has([data-budget-redesign='1']) .bank-row-editor-confirm > :first-child {
-  flex: 1 1 0;
-  min-width: 0;
-}
-:root:has([data-budget-redesign='1']) .bank-row-editor-accept {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: var(--touch);
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--ink);
-  background: transparent;
-  font: inherit;
-  white-space: nowrap;
-}
-:root:has([data-budget-redesign='1']) .bank-row-editor-accept:disabled {
-  opacity: 0.45;
-}
 .bank-editable-row .kstatus-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
-.bank-row-full-form {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  color: var(--ink);
-  background: transparent;
-}
 @media (max-width: 767px) {
   .bank-v1-table .bank-editable-row {
-    grid-template-areas: 'payee payee payee' 'suggestion action more';
-  }
-  .bank-editable-row .bank-row-full-form {
-    display: inline-flex;
+    grid-template-areas: 'payee amount' 'suggestion action';
   }
   .bank-editable-row .bank-row-editor {
     max-width: 100%;
-  }
-}
-@media (min-width: 768px) and (max-width: 1100px) {
-  .kinbox-v1 .bank-v1-table .bank-editable-row {
-    grid-template-areas: 'select payee amount more' 'select source source more' '. suggestion action action';
   }
 }
 
@@ -1113,18 +1034,11 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .bank-editable-row :is(.bank-suggestion-actions, .bank-suggestion-pill, .bank-row-editor) {
-    order: 3;
-    max-width: 100%;
-  }
   .kinbox-v1 .bank-v1-table .bank-editable-row .bank-v1-action {
     order: 4;
     flex: 0 0 auto;
   }
   /* #1357: compact card: title + amount, one meta line, one action row. */
-  .bank-editable-row :is(.bank-suggestion-actions, .bank-row-editor) {
-    flex: 1 1 0;
-  }
   .bank-editable-row .bank-row-editor {
     flex-basis: 100%;
   }
@@ -1169,10 +1083,6 @@
   .bank-editable-row .kstatus-btn {
     min-width: var(--touch);
     min-height: var(--touch);
-  }
-  .kinbox-v1 .bank-v1-table .bank-editable-row .bank-v1-more {
-    order: 5;
-    flex: 0 0 var(--touch);
   }
 }
 
@@ -1316,5 +1226,77 @@
     justify-content: flex-start;
     flex-wrap: wrap;
     margin-top: 4px;
+  }
+}
+
+:root:has([data-budget-redesign='1']) .bank-editable-row {
+  cursor: pointer;
+}
+
+:root:has([data-budget-redesign='1']) .bank-inline-editor {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+:root:has([data-budget-redesign='1']) .bank-inline-editor > .bank-row-editor {
+  flex: 1;
+  min-width: 0;
+}
+
+:root:has([data-budget-redesign='1']) :is(.bank-inline-value, .bank-inline-clear) {
+  min-height: var(--touch);
+  border: var(--stroke-hairline) solid var(--field);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+:root:has([data-budget-redesign='1']) .bank-inline-value {
+  flex: 1;
+  min-width: 0;
+  padding-inline: var(--space-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+
+:root:has([data-budget-redesign='1']) .bank-inline-clear {
+  display: grid;
+  place-items: center;
+}
+
+:root:has([data-budget-redesign='1']) .bank-row-confirm {
+  color: var(--good);
+}
+
+:root:has([data-budget-redesign='1']) .bank-editable-row > .bank-v1-action {
+  text-align: end;
+}
+
+@media (max-width: 767px) {
+  :root:has([data-budget-redesign='1'])
+    .kinbox-v1
+    .bank-v1-table
+    .bank-editable-row
+    > .bank-v1-select:has(input) {
+    display: block;
+  }
+
+  :root:has([data-budget-redesign='1'])
+    .kinbox-v1
+    .bank-v1-table
+    .bank-editable-row
+    > .bank-v1-suggestion {
+    display: block;
+    order: 3;
+    flex: 1 1 0;
+  }
+
+  :root:has([data-budget-redesign='1']) .bank-inline-clear {
+    min-width: var(--touch);
   }
 }

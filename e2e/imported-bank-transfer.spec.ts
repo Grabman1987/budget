@@ -65,9 +65,7 @@ for (const fee of [false, true]) {
       const row = page.getByTestId('inbox-row').filter({ hasText: 'Händler X' });
       await expect(row).toBeVisible();
       if (fee) {
-        const actions = row.getByRole('button', { name: 'Weitere Aktionen' });
-        if (await actions.isVisible()) await actions.click();
-        await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+        await row.locator('.bank-v1-amount').click();
         const dialog = page.getByRole('dialog');
         await dialog.getByText('Umbuchung', { exact: true }).click();
         await dialog.getByLabel('Nach Konto', { exact: true }).selectOption(card.id);
@@ -77,10 +75,13 @@ for (const fee of [false, true]) {
         await expect(dialog).toBeHidden();
       } else {
         await row.getByRole('button', { name: 'Kategorie wählen', exact: true }).click();
-        await expect(row.getByRole('button', { name: 'Übernehmen' })).toBeDisabled();
-        await expect(row.getByRole('button', { name: 'Abbrechen' })).toBeVisible();
+        const confirm = row.getByRole('button', { name: /^Buchung bestätigen/ });
+        await expect(confirm).toBeDisabled();
+        await row.getByRole('combobox', { name: 'Kategorie' }).fill('Umbuchung');
         await expect(row.getByText('Konten', { exact: true })).toBeVisible();
         await row.getByRole('option', { name: 'Konto B', exact: true }).click();
+        await expect(row).toBeVisible();
+        await confirm.click();
       }
       await expect(row).toHaveCount(0);
       const learn = page.getByRole('button', { name: 'Immer so buchen' }).first();

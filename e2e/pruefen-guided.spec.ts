@@ -240,20 +240,15 @@ test('phone review keeps equal segments, separate metadata and grouped actions',
     expect(payee.x + payee.width).toBeLessThanOrEqual(amount.x);
     const meta = (await row.locator('.bank-v1-meta').boundingBox())!;
     expect(meta.y).toBeGreaterThanOrEqual(payee.y + payee.height);
-    const chips = row.locator('.bank-suggestion-pill');
-    await expect(chips).toHaveCount(1);
-    for (const chip of await chips.all())
-      expect((await chip.boundingBox())!.y).toBeGreaterThanOrEqual(meta.y + meta.height);
-    const actions = row.locator('.inbox-row-actions button, .bank-row-full-form');
-    await expect(actions).toHaveCount(2);
-    const actionBoxes = await Promise.all(
-      (await actions.all()).map(async (action) => (await action.boundingBox())!),
-    );
-    for (const box of actionBoxes) {
-      expect(box.height).toBeGreaterThanOrEqual(44);
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(Math.abs(box.y - actionBoxes[0]!.y)).toBeLessThanOrEqual(1);
-    }
+    const picker = row.locator('.bank-inline-value');
+    const check = row.locator('.bank-v1-action button');
+    await expect(check).toHaveCount(1);
+    const pickerBox = (await picker.boundingBox())!;
+    const checkBox = (await check.boundingBox())!;
+    expect(pickerBox.y).toBeGreaterThanOrEqual(meta.y + meta.height);
+    expect(checkBox.height).toBeGreaterThanOrEqual(44);
+    expect(checkBox.width).toBeGreaterThanOrEqual(44);
+    expect(pickerBox.x + pickerBox.width).toBeLessThanOrEqual(checkBox.x);
     await page.screenshot({ path: info.outputPath(`phone-review-${width}.png`), fullPage: true });
     const toolbar = page.locator('.konten-inbox-actions-slot');
     await expect(toolbar.locator('.btn')).toHaveCount(2);

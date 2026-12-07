@@ -16,6 +16,7 @@ export interface ComboOption {
   label: string;
   /** Right-aligned secondary text (default category, "Verfügbar 12,00 €"). */
   hint?: ReactNode;
+  searchTerms?: string;
   /** Heading the option is listed under; consecutive options with the same group share it. */
   group?: string | undefined;
 }
@@ -128,7 +129,10 @@ export function Combobox({
   const shown = useMemo(() => {
     const q = fold(filter ?? value);
     if (q === '' && !listWhenEmpty) return [];
-    const hits = q === '' ? [...options] : options.filter((o) => fold(o.label).includes(q));
+    const hits =
+      q === ''
+        ? [...options]
+        : options.filter((o) => fold(o.label).includes(q) || fold(o.searchTerms ?? '').includes(q));
     // Prefix matches first, the order of the caller otherwise.
     if (q !== '' && !captureCategory)
       hits.sort(

@@ -458,6 +458,29 @@ describe('assignment API and owner confirmation', () => {
     expect(result.body.message ?? result.body.error).toContain('Passende Buchung vorhanden');
     expect(ledgerState()).toBe(before);
   });
+  it('applies and confirms an imported booking in one undoable write', async () => {
+    await call('POST', '/assignment-rules', input);
+    const id = bankBooking(-1707, 'Shop A · Muster');
+    const rule = readBookingAssignments(opened.db, id).suggestions[0]!;
+    const path = '/assignment-rules/bookings/' + id + '/apply';
+    const result = await call('POST', path, {
+      ruleId: rule.id,
+      revision: rule.revision,
+      confirm: true,
+    });
+    expect(result.status).toBe(200);
+    expect(getBooking(opened.db, id)).toMatchObject({
+      status: 'confirmed',
+      amountCents: -1707,
+      payeeId: 'p1',
+      splits: [{ categoryId: 'essen', amountCents: -1707 }],
+    });
+    undo(opened.db, { groupId: result.body.groupId }, { actor: 'test' });
+    expect(getBooking(opened.db, id)).toMatchObject({
+      status: 'pending',
+      splits: [{ categoryId: null, amountCents: -1707 }],
+    });
+  });
   it('bulk mixes merge and rule rows: the ledger grows by exactly the new rows and undo restores it', async () => {
     await call('POST', '/assignment-rules', { ...input, automatic: true });
     const manual = createBooking(

@@ -1,3 +1,4 @@
+import { openBankPreview } from './ledger-helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { SAMPLE_NOW } from './sample';
@@ -250,8 +251,7 @@ test('bank suggestions show actions, reject cleanly and offer learning after con
   );
   await page.goto('/konten/posteingang');
   // Candidate suggestions load only after opening the booking dialog.
-  const redesign = (await page.locator('.app').getAttribute('data-budget-redesign')) === '1';
-  await page.getByRole('button', { name: redesign ? 'Prüfen' : 'Übernehmen', exact: true }).click();
+  await openBankPreview(page);
   await expect(page.getByText('Notiz: Shopnotiz')).toBeVisible();
   expect(confirmed).toBe(false);
   await page.getByRole('button', { name: 'Vorschlag ablehnen' }).click();
