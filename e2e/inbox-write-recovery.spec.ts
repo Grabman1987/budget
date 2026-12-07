@@ -66,7 +66,7 @@ test('a stalled bank edit times out without locking another row', async ({
     const patch = page.waitForRequest(
       (req) => req.method() === 'PATCH' && req.url().endsWith('/api/bookings/' + bookingId),
     );
-    await confirm.click();
+    await first.getByRole('button', { name: 'Übernehmen', exact: true }).click();
     const initialRequest = await patch;
     await expect(confirm).toBeDisabled();
     await expect(second.getByRole('button', { name: /Kategorie wählen/ })).toBeEnabled();
