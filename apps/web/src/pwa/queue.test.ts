@@ -14,7 +14,8 @@ vi.mock('../ledger/api', () => ({
   patchBooking: patch,
   readBookingDelivery: check,
 }));
-vi.mock('./queue-store', () => ({
+vi.mock('./queue-store', async (original) => ({
+  ...(await original<object>()),
   listQueue: async () => structuredClone(memory.rows),
   putQueued: async (row: QueuedBooking) => {
     if (memory.failWrite) throw new Error('Gerätespeicher nicht verfügbar.');
@@ -205,6 +206,20 @@ describe('durable booking delivery', () => {
       expect(memory.rows[0]?.reason).toBeTruthy();
     },
   );
+  it('retries only the selected rejected entry, leaving other refusals and pending entries alone', async () => {
+    online(false);
+    await submitCapture(input, draft);
+    await submitCapture(input, draft);
+    await submitCapture(input, draft);
+    const [first, selected, pending] = memory.rows;
+    if (!first || !selected || !pending) throw new Error('Queue fixture incomplete');
+    memory.rows = [{ ...first, rejected: true }, { ...selected, rejected: true }, pending];
+    online(true);
+    post.mockResolvedValueOnce(result);
+    await sendQueue(vi.fn(), () => undefined, true, false, selected.id);
+    expect(post).toHaveBeenCalledExactlyOnceWith(input, selected.id);
+    expect(memory.rows.map((row) => row.id)).toEqual([first.id, pending.id]);
+  });
   it('parks an HTTP 500 as rejected with its error id; the other two of three still arrive', async () => {
     online(false);
     for (const cents of [-100, -200, -300])
@@ -417,4 +432,19 @@ describe('durable booking delivery', () => {
       ),
     ).toBe('Die Anfrage konnte nicht verarbeitet werden.');
   });
+});
+
+it('rejects a timed-out edit and checks its original key before retrying', async () => {
+  const change = { bookingId: 'booking-a', patch: { memo: 'Händler X' } };
+  const error = new ApiError(0, 'booking_timeout');
+  patch.mockRejectedValueOnce(error).mockResolvedValueOnce(result);
+  await expect(
+    submitCapture({ type: 'change', bookingId: 'booking-a' }, draft, change),
+  ).rejects.toBe(error);
+  expect(memory.rows[0]).toMatchObject({ uncertain: true, sending: false });
+  const key = memory.rows[0]?.id;
+  await sendQueue(vi.fn());
+  expect(check).toHaveBeenCalledWith(key, { type: 'patch', ...change });
+  expect(patch.mock.calls.map((call) => call[2])).toEqual([key, key]);
+  expect(memory.rows).toHaveLength(0);
 });

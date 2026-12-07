@@ -83,3 +83,4 @@ export * from './broker-documents/trade-proposal';
 export * from './statement-purchase-check';
 export * from './scenario';
 export * from './inbox-warning';
+export * from './matching';

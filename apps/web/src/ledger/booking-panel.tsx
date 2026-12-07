@@ -40,7 +40,9 @@ export function BookingPanel({
     window.addEventListener('budget-session-expired', ended);
     return () => window.removeEventListener('budget-session-expired', ended);
   }, []);
-  const [learnBookingId, setLearnBookingId] = useState<string | null>(null);
+  const [learnBooking, setLearnBooking] = useState<{ id: string; transfer?: boolean } | null>(null);
+  const offerBankRule = (id: string, transfer?: boolean) =>
+    setLearnBooking(transfer ? { id, transfer } : { id });
   const [asking, setAsking] = useState(false);
   const focusScope = useRef<HTMLDivElement>(null);
   const resumeFocus = useRef<HTMLElement | null>(null);
@@ -259,8 +261,9 @@ export function BookingPanel({
               initialUnlockLinkedRepayment={
                 !!protection?.reconciledRepayment && Boolean(shown.released)
               }
+              reviewedBankBooking={reviewedOn.length > 0}
               onDone={close}
-              onBankCategorized={setLearnBookingId}
+              onBankCategorized={offerBankRule}
               dirtyRef={dirty}
               requestClose={() => beforeClose() && close()}
               discard={{ asking, keep: keepEditing, discard: close }}
@@ -274,9 +277,12 @@ export function BookingPanel({
   if (sessionEnded) return null;
   return (
     <>
-      {!state && learnBookingId && (
+      {!state && learnBooking && (
         <aside role="status">
-          <AssignmentLearnOffer bookingId={learnBookingId} />
+          <AssignmentLearnOffer
+            bookingId={learnBooking.id}
+            transfer={learnBooking.transfer === true}
+          />
         </aside>
       )}
       {(current?.mode ?? lastMode) === 'create' ? createPortal(dialog, document.body) : dialog}

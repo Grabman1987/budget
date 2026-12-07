@@ -1,5 +1,6 @@
 import { DialogClose } from './dialog-close';
 import { BookingReleaseQuestion } from './booking-release-question';
+import { bankTransferTargets, CounterpartPicker, useBankTransfer } from './bank-transfer';
 import { BookingAssignmentReview } from '../assignment/review';
 import {
   useAmountPrivacy,
@@ -162,12 +163,13 @@ export function CaptureForm({
   requestClose,
   queued,
   initialUnlockReconciled = false,
+  reviewedBankBooking = false,
   initialUnlockContactLinked = false,
   initialUnlockLinkedRepayment = false,
 }: {
   state: NonNullable<BookingPanelState>;
   onDone: () => void;
-  onBankCategorized?: ((id: string) => void) | undefined;
+  onBankCategorized?: ((id: string, transfer?: boolean) => void) | undefined;
   /** Tells the dialog whether closing would lose input. */
   dirtyRef: MutableRefObject<boolean>;
   discard: DiscardAsk;
@@ -175,6 +177,7 @@ export function CaptureForm({
   queued?: QueuedBooking;
   /** Explicit confirmation from this editor opening; never persisted across openings. */
   initialUnlockReconciled?: boolean;
+  reviewedBankBooking?: boolean;
   initialUnlockContactLinked?: boolean;
   initialUnlockLinkedRepayment?: boolean;
 }) {
@@ -436,9 +439,44 @@ export function CaptureForm({
   const explicitAccountId =
     state.mode === 'create' ? (state.prefill?.accountId ?? state.accountId) : undefined;
   const hasAccountContext = open.some((account) => account.id === explicitAccountId);
-  const isTransfer = draft.kind === 'transfer';
+  const [convertingBankBooking, setConvertingBankBooking] = useState(false);
+  const isTransfer = draft.kind === 'transfer' || convertingBankBooking;
   const legOfTransfer = editing !== null && isTransferBooking(editing);
   const locked = editing?.status === 'reconciled';
+  const canConvert =
+    editing?.source === 'bank' &&
+    !locked &&
+    !reviewedBankBooking &&
+    !legOfTransfer &&
+    editing.amountCents !== 0 &&
+    !editing.splits.some((split) => split.contactId || split.transferId);
+  const converting = Boolean(canConvert && convertingBankBooking);
+  const bankTransfer = useBankTransfer(editing?.id);
+  const [feeText, setFeeText] = useState('');
+  const [feeCategoryId, setFeeCategoryId] = useState('');
+  const [counterpartId, setCounterpartId] = useState('');
+  const resetCounterpart = () => {
+    bankTransfer.reset();
+    setCounterpartId('');
+  };
+  const transferTargets = bankTransferTargets(
+    accounts.data?.accounts ?? [],
+    editing?.accountId,
+    editing?.currency ?? '',
+  );
+  const fee = parseAmount(feeText);
+  const conversionProblem = !transferTargets.some((target) => target.id === draft.toAccountId)
+    ? 'Bitte ein Zielkonto wählen.'
+    : feeText.trim() &&
+        (!fee.ok ||
+          fee.cents <= 0 ||
+          !editing ||
+          fee.cents >= -editing.amountCents ||
+          !feeCategoryId)
+      ? 'Bitte eine gültige Gebühr und eine Ausgabenkategorie wählen.'
+      : bankTransfer.candidates.length && !counterpartId
+        ? 'Bitte eine Gegenbuchung wählen.'
+        : undefined;
   const from = open.find((a) => a.id === accountId);
   const to = open.find((a) => a.id === draft.toAccountId);
   const manualPair =
@@ -728,6 +766,16 @@ export function CaptureForm({
   };
 
   const changeKind = (kind: BookingKind) => {
+    if (canConvert && kind === 'transfer') {
+      setConvertingBankBooking(true);
+      setErrors({});
+      return;
+    }
+    if (convertingBankBooking) {
+      setConvertingBankBooking(false);
+      setErrors({});
+      if (kind === draft.kind) return;
+    }
     appliedPayee.current = null;
     if (kind !== draft.kind) setBankIntent(null);
     setDraft((d) => {
@@ -802,6 +850,28 @@ export function CaptureForm({
     }
     setSaveAttempted(true);
     if (!formRef.current?.checkValidity()) return;
+    if (editing && converting) {
+      if (conversionProblem) return setErrors({ form: conversionProblem });
+      setErrors({});
+      saving.current = true;
+      setBusy(true);
+      try {
+        if (
+          await bankTransfer.submit({
+            targetAccountId: draft.toAccountId,
+            ...(feeText.trim() && fee.ok ? { feeCents: fee.cents, feeCategoryId } : {}),
+            ...(counterpartId ? { counterpartId } : {}),
+          })
+        ) {
+          onBankCategorized?.(editing.id, true);
+          onDone();
+        }
+      } finally {
+        saving.current = false;
+        setBusy(false);
+      }
+      return;
+    }
     if (!editing && !from) return setErrors({ account: 'Bitte ein verfügbares Konto wählen.' });
     if (blocked) return setErrors({ splits: REMAINDER_SAVE_ERROR });
     const filled = {
@@ -1244,8 +1314,8 @@ export function CaptureForm({
       ) : (
         <Segmented
           label="Art der Buchung"
-          options={editing ? EDIT_KINDS : KINDS}
-          value={draft.kind}
+          options={editing && !canConvert ? EDIT_KINDS : KINDS}
+          value={converting ? 'transfer' : draft.kind}
           onChange={changeKind}
           stretch
           slide={REDESIGN_ENABLED}
@@ -1292,6 +1362,7 @@ export function CaptureForm({
   // Phone buttons advertise the same validation used by save(), without changing its writer.
   const phoneProblem = (() => {
     if (!mobileRedesign) return undefined;
+    if (converting) return conversionProblem;
     if (!editing && !from) return 'Bitte ein verfügbares Konto wählen.';
     if (lineProblem) return lineProblem;
     const { name, known } = typedPayee();
@@ -1419,7 +1490,7 @@ export function CaptureForm({
       )}
       <div className="bk-body kform">
         {REDESIGN_ENABLED && !mobileRedesign && kindHeader}
-        {editing?.source === 'bank' && editing.status !== 'reconciled' && (
+        {editing?.source === 'bank' && editing.status !== 'reconciled' && !converting && (
           <BookingAssignmentReview
             id={editing.id}
             onApplied={(canLearn) => {
@@ -1457,240 +1528,310 @@ export function CaptureForm({
             </label>
           </div>
         )}
-        <div className="bk-cols">
-          <div className="bk-col-head">
-            {mobileRedesign && kindHeader}
-            {REDESIGN_ENABLED ? (
-              <div
-                className="bk-amount-primary"
-                data-kind={draft.kind}
-                onInputCapture={(event) => {
-                  amountInputEvent.current = event.nativeEvent as InputEvent;
-                }}
-                onPointerUp={(event) => {
-                  if (
-                    mobileRedesign &&
-                    event.target instanceof HTMLInputElement &&
-                    event.target.selectionStart === event.target.selectionEnd
-                  )
-                    event.target.setSelectionRange(
-                      event.target.value.length,
-                      event.target.value.length,
-                    );
-                }}
-              >
-                {amountField}
-                {mobileRedesign && (
-                  <span className="bk-amount-measure-clip" aria-hidden="true">
-                    <span className="bk-amount-measure" ref={amountMeasure}>
-                      {draft.amount || '0,00'}
-                    </span>
-                  </span>
+        {converting && editing ? (
+          <div className="bk-cols">
+            <div className="bk-col-head">
+              {mobileRedesign && kindHeader}
+              <Field label="Betrag">
+                {({ id }) => (
+                  <TextInput
+                    id={id}
+                    readOnly
+                    value={nativeCurrency(editing.amountCents, editing.currency)}
+                  />
                 )}
-                {!isTransfer && !mobileRedesign && statusControl()}
-              </div>
-            ) : (
-              amountField
-            )}
-            {!isTransfer && (
-              <div className="bk-payee">
-                {mobileRedesign && (
-                  <Store className="bk-mobile-row-icon" size={16} aria-hidden="true" />
-                )}
-                <Combobox
-                  label={draft.kind === 'income' ? 'Von (Zahler)' : 'Empfänger'}
-                  error={errors.payee}
-                  value={draft.payee}
-                  placeholder={mobileRedesign ? 'Empfänger wählen' : 'Suchen oder neu anlegen'}
-                  captureOverlay={mobileRedesign}
-                  pickSingle
-                  onChange={(text) => {
-                    accountRequest.current++;
-                    categoryRequest.current++;
-                    appliedPayee.current = null;
-                    set('payee', text);
-                  }}
-                  onSelect={(o) => {
-                    set('payee', o.label);
-                    applyPayeeDefault(o.label, true);
-                  }}
-                  onFocusChange={(focused) => !focused && applyPayeeDefault(draft.payee)}
-                  options={(payees.data?.payees ?? [])
-                    .filter((p) => !p.systemKind)
-                    .sort((a, b) =>
-                      (b.lastBookingDate ?? '').localeCompare(a.lastBookingDate ?? ''),
-                    )
-                    .map((p) => ({
-                      id: p.id,
-                      label: p.name,
-                      hint: all.find((c) => c.id === p.defaultCategoryId)?.name,
-                    }))}
-                />
-              </div>
-            )}
-            {mobileRedesign && !isTransfer && (
-              <div className="bk-col-lines">
-                {lineEditor}
-                {checklist.view}
-              </div>
-            )}
-            <div className="bk-context">
-              <div className="bk-context-fields">
-                {REDESIGN_ENABLED && !mobileRedesign && !isTransfer && dateAndRepeat}
-                <div
-                  className={isTransfer ? 'kform-pair' : 'bk-account-row'}
-                  {...(isTransfer ? {} : { 'data-enter-skip': true })}
-                >
-                  {mobileRedesign && !isTransfer && (
-                    <Landmark className="bk-mobile-row-icon" size={16} aria-hidden="true" />
-                  )}
-                  <Field
-                    label={
-                      isTransfer
-                        ? 'Von Konto'
-                        : REDESIGN_ENABLED
-                          ? 'Konto'
-                          : draft.kind === 'expense'
-                            ? 'Bezahlt von'
-                            : 'Konto'
-                    }
-                    error={errors.account}
-                  >
-                    {({ id, describedBy, invalid }) => (
-                      <>
-                        {REDESIGN_ENABLED && !isTransfer && draft.kind === 'expense' && (
-                          <label htmlFor={id} className="sr-only">
-                            Bezahlt von
-                          </label>
-                        )}
-                        <Select
-                          id={id}
-                          value={accountId}
-                          disabled={legOfTransfer}
-                          aria-invalid={invalid}
-                          aria-describedby={describedBy}
-                          onChange={(e) => {
-                            accountRequest.current++;
-                            accountChosen.current = true;
-                            set('accountId', e.target.value);
-                          }}
-                        >
-                          {!accountId && <option value="">Konto wählen</option>}
-                          <AccountOptions accounts={open} />
-                        </Select>
-                      </>
-                    )}
-                  </Field>
-                  {isTransfer ? (
-                    <Field label="Nach Konto" error={errors.toAccount}>
-                      {({ id, describedBy, invalid }) => (
-                        <Select
-                          id={id}
-                          value={draft.toAccountId}
-                          disabled={legOfTransfer}
-                          aria-invalid={invalid}
-                          aria-describedby={describedBy}
-                          onChange={(e) => set('toAccountId', e.target.value)}
-                        >
-                          <option value="">Konto wählen</option>
-                          <AccountOptions accounts={open} exclude={accountId} />
-                        </Select>
-                      )}
-                    </Field>
-                  ) : !REDESIGN_ENABLED ? (
-                    statusControl()
-                  ) : null}
-                </div>
-                {isTransfer &&
-                  (manualPair && cashAccount && bankAccount ? (
-                    <div className="kform-pair">
-                      <Field
-                        label={`${cashAccount.name}: Status`}
-                        hint="Bargeld ist sofort bestätigt."
-                      >
-                        {({ id, describedBy }) => (
-                          <TextInput
-                            id={id}
-                            value="Bestätigt"
-                            readOnly
-                            aria-describedby={describedBy}
-                          />
-                        )}
-                      </Field>
-                      <Field label={`${bankAccount.name}: Status`}>
-                        {({ id, describedBy }) => statusControl(id, describedBy)}
-                      </Field>
-                    </div>
-                  ) : (
-                    statusControl()
-                  ))}
-                {(!REDESIGN_ENABLED || mobileRedesign || isTransfer) && dateAndRepeat}
-                {mobileRedesign && !isTransfer && (
-                  <div className="bk-mobile-status">
-                    <Field label="Status">{({ id }) => statusControl(id)}</Field>
-                  </div>
-                )}
-              </div>
+              </Field>
             </div>
-          </div>
-          {(!mobileRedesign || isTransfer) && (
             <div className="bk-col-lines">
-              {isTransfer && showCategory && (
-                <CategoryCombobox
-                  allowCreate
-                  label="Kategorie"
-                  capturePicker
-                  categories={pickable}
-                  leading={leading}
-                  selectedName={categoryName}
-                  error={errors.category}
-                  onSearchChange={() => pickCategory('')}
-                  onSelect={pickCategory}
-                />
-              )}
-              {!isTransfer && !mobileRedesign && lineEditor}
-              {!isTransfer && !mobileRedesign && checklist.view}
-            </div>
-          )}
-          <div className="bk-col-memo">
-            <Field label="Notiz" error={errors.memo}>
-              {({ id }) => (
-                <textarea
-                  ref={noteRef}
-                  id={id}
-                  className="input bk-note"
-                  rows={1}
-                  value={draft.memo}
-                  placeholder={hasContactShare(lineDraft) ? 'Pflicht bei Kontakt' : 'Optional'}
-                  autoComplete="off"
-                  onChange={(e) => set('memo', e.target.value)}
-                />
-              )}
-            </Field>
-            {REDESIGN_ENABLED && !isTransfer && (
-              <div className="bk-contact-host" ref={setContactHost} />
-            )}
-            {!REDESIGN_ENABLED && hasMoreEntries && moreFields}
-            {draft.kind === 'income' && (
-              <Field label="Einnahmeart">
+              <Field label="Nach Konto">
                 {({ id }) => (
                   <Select
                     id={id}
-                    value={draft.incomeTypeId}
-                    onChange={(e) => set('incomeTypeId', e.target.value)}
+                    value={draft.toAccountId}
+                    disabled={busy}
+                    onChange={(event) => {
+                      set('toAccountId', event.target.value);
+                      resetCounterpart();
+                    }}
                   >
-                    <option value="">keine Angabe</option>
-                    {(lookups.data?.incomeTypes ?? offlineChoices?.incomeTypes ?? []).map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
+                    <option value="">Konto wählen</option>
+                    <AccountOptions accounts={transferTargets} />
                   </Select>
                 )}
               </Field>
-            )}
+              {editing.amountCents < 0 && (
+                <AmountInput
+                  label="Gebühr"
+                  value={feeText}
+                  onChange={(value) => {
+                    setFeeText(value);
+                    resetCounterpart();
+                  }}
+                />
+              )}
+              {feeText.trim() && editing.amountCents < 0 && (
+                <Field label="Gebührenkategorie">
+                  {({ id }) => (
+                    <Select
+                      id={id}
+                      value={feeCategoryId}
+                      onChange={(event) => setFeeCategoryId(event.target.value)}
+                    >
+                      <option value="">Kategorie wählen</option>
+                      {all
+                        .filter((entry) => entry.cls && !entry.hidden && entry.kind !== 'income')
+                        .map((entry) => (
+                          <option key={entry.id} value={entry.id}>
+                            {entry.name}
+                          </option>
+                        ))}
+                    </Select>
+                  )}
+                </Field>
+              )}
+              <CounterpartPicker
+                candidates={bankTransfer.candidates}
+                value={counterpartId}
+                onChange={setCounterpartId}
+              />
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="bk-cols">
+            <div className="bk-col-head">
+              {mobileRedesign && kindHeader}
+              {REDESIGN_ENABLED ? (
+                <div
+                  className="bk-amount-primary"
+                  data-kind={draft.kind}
+                  onInputCapture={(event) => {
+                    amountInputEvent.current = event.nativeEvent as InputEvent;
+                  }}
+                  onPointerUp={(event) => {
+                    if (
+                      mobileRedesign &&
+                      event.target instanceof HTMLInputElement &&
+                      event.target.selectionStart === event.target.selectionEnd
+                    )
+                      event.target.setSelectionRange(
+                        event.target.value.length,
+                        event.target.value.length,
+                      );
+                  }}
+                >
+                  {amountField}
+                  {mobileRedesign && (
+                    <span className="bk-amount-measure-clip" aria-hidden="true">
+                      <span className="bk-amount-measure" ref={amountMeasure}>
+                        {draft.amount || '0,00'}
+                      </span>
+                    </span>
+                  )}
+                  {!isTransfer && !mobileRedesign && statusControl()}
+                </div>
+              ) : (
+                amountField
+              )}
+              {!isTransfer && (
+                <div className="bk-payee">
+                  {mobileRedesign && (
+                    <Store className="bk-mobile-row-icon" size={16} aria-hidden="true" />
+                  )}
+                  <Combobox
+                    label={draft.kind === 'income' ? 'Von (Zahler)' : 'Empfänger'}
+                    error={errors.payee}
+                    value={draft.payee}
+                    placeholder={mobileRedesign ? 'Empfänger wählen' : 'Suchen oder neu anlegen'}
+                    captureOverlay={mobileRedesign}
+                    pickSingle
+                    onChange={(text) => {
+                      accountRequest.current++;
+                      categoryRequest.current++;
+                      appliedPayee.current = null;
+                      set('payee', text);
+                    }}
+                    onSelect={(o) => {
+                      set('payee', o.label);
+                      applyPayeeDefault(o.label, true);
+                    }}
+                    onFocusChange={(focused) => !focused && applyPayeeDefault(draft.payee)}
+                    options={(payees.data?.payees ?? [])
+                      .filter((p) => !p.systemKind)
+                      .sort((a, b) =>
+                        (b.lastBookingDate ?? '').localeCompare(a.lastBookingDate ?? ''),
+                      )
+                      .map((p) => ({
+                        id: p.id,
+                        label: p.name,
+                        hint: all.find((c) => c.id === p.defaultCategoryId)?.name,
+                      }))}
+                  />
+                </div>
+              )}
+              {mobileRedesign && !isTransfer && (
+                <div className="bk-col-lines">
+                  {lineEditor}
+                  {checklist.view}
+                </div>
+              )}
+              <div className="bk-context">
+                <div className="bk-context-fields">
+                  {REDESIGN_ENABLED && !mobileRedesign && !isTransfer && dateAndRepeat}
+                  <div
+                    className={isTransfer ? 'kform-pair' : 'bk-account-row'}
+                    {...(isTransfer ? {} : { 'data-enter-skip': true })}
+                  >
+                    {mobileRedesign && !isTransfer && (
+                      <Landmark className="bk-mobile-row-icon" size={16} aria-hidden="true" />
+                    )}
+                    <Field
+                      label={
+                        isTransfer
+                          ? 'Von Konto'
+                          : REDESIGN_ENABLED
+                            ? 'Konto'
+                            : draft.kind === 'expense'
+                              ? 'Bezahlt von'
+                              : 'Konto'
+                      }
+                      error={errors.account}
+                    >
+                      {({ id, describedBy, invalid }) => (
+                        <>
+                          {REDESIGN_ENABLED && !isTransfer && draft.kind === 'expense' && (
+                            <label htmlFor={id} className="sr-only">
+                              Bezahlt von
+                            </label>
+                          )}
+                          <Select
+                            id={id}
+                            value={accountId}
+                            disabled={legOfTransfer}
+                            aria-invalid={invalid}
+                            aria-describedby={describedBy}
+                            onChange={(e) => {
+                              accountRequest.current++;
+                              accountChosen.current = true;
+                              set('accountId', e.target.value);
+                            }}
+                          >
+                            {!accountId && <option value="">Konto wählen</option>}
+                            <AccountOptions accounts={open} />
+                          </Select>
+                        </>
+                      )}
+                    </Field>
+                    {isTransfer ? (
+                      <Field label="Nach Konto" error={errors.toAccount}>
+                        {({ id, describedBy, invalid }) => (
+                          <Select
+                            id={id}
+                            value={draft.toAccountId}
+                            disabled={legOfTransfer}
+                            aria-invalid={invalid}
+                            aria-describedby={describedBy}
+                            onChange={(e) => set('toAccountId', e.target.value)}
+                          >
+                            <option value="">Konto wählen</option>
+                            <AccountOptions accounts={open} exclude={accountId} />
+                          </Select>
+                        )}
+                      </Field>
+                    ) : !REDESIGN_ENABLED ? (
+                      statusControl()
+                    ) : null}
+                  </div>
+                  {isTransfer &&
+                    (manualPair && cashAccount && bankAccount ? (
+                      <div className="kform-pair">
+                        <Field
+                          label={`${cashAccount.name}: Status`}
+                          hint="Bargeld ist sofort bestätigt."
+                        >
+                          {({ id, describedBy }) => (
+                            <TextInput
+                              id={id}
+                              value="Bestätigt"
+                              readOnly
+                              aria-describedby={describedBy}
+                            />
+                          )}
+                        </Field>
+                        <Field label={`${bankAccount.name}: Status`}>
+                          {({ id, describedBy }) => statusControl(id, describedBy)}
+                        </Field>
+                      </div>
+                    ) : (
+                      statusControl()
+                    ))}
+                  {(!REDESIGN_ENABLED || mobileRedesign || isTransfer) && dateAndRepeat}
+                  {mobileRedesign && !isTransfer && (
+                    <div className="bk-mobile-status">
+                      <Field label="Status">{({ id }) => statusControl(id)}</Field>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            {(!mobileRedesign || isTransfer) && (
+              <div className="bk-col-lines">
+                {isTransfer && showCategory && (
+                  <CategoryCombobox
+                    allowCreate
+                    label="Kategorie"
+                    capturePicker
+                    categories={pickable}
+                    leading={leading}
+                    selectedName={categoryName}
+                    error={errors.category}
+                    onSearchChange={() => pickCategory('')}
+                    onSelect={pickCategory}
+                  />
+                )}
+                {!isTransfer && !mobileRedesign && lineEditor}
+                {!isTransfer && !mobileRedesign && checklist.view}
+              </div>
+            )}
+            <div className="bk-col-memo">
+              <Field label="Notiz" error={errors.memo}>
+                {({ id }) => (
+                  <textarea
+                    ref={noteRef}
+                    id={id}
+                    className="input bk-note"
+                    rows={1}
+                    value={draft.memo}
+                    placeholder={hasContactShare(lineDraft) ? 'Pflicht bei Kontakt' : 'Optional'}
+                    autoComplete="off"
+                    onChange={(e) => set('memo', e.target.value)}
+                  />
+                )}
+              </Field>
+              {REDESIGN_ENABLED && !isTransfer && (
+                <div className="bk-contact-host" ref={setContactHost} />
+              )}
+              {!REDESIGN_ENABLED && hasMoreEntries && moreFields}
+              {draft.kind === 'income' && (
+                <Field label="Einnahmeart">
+                  {({ id }) => (
+                    <Select
+                      id={id}
+                      value={draft.incomeTypeId}
+                      onChange={(e) => set('incomeTypeId', e.target.value)}
+                    >
+                      <option value="">keine Angabe</option>
+                      {(lookups.data?.incomeTypes ?? offlineChoices?.incomeTypes ?? []).map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+              )}
+            </div>
+          </div>
+        )}
 
         {busy && <p role="status">Wird gesendet…</p>}
         {errors.form && (

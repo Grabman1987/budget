@@ -140,3 +140,16 @@
     justify-content: flex-end;
   }
 }
+
+.booking-queue-redesign h3 {
+  font-size: var(--fs-title);
+  margin-block: 16px 8px;
+}
+
+.booking-queue-redesign .queue-detail {
+  gap: 4px;
+}
+
+.booking-queue-redesign .queue-actions {
+  align-content: flex-start;
+}

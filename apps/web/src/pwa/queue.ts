@@ -1,8 +1,10 @@
+import { apiErrorText } from '../api/error-text';
 import { ApiError } from '../api/http';
 import { createBooking, patchBooking, readBookingDelivery } from '../ledger/api';
 import type { BookingDraft } from '../ledger/booking-model';
 import {
   completeQueued,
+  LEGACY_LOCK_REASON,
   deleteQueued,
   setQueuedSending,
   listQueue,
@@ -25,14 +27,15 @@ export const isRejection = (error: unknown): boolean =>
 
 export function queueReason(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 0) return 'Keine Verbindung. Der Eintrag bleibt auf diesem Gerät.';
+    if (error.status === 0)
+      return (
+        (error.code === 'booking_timeout' && apiErrorText(error)) ||
+        'Keine Verbindung. Der Eintrag bleibt auf diesem Gerät.'
+      );
     if (error.status === 401) return 'Bitte erneut anmelden. Der Eintrag bleibt auf diesem Gerät.';
-    if (
-      error.code === 'reconciled_locked' ||
-      error.code === 'month_locked' ||
-      error.code === 'month_closed'
-    )
-      return 'Der Zeitraum ist gesperrt. Öffne ihn wieder oder ändere das Datum.';
+    if (error.code === 'reconciled_locked')
+      return 'Die Buchung ist bereits mit dem Kontoauszug abgeglichen und deshalb gesperrt.';
+    if (error.code === 'month_locked' || error.code === 'month_closed') return LEGACY_LOCK_REASON;
     if (error.code === 'idempotency_conflict')
       return 'Der Server kennt diesen Eintrag bereits mit anderen Feldern. Prüfe die Buchungen.';
     if (
@@ -69,9 +72,16 @@ async function deliver(item: QueuedBooking) {
   let uncertain = item.uncertain;
   let checking = uncertain;
   try {
-    const { reason: _reason, rejected: _rejected, errorId: _errorId, ...pending } = item;
+    const {
+      reason: _reason,
+      rejected: _rejected,
+      rejectionCode: _code,
+      errorId: _errorId,
+      ...pending
+    } = item;
     void _reason;
     void _rejected;
+    void _code;
     void _errorId;
     await putQueued({ ...pending, sending: true });
     // An unavailable check must never fall through to POST or release the original payload.
@@ -119,8 +129,9 @@ async function deliver(item: QueuedBooking) {
     const refusal = !checking && error instanceof ApiError && isRejection(error) ? error : null;
     // A 500 may have committed before failing: it stays unclear until a delivery check says so.
     if (refusal && refusal.status !== 500) uncertain = false;
-    const { rejected: _r, errorId: _e, ...base } = item;
+    const { rejected: _r, rejectionCode: _code, errorId: _e, ...base } = item;
     void _r;
+    void _code;
     void _e;
     const keep =
       checking && item.rejected
@@ -133,7 +144,11 @@ async function deliver(item: QueuedBooking) {
       sending: false,
       reason: queueReason(error),
       ...(refusal
-        ? { rejected: true as const, ...(refusal.errorId ? { errorId: refusal.errorId } : {}) }
+        ? {
+            rejected: true as const,
+            rejectionCode: refusal.code,
+            ...(refusal.errorId ? { errorId: refusal.errorId } : {}),
+          }
         : {}),
     });
     throw error;
@@ -181,9 +196,8 @@ export async function submitCapture(
       if (
         change &&
         error instanceof ApiError &&
-        error.status > 0 &&
-        error.status < 500 &&
-        error.code !== 'idempotency_conflict'
+        (error.code === 'booking_timeout' ||
+          (error.status > 0 && error.status < 500 && error.code !== 'idempotency_conflict'))
       )
         throw error;
       return null;
@@ -202,13 +216,16 @@ export const discardRejectedChange = (bookingId: string) =>
 export const sendQueue = (
   onSent: (result: Awaited<ReturnType<typeof createBooking>>) => void,
   heldItem: () => string | undefined = () => undefined,
-  /** Only the owner's explicit "Jetzt senden" tries a rejected draft again. */
+  /** Only an explicit retry tries a rejected draft again. */
   retryRejected = false,
+  probeConnection = false,
+  rejectedId?: string,
 ) =>
   withQueueLock(async () => {
     let settled = 0;
-    if (!navigator.onLine) return settled;
+    if (!probeConnection && !navigator.onLine) return settled;
     for (const item of await listQueue()) {
+      if (rejectedId && (!item.rejected || rejectedId !== item.id)) continue;
       if (heldItem() === item.id) break;
       if (item.rejected && !retryRejected) continue;
       try {

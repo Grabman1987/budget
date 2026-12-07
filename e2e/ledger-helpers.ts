@@ -179,9 +179,10 @@ export async function chartOptions(page: Page) {
 
 export async function bankPreviewControl(scope: Locator | Page) {
   const page = 'page' in scope ? scope.page() : scope;
-  const action = scope.getByRole('button', { name: /^(Prüfen|Bestätigen)$/, exact: true });
   return (await redesignLoaded(page))
-    ? action
+    ? 'page' in scope && (await scope.getAttribute('data-testid')) === 'inbox-row'
+      ? scope
+      : scope.getByTestId('inbox-row')
     : scope.getByRole('button', { name: 'Übernehmen', exact: true });
 }
 
@@ -193,12 +194,21 @@ export async function registerContext(page: Page, open = true) {
   }
 }
 
+export async function openBankPreview(scope: Locator | Page) {
+  const page = 'page' in scope ? scope.page() : scope;
+  const opener = await bankPreviewControl(scope);
+  if (await redesignLoaded(page)) await opener.locator('.bank-v1-amount').click();
+  else await opener.click();
+}
+
 export async function bankDismissControl(scope: Locator | Page) {
   const page = 'page' in scope ? scope.page() : scope;
-  const action = scope.getByRole('button', { name: 'Nicht übernehmen', exact: true });
-  if ((await redesignLoaded(page)) && !(await action.isVisible()))
-    await scope.locator('.bank-v1-more > .konten-menu > summary').first().click();
-  return action;
+  if (await redesignLoaded(page)) {
+    const dialog = page.getByRole('dialog', { name: 'Buchung übernehmen' });
+    if (!(await dialog.isVisible())) await openBankPreview(scope);
+    return dialog.getByRole('button', { name: 'Nicht übernehmen', exact: true });
+  }
+  return scope.getByRole('button', { name: 'Nicht übernehmen', exact: true });
 }
 
 export async function accountBankReview(page: Page) {

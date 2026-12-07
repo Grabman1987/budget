@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '@budget/ui';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { BankCandidateRow } from './bank-candidate-row';
 import type { InboxStored } from './api';
@@ -29,19 +29,14 @@ const item: InboxStored = {
   },
 };
 
-const CONFIRM = /^Vorschlag bestätigen/;
-const suggestionCell = () => document.querySelector<HTMLElement>('.bank-v1-suggestion')!;
-// The pencil opens the editor of the complete suggestion; an incomplete row has one button.
-const editSuggestion = () =>
-  fireEvent.click(
-    screen.queryByRole('button', { name: 'Vorschlag ändern' }) ??
-      within(suggestionCell()).getAllByRole('button')[0]!,
-  );
-const editCategory = () =>
-  fireEvent.click(
-    screen.queryByRole('button', { name: 'Vorschlag ändern' }) ??
-      screen.getByRole('button', { name: 'Kategorie wählen' }),
-  );
+const CONFIRM = /^Buchung bestätigen/;
+const confirm = () => screen.getByRole<HTMLButtonElement>('button', { name: CONFIRM });
+const value = () => document.querySelector<HTMLButtonElement>('.bank-inline-value')!;
+const editCategory = () => fireEvent.click(value());
+const choose = async (option: string | RegExp) => {
+  editCategory();
+  fireEvent.click(await screen.findByRole('option', { name: option }));
+};
 let client: QueryClient;
 let matches: { id: string; date?: string; accountName?: string; amountCents?: number }[];
 let paths: string[];
@@ -151,6 +146,7 @@ beforeEach(() => {
                         hiddenAt,
                       },
                     ],
+                    incomeTypes: [{ id: 'synthetic-income', name: 'Geschenk' }],
                     groups: [{ id: 'group', name: 'Synthetic group', sortOrder: 0 }],
                   };
     return new Response(JSON.stringify(response), {
@@ -173,18 +169,13 @@ it('explicitly fixes an unchanged suggested recipient and a nonautomatic rule', 
   ];
   show();
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  await screen.findByRole('button', { name: 'Regelvorschlag bitte im Formular prüfen.' });
+  await screen.findByTitle('Regel: Synthetic rule');
   fireEvent.click(screen.getByRole('button', { name: /^Empfänger (ändern|wählen)/ }));
   fireEvent.change(screen.getByRole('combobox', { name: 'Empfänger' }), {
     target: { value: 'payee' },
   });
-  editSuggestion();
-  fireEvent.change(screen.getByRole('combobox', { name: 'Vorschlag' }), {
-    target: { value: 'rule' },
-  });
-  expect(
-    screen.getByRole('button', { name: 'Vorschlag bestätigen: Regel: Synthetic rule' }),
-  ).toBeTruthy();
+  await choose('Synthetic rule');
+  expect(screen.getByTitle('Regel: Synthetic rule')).toBeTruthy();
   expect(screen.queryByRole('button', { name: CONFIRM })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
   await waitFor(() =>
@@ -212,9 +203,7 @@ it('offers a matching transfer rule with one state and confirms the guarded rule
   const confirmed = vi.fn();
   show(vi.fn(), confirmed);
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  await screen.findByRole('button', {
-    name: 'Vorschlag bestätigen: Überweisung an Synthetic savings',
-  });
+  await screen.findByRole('button', { name: /Synthetic savings/ });
   expect(screen.queryByRole('button', { name: /^Empfänger (ändern|wählen)/ })).toBeNull();
   expect(screen.queryByRole('button', { name: /^Kategorie bearbeiten/ })).toBeNull();
   expect(screen.queryByRole('button', { name: CONFIRM })).toBeTruthy();
@@ -231,16 +220,14 @@ it('offers a matching transfer rule with one state and confirms the guarded rule
       },
     ]),
   );
-  expect(confirmed).not.toHaveBeenCalled();
+  expect(confirmed).toHaveBeenCalledWith('synthetic-booking', true);
 });
 
 it('prefills the recurring transfer and sends only the destination after confirmation', async () => {
   recurringTransferAccountId = 'savings';
   show();
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  await screen.findByRole('button', {
-    name: 'Vorschlag bestätigen: Überweisung an Synthetic savings',
-  });
+  await screen.findByRole('button', { name: /Synthetic savings/ });
   expect(writes).toEqual([]);
   fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
   await waitFor(() =>
@@ -262,9 +249,7 @@ it('confirms the one eligible existing counterpart instead of creating a second 
   ];
   show();
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  await screen.findByRole('button', {
-    name: 'Vorschlag bestätigen: Überweisung an Synthetic savings',
-  });
+  await screen.findByRole('button', { name: /Synthetic savings/ });
   expect(writes).toEqual([]);
   fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
   await waitFor(() =>
@@ -273,21 +258,16 @@ it('confirms the one eligible existing counterpart instead of creating a second 
   expect(paths.some((path) => path.endsWith('/synthetic-candidate/transfer'))).toBe(true);
 });
 
-it('requires an explicit unique transfer choice and uses the existing transfer writer', async () => {
+it('prefills a single counterpart and uses the existing transfer writer', async () => {
   transfers = [{ id: 'counterpart', accountName: 'Synthetic savings', date: '2026-09-17' }];
   show();
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  await screen.findByRole('button', { name: 'Gegenbuchung unter Vorschlag wählen.' });
-  editSuggestion();
-  fireEvent.change(screen.getByRole('combobox', { name: 'Vorschlag' }), {
-    target: { value: 'transfer:counterpart' },
-  });
-  expect(
-    screen.getByRole('button', { name: 'Vorschlag bestätigen: Überweisung an Synthetic savings' }),
-  ).toBeTruthy();
-  expect(screen.queryByRole('button', { name: /^Kategorie bearbeiten/ })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
-  await waitFor(() => expect(writes).toEqual([{ bookingId: 'counterpart' }]));
+  await screen.findByRole('button', { name: /Umbuchung verbinden: Synthetic savings/ });
+  expect(writes).toEqual([]);
+  fireEvent.click(confirm());
+  await waitFor(() =>
+    expect(writes).toEqual([{ bookingId: 'counterpart', candidateRevision: 'synthetic-revision' }]),
+  );
   expect(paths.some((path) => path.endsWith('/synthetic-candidate/transfer'))).toBe(true);
 });
 
@@ -301,7 +281,7 @@ it('offers the single category from the latest booking as an uncommitted suggest
       false,
     ),
   );
-  expect(screen.getByRole('button', { name: CONFIRM }).textContent).toContain('Synthetic category');
+  expect(value().textContent).toBe('Synthetic category');
   expect(writes).toEqual([]);
 });
 
@@ -310,7 +290,7 @@ it('does not offer archived categories or accept an archived default', async () 
   show();
   fireEvent.focus(screen.getByTestId('inbox-row'));
   await screen.findByRole('button', { name: 'Kategorie wählen' });
-  expect(screen.queryByRole('button', { name: CONFIRM })).toBeNull();
+  expect(confirm().disabled).toBe(true);
   editCategory();
   expect(screen.queryByRole('option', { name: /Synthetic category/ })).toBeNull();
 });
@@ -401,7 +381,7 @@ it.each(['cell', 'form'])(
         },
       },
     });
-    await waitFor(() => expect(screen.queryByRole('button', { name: CONFIRM })).toBeTruthy());
+    await waitFor(() => expect(confirm().disabled).toBe(false));
     fireEvent.pointerEnter(screen.getByTestId('inbox-row'));
     fireEvent.focus(screen.getByTestId('inbox-row'));
     await act(async () => undefined);
@@ -413,11 +393,8 @@ it.each(['cell', 'form'])(
       expect.objectContaining({ action: 'rule', ruleId: 'rule', bulkSafe: true }),
     ]);
     expect(writes).toEqual([]);
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: editor === 'cell' ? 'Vorschlag ändern' : 'Prüfen',
-      }),
-    );
+    if (editor === 'cell') editCategory();
+    else fireEvent.click(screen.getByTestId('inbox-row'));
     await waitFor(() => {
       expect(paths.some((path) => path.endsWith('/matches'))).toBe(true);
       expect(paths.some((path) => path.includes('/assignment-rules/candidates/'))).toBe(true);
@@ -426,32 +403,52 @@ it.each(['cell', 'form'])(
   },
 );
 
-it('does not fetch payee history for mounted prepared rows with no rule or default category', async () => {
-  defaultCategoryId = null;
-  const assignment = await (await fetch('/assignment-rules/candidates/synthetic-candidate')).json();
-  paths = [];
-  show(vi.fn(), vi.fn(), {
-    ...item,
-    bankCandidate: {
-      ...item.bankCandidate!,
-      preparation: {
-        assignment,
-        matches: {
-          merge: [],
-          link: [],
-          transfers: [],
-          preferredBookingId: null,
-          alternativeCount: 0,
+it.each([false, true])(
+  'uses a prepared history category when available (%s) without per-row reads',
+  async (hasCategory) => {
+    defaultCategoryId = null;
+    const assignment = await (
+      await fetch('/assignment-rules/candidates/synthetic-candidate')
+    ).json();
+    paths = [];
+    show(vi.fn(), vi.fn(), {
+      ...item,
+      bankCandidate: {
+        ...item.bankCandidate!,
+        preparation: {
+          assignment,
+          ...(hasCategory
+            ? {
+                category: {
+                  categoryId: 'category',
+                  categoryName: 'Synthetic category',
+                  basis: 'Wie zuletzt',
+                },
+              }
+            : {}),
+          matches: {
+            merge: [],
+            link: [],
+            transfers: [],
+            preferredBookingId: null,
+            alternativeCount: 0,
+          },
         },
       },
-    },
-  });
-  await screen.findByRole('button', { name: 'Kategorie wählen' });
-  expect(
-    paths.some((path) => /\/matches|\/assignment-rules\/candidates\/|\/bookings\?/.test(path)),
-  ).toBe(false);
-  expect(writes).toEqual([]);
-});
+    });
+    await screen.findByRole('button', {
+      name: hasCategory ? 'Synthetic category' : 'Kategorie wählen',
+    });
+    if (hasCategory) {
+      await waitFor(() => expect(confirm().disabled).toBe(false));
+      expect(screen.getByTitle('Wie zuletzt')).toBeTruthy();
+    }
+    expect(
+      paths.some((path) => /\/matches|\/assignment-rules\/candidates\/|\/bookings\?/.test(path)),
+    ).toBe(false);
+    expect(writes).toEqual([]);
+  },
+);
 
 it('retains a recipient chosen while fresh editor queries are still loading', async () => {
   const assignment = await (await fetch('/assignment-rules/candidates/synthetic-candidate')).json();
@@ -485,18 +482,15 @@ it('retains a recipient chosen while fresh editor queries are still loading', as
 });
 
 it('keeps a complete row blocked when multiple possible counterparts exist', async () => {
-  matches = [{ id: 'synthetic-counterpart' }, { id: 'synthetic-other' }];
+  matches = ['synthetic-counterpart', 'synthetic-other'].map((id) => ({
+    id,
+    date: '2026-09-17',
+    accountName: 'Synthetic account',
+  }));
   show();
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  await screen.findByRole('button', {
-    name: 'Mehrere mögliche Gegenbuchungen. Bitte im Formular prüfen.',
-  });
-  expect(screen.queryByRole('button', { name: CONFIRM })).toBeNull();
-  expect(
-    screen.getByRole('button', {
-      name: 'Mehrere mögliche Gegenbuchungen. Bitte im Formular prüfen.',
-    }).className,
-  ).toContain('is-missing');
+  await waitFor(() => expect(confirm().title).toBe('Gegenbuchung wählen, um zu bestätigen.'));
+  expect(confirm().disabled).toBe(true);
   expect(writes).toEqual([]);
 });
 
@@ -512,7 +506,7 @@ it('retains full-form merge preparation for selected bulk actions after refetch 
   const prepared = vi.fn();
   show(prepared);
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
+  fireEvent.click(screen.getByTestId('inbox-row'));
   await screen.findByRole('button', { name: /Mit Buchung .* zusammenführen/ });
   await act(() => client.invalidateQueries({ queryKey: ['ledger'] }));
   fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
@@ -556,9 +550,7 @@ it('prepares a safe rule for bulk confirmation without hover or focus', async ()
 it('keeps a chosen category when choosing a recipient', async () => {
   show();
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  await screen.findByRole('button', {
-    name: 'Vorschlag bestätigen: Synthetic recipient · Synthetic category',
-  });
+  await screen.findByRole('button', { name: 'Synthetic category' });
   editCategory();
   fireEvent.click(screen.getByRole('combobox', { name: 'Kategorie' }));
   fireEvent.click(await screen.findByRole('option', { name: /Synthetic category/ }));
@@ -566,11 +558,7 @@ it('keeps a chosen category when choosing a recipient', async () => {
   fireEvent.change(screen.getByRole('combobox', { name: 'Empfänger' }), {
     target: { value: 'payee' },
   });
-  expect(
-    screen.getByRole('button', {
-      name: 'Vorschlag bestätigen: Synthetic recipient · Synthetic category',
-    }),
-  ).toBeTruthy();
+  expect(value().textContent).toBe('Synthetic category');
   fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
   await waitFor(() =>
     expect(writes).toEqual([
@@ -596,24 +584,16 @@ it('adopts and marks a rule’s values only when that rule is explicitly chosen'
   ];
   show();
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  await screen.findByRole('button', { name: 'Vorschlag bestätigen: Regel: Synthetic rule' });
-  editSuggestion();
-  fireEvent.change(screen.getByRole('combobox', { name: 'Vorschlag' }), {
-    target: { value: 'manual' },
-  });
+  await screen.findByTitle('Regel: Synthetic rule');
+  editCategory();
   fireEvent.click(screen.getByRole('combobox', { name: 'Kategorie' }));
   fireEvent.click(await screen.findByRole('option', { name: /Synthetic category/ }));
   fireEvent.click(screen.getByRole('button', { name: /^Empfänger (ändern|wählen)/ }));
   fireEvent.change(screen.getByRole('combobox', { name: 'Empfänger' }), {
     target: { value: 'payee' },
   });
-  editSuggestion();
-  fireEvent.change(screen.getByRole('combobox', { name: 'Vorschlag' }), {
-    target: { value: 'rule' },
-  });
-  expect(
-    screen.getByRole('button', { name: 'Vorschlag bestätigen: Regel: Synthetic rule' }),
-  ).toBeTruthy();
+  await choose('Synthetic rule');
+  expect(screen.getByTitle('Regel: Synthetic rule')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Empfänger ändern: Other recipient' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
   await waitFor(() =>
@@ -641,11 +621,8 @@ it('does not mark a payee default as chosen when a rule without category is sele
   ];
   show();
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  await screen.findByRole('button', { name: 'Regelvorschlag bitte im Formular prüfen.' });
-  editSuggestion();
-  fireEvent.change(screen.getByRole('combobox', { name: 'Vorschlag' }), {
-    target: { value: 'rule' },
-  });
+  await screen.findByTitle('Regel: Synthetic rule');
+  await choose('Synthetic rule');
   fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
   await waitFor(() =>
     expect(writes).toEqual([
@@ -659,10 +636,10 @@ it('does not mark a payee default as chosen when a rule without category is sele
 });
 
 it.each([
-  [{ transferAccountId: 'account' }, false],
+  [{ transferAccountId: 'savings' }, true],
   [{ categoryId: 'category' }, true],
   [{ splits: [{ categoryId: 'category', amountCents: -1201 }] }, true],
-])('offers learning only for category or split confirmation (%j)', async (actions, learns) => {
+])('offers learning after posting category, splits or transfer (%j)', async (actions, learns) => {
   defaultCategoryId = null;
   suggestions = [
     {
@@ -684,7 +661,12 @@ it.each([
   );
   fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
   await waitFor(() => expect(writes).toHaveLength(1));
-  if (learns) await waitFor(() => expect(confirmed).toHaveBeenCalledWith('synthetic-booking'));
+  if (learns)
+    await waitFor(() => {
+      if ('transferAccountId' in actions)
+        expect(confirmed).toHaveBeenCalledWith('synthetic-booking', true);
+      else expect(confirmed).toHaveBeenCalledWith('synthetic-booking');
+    });
   else expect(confirmed).not.toHaveBeenCalled();
 });
 
@@ -704,14 +686,9 @@ it.each([
   ];
   show();
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  await screen.findByRole('button', { name: 'Regelvorschlag bitte im Formular prüfen.' });
-  editSuggestion();
-  fireEvent.change(screen.getByRole('combobox', { name: 'Vorschlag' }), {
-    target: { value: 'rule' },
-  });
-  expect(
-    screen.getByRole('button', { name: 'Vorschlag bestätigen: Regel: Synthetic rule' }),
-  ).toBeTruthy();
+  await screen.findByTitle('Regel: Synthetic rule');
+  await choose('Synthetic rule');
+  expect(screen.getByTitle('Regel: Synthetic rule')).toBeTruthy();
 });
 
 it('books a transfer to a chosen own account without a counter-booking', async () => {
@@ -727,25 +704,15 @@ it('books a transfer to a chosen own account without a counter-booking', async (
   ];
   show();
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  await screen.findByRole('button', { name: 'Regelvorschlag bitte im Formular prüfen.' });
-  editSuggestion();
-  fireEvent.change(screen.getByRole('combobox', { name: 'Vorschlag' }), {
-    target: { value: '__transfer-account' },
-  });
-  const target = screen.getByRole('combobox', { name: 'Umbuchung auf Konto' });
-  // Only open own accounts of the same currency, never the source account.
-  expect(
-    within(target)
-      .getAllByRole('option')
-      .map((o) => o.textContent),
-  ).toEqual(['Synthetic savings', 'Synthetic card']);
+  await screen.findByTitle('Regel: Synthetic rule');
+  editCategory();
+  const picker = screen.getByRole('combobox', { name: 'Kategorie' });
+  fireEvent.change(picker, { target: { value: 'Umbuchung' } });
+  expect(await screen.findByRole('option', { name: 'Synthetic savings' })).toBeTruthy();
+  expect(screen.getByText('Konten')).toBeTruthy();
+  fireEvent.click(await screen.findByRole('option', { name: 'Synthetic card' }));
   expect(writes).toEqual([]);
-  fireEvent.change(target, { target: { value: 'card' } });
-  fireEvent.click(
-    await screen.findByRole('button', {
-      name: /^Vorschlag bestätigen: Überweisung an Synthetic card/,
-    }),
-  );
+  fireEvent.click(confirm());
   await waitFor(() =>
     expect(writes).toEqual([
       {
@@ -758,34 +725,37 @@ it('books a transfer to a chosen own account without a counter-booking', async (
   );
 });
 
-it('offers the transfer to an own account in the category editor too', async () => {
+it('clears a suggestion without writing and offers the same check in the action cell', async () => {
   show();
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  await screen.findByRole('button', { name: CONFIRM });
-  editCategory();
-  fireEvent.focus(screen.getByRole('combobox', { name: 'Kategorie' }));
-  fireEvent.click(await screen.findByRole('option', { name: 'Umbuchung auf Konto …' }));
-  expect(screen.getByRole('combobox', { name: 'Umbuchung auf Konto' })).toBeTruthy();
+  await screen.findByRole('button', { name: 'Synthetic category' });
+  fireEvent.click(screen.getByRole('button', { name: 'Zuordnung entfernen' }));
+  expect(value().textContent).toBe('Kategorie wählen');
+  expect(confirm().disabled).toBe(true);
+  expect(confirm().closest('td')?.querySelectorAll('button')).toHaveLength(1);
+  expect(writes).toEqual([]);
 });
 
-it('category editor confirms the suggestion with Übernehmen or returns with Abbrechen', async () => {
-  show();
+it('confirms an inflow with an income type instead of a category', async () => {
+  show(vi.fn(), vi.fn(), {
+    ...item,
+    bankCandidate: { ...item.bankCandidate!, amountCents: 1201 },
+  });
   fireEvent.focus(screen.getByTestId('inbox-row'));
-  await screen.findByRole('button', { name: CONFIRM });
+  await screen.findByRole('button', { name: 'Synthetic category' });
   editCategory();
-  expect(screen.getByRole('combobox', { name: 'Kategorie' })).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
-  expect(screen.queryByRole('combobox', { name: 'Kategorie' })).toBeNull();
-  expect(screen.getByRole('button', { name: CONFIRM })).toBeTruthy();
+  fireEvent.change(screen.getByRole('combobox', { name: 'Kategorie' }), {
+    target: { value: 'zu verteilen' },
+  });
+  fireEvent.click(await screen.findByRole('option', { name: 'Geschenk' }));
   expect(writes).toEqual([]);
-  editCategory();
-  fireEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
+  fireEvent.click(confirm());
   await waitFor(() =>
     expect(writes).toEqual([
       {
-        categoryId: 'category',
+        categoryId: null,
         candidateRevision: 'synthetic-revision',
-        actions: { categoryId: 'category', payeeId: 'payee' },
+        actions: { categoryId: null, payeeId: 'payee', incomeTypeId: 'synthetic-income' },
       },
     ]),
   );

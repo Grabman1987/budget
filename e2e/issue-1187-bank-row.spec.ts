@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { openDatabase, schema } from '@budget/db';
 import { expect } from '@playwright/test';
 import { test } from './isolated-ledger';
-import { toast } from './ledger-helpers';
+import { bankDismissControl, toast } from './ledger-helpers';
 
 test.use({ ledgerToday: '2026-09-17', bankingConfigured: true });
 
@@ -111,24 +111,19 @@ for (const theme of ['light', 'dark']) {
     await expect(rows.first()).toBeFocused();
     await a.getByRole('button', { name: /^Empfänger (ändern|wählen)/ }).click();
     await a.getByRole('combobox', { name: 'Empfänger', exact: true }).selectOption(incomplete.id);
-    // Incomplete: no confirming pill, the cell offers "Kategorie wählen" with the reason.
-    await expect(a.getByRole('button', { name: /^Vorschlag bestätigen/ })).toHaveCount(0);
-    const chooseCategory = a.getByRole('button', { name: 'Kategorie wählen', exact: true });
-    await expect(chooseCategory).toHaveAttribute('title', 'Kategorie fehlt.');
-    await expect(chooseCategory).toHaveClass(/is-missing/);
+    const check = a.getByRole('button', { name: /^Buchung bestätigen/ });
+    const categoryValue = a.locator('.bank-inline-value');
+    await expect(categoryValue).toHaveText('Kategorie wählen');
+    await expect(check).toBeDisabled();
+    await expect(check).toHaveAttribute('title', 'Kategorie fehlt.');
     await a.getByRole('button', { name: /^Empfänger (ändern|wählen)/ }).click();
     await a.getByRole('combobox', { name: 'Empfänger', exact: true }).selectOption(payee.id);
-    await expect(a.getByRole('button', { name: /^Vorschlag bestätigen/ })).toContainText(
-      category.name,
-    );
-    await a.getByRole('button', { name: 'Vorschlag ändern', exact: true }).click();
+    await expect(categoryValue).toHaveText(category.name);
+    await categoryValue.click();
     await a.getByRole('combobox', { name: 'Kategorie', exact: true }).press('Escape');
-    await expect(a.getByRole('button', { name: /^Vorschlag bestätigen/ })).toBeVisible();
-    await a.getByRole('button', { name: 'Vorschlag ändern', exact: true }).click();
-    const categoryChoice = a.getByRole('option', {
-      name: `${category.name} · Vorschlag`,
-      exact: true,
-    });
+    await expect(check).toBeEnabled();
+    await categoryValue.click();
+    const categoryChoice = a.getByRole('option', { name: category.name, exact: true });
     await expect(categoryChoice).toBeVisible();
     expect(
       await categoryChoice.evaluate((option) => {
@@ -138,10 +133,8 @@ for (const theme of ['light', 'dark']) {
         );
       }),
     ).toBe(true);
-    await a.getByRole('option', { name: `${category.name} · Vorschlag`, exact: true }).click();
-    await expect(a.getByRole('button', { name: /^Vorschlag bestätigen/ })).toContainText(
-      category.name,
-    );
+    await categoryChoice.click();
+    await expect(categoryValue).toHaveText(category.name);
     const bookings = async () =>
       (await (await request.get(`${origin}/api/bookings?accountId=${account.id}`)).json()).items;
     expect(await bookings()).toHaveLength(0);
@@ -162,7 +155,7 @@ for (const theme of ['light', 'dark']) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await a.getByRole('button', { name: /^Vorschlag bestätigen/ }).click();
+    await check.click();
     await expect(a).toHaveCount(0);
     const saved = await bookings();
     expect(saved).toHaveLength(1);
@@ -174,7 +167,7 @@ for (const theme of ['light', 'dark']) {
     await toast(page).getByRole('button', { name: 'Rückgängig', exact: true }).click();
     await expect(a).toBeVisible();
     expect(await bookings()).toHaveLength(0);
-    await a.getByRole('button', { name: /^(Vorschlag ändern|Kategorie wählen)$/ }).click();
+    await categoryValue.click();
     const categorySelect = a.getByRole('combobox', { name: 'Kategorie', exact: true });
     await expect(categorySelect).toBeVisible();
     await expect(toast(page)).toBeVisible();
@@ -200,7 +193,7 @@ for (const theme of ['light', 'dark']) {
       }),
     ).toBe(true);
     await restoredChoice.click();
-    await a.getByRole('button', { name: 'Nicht übernehmen', exact: true }).click();
+    await (await bankDismissControl(a)).click();
     await expect(a).toHaveCount(0);
     expect(await bookings()).toHaveLength(0);
     await toast(page).getByRole('button', { name: 'Rückgängig', exact: true }).click();

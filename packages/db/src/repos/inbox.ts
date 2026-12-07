@@ -65,7 +65,10 @@ import {
   readAssignmentCandidate,
   readBookingAssignments,
 } from './assignment-rules';
-import { suggestedBookingCategory } from './booking-category-suggestion';
+import {
+  suggestedBookingCategory,
+  type BookingCategorySuggestion,
+} from './booking-category-suggestion';
 import { bookedBalance } from './reconciliation';
 import { heldSecurityIds } from './quote-source-decision';
 import { AUTO_RESOLVED_HISTORY_DAYS, autoResolvedWarnings } from './market';
@@ -74,6 +77,7 @@ export type BankSuggestion = { label: string; needsReview: boolean };
 export type BankCandidatePreparation = {
   assignment: ReturnType<typeof readAssignmentCandidate>;
   matches: ReturnType<typeof candidateMatches>;
+  category?: BookingCategorySuggestion;
 };
 
 export interface InboxBooking {
@@ -318,6 +322,18 @@ export function prepareInboxBankSuggestions(db: Executor, entries: InboxEntry[])
         else {
           const rules = assignment.suggestions;
           const available = rules.filter((rule) => !rule.unavailable);
+          if (
+            !available.length &&
+            !assignment.recurringTransferAccountId &&
+            assignment.cleanup.payeeId
+          ) {
+            const proposal = suggestedBookingCategory(
+              tx,
+              assignment.cleanup.payeeId,
+              assignment.candidate.amountCents,
+            );
+            if (proposal) preparation.category = proposal;
+          }
           if (available.length > 1)
             suggestion = { label: 'Vorschlag prüfen · mehrere Regeln', needsReview: true };
           else if (available.length === 1)

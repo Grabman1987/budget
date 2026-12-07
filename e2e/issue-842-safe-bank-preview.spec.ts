@@ -1,4 +1,4 @@
-import { accountBankReview, bankPreviewControl, toast } from './ledger-helpers';
+import { accountBankReview, openBankPreview, toast } from './ledger-helpers';
 
 import { randomUUID } from 'node:crypto';
 import { openDatabase, schema } from '@budget/db';
@@ -198,7 +198,7 @@ test('K5: safe source-backed rule preview is read-only until confirmation and us
     if (req.method() === 'POST') writes.push(new URL(req.url()).pathname);
   });
   const safe = page.locator('.bank-inbox-row').filter({ hasText: 'Synthetic safe' });
-  await (await bankPreviewControl(safe)).click();
+  await openBankPreview(safe);
   const candidate = page.getByRole('dialog', { name: 'Buchung übernehmen' });
   await expect(candidate.getByText(longRule, { exact: true })).toBeVisible();
   await expect(candidate).toContainText(longPayee);
@@ -212,20 +212,17 @@ test('K5: safe source-backed rule preview is read-only until confirmation and us
   await expect(shortcut).toHaveText('Alle sicheren bestätigen (1)');
   for (const width of [390, 768, 871, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    const suggestion = safe.locator('.bank-v1-suggestion .bank-suggestion-pill');
-    await expect(suggestion).toContainText(longRule);
+    const suggestion = safe.locator('.bank-v1-suggestion .bank-inline-value');
+    await expect(suggestion.locator('..')).toHaveAttribute('title', `Regel: ${longRule}`);
     const bounds = await suggestion.evaluate((element) => {
       const pill = element.getBoundingClientRect();
       const owner = element.closest('td')!;
       const cell = (
         getComputedStyle(owner).display === 'contents' ? owner.closest('.bank-v1-row')! : owner
       ).getBoundingClientRect();
-      const text = document.createRange();
-      text.selectNodeContents(element);
-      const content = text.getBoundingClientRect();
       return {
         width: pill.width,
-        within: pill.left >= cell.left && pill.right <= cell.right && content.right <= cell.right,
+        within: pill.left >= cell.left && pill.right <= cell.right,
       };
     });
     expect(bounds.width).toBeGreaterThanOrEqual(100);

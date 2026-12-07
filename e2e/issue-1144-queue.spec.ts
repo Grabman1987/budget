@@ -87,14 +87,15 @@ test('1144 parks the middle 500, delivers its neighbours in order, then safely c
     await captureSaveControl(dialog).click();
     await expect(dialog).toBeHidden();
   }
-  const queue = page.getByRole('region', { name: 'Wartet auf Verbindung', exact: true });
-  await expect(queue.locator('li')).toHaveCount(3);
+  const pending = page.getByRole('region', { name: 'Wartet auf Verbindung', exact: true });
+  const queue = page.getByRole('region', { name: 'Nicht gesendete Änderungen', exact: true });
+  await expect(pending.locator('li')).toHaveCount(3);
   expect(attempts).toEqual([]);
   await context.setOffline(false);
   await expect(queue.locator('li')).toHaveCount(1);
-  await expect(queue).toContainText('Buchung abgelehnt');
+  await expect(queue).toContainText('Vom Server abgelehnt');
   await expect(queue).toContainText('Die Anfrage konnte nicht verarbeitet werden.');
-  await expect(queue).toContainText('Fehler-ID: abc123def456');
+  await expect(queue).not.toContainText('Fehler-ID: abc123def456');
   await expect(queue).not.toContainText('Server ist vorübergehend nicht verfügbar');
   expect(delivered).toEqual(['Synthetic first', 'Synthetic third']);
   expect(attempts.map((row) => row.memo)).toEqual([
@@ -109,12 +110,12 @@ test('1144 parks the middle 500, delivers its neighbours in order, then safely c
     'Die Anfrage konnte nicht verarbeitet werden. · Fehler-ID: abc123def456',
   );
   await expect(queue.getByRole('button', { name: 'Bearbeiten' })).toBeDisabled();
-  await expect(queue.getByRole('button', { name: 'Löschen' })).toBeDisabled();
+  await expect(queue.getByRole('button', { name: 'Änderung verwerfen' })).toBeDisabled();
   // Automatic triggers leave a rejected draft parked.
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  await queue.getByRole('button', { name: 'Jetzt senden' }).click();
+  await queue.getByRole('button', { name: 'Erneut senden' }).click();
   await expect(queue.getByRole('button', { name: 'Bearbeiten' })).toBeEnabled();
-  await expect(queue.getByRole('button', { name: 'Löschen' })).toBeEnabled();
+  await expect(queue.getByRole('button', { name: 'Änderung verwerfen' })).toBeEnabled();
   expect(checks).toEqual([middleKey]);
   expect(attempts).toHaveLength(3);
   await queue.getByRole('button', { name: 'Bearbeiten' }).click();
@@ -123,6 +124,7 @@ test('1144 parks the middle 500, delivers its neighbours in order, then safely c
   await captureSaveControl(edit).click();
   await expect(edit).toBeHidden();
   await expect(queue).toHaveCount(0);
+  await expect(pending).toHaveCount(0);
   expect(attempts.at(-1)).toEqual({ memo: 'Synthetic corrected', key: middleKey });
   expect(delivered).toEqual(['Synthetic first', 'Synthetic third', 'Synthetic corrected']);
   const rows = await page.request.get(`/api/bookings?accountId=${account.id}`);
@@ -142,10 +144,10 @@ test('1144 parks the middle 500, delivers its neighbours in order, then safely c
   await next.getByLabel('Notiz', { exact: true }).fill('Synthetic middle');
   await captureSaveControl(next).click();
   await expect(next).toBeHidden();
-  await expect(queue).toContainText('Buchung abgelehnt');
-  await queue.getByRole('button', { name: 'Jetzt senden' }).click();
-  await expect(queue.getByRole('button', { name: 'Löschen' })).toBeEnabled();
-  await queue.getByRole('button', { name: 'Löschen' }).click();
+  await expect(queue).toContainText('Vom Server abgelehnt');
+  await queue.getByRole('button', { name: 'Erneut senden' }).click();
+  await expect(queue.getByRole('button', { name: 'Änderung verwerfen' })).toBeEnabled();
+  await queue.getByRole('button', { name: 'Änderung verwerfen' }).click();
   await expect(queue).toHaveCount(0);
   await page.reload();
   await expect(queue).toHaveCount(0);

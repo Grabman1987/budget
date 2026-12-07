@@ -20,6 +20,7 @@ import {
   reorderAssignmentRules,
   saveAssignmentRule,
   savePayeeCleanup,
+  updateBooking,
   type Db,
 } from '@budget/db';
 import { ACTOR, readBody } from './http';
@@ -56,7 +57,12 @@ export function assignmentRoutes(db: Db, today = () => todayInVienna()) {
     const input = await readBody(
       c,
       z
-        .object({ ruleId: id, revision: z.string().length(64), release: z.boolean().optional() })
+        .object({
+          ruleId: id,
+          revision: z.string().length(64),
+          release: z.boolean().optional(),
+          confirm: z.literal(true).optional(),
+        })
         .strict(),
     );
     const bookingId = id.parse(c.req.param('id'));
@@ -71,8 +77,20 @@ export function assignmentRoutes(db: Db, today = () => todayInVienna()) {
           input.revision,
           input.release === true,
         );
+        const ctx = { actor: ACTOR, groupId: result.groupId };
+        const applied = getBooking(tx, bookingId);
+        if (
+          input.confirm &&
+          applied?.status === 'pending' &&
+          applied.splits.every(
+            (split) =>
+              split.categoryId || split.incomeTypeId || split.transferId || !split.amountCents,
+          )
+        ) {
+          updateBooking(tx, bookingId, { status: 'confirmed' }, ctx);
+        }
         if (before === 'pending' && getBooking(tx, bookingId)?.status === 'confirmed')
-          recordBookingReview(tx, bookingId, today(), { actor: ACTOR, groupId: result.groupId });
+          recordBookingReview(tx, bookingId, today(), ctx);
         return result;
       }),
     );

@@ -1,6 +1,11 @@
 import { minimumControlHeight } from './control-geometry';
 import { openPruefenPart, openPruefenSource } from './pruefen-part';
-import { bankDismissControl, accountBankReview, bankPreviewControl } from './ledger-helpers';
+import {
+  redesignLoaded,
+  bankDismissControl,
+  accountBankReview,
+  openBankPreview,
+} from './ledger-helpers';
 
 import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
@@ -189,13 +194,14 @@ test('bank candidates precede reminders and remain isolated review work in the a
         await expect(queue).not.toContainText('Bankkandidat B 724');
         await expect(queue).not.toContainText('Manuelle offene Buchung 724');
         await expect(queue.getByRole('checkbox')).toHaveCount(0);
-        await expect(await bankDismissControl(queue)).toBeVisible();
         for (const theme of ['light', 'dark'] as const) {
           await view.evaluate((value) => {
             document.documentElement.dataset.theme = value;
           }, theme);
           await row.scrollIntoViewIfNeeded();
-          const action = await bankDismissControl(queue);
+          const action = (await redesignLoaded(view))
+            ? row.getByRole('button', { name: /^Buchung bestätigen/ })
+            : await bankDismissControl(queue);
           const rect = await action.boundingBox();
           expect(rect).not.toBeNull();
           expect(rect!.width).toBeGreaterThanOrEqual(44);
@@ -269,7 +275,7 @@ test('bank candidates precede reminders and remain isolated review work in the a
     await page.goto(`/konten/${first.id}`);
     await accountBankReview(page);
     const queue = page.getByRole('region', { name: 'Bankumsätze prüfen', exact: true });
-    await (await bankPreviewControl(queue)).click();
+    await openBankPreview(queue);
     const confirmed = page.waitForResponse(
       (response) =>
         response.request().method() === 'POST' &&

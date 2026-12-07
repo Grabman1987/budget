@@ -2,7 +2,7 @@ import { SpritmonitorReview } from '../pages/spritmonitor-source';
 import { TaskSourceSummary } from './task-source-summary';
 import { usePlanTaskState } from './plan-task-state';
 import { LinkProposalTable, hasLinkProposalView } from './link-proposal-table';
-import { Check, ChevronDown, CircleHelp, CircleCheck, Filter, MoreHorizontal } from 'lucide-react';
+import { ChevronDown, CircleHelp, CircleCheck, Filter } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import { KontenMenu } from '../ledger/konten-menu';
@@ -66,9 +66,10 @@ import {
 import { request } from '../api/http';
 import { useBudgetWrite } from '../budget/use-category-writes';
 import { BookingPanel } from '../ledger/booking-panel';
-import { longDay, shortDay, nativeCurrency } from '../ledger/format';
+import { longDay, nativeCurrency } from '../ledger/format';
 import { errorText } from '../ledger/labels';
-import { useLedgerWrites } from '../ledger/mutations';
+import { QueuedChangeStatus } from './queued-change-status';
+import { useLedgerWrites, usePendingBookingPatches } from '../ledger/mutations';
 import { LEDGER_KEY } from '../ledger/queries';
 import { EmptyNote, ErrorNote, LoadingNote } from '../ledger/states';
 import type { ListedBooking } from '../ledger/types';
@@ -285,6 +286,7 @@ export function InboxWorkflow({
 }) {
   useAmountPrivacy();
   const [editing, setEditing] = useState<ListedBooking | null>(null);
+  const [learnTransferId, setLearnTransferId] = useState<string | null>(null);
   const [proposal, setProposal] = useState<SavingsExecutionProposal | null>(null);
   const proposalTrigger = useRef<HTMLElement | null>(null);
   const closeProposal = () => {
@@ -321,6 +323,7 @@ export function InboxWorkflow({
       readSource={readSource}
       onEdit={(id, prefill) => void edit(id, prefill)}
       loadingId={loading}
+      onTransferConfirmed={setLearnTransferId}
       onSavings={(item) => {
         proposalTrigger.current = document.activeElement as HTMLElement;
         setProposal(item);
@@ -336,6 +339,7 @@ export function InboxWorkflow({
       ) : (
         body
       )}
+      {learnTransferId && <AssignmentLearnOffer bookingId={learnTransferId} transfer />}
       <BookingPanel
         state={editing ? { mode: 'edit', booking: editing } : null}
         onClose={() => {
@@ -369,9 +373,16 @@ function prefillBooking(
     ...(!booking.payeeId && prefill.payeeId
       ? { payeeId: prefill.payeeId, payeeName: prefill.payeeName }
       : {}),
-    ...(open && prefill.categoryId
+    ...(open && (prefill.categoryId || prefill.incomeTypeId)
       ? {
-          splits: [{ ...only, categoryId: prefill.categoryId, categoryName: prefill.categoryName }],
+          splits: [
+            {
+              ...only,
+              categoryId: prefill.categoryId,
+              categoryName: prefill.categoryName,
+              incomeTypeId: prefill.incomeTypeId ?? null,
+            },
+          ],
         }
       : {}),
   };
@@ -384,6 +395,7 @@ function InboxBody({
   bankAccountId,
   readSource,
   onEdit,
+  onTransferConfirmed,
   loadingId,
   onSavings,
 }: {
@@ -393,6 +405,7 @@ function InboxBody({
   bankAccountId?: string | undefined;
   readSource?: string | undefined;
   onEdit: (id: string, prefill?: BookingPrefill) => void;
+  onTransferConfirmed: (id: string) => void;
   loadingId: string | null;
   onSavings: (proposal: SavingsExecutionProposal) => void;
 }) {
@@ -401,6 +414,7 @@ function InboxBody({
       <AccountBankInboxBody
         accountId={bankAccountId}
         onEdit={onEdit}
+        onTransferConfirmed={onTransferConfirmed}
         loadingId={loadingId}
         onSavings={onSavings}
       />
@@ -410,6 +424,7 @@ function InboxBody({
       <ReadSourceMovementsBody
         sourceId={readSource}
         onEdit={onEdit}
+        onTransferConfirmed={onTransferConfirmed}
         loadingId={loadingId}
         onSavings={onSavings}
       />
@@ -430,6 +445,7 @@ function InboxBody({
         loadingMore={false}
         loadMore={() => undefined}
         onEdit={onEdit}
+        onTransferConfirmed={onTransferConfirmed}
         loadingId={loadingId}
         onSavings={onSavings}
         detailView
@@ -441,6 +457,7 @@ function InboxBody({
         entryIds={entryIds}
         bankSource={bankSource}
         onEdit={onEdit}
+        onTransferConfirmed={onTransferConfirmed}
         loadingId={loadingId}
         onSavings={onSavings}
       />
@@ -449,6 +466,7 @@ function InboxBody({
     <PaginatedInboxBody
       bankSource={bankSource}
       onEdit={onEdit}
+      onTransferConfirmed={onTransferConfirmed}
       loadingId={loadingId}
       onSavings={onSavings}
     />
@@ -457,6 +475,7 @@ function InboxBody({
 
 type InboxBodyProps = {
   onEdit: (id: string, prefill?: BookingPrefill) => void;
+  onTransferConfirmed: (id: string) => void;
   loadingId: string | null;
   onSavings: (proposal: SavingsExecutionProposal) => void;
 };
@@ -960,6 +979,7 @@ function InboxBodyContent({
   loadingMore,
   loadMore,
   onEdit,
+  onTransferConfirmed,
   loadingId,
   onSavings,
 }: InboxBodyProps & {
@@ -995,9 +1015,14 @@ function InboxBodyContent({
   const search: Partial<InboxSearch> = accountScoped ? {} : routeSearch;
   const navigate = useNavigate();
   const writes = useLedgerWrites();
+  const pendingPatches = usePendingBookingPatches();
   const write = useBudgetWrite();
   const [busy, setBusy] = useState<string | null>(null);
   const [learnBookingId, setLearnBookingId] = useState<string | null>(null);
+  const offerBankRule = (id: string, transfer?: boolean) => {
+    if (transfer) onTransferConfirmed(id);
+    else setLearnBookingId(id);
+  };
   const [shown, setShown] = useState(INBOX_PAGE_SIZE);
   const [expandedTitle, setExpandedTitle] = useState<string | null>(null);
   const [selectedBank, setSelectedBank] = useState<Set<string>>(new Set());
@@ -1258,9 +1283,6 @@ function InboxBodyContent({
                     Betrag
                   </th>
                   <th scope="col">Aktion</th>
-                  <th scope="col">
-                    <span className="sr-only">Weitere Aktionen</span>
-                  </th>
                 </tr>
               </thead>
             ) : (
@@ -1289,7 +1311,7 @@ function InboxBodyContent({
                     }
                   >
                     {!account && <td className="rev-mark" />}
-                    <th scope="rowgroup" colSpan={account ? 7 : bankLayout ? 6 : 2}>
+                    <th scope="rowgroup" colSpan={bankLayout ? 6 : 2}>
                       {account ? (
                         <BankAccountHeader
                           account={account}
@@ -1421,7 +1443,7 @@ function InboxBodyContent({
                                   }
                                   onBankPrepare={prepareBank}
                                   detailView={detailView || groupByTitle}
-                                  onBankConfirmed={setLearnBookingId}
+                                  onBankConfirmed={offerBankRule}
                                   busy={
                                     busy === item.id ||
                                     (loadingId !== null &&
@@ -1442,7 +1464,9 @@ function InboxBodyContent({
                                   onConfirmInline={(id, patch) =>
                                     writes.patch.mutate({ id, patch })
                                   }
-                                  confirming={writes.patch.isPending}
+                                  confirming={
+                                    item.type === 'booking' && pendingPatches.has(item.bookingId)
+                                  }
                                 />
                               ))),
                         ];
@@ -1505,7 +1529,7 @@ function InboxRow({
   onBankSelect: ((checked: boolean) => void) | undefined;
   onBankPrepare: (id: string, suggestion: PreparedBankSuggestion | undefined) => void;
   detailView?: boolean;
-  onBankConfirmed: (id: string) => void;
+  onBankConfirmed: (id: string, transfer?: boolean) => void;
   item: TaskEntry;
   busy: boolean;
   onEdit: (id: string, prefill?: BookingPrefill) => void;
@@ -1611,6 +1635,7 @@ function InboxRow({
                   : maskMoneyText(item.detail ?? '')}
           </span>
         )}
+        {item.type === 'booking' && <QueuedChangeStatus bookingId={item.bookingId} />}
         {item.type === 'booking' && item.status !== 'reconciled' && (
           <BookingAssignmentReview
             id={item.bookingId}
@@ -1722,7 +1747,7 @@ function BankInboxRow({
   selected: boolean;
   onSelect: ((checked: boolean) => void) | undefined;
   onPrepared: (id: string, suggestion: PreparedBankSuggestion | undefined) => void;
-  onConfirmed: (id: string) => void;
+  onConfirmed: (id: string, transfer?: boolean) => void;
   onEdit: (id: string, prefill?: BookingPrefill) => void;
   onConfirm: (id: string) => void;
   onConfirmInline: (id: string, patch: BookingPatch) => void;
@@ -1730,8 +1755,6 @@ function BankInboxRow({
   busy: boolean;
 }) {
   useAmountPrivacy();
-  const isPhone = useIsPhone();
-  const [candidate, setCandidate] = useState<PreparedBankSuggestion>();
   const [merge, setMerge] = useState<PreparedBankSuggestion>();
   const [rule, setRule] = useState<PreparedBankSuggestion>();
   // Bulk preparation skips untouched candidate renders, while handlers use the latest actions.
@@ -1743,10 +1766,7 @@ function BankInboxRow({
   const resolveRow = useCallback(() => rowActions.current.onResolve(), []);
   const prepared = merge ?? rule;
   const prepareCandidate = useCallback(
-    (suggestion: PreparedBankSuggestion | undefined) => {
-      setCandidate(suggestion);
-      onPrepared(item.id, suggestion);
-    },
+    (suggestion: PreparedBankSuggestion | undefined) => onPrepared(item.id, suggestion),
     [onPrepared, item.id],
   );
   const prepareRule = useCallback(
@@ -1774,7 +1794,6 @@ function BankInboxRow({
   const data =
     item.type === 'booking' ? item : item.type === 'stored' ? item.bankCandidate : undefined;
   const suggestion = item.type === 'stored' ? item.bankCandidate?.suggestion : undefined;
-  const rowPrepared = item.type === 'booking' ? prepared : candidate;
   if (bankLayout && item.type === 'booking')
     return (
       <BankBookingRow
@@ -1806,7 +1825,6 @@ function BankInboxRow({
         <>
           <BankCandidate
             id={item.refId}
-            triggerLabel={bankLayout ? (candidate?.bulkSafe ? 'Bestätigen' : 'Prüfen') : undefined}
             disabled={busy}
             description={
               data
@@ -1816,11 +1834,9 @@ function BankInboxRow({
             onConfirmed={onConfirmed}
             onPrepared={prepareCandidate}
           />
-          {!bankLayout && (
-            <Button size="sm" variant="ghost" disabled={busy} onClick={onResolve}>
-              Nicht übernehmen
-            </Button>
-          )}
+          <Button size="sm" variant="ghost" disabled={busy} onClick={onResolve}>
+            Nicht übernehmen
+          </Button>
         </>
       ) : item.type === 'booking' ? (
         <BankReview suggestion={prepared}>
@@ -1846,83 +1862,6 @@ function BankInboxRow({
       ) : null}
     </div>
   );
-  if (bankLayout)
-    return (
-      <tr className="rev-row bank-inbox-row bank-v1-row" data-testid="inbox-row">
-        <td className="bank-v1-select">
-          {onSelect && !isPhone && (
-            <label className="bank-select">
-              <input
-                type="checkbox"
-                checked={selected}
-                disabled={busy}
-                aria-label={`Bankzeile auswählen: ${data?.payeeName ?? data?.memo ?? item.id}`}
-                onChange={(event) => onSelect(event.target.checked)}
-              />
-            </label>
-          )}
-        </td>
-        <td className="bank-v1-payee">
-          <strong>
-            {data?.payeeName || data?.memo || (item.type === 'stored' ? item.title : 'Bankumsatz')}
-          </strong>
-          <span>{data ? shortDay(data.date) : 'Datum nicht verfügbar'}</span>
-          <small className="bank-v1-phone-source">
-            {data?.accountName} · {item.type === 'stored' ? 'Bank-Sync' : 'Bankbuchung'}
-          </small>
-        </td>
-        <td className="bank-v1-source">
-          <span>{data?.accountName ?? 'Konto nicht verfügbar'}</span>
-          <small>{item.type === 'stored' ? 'Bank-Sync' : 'Bankbuchung'}</small>
-        </td>
-        <td className="bank-v1-suggestion">
-          <span
-            title={suggestion?.label}
-            className={`bank-suggestion-pill${rowPrepared?.bulkSafe ? ' is-safe' : ''}`}
-          >
-            {rowPrepared?.bulkSafe ? (
-              <Check size={14} aria-hidden="true" />
-            ) : (
-              <CircleHelp size={14} aria-hidden="true" />
-            )}
-            {rowPrepared?.label ??
-              (suggestion?.needsReview ? 'Unbekannt' : suggestion?.label) ??
-              'Unbekannt'}
-          </span>
-        </td>
-        <td className="bank-v1-amount num">
-          {data ? nativeCurrency(data.amountCents, data.currency) : '—'}
-        </td>
-        <td className="bank-v1-action">{actions}</td>
-        <td className="bank-v1-more">
-          {(item.type === 'stored' || onSelect) && (
-            <KontenMenu
-              label="Weitere Aktionen"
-              icon={<MoreHorizontal size={16} aria-hidden="true" />}
-              iconOnly
-            >
-              {onSelect && isPhone && (
-                <label className="bank-select">
-                  <input
-                    type="checkbox"
-                    checked={selected}
-                    disabled={busy}
-                    aria-label={`Bankzeile auswählen: ${data?.payeeName ?? data?.memo ?? item.id}`}
-                    onChange={(event) => onSelect(event.target.checked)}
-                  />
-                  Auswählen
-                </label>
-              )}
-              {item.type === 'stored' && (
-                <Button variant="ghost" disabled={busy} onClick={onResolve}>
-                  Nicht übernehmen
-                </Button>
-              )}
-            </KontenMenu>
-          )}
-        </td>
-      </tr>
-    );
   return (
     <tr className="rev-row bank-inbox-row" data-testid="inbox-row">
       <td className="rev-mark">
@@ -1957,6 +1896,7 @@ function BankInboxRow({
               : ''}
         </span>
         {suggestion && <span>{suggestion.label}</span>}
+        {item.type === 'booking' && <QueuedChangeStatus bookingId={item.bookingId} />}
       </td>
       <td className="rev-act kact">{actions}</td>
     </tr>

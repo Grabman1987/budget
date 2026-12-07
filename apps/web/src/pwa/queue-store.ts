@@ -1,6 +1,10 @@
+import { apiErrorText } from '../api/error-text';
 import type { BookingCreate, BookingPatch } from '../ledger/api';
 import type { BookingDraft } from '../ledger/booking-model';
 import type { AccountType } from '../ledger/types';
+
+export const LEGACY_LOCK_REASON =
+  'Der Zeitraum ist gesperrt. Öffne ihn wieder oder ändere das Datum.';
 
 export interface QueuedBooking {
   id: string;
@@ -11,6 +15,7 @@ export interface QueuedBooking {
   reason?: string;
   /** The server refused this entry (4xx or an unhandled 500): parked as a draft, never retried. */
   rejected?: true;
+  rejectionCode?: string;
   /** Server error id of a rejected 500, for the log lookup (#1144). */
   errorId?: string;
   /** A lost response might already have booked this exact payload. Resolve before editing. */
@@ -119,26 +124,49 @@ export const clearChoices = () => access('choices', 'readwrite', (s) => s.clear(
 
 // All tab writers share a lock. The fallback still serializes one page; API keys guard delivery.
 let pending: Promise<unknown> = Promise.resolve();
-export function withQueueLock<T>(fn: () => Promise<T>): Promise<T> {
-  if (navigator.locks) return navigator.locks.request('budget-capture', fn);
-  const next = pending.then(fn, fn);
-  pending = next.catch(() => undefined);
-  return next;
+export async function withQueueLock<T>(fn: () => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  const code = 'queue_lock_timeout';
+  const error = Object.assign(new Error(apiErrorText({ code })), { code });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(error);
+      controller.abort();
+    }, 25_000);
+  });
+  const acquired = () => {
+    clearTimeout(timer);
+    // Also fence late acquisition in the page-local fallback.
+    if (controller.signal.aborted) throw error;
+    return fn();
+  };
+  try {
+    const locks = navigator.locks;
+    const next = locks
+      ? locks.request(DATABASE, { signal: controller.signal }, acquired)
+      : pending.then(acquired);
+    if (!locks) pending = next.catch(() => undefined);
+    return await Promise.race([next, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function editQueued(id: string, input: BookingCreate, draft: BookingDraft) {
   await withQueueLock(async () => {
     const current = (await listQueue()).find((item) => item.id === id);
-    if (!current) throw new Error('Dieser Eintrag wurde bereits gesendet oder gelöscht.');
+    if (!current) throw new Error('Dieser Eintrag wurde bereits gesendet oder verworfen.');
     if (current.uncertain)
       throw new Error(
-        'Prüfe zuerst mit „Jetzt senden“, ob der Server diese Buchung schon erhalten hat.',
+        'Prüfe zuerst mit „Erneut senden“, ob der Server diese Buchung schon erhalten hat.',
       );
-    const { reason, rejected, errorId, ...rest } = current;
+    const { reason, rejected, rejectionCode, errorId, ...rest } = current;
     void reason;
     void rejected;
+    void rejectionCode;
     void errorId;
-    if (current.change) throw new Error('Diese Änderung kann nur gesendet oder gelöscht werden.');
+    if (current.change) throw new Error('Diese Änderung kann nur gesendet oder verworfen werden.');
     await putQueued({ ...rest, input, draft });
   });
 }
@@ -147,7 +175,7 @@ export async function removeQueued(id: string) {
     const current = (await listQueue()).find((item) => item.id === id);
     if (current?.uncertain)
       throw new Error(
-        'Prüfe zuerst mit „Jetzt senden“, ob der Server diese Buchung schon erhalten hat.',
+        'Prüfe zuerst mit „Erneut senden“, ob der Server diese Buchung schon erhalten hat.',
       );
     await deleteQueued(id);
   });
@@ -234,7 +262,7 @@ export const queuedStatus = (item: QueuedBooking) =>
   isQueuedSending(item.id) || item.sending
     ? 'Wird gesendet'
     : item.rejected
-      ? 'Buchung abgelehnt'
-      : item.reason || item.uncertain
-        ? 'Fehlgeschlagen'
-        : 'Lokal gespeichert';
+      ? 'Vom Server abgelehnt'
+      : item.uncertain
+        ? 'Empfang noch unklar'
+        : 'Noch nicht gesendet';

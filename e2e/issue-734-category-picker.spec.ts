@@ -3,7 +3,7 @@ import {
   openAccountCapture,
   redesignLoaded,
   accountBankReview,
-  bankPreviewControl,
+  openBankPreview,
   contactShareControl,
 } from './ledger-helpers';
 
@@ -265,7 +265,7 @@ for (const profile of ['configured', 'desktop1440'] as const) {
           expect(actual.coarse).toBe(expected.hasTouch ?? false);
           await accountBankReview(page);
           const queue = page.getByRole('region', { name: 'Bankumsätze prüfen', exact: true });
-          await (await bankPreviewControl(queue)).click();
+          await openBankPreview(queue);
           const bankSelect = queue.getByRole('combobox', { name: 'Kategorie', exact: true });
           await expect(bankSelect.locator('optgroup')).toHaveCount(2);
           expect(

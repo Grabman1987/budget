@@ -75,15 +75,11 @@ test('a matching transfer rule displays one state on the phone grid and waits fo
   };
   await page.goto('/konten/pruefen');
   const row = page.getByTestId('inbox-row').filter({ hasText: 'Synthetic platform' });
-  const confirm = row.getByRole('button', { name: /^Vorschlag bestätigen/ });
-  await expect(
-    row.getByRole('button', {
-      name: 'Vorschlag bestätigen: Überweisung an Synthetic depot',
-    }),
-  ).toBeVisible();
+  const confirm = row.getByRole('button', { name: /^Buchung bestätigen/ });
+  await expect(row.locator('.bank-inline-value')).toHaveText('Synthetic depot');
   for (const theme of ['light', 'dark'] as const) {
     await setTheme(page, theme);
-    await expect(row.locator('.bank-suggestion-pill')).toHaveCount(1);
+    await expect(row.locator('.bank-inline-value')).toHaveCount(1);
     await expect(row).not.toContainText(/Empfänger fehlt|Kategorie fehlt|Kategorie prüfen/);
     await expect(confirm).toBeEnabled();
     expect(await balances()).toEqual([10000, 0]);

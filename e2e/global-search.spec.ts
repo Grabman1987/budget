@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { join } from 'node:path';
 import { sampleTest as test, expect } from './sample';
+import { test as isolatedTest } from './isolated-ledger';
 import { bookingSearch } from './ledger-helpers';
 
 test.describe.configure({ timeout: 120_000 });
@@ -27,6 +28,55 @@ async function openSearch(page: Page, mobile: boolean) {
   await expect(input).toBeFocused();
   return input;
 }
+
+isolatedTest(
+  'header search counts and loads older bookings',
+  async ({ page, isolatedLedger }, info) => {
+    const headers = { origin: isolatedLedger.origin };
+    const account = await page.request.post('/api/accounts', {
+      headers,
+      data: {
+        name: 'Testkonto',
+        type: 'checking',
+        role: 'budget',
+        onBudget: true,
+        openingDate: '2022-01-01',
+      },
+    });
+    expect(account.status()).toBe(201);
+    const accountId = (await account.json()).account.id as string;
+    for (let day = 1; day <= 7; day++) {
+      const response = await page.request.post('/api/bookings', {
+        headers: { ...headers, 'Idempotency-Key': `search-history-${day}` },
+        data: {
+          type: 'booking',
+          accountId,
+          date: `2023-01-0${day}`,
+          amountCents: -1440,
+          memo: `Anna und Berta Muster, Beleg ${day}`,
+          splits: [{ amountCents: -1440 }],
+        },
+      });
+      expect(response.status()).toBe(201);
+    }
+    await page.goto('/konten');
+    const input = await openSearch(page, info.project.name !== 'desktop');
+    await input.fill('Anna Muster');
+    const dialog = page.getByRole('dialog', { name: 'Suchen', exact: true });
+    const bookings = dialog
+      .getByRole('group', { name: 'Buchungen', exact: true })
+      .getByRole('option');
+    await expect(dialog.getByRole('status').filter({ hasText: '7 Buchungen' })).toBeVisible();
+    await expect(bookings).toHaveCount(5);
+    await expect(bookings.first()).toContainText('07.01.2023');
+    const more = dialog.getByRole('button', { name: 'Weitere laden', exact: true });
+    await more.click();
+    await expect(bookings).toHaveCount(7);
+    await expect(bookings.last()).toContainText('01.01.2023');
+    await expect(dialog.getByRole('status').filter({ hasText: '7 Buchungen' })).toBeVisible();
+    await expect(more).toHaveCount(0);
+  },
+);
 
 test('global search: keyboard, account navigation, and unchanged booking-list search', async ({
   page,

@@ -1,4 +1,11 @@
-import { createTestDatabase, schema, type Db, type GlobalSearchResult } from '@budget/db';
+import {
+  createTestDatabase,
+  schema,
+  type Db,
+  type GlobalSearchPage,
+  type GlobalSearchResult,
+} from '@budget/db';
+import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -61,6 +68,83 @@ function seed(name: string, id: string, deletedAt: string | null = null) {
     .run();
 }
 describe('global search API', () => {
+  it('finds older payee, contact split and memo matches across the full ledger', async () => {
+    seed('Testkonto', 'fixture');
+    db.insert(schema.payee).values({ id: 'pair', name: 'Anna & Berta Muster' }).run();
+    db.insert(schema.contact).values({ id: 'person', name: 'Anna Muster' }).run();
+    db.insert(schema.booking)
+      .values(
+        [
+          { id: 'pair-booking', date: '2023-01-03', payeeId: 'pair' },
+          { id: 'contact-booking', date: '2023-01-02' },
+          { id: 'memo-booking', date: '2023-01-01', memo: 'Für Anna Muster' },
+          ...Array.from({ length: 205 }, (_, i) => ({ id: `noise-${i}`, date: '2026-01-01' })),
+        ].map((row) => ({ accountId: 'fixture', amountCents: -1440, ...row })),
+      )
+      .run();
+    db.insert(schema.bookingSplit)
+      .values({
+        id: 'person-split',
+        bookingId: 'contact-booking',
+        contactId: 'person',
+        amountCents: -1440,
+      })
+      .run();
+    expect(
+      (await results('Anna Muster')).filter((row) => row.kind === 'booking').map((row) => row.id),
+    ).toEqual(['pair-booking', 'contact-booking', 'memo-booking']);
+  });
+  it('combines tokens across split aliases, bank fields and exact local amounts', async () => {
+    seed('Testkonto', 'fixture');
+    db.insert(schema.contact).values({ id: 'root', name: 'Kontaktperson' }).run();
+    db.insert(schema.contact)
+      .values({ id: 'person', name: 'Früherer Kontakt', mergedIntoId: 'root' })
+      .run();
+    db.insert(schema.contactAlias)
+      .values({
+        id: 'person-alias',
+        contactId: 'root',
+        alias: 'Märzstraße',
+        aliasNorm: 'märzstraße',
+      })
+      .run();
+    db.insert(schema.booking)
+      .values([
+        {
+          id: 'match',
+          accountId: 'fixture',
+          date: '2023-01-01',
+          amountCents: -1440,
+          bankRawPayee: 'CAFÉ',
+          bankRawText: 'Zähler',
+          status: 'pending',
+        },
+        {
+          id: 'wrong-amount',
+          accountId: 'fixture',
+          date: '2023-01-01',
+          amountCents: -14400,
+          bankRawPayee: 'CAFÉ',
+          bankRawText: 'Zähler',
+        },
+      ])
+      .run();
+    db.insert(schema.bookingSplit)
+      .values([
+        { id: 'split-1', bookingId: 'match', contactId: 'person', amountCents: -1440 },
+        { id: 'split-2', bookingId: 'wrong-amount', contactId: 'person', amountCents: -14400 },
+      ])
+      .run();
+    for (const query of ['CAFE zaehler Maerzstrasse 14.40', 'marzstrasse café zähler 14,40']) {
+      expect(
+        (await results(query)).filter((row) => row.kind === 'booking').map((row) => row.id),
+      ).toEqual(['match']);
+    }
+    db.update(schema.contactAlias).set({ deletedAt: '2026-01-01T00:00:00Z' }).run();
+    expect((await results('cafe maerzstrasse')).filter((row) => row.kind === 'booking')).toEqual(
+      [],
+    );
+  });
   it('requires the session guard before any search result', async () => {
     seed('Muster', 'live');
     allowed = false;
@@ -94,13 +178,16 @@ describe('global search API', () => {
     seed('Muster normal', 'normal');
     expect(await results('%_\\')).toHaveLength(5);
     expect(await results('übung')).toHaveLength(5);
-    expect(await results("' OR 1=1 --")).toEqual([]);
+    expect(await results("' OR 999=999 --")).toEqual([]);
   });
   it('rejects missing, blank, short and overlong queries and returns an empty result for no match', async () => {
     expect((await app.request('/api/search')).status).toBe(400);
     for (const q of [' ', 'x', 'x'.repeat(201), ' '.repeat(201) + 'ok'])
       expect((await request(q)).status).toBe(400);
     expect(await results('Absent')).toEqual([]);
+    seed('Testkonto', 'fixture');
+    expect(await results('\u0301\u0301')).toEqual([]);
+    expect((await app.request('/api/search?q=Muster&bookingCursor=invalid')).status).toBe(400);
   });
   it('does not expose a booking on a deleted account', async () => {
     seed('Muster', 'hidden', '2026-09-02T00:00:00Z');
@@ -154,6 +241,7 @@ describe('global search API', () => {
       .run();
     expect((await results('')).map((r) => r.id)).toEqual(['recent', 'older', 'newer']);
     expect((await results('sythntz')).map((r) => r.id)).toEqual(['recent']);
+    expect((await results('−1')).filter((row) => row.kind === 'booking')).toHaveLength(2);
     const amount = await results('1.234,56');
     expect(amount.map((r) => r.id)).toEqual(['recent']);
     expect(amount[0]?.detail).toContain('−1.234,56 USD');
@@ -232,8 +320,12 @@ describe('global search API', () => {
       ).toBe(400);
     }
   });
-  it('prioritizes matching recent choices before applying the per-kind result limit', async () => {
+  it('prioritizes matching recent lookup choices and paginates bookings by descending date', async () => {
     for (let i = 0; i < 8; i++) seed(`Muster ${i}`, `item-${i}`);
+    db.update(schema.booking)
+      .set({ date: '2023-01-02' })
+      .where(eq(schema.booking.id, 'item-0'))
+      .run();
     const response = await app.request(
       '/api/search?q=Muster&recent=' +
         encodeURIComponent(
@@ -244,12 +336,31 @@ describe('global search API', () => {
         ),
     );
     expect(response.status).toBe(200);
-    const found = ((await response.json()) as { results: GlobalSearchResult[] }).results;
-    for (const kind of ['category', 'booking']) {
-      expect(found.filter((r) => r.kind === kind)).toHaveLength(5);
-      expect(found.find((r) => r.kind === kind)?.id).toBe(
-        kind === 'category' ? 'item-7' : 'item-0',
-      );
-    }
+    const page = (await response.json()) as GlobalSearchPage;
+    const found = page.results;
+    expect(found.filter((r) => r.kind === 'category')).toHaveLength(5);
+    expect(found.find((r) => r.kind === 'category')?.id).toBe('item-7');
+    expect(found.filter((r) => r.kind === 'booking').map((r) => r.id)).toEqual([
+      'item-7',
+      'item-6',
+      'item-5',
+      'item-4',
+      'item-3',
+    ]);
+    expect(page.bookingTotal).toBe(8);
+    expect(page.nextBookingCursor).toBe('2026-09-01:item-3');
+    // A deletion on the first page must not skip the next older match.
+    db.update(schema.booking)
+      .set({ deletedAt: '2026-09-02T00:00:00Z' })
+      .where(eq(schema.booking.id, 'item-7'))
+      .run();
+    const next = await app.request(
+      '/api/search?q=Muster&bookingCursor=' + encodeURIComponent(page.nextBookingCursor!),
+    );
+    expect(await next.json()).toMatchObject({
+      results: [{ id: 'item-2' }, { id: 'item-1' }, { id: 'item-0' }],
+      bookingTotal: 7,
+      nextBookingCursor: null,
+    });
   });
 });

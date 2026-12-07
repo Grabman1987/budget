@@ -7,8 +7,8 @@ import {
   MobileSheetContext,
 } from '@budget/ui';
 import { closeEntryMonth, matchesSearch, todayInVienna } from '@budget/domain';
-import type { GlobalSearchResult, SearchKind } from '@budget/db';
-import { useQuery } from '@tanstack/react-query';
+import type { GlobalSearchPage, GlobalSearchResult, SearchKind } from '@budget/db';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { Search } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -382,21 +382,27 @@ export function SearchResults({
   const history = recent.filter(
     (r) => r.kind !== 'page' && r.kind !== 'report' && r.kind !== 'action',
   );
-  const search = useQuery({
+  const search = useInfiniteQuery({
     queryKey: [...LEDGER_KEY, 'global-search', query, history],
-    queryFn: () =>
-      request<{ results: GlobalSearchResult[] }>(
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      request<GlobalSearchPage>(
         'GET',
-        `/api/search?q=${encodeURIComponent(query)}${history.length ? `&recent=${encodeURIComponent(JSON.stringify(history))}` : ''}`,
+        `/api/search?q=${encodeURIComponent(query)}${history.length ? `&recent=${encodeURIComponent(JSON.stringify(history))}` : ''}${pageParam ? `&bookingCursor=${encodeURIComponent(pageParam)}` : ''}`,
       ),
+    getNextPageParam: (page) => page.nextBookingCursor ?? undefined,
     enabled: open && (text.length === 0 || text.length >= 2) && query === text,
     retry: false,
     gcTime: 0,
   });
   const loading =
     (text.length === 0 || text.length >= 2) &&
-    (query !== text || search.isPending || search.isFetching);
-  const remote = !loading && query === text && !search.isError ? (search.data?.results ?? []) : [];
+    (query !== text || search.isPending || (search.isFetching && !search.isFetchingNextPage));
+  const pages = !loading && query === text ? (search.data?.pages ?? []) : [];
+  const remote = pages.flatMap((page) => page.results);
+  const bookingTotal =
+    palette || !kind || kind === 'booking' ? (pages.at(-1)?.bookingTotal ?? 0) : 0;
+  const canLoadMore = bookingTotal > 0 && search.hasNextPage;
   const candidates = [
     ...remote.filter(
       (item) => !palette || text || recent.some((r) => itemKey(r) === itemKey(item)),
@@ -443,6 +449,7 @@ export function SearchResults({
     if ((a.kind === 'action') !== (b.kind === 'action'))
       return (a.kind === 'action') === preferActions ? -1 : 1;
     const rank = (item: PaletteItem) => {
+      if (text && item.kind === 'booking') return recent.length;
       const position = recent.findIndex((r) => itemKey(r) === itemKey(item));
       return position < 0 ? recent.length : position;
     };
@@ -450,6 +457,8 @@ export function SearchResults({
   });
   const hits = results.filter((r) => r.kind !== 'action').length;
   const actions = results.length - hits;
+  const displayedBookings = results.filter((r) => r.kind === 'booking').length;
+  const totalHits = hits + Math.max(0, bookingTotal - displayedBookings);
   const index = Math.min(active, results.length - 1);
   useEffect(() => {
     if (open && index >= 0)
@@ -574,13 +583,13 @@ export function SearchResults({
           <div className="global-search-status" id={`${listId}-status`} role="status">
             {loading
               ? 'Suche wird geladen …'
-              : search.isError
+              : search.isError && !search.isFetchNextPageError
                 ? 'Die Suche ist nicht verfügbar.'
                 : results.length === 0
                   ? 'Keine Treffer.'
-                  : `${hits} Treffer · ${actions} globale Aktionen · zuletzt verwendet zuerst · ? Tastenkürzel`}
+                  : `${totalHits} Treffer${bookingTotal ? ` · ${bookingTotal} ${bookingTotal === 1 ? 'Buchung' : 'Buchungen'}` : ''} · ${actions} globale Aktionen · ? Tastenkürzel`}
           </div>
-          {query === text && search.isError && (
+          {query === text && search.isError && !search.isFetchNextPageError && (
             <button type="button" className="btn btn-ghost" onClick={() => void search.refetch()}>
               Erneut versuchen
             </button>
@@ -617,6 +626,28 @@ export function SearchResults({
                 </div>
               ))}
           </div>
+          {canLoadMore && (
+            <>
+              {search.isFetchNextPageError && (
+                <p role="status">Weitere Buchungen konnten nicht geladen werden.</p>
+              )}
+              <button
+                type="button"
+                className="btn btn-ghost"
+                aria-disabled={search.isFetchingNextPage}
+                onClick={(event) => {
+                  if (search.isFetchingNextPage) return;
+                  const button = event.currentTarget;
+                  void search.fetchNextPage().then((page) => {
+                    if (!page.hasNextPage && document.activeElement === button)
+                      input.current?.focus({ preventScroll: true });
+                  });
+                }}
+              >
+                {search.isFetchingNextPage ? 'Weitere Buchungen werden geladen …' : 'Weitere laden'}
+              </button>
+            </>
+          )}
           {palette && (
             <button
               type="button"
