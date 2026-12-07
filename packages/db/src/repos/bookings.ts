@@ -163,11 +163,28 @@ export interface WriteOptions {
 /** Fields of a reconciled booking that stay editable without an unlock (no effect on any figure). */
 const FREE_ON_RECONCILED = new Set(['flag', 'memo']);
 
-function assertUnlocked(tx: Executor, rows: readonly BookingRow[], options: WriteOptions): void {
+/** A spending split nobody assigned yet: no category, transfer or contact. */
+const hasOpenSplit = (tx: Executor, bookingId: string) =>
+  loadSplits(tx, bookingId).some(
+    (s) => s.amountCents < 0 && !s.categoryId && !s.transferId && !s.contactId,
+  );
+
+function assertUnlocked(
+  tx: Executor,
+  rows: readonly BookingRow[],
+  options: WriteOptions,
+  /**
+   * A booking confirmed in review without a category is still listed there as open: finishing it
+   * must not need an unlock, or the owner can never complete it. Reconciled rows stay locked.
+   */
+  openReviewedOk = false,
+): void {
   if (options.unlockReconciled) return;
   const locked = rows.filter((r) => r.status === 'reconciled').map((r) => r.id);
   if (locked.length > 0) throw new ReconciledLockedError(locked);
-  const reviewed = rows.filter((r) => bookingReviewedOn(tx, r.id)).map((r) => r.id);
+  const reviewed = rows
+    .filter((r) => bookingReviewedOn(tx, r.id) && !(openReviewedOk && hasOpenSplit(tx, r.id)))
+    .map((r) => r.id);
   if (reviewed.length > 0)
     throw new ReconciledLockedError(
       reviewed,
@@ -1043,7 +1060,7 @@ function updateBookingImpl(
     const touchesLocked = Object.entries(patch).some(
       ([key, value]) => value !== undefined && !FREE_ON_RECONCILED.has(key),
     );
-    if (touchesLocked) assertUnlocked(tx, [cur], options);
+    if (touchesLocked) assertUnlocked(tx, [cur], options, true);
     const curSplits = loadSplits(tx, id);
     // Split-level transfers are changed by deleting and re-creating them, on both sides.
     const splitTransfer =
