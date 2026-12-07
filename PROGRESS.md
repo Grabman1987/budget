@@ -6,8 +6,28 @@ document.
 
 ## Status
 
-- Phase: **0 – inventory done, waiting at STOPP 1** (plan approval).
-- Next action: owner approves or changes the plan below; then Phase 1.
+- Phase: **1 – built and released (train #1418), waiting at STOPP 2** (owner demo on real rows).
+- Next action: owner tries the Phase 1 flows on the phone; then Phase 2 (duplicates, planned
+  payments with deviation, payee alias, duplicate report → STOPP 3).
+
+### Phase 1 – delivered
+
+- Shared matching engine `packages/domain/src/matching/` (amount ± tolerance, date ± window,
+  account / counter-account); defaults ±7 days, tolerance configurable (#1413).
+- Imported bank booking → transfer: `POST /api/bookings/:id/transfer`, optional fee split, card
+  settlement, accounts selectable in the review picker, “always book like this” rule (#1417).
+- Review list: whole booking editable in the row, single confirm check at the far right, row click
+  opens the booking dialog, “Zu verteilen” for inflows, account search (#1422).
+- Write recovery in review: per-row pending state, request timeouts, readable queue panel
+  (#1415, #1421).
+- Search recall: per-word search over payee, contact, memo and bank text, load more (#1420).
+- No migration; existing bookings unchanged.
+
+### Phase 1 – still open
+
+- The existing ad-hoc matchers do not use the shared engine yet (moves to Phase 2).
+- Root cause of the “cannot save” report on the phone is unproven; three plausible causes are
+  covered, confirmation on the owner's device is pending.
 
 ## Phase 0 – findings (code only, main 73f2770)
 
@@ -108,3 +128,4 @@ See the owner's local review document for the full plan with effort and risks.
 ## Changelog
 
 - 05.12.2026: Phase 0 inventory.
+- 07.12.2026: Phase 1 released with train #1418.
