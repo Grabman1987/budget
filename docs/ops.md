@@ -26,7 +26,7 @@ consents are needed for F2. See [month-close contract](month-close.md).
 ```
 GitHub main ──(CI green, then Deploy workflow, FLY_API_TOKEN)──> Fly remote builder ──> image
                                                                           │
-                     Fly machine (fra, shared-cpu-1x, exactly one)        ▼
+                     Fly machine (fra, shared-cpu-2x, exactly one)        ▼
                      ┌──────────────────────────────────────────────────────┐
   phone / desktop ──>│ docker-entrypoint.sh (root: chown /data, then `node`) │
      HTTPS, passkey  │   └─ litestream replicate -exec "node server.js"      │
