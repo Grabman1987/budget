@@ -278,6 +278,9 @@ export function BankBookingRow({
     }
     onConfirmInline(item.bookingId, {
       ...(item.status === 'pending' ? { status: 'confirmed', acceptInReview: true } : {}),
+      // Confirmed in review earlier but still open here (no category): the owner's check is the
+      // explicit release, otherwise the row could never be completed. Reconciled rows stay locked.
+      ...(rules.data?.reviewedOn && item.status !== 'reconciled' ? { unlockReconciled: true } : {}),
       ...(payeeId ? { payeeId } : {}),
       splits: [
         {
