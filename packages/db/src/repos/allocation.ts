@@ -2,12 +2,13 @@ import {
   addMonths,
   assignedMonth,
   incomeBudgetMonth,
+  mulDivRound,
   householdIncomeCents,
   type AllocMonth,
   type AssignedCategory,
   type BudgetMonth,
 } from '@budget/domain';
-import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import {
   account,
   booking,
@@ -16,6 +17,7 @@ import {
   expectedPayment,
   expectedPaymentVersion,
   INCOME_TYPES,
+  payslip,
   rule,
 } from '../schema';
 import { budget } from './queries';
@@ -30,12 +32,61 @@ export function isIncomeCategorySplit(categoryId: string | null, categoryKind: s
 }
 
 /**
+ * Net 13th/14th salary inside the income counted for a month. It already counts as twelfths, so the
+ * payout month must not count it again. Only applies while such a twelfth is counted for the month
+ * (`spread`). Source: the payslips linked to the payout booking. A combined slip (regular and
+ * special pay in one, never split) has no separate net: its special part is estimated by the
+ * gross above the latest earlier regular slip.
+ */
+function paidSpecialCents(
+  db: Executor,
+  counted: ReadonlyArray<{ bookingId: string; cents: number }>,
+  spread: boolean,
+) {
+  if (!spread || counted.length === 0) return 0;
+  const byBooking = new Map<string, number>();
+  for (const s of counted) byBooking.set(s.bookingId, (byBooking.get(s.bookingId) ?? 0) + s.cents);
+  const slips = db
+    .select()
+    .from(payslip)
+    .where(and(isNull(payslip.deletedAt), inArray(payslip.bookingId, [...byBooking.keys()])))
+    .all();
+  let total = 0;
+  for (const [bookingId, cents] of byBooking) {
+    const own = slips.filter((p) => p.bookingId === bookingId);
+    let special = own
+      .filter((p) => p.specialType === 'salary13' || p.specialType === 'salary14')
+      .reduce((a, p) => a + p.netCents, 0);
+    const regular = own.find((p) => p.kind === 'regular');
+    if (special === 0 && regular && regular.grossCents > 0) {
+      const usual = db
+        .select({ grossCents: payslip.grossCents })
+        .from(payslip)
+        .where(
+          and(
+            isNull(payslip.deletedAt),
+            eq(payslip.kind, 'regular'),
+            lt(payslip.month, regular.month),
+          ),
+        )
+        .orderBy(desc(payslip.month))
+        .get()?.grossCents;
+      if (usual && regular.grossCents >= usual * 1.5)
+        special = mulDivRound(regular.netCents, regular.grossCents - usual, regular.grossCents);
+    }
+    total += Math.min(Math.max(special, 0), cents);
+  }
+  return total;
+}
+
+/**
  * Read model for 50/30/20 (C11): what counts in `month` (`YYYY-MM`), ready for the domain's
  * `allocation`. Port of the prototype's `alloc` inputs:
  * - regular income = uncategorised inflows and live income-category splits on budget accounts,
  *   excluding transfer legs, Kapitalerträge, Erstattungen and the income type "Sonderzahlung"; special payments count as
  *   twelfths of the expected yearly
- *   special payments (expected inflows with a yearly rhythm);
+ *   special payments (expected inflows with a yearly rhythm); a 13th/14th salary paid inside a
+ *   salary booking is taken out of that month again (`paidSpecialCents`);
  * - periodic categories count as twelfths of their planned yearly payments;
  * - categories with a windfall share (rule R12) count their planned monthly payment plus that share
  *   of the special payments as twelfths;
@@ -75,7 +126,7 @@ export function allocationMonth(
       .windfallShares ?? {};
 
   const cashless = cashlessContactBookingIds(db);
-  const regularIncome = db
+  const regularSplits = db
     .select({
       bookingId: booking.id,
       cents: bookingSplit.amountCents,
@@ -117,8 +168,20 @@ export function allocationMonth(
         s.cents > 0 &&
         s.incomeTypeId !== INCOME_TYPES.special.id &&
         householdIncomeCents(s.cents, s.incomeTypeId, incomeGroupOf(s.incomeTypeId)) !== 0,
-    )
-    .reduce((a, s) => a + s.cents, 0);
+    );
+  const regularIncome =
+    regularSplits.reduce((a, s) => a + s.cents, 0) -
+    paidSpecialCents(
+      db,
+      regularSplits,
+      payments.some(
+        (p) =>
+          p.kind === 'inflow' &&
+          p.rhythm === 'yearly' &&
+          p.dueMonth === Number(month.slice(5)) &&
+          amountOn(p.id, due(p, 15)) > 0,
+      ),
+    );
 
   const categories = db.select().from(category).where(isNull(category.deletedAt)).all();
   const counted: AssignedCategory[] = categories.flatMap((c): AssignedCategory[] => {
