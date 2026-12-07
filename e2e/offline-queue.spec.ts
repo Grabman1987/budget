@@ -73,7 +73,11 @@ test('offline capture survives reload, edits/deletes locally and sends on reconn
   await pickCategory(next, 'Essen');
   await captureSaveControl(next).click();
   await expect(waiting(page).locator('li')).toHaveCount(2);
-  await waiting(page).locator('li').last().getByRole('button', { name: 'Löschen' }).click();
+  await waiting(page)
+    .locator('li')
+    .last()
+    .getByRole('button', { name: 'Änderung verwerfen' })
+    .click();
   await expect(waiting(page).locator('li')).toHaveCount(1);
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
@@ -125,7 +129,7 @@ test('lost POST response retries the same key with no duplicate booking', async 
   await expect(waiting(page)).toContainText('Serverempfang unklar');
   await expect(waiting(page).getByRole('button', { name: 'Bearbeiten' })).toBeDisabled();
   recovered = true;
-  await waiting(page).getByRole('button', { name: 'Jetzt senden' }).click();
+  await waiting(page).getByRole('button', { name: 'Erneut senden' }).click();
   await expect(waiting(page)).toHaveCount(0);
   expect(checks).toBeGreaterThanOrEqual(1);
   expect(keys).toHaveLength(1);
@@ -141,6 +145,7 @@ test('lost POST response retries the same key with no duplicate booking', async 
 
 test('a connection drop before commit retains one intent through reload and confirms recovery', async ({
   page,
+  context,
 }, info) => {
   const { accountId, panel } = await prepare(page, info);
   let release!: () => void;
@@ -173,13 +178,13 @@ test('a connection drop before commit retains one intent through reload and conf
     release();
   }
   await expect(panel).toBeHidden();
-  await expect(waiting(page).getByRole('status')).toHaveText('Fehlgeschlagen');
+  await expect(waiting(page).getByRole('status')).toHaveText('Empfang noch unklar');
   expect(await bookings(page, accountId)).toEqual([]);
+  await context.setOffline(true);
   await page.reload();
   await expect(waiting(page)).toContainText('Serverempfang unklar');
   recovered = true;
-  // Reload is itself a supported retry trigger; do not race its automatic sender with a click.
-  await page.reload();
+  await context.setOffline(false);
   // #1200: the brief toast is the confirmation; delivery itself is proven by the stored booking.
   await expect(page.getByText('Buchung gesendet.').first()).toBeVisible();
   await expect(waiting(page)).toHaveCount(0);
@@ -206,14 +211,15 @@ test('closed-account conflict and expired session retain the capture until retry
   });
   expect(close.status()).toBe(200);
   await context.setOffline(false);
-  await expect(waiting(page)).toContainText('Konto ist geschlossen');
+  const rejected = page.getByRole('region', { name: 'Nicht gesendete Änderungen', exact: true });
+  await expect(rejected).toContainText('Konto ist geschlossen');
   await page.request.post(`/api/accounts/${accountId}/reopen`, {
     headers: { origin: MAIN_URL },
     data: {},
   });
   const cookies = await context.cookies();
   await context.clearCookies();
-  await waiting(page).getByRole('button', { name: 'Jetzt senden' }).click();
+  await rejected.getByRole('button', { name: 'Erneut senden' }).click();
   await expect(waiting(page)).toContainText('Bitte erneut anmelden');
   // Restore a valid owner session; the real passkey ceremony is covered by auth.spec.ts.
   await context.addCookies(cookies);

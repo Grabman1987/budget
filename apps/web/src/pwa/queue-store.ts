@@ -3,6 +3,9 @@ import type { BookingCreate, BookingPatch } from '../ledger/api';
 import type { BookingDraft } from '../ledger/booking-model';
 import type { AccountType } from '../ledger/types';
 
+export const LEGACY_LOCK_REASON =
+  'Der Zeitraum ist gesperrt. Öffne ihn wieder oder ändere das Datum.';
+
 export interface QueuedBooking {
   id: string;
   createdAt: number;
@@ -12,6 +15,7 @@ export interface QueuedBooking {
   reason?: string;
   /** The server refused this entry (4xx or an unhandled 500): parked as a draft, never retried. */
   rejected?: true;
+  rejectionCode?: string;
   /** Server error id of a rejected 500, for the log lookup (#1144). */
   errorId?: string;
   /** A lost response might already have booked this exact payload. Resolve before editing. */
@@ -152,16 +156,17 @@ export async function withQueueLock<T>(fn: () => Promise<T>): Promise<T> {
 export async function editQueued(id: string, input: BookingCreate, draft: BookingDraft) {
   await withQueueLock(async () => {
     const current = (await listQueue()).find((item) => item.id === id);
-    if (!current) throw new Error('Dieser Eintrag wurde bereits gesendet oder gelöscht.');
+    if (!current) throw new Error('Dieser Eintrag wurde bereits gesendet oder verworfen.');
     if (current.uncertain)
       throw new Error(
-        'Prüfe zuerst mit „Jetzt senden“, ob der Server diese Buchung schon erhalten hat.',
+        'Prüfe zuerst mit „Erneut senden“, ob der Server diese Buchung schon erhalten hat.',
       );
-    const { reason, rejected, errorId, ...rest } = current;
+    const { reason, rejected, rejectionCode, errorId, ...rest } = current;
     void reason;
     void rejected;
+    void rejectionCode;
     void errorId;
-    if (current.change) throw new Error('Diese Änderung kann nur gesendet oder gelöscht werden.');
+    if (current.change) throw new Error('Diese Änderung kann nur gesendet oder verworfen werden.');
     await putQueued({ ...rest, input, draft });
   });
 }
@@ -170,7 +175,7 @@ export async function removeQueued(id: string) {
     const current = (await listQueue()).find((item) => item.id === id);
     if (current?.uncertain)
       throw new Error(
-        'Prüfe zuerst mit „Jetzt senden“, ob der Server diese Buchung schon erhalten hat.',
+        'Prüfe zuerst mit „Erneut senden“, ob der Server diese Buchung schon erhalten hat.',
       );
     await deleteQueued(id);
   });
@@ -257,7 +262,7 @@ export const queuedStatus = (item: QueuedBooking) =>
   isQueuedSending(item.id) || item.sending
     ? 'Wird gesendet'
     : item.rejected
-      ? 'Buchung abgelehnt'
-      : item.reason || item.uncertain
-        ? 'Fehlgeschlagen'
-        : 'Lokal gespeichert';
+      ? 'Vom Server abgelehnt'
+      : item.uncertain
+        ? 'Empfang noch unklar'
+        : 'Noch nicht gesendet';
