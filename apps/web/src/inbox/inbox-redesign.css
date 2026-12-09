@@ -1246,8 +1246,7 @@
 }
 
 :root:has([data-budget-redesign='1']) :is(.bank-inline-value, .bank-inline-clear) {
-  /* Shared control size: touch height on phones, compact with air inside the row on desktop. */
-  min-height: var(--control-small-height, var(--touch));
+  min-height: var(--touch);
   border: var(--stroke-hairline) solid var(--field);
   border-radius: var(--radius-sm);
   background: var(--surface);
