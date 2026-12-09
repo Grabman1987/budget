@@ -305,11 +305,13 @@
     padding: var(--space-10) var(--space-md);
   }
 }
-/* A link in the head is a full touch target and may wrap on narrow cards. */
+/* A link in the head is a full 44 px target on every pointer and may wrap on narrow cards. */
 .bp-section-link > a {
   display: inline-flex;
   align-items: center;
-  min-height: var(--control-small-height, var(--touch));
+  min-width: var(--touch);
+  min-height: var(--touch);
+  justify-content: flex-end;
 }
 .bp-section-link .bp-chip {
   white-space: normal;

@@ -52,14 +52,16 @@ test('Heute matches the numbered compact overview and preserves expanded drilldo
     await expect(page.getByTestId('liquidity-chart')).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     expect((await page.locator('.hv-chain-bar').boundingBox())!.width).toBeGreaterThan(250);
+    // Position number and title are separate parts of the section card head.
     const headings = await page.locator('.hv-grid .hv-card h2').allTextContents();
     expect(headings).toEqual([
-      '1Monat im Blick',
-      '2Kontoprognose · Budget-Konten · 35 Tage',
-      '3Als Nächstes',
-      '4Fällig',
-      '5Letzte Buchungen',
+      'Monat im Blick',
+      'Kontoprognose · Budget-Konten · 35 Tage',
+      'Als Nächstes',
+      'Fällig',
+      'Letzte Buchungen',
     ]);
+    await expect(page.locator('.hv-grid .bp-section-no')).toHaveText(['1', '2', '3', '4', '5']);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
