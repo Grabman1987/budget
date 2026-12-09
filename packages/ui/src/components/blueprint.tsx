@@ -74,7 +74,7 @@ export function StatusChip({ state, children, since }: StatusChipProps) {
   const { Icon, label } = CHIP[state];
   return (
     <span className={cx('bp-chip', `bp-chip-${state}`)}>
-      <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
+      <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
       <span>{children ?? label}</span>
       {since && <span className="bp-chip-since">{since}</span>}
     </span>
@@ -212,7 +212,7 @@ export function PeriodStepper({
         onClick={onPrevious}
         disabled={!onPrevious}
       >
-        <ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+        <ChevronLeft size={20} strokeWidth={1.5} aria-hidden="true" />
       </button>
       <span className="bp-period-label" aria-live="polite">
         {label}
@@ -224,7 +224,7 @@ export function PeriodStepper({
         onClick={onNext}
         disabled={!onNext}
       >
-        <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
+        <ChevronRight size={20} strokeWidth={1.5} aria-hidden="true" />
       </button>
     </div>
   );
