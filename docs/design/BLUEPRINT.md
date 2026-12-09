@@ -271,7 +271,7 @@ All live in `packages/ui/src/components/` and are shown with every state on `/de
 | ----------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `PageHeader`      | `title`, `period?`, `view?`, `actions?`                                      | per-page headers, four period controls                      |
 | `StatHero`        | `label`, `amount`, `sub?`, `warning?`                                        | page heroes on Heute, Konten, Vermögen, reports             |
-| `SectionCard`     | `no`, `title`, `link?`, `children`                                           | `PageCard`, report sections, Plan view buttons              |
+| `SectionCard`     | `no`, `title`, `link?`, `titleAside?`, `density?`, `children`                                           | `PageCard`, report sections, Plan view buttons              |
 | `Amount`          | `cents`, `currency?`, `tone?`, `size?`, `signed?`                            | local formatters and colour classes                         |
 | `StatusChip`      | `state`, `children?`, `since?`                                               | pills, status boxes, coloured status text                   |
 | `ActionLink`      | `to`, `children`                                                             | links with and without arrow                                |

@@ -18,7 +18,7 @@
   }
   .pace-bookings-table thead th {
     color: var(--ink-2);
-    font-weight: 600;
+    font-weight: var(--fw-semibold);
   }
   .pace-bookings-table .n {
     text-align: right;
@@ -29,7 +29,7 @@
   }
   .pace-bookings-table tfoot th,
   .pace-bookings-table tfoot td {
-    font-weight: 640;
+    font-weight: var(--fw-strong);
     border-bottom: 0;
   }
 }
@@ -58,14 +58,14 @@
     grid-template-areas:
       'name name amount'
       'date cat cat';
-    column-gap: 8px;
-    padding: 6px 0;
+    column-gap: var(--space-sm);
+    padding: var(--space-6) 0;
     border-bottom: 1px solid var(--rule);
   }
   :root:has([data-budget-redesign='1']) .pace-bookings-table.report-table tfoot tr {
     display: flex;
     justify-content: space-between;
-    padding: 8px 0;
+    padding: var(--space-sm) 0;
   }
   :root:has([data-budget-redesign='1']) .pace-bookings-table.report-table :is(th, td) {
     display: block;

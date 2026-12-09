@@ -1,4 +1,4 @@
-import { useAmountPrivacy } from '@budget/ui';
+import { ActionLink, SectionCard, useAmountPrivacy } from '@budget/ui';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { expectedQuery } from '../expected/api';
 import { eur, longDay } from '../ledger/format';
@@ -53,23 +53,9 @@ export function CompactForecastCard({
       .filter((payment) => payment.incomeTypeId === 'income-salary')
       .map((payment) => payment.id),
   );
-  return (
-    <section
-      className={overview ? 'hv-card hv-forecast' : 'heute-section heute-compact-forecast'}
-      aria-labelledby="heute-forecast-title"
-      aria-busy={pending || (savedSource && read.isFetching) || undefined}
-    >
-      <div className={overview ? 'hv-card-head' : 'heute-compact-forecast-head'}>
-        <h2 id="heute-forecast-title" className={bare ? 'sr-only' : undefined}>
-          {overview && (
-            <span className="hv-number" aria-hidden="true">
-              2
-            </span>
-          )}
-          {overview ? 'Kontoprognose · Budget-Konten · 35 Tage' : 'Kontoprognose · 35 Tage'}
-        </h2>
-        {overview ? <OverviewDetailsLink /> : <DetailsLink von={returnTo} />}
-      </div>
+  const busy = pending || (savedSource && read.isFetching) || undefined;
+  const body = (
+    <>
       <p className={overview || bare ? 'sr-only' : 'heute-note'}>
         {view ? (
           <>Stand heute · {longDay(view.asOf)}</>
@@ -125,20 +111,53 @@ export function CompactForecastCard({
           'Tiefpunkt nicht verfügbar.'
         )}
       </p>
+    </>
+  );
+  if (overview)
+    return (
+      <SectionCard
+        no={2}
+        title="Kontoprognose · Budget-Konten · 35 Tage"
+        headingId="heute-forecast-title"
+        link={<OverviewDetailsLink />}
+        density="compact"
+        className="hv-card hv-forecast"
+        aria-busy={busy}
+      >
+        {body}
+      </SectionCard>
+    );
+  return (
+    <section
+      className="heute-section heute-compact-forecast"
+      aria-labelledby="heute-forecast-title"
+      aria-busy={busy}
+    >
+      <div className="heute-compact-forecast-head">
+        <h2 id="heute-forecast-title" className={bare ? 'sr-only' : undefined}>
+          Kontoprognose · 35 Tage
+        </h2>
+        <DetailsLink von={returnTo} />
+      </div>
+      {body}
     </section>
   );
 }
 
 /** Straight to Plan › Prognose; the back button leads to where the user came from. */
 function DetailsLink({ von, plain = false }: { von?: string | undefined; plain?: boolean }) {
-  return (
-    <AppLink
-      // On the overview the card head styles its link (44 px target like "Alle →"); a .btn is 36 px.
-      className={plain ? undefined : 'btn btn-ghost'}
-      to="/plan/prognose"
-      search={{ horizon: '35d', levers: '', ...(REDESIGN_ENABLED && von ? { von } : {}) }}
-      aria-label="Details zur Kontoprognose für 35 Tage"
-    >
+  const target = {
+    to: '/plan/prognose',
+    search: { horizon: '35d', levers: '', ...(REDESIGN_ENABLED && von ? { von } : {}) },
+    'aria-label': 'Details zur Kontoprognose für 35 Tage',
+  };
+  // On the overview the section card carries the link with its arrow; elsewhere it is a button.
+  return plain ? (
+    <ActionLink as={AppLink} {...target}>
+      Details
+    </ActionLink>
+  ) : (
+    <AppLink className="btn btn-ghost" {...target}>
       Details
     </AppLink>
   );

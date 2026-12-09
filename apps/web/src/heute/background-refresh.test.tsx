@@ -460,8 +460,15 @@ it('ON orders the five compact cards and moves full monthly capabilities into re
   mount('/?monat=2026-09&period=month');
   await screen.findByTestId('heute-wealth-history');
   await ready();
-  const cards = document.querySelectorAll('.hv-grid .hv-card h2');
-  expect([...cards].map((card) => card.textContent)).toEqual([
+  // Position number and title are separate parts of the section card head.
+  const cards = document.querySelectorAll('.hv-grid .hv-card');
+  expect(
+    [...cards].map(
+      (card) =>
+        (card.querySelector('.bp-section-no')?.textContent ?? '') +
+        (card.querySelector('h2')?.textContent ?? ''),
+    ),
+  ).toEqual([
     '1Monat im Blick',
     '2Kontoprognose · Budget-Konten · 35 Tage',
     '3Als Nächstes',

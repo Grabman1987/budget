@@ -79,6 +79,26 @@ describe('SectionCard, ActionLink, StatHero, PageHeader', () => {
     expect(link.textContent).toBe('Alle →');
   });
 
+  it('takes a heading id, a density and the page hooks of a section', () => {
+    render(
+      <SectionCard
+        no={2}
+        title="Kontoprognose"
+        headingId="forecast-title"
+        density="compact"
+        className="hv-card"
+        data-card="forecast"
+        aria-busy
+      />,
+    );
+    const section = screen.getByRole('region', { name: 'Kontoprognose' });
+    expect(section.className).toBe('bp-section bp-section-compact hv-card');
+    expect(section.getAttribute('data-card')).toBe('forecast');
+    expect(section.getAttribute('aria-busy')).toBe('true');
+    expect(section.querySelector('h2')?.id).toBe('forecast-title');
+    expect(section.querySelector('.bp-section-no')?.textContent).toBe('2');
+  });
+
   it('draws the hero with label, figure, sub-line and warning', () => {
     render(
       <StatHero label="Frei bis Gehalt" sub="Stand 17.09." warning="200 € umschichten">

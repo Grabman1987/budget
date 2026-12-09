@@ -14,8 +14,8 @@ repository; the commands below rebuild them.
 | ----------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------- |
 | 1 Audit (no code changes) | done, released by the owner | [`AUDIT.md`](AUDIT.md), [`before/`](before/), [`inventory/`](inventory/) |
 | 2 Spec (`blueprint-design` skill, `BLUEPRINT.md`) | done, released by the owner (D1–D11 as proposed) | [`SKILL.md`](../../.claude/skills/blueprint-design/SKILL.md), [`BLUEPRINT.md`](BLUEPRINT.md), [`AUDIT.md` §9](AUDIT.md), `AGENTS.md` |
-| 3 Primitives (PageHeader, StatHero, SectionCard, ...) | done, waiting for the owner | `packages/ui/src/components/blueprint.tsx`, `/dev/bauteile` section 9 |
-| 4 Migration screen by screen + lint rule              | not started                    |                                                                           |
+| 3 Primitives (PageHeader, StatHero, SectionCard, ...) | done, released by the owner; PR #1430 | `packages/ui/src/components/blueprint.tsx`, `/dev/bauteile` section 9 |
+| 4 Migration screen by screen + lint rule | in progress: Heute done; Shell, Plan, Konten, Vermögen, Reports, lint rule open | see below |
 
 ## Phase 1: what exists
 
@@ -87,3 +87,30 @@ no screen uses the primitives; the lint rule against new literals.
 
 Worktree note: `node_modules` is a folder of junctions into the main checkout, with `@budget/*`
 pointing at this worktree. Never commit it.
+
+## Phase 4: migration
+
+Branches are stacked on `design/blueprint-audit` (#1430), one per screen, because the screens
+share `packages/ui` and the shell.
+
+| Screen | Branch | Status |
+| --- | --- | --- |
+| Heute | `design/blueprint-heute` | cards 1–5 are `SectionCard` (compact), links are `ActionLink`, coverage hint is a `StatusChip`; 203 literals replaced by tokens with `scripts/design/tokenize.mjs`; before/after in `screens/heute/` |
+| Shell (sidebar balances in ink, "+ Buchung" identical, `Button` default, heading reset) | | open |
+| Plan | | open |
+| Konten | | open |
+| Vermögen | | open |
+| Reports | | open |
+| Lint rule against new literals | | open |
+
+Per screen: migrate the card heads and links to the primitives, run
+`node scripts/design/tokenize.mjs <css files>`, update the tests that address the old head, run
+every e2e spec that greps for the touched classes or texts, capture before/after.
+
+Left on Heute on purpose: the lead card ("Frei bis Gehalt") and the wealth card are heroes with
+their own layout and become `StatHero` together with the shell PR; amounts still use the local
+`eur()` helper; off-scale spacing values (for example 28 px, 14 px) wait for a manual pass.
+
+Open question for the owner: on the phone the cards appear in the order 3-1-2-4-5 ("Als
+Nächstes" first). BLUEPRINT §4.1 asks for the same order as on the desktop. Not changed yet,
+because it moves the tasks below two charts.

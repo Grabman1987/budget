@@ -103,15 +103,22 @@ export function ActionLink<T extends ElementType = 'a'>({
   );
 }
 
-export interface SectionCardProps {
+export interface SectionCardProps extends Omit<
+  ComponentPropsWithoutRef<'section'>,
+  'title' | 'aria-labelledby'
+> {
   /** Position number in reading order; restarts on every page. */
   no: number;
   title: ReactNode;
   /** `ActionLink` to the full view. */
   link?: ReactNode;
+  /** Small mark directly after the title (e.g. a source hint). Not a second link. */
+  titleAside?: ReactNode;
+  /** Id of the heading, when the page links or tests address it. */
+  headingId?: string | undefined;
+  /** `compact` for dense overview pages: tighter padding, same parts. */
+  density?: 'regular' | 'compact';
   level?: 'h2' | 'h3';
-  children?: ReactNode;
-  className?: string;
 }
 
 /** One numbered section of a page: position number, title, optional link, body. */
@@ -119,13 +126,22 @@ export function SectionCard({
   no,
   title,
   link,
+  titleAside,
+  headingId,
+  density = 'regular',
   level: Heading = 'h2',
   children,
   className,
+  ...rest
 }: SectionCardProps) {
-  const id = useId();
+  const ownId = useId();
+  const id = headingId ?? ownId;
   return (
-    <section className={cx('bp-section', className)} aria-labelledby={id}>
+    <section
+      {...rest}
+      className={cx('bp-section', density === 'compact' && 'bp-section-compact', className)}
+      aria-labelledby={id}
+    >
       <div className="bp-section-head">
         <div className="bp-section-heading">
           <span className="bp-section-no" aria-hidden="true">
@@ -134,6 +150,7 @@ export function SectionCard({
           <Heading id={id} className="bp-section-title">
             {title}
           </Heading>
+          {titleAside}
         </div>
         {link && <span className="bp-section-link">{link}</span>}
       </div>

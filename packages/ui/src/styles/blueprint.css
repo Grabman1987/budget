@@ -291,3 +291,26 @@
 .bp-annotation-text.is-alert .bp-annotation-value {
   fill: var(--red);
 }
+
+/* Dense overview pages (Heute): tighter padding, same parts. */
+.bp-section-compact {
+  padding: var(--space-sm) var(--space-lg);
+}
+.bp-section-compact > .bp-section-head {
+  min-height: var(--control-small-height, var(--touch));
+  margin-bottom: var(--space-xs);
+}
+@media (max-width: 767px) {
+  .bp-section-compact {
+    padding: var(--space-10) var(--space-md);
+  }
+}
+/* A link in the head is a full touch target and may wrap on narrow cards. */
+.bp-section-link > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-small-height, var(--touch));
+}
+.bp-section-link .bp-chip {
+  white-space: normal;
+}

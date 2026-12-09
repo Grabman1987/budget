@@ -6,26 +6,26 @@
 }
 .sheet:has(> .heute-screen),
 .sheet:has(> .heute-detail-screen) {
-  padding: 10px 28px 28px;
-  row-gap: 12px;
+  padding: var(--space-10) 28px 28px;
+  row-gap: var(--space-md);
 }
 .hv-head {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-lg);
   flex: 1;
   min-width: 0;
 }
 .hv-head-title {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--space-10);
   white-space: nowrap;
 }
 .hv-head-title h1 {
   margin: 0;
   font-size: var(--fs-headline);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .hv-head-title > span {
   color: var(--ink-2);
@@ -39,7 +39,7 @@
 }
 .hv-head .month-switch .month-name {
   font-size: var(--fs-body);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   white-space: nowrap;
 }
 .hv-head .month-switch .month-now {
@@ -54,7 +54,7 @@
 :is(.hv-head, .hv-lead) .seg button {
   min-width: 80px;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 var(--space-10);
 }
 .hv-head-phone {
   display: none;
@@ -71,7 +71,7 @@
   .hv-head .seg-slide button {
     height: 34px;
     min-height: 34px;
-    padding-inline: 12px;
+    padding-inline: var(--space-md);
   }
 }
 .hv-top,
@@ -84,20 +84,20 @@
 /* Both tiles start at the same top edge and share the row height; the row gap equals the 12px
    gap between the other tiles. */
 .hv-top {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-md);
   align-items: stretch;
 }
 .hv-main,
 .hv-aside {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-md);
   min-width: 0;
 }
-.hv-card {
+.hv-card:not(.bp-section) {
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-  padding: 8px 16px;
+  padding: var(--space-sm) var(--space-lg);
   background: var(--surface);
   min-width: 0;
 }
@@ -105,15 +105,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 36px;
 }
 .hv-card-head h2 {
   display: flex;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: center;
   font-size: var(--fs-title);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   margin: 0;
   min-width: 0;
 }
@@ -135,7 +135,7 @@
   place-items: center;
   font-family: var(--font-tech);
   font-size: var(--fs-chart-label);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .hv-lead {
   min-width: 0;
@@ -144,7 +144,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 12px;
+  gap: var(--space-xs) var(--space-md);
 }
 .hv-lead-label .hv-period-tabs {
   margin-left: auto;
@@ -152,7 +152,7 @@
 }
 .hv-lead-label h2 {
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   margin: 0;
 }
 .hv-lead-label > span {
@@ -163,13 +163,13 @@
   display: flex;
   align-items: end;
   gap: 28px;
-  margin-top: 4px;
+  margin-top: var(--space-xs);
 }
 .hv-lead-value {
   color: var(--ink);
   text-decoration: none;
   font-size: var(--fs-dimension);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.025em;
   line-height: 1.2;
   white-space: nowrap;
@@ -177,7 +177,7 @@
 .hv-lead-value > span {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 60px;
 }
 .hv-lead-value.is-negative {
@@ -193,7 +193,7 @@
 .hv-chain-labels {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--space-6);
   margin-bottom: 9px;
 }
 .hv-chain-labels span {
@@ -205,7 +205,7 @@
   display: block;
   font-size: var(--fs-meta);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .hv-chain-labels span:last-child {
   text-align: right;
@@ -247,15 +247,15 @@
 .hv-monthline {
   display: flex;
   align-items: end;
-  gap: 12px;
+  gap: var(--space-md);
   border-top: 1px solid var(--rule);
-  margin-top: 10px;
-  padding-top: 8px;
+  margin-top: var(--space-10);
+  padding-top: var(--space-sm);
 }
 .hv-monthline > span,
 .hv-daily {
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
   font-family: var(--font-tech);
   font-size: var(--fs-label);
   color: var(--ink-2);
@@ -265,7 +265,7 @@
   color: var(--ink);
   font-family: var(--font-ui);
   font-size: var(--fs-headline);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
   white-space: nowrap;
   text-transform: none;
 }
@@ -284,7 +284,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 6px;
+  gap: var(--space-6);
   color: var(--ink-2);
   font-size: var(--fs-label);
   margin-top: 5px;
@@ -304,11 +304,11 @@
   color: var(--ink);
   text-decoration: none;
   font-size: var(--fs-display);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
 }
 .hv-net-delta {
   display: flex;
-  gap: 4px;
+  gap: var(--space-xs);
   align-items: center;
   justify-content: end;
   font-size: var(--fs-meta);
@@ -317,13 +317,13 @@
   min-height: 24px;
 }
 .hv-net .heute-wealth-chart {
-  margin-top: 2px;
+  margin-top: var(--space-2);
 }
 .hv-net .chart-interactive {
   min-height: 0;
 }
 .hv-pace-summary {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-xs);
   font-size: var(--fs-table);
 }
 .hv-pace .heute-chart.heute-pace-chart .pace-limit-line {
@@ -351,7 +351,7 @@
   font-family: var(--font-tech);
   text-transform: uppercase;
   font-size: var(--fs-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   text-align: left;
   border-bottom: 1px solid var(--rule-strong);
 }
@@ -383,12 +383,12 @@
 }
 .hv-revisions .is-urgent td:nth-child(2) {
   color: var(--red);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .hv-revisions .hv-task-amount {
   text-align: right;
   white-space: nowrap;
-  padding-inline: 8px;
+  padding-inline: var(--space-sm);
 }
 .hv-revisions .is-urgent .hv-task-amount {
   color: var(--red);
@@ -405,7 +405,7 @@
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) 44px auto;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   min-height: 24px;
   border-top: 1px solid var(--rule);
   font-size: var(--fs-meta);
@@ -424,7 +424,7 @@
   color: var(--ink-2);
 }
 .hv-due-list strong {
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   white-space: nowrap;
   text-align: right;
 }
@@ -438,12 +438,12 @@
   font-family: var(--font-tech);
   text-transform: uppercase;
   font-size: var(--fs-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   text-align: left;
   border-bottom: 1px solid var(--rule-strong);
 }
 .hv-booking-list :is(th, td) {
-  padding: 0 8px 0 0;
+  padding: 0 var(--space-sm) 0 0;
 }
 /* Date and amount take what their text needs (text resize, long amounts); only the description
    column shrinks and ends in an ellipsis. */
@@ -476,22 +476,17 @@
 }
 .hv-booking-list strong {
   display: block;
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .hv-booking-list b {
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   white-space: nowrap;
 }
 .hv-uncovered {
   color: var(--warning);
-}
-.hv-card-head .hv-uncovered {
-  gap: 4px;
-  font-weight: 600;
-  font-size: var(--fs-label);
 }
 .hv-covered {
   color: var(--line);
@@ -508,8 +503,8 @@
 .hv-more {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 12px;
+  gap: var(--space-lg);
+  margin-top: var(--space-md);
   font-size: var(--fs-meta);
 }
 .hv-more a {
@@ -520,24 +515,24 @@
 .hv-status {
   font-size: var(--fs-meta);
   color: var(--ink-2);
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-sm);
 }
 .hv-quiet {
   font-size: var(--fs-meta);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .heute-screen a:focus-visible {
   outline: 2px solid var(--line);
   outline-offset: 3px;
 }
 .heute-detail-screen .heute {
-  margin-top: 8px;
+  margin-top: var(--space-sm);
 }
 @media (min-width: 768px) and (max-width: 1250px) {
   .hv-head {
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .hv-head-title {
     flex-direction: column;
@@ -556,7 +551,7 @@
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
-    gap: 4px 8px;
+    gap: var(--space-xs) var(--space-sm);
     margin-bottom: 14px;
   }
   .hv-head-title {
@@ -571,13 +566,13 @@
     height: 44px;
   }
   :is(.hv-head, .hv-lead) .seg {
-    padding: 2px;
+    padding: var(--space-2);
   }
   :is(.hv-head, .hv-lead) .seg button {
     min-width: 74px;
     min-height: 44px;
     font-size: var(--fs-meta);
-    padding: 0 8px;
+    padding: 0 var(--space-sm);
   }
   .hv-top,
   .hv-grid {
@@ -623,7 +618,7 @@
     order: 8;
   }
   .hv-lead-label {
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .hv-lead-label > span {
     font-size: var(--fs-label);
@@ -632,7 +627,7 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .hv-lead-value {
     font-size: var(--fs-dimension);
@@ -650,7 +645,7 @@
     font-size: var(--fs-label);
   }
   .hv-monthline {
-    gap: 8px;
+    gap: var(--space-sm);
     margin-top: 7px;
     padding-top: 7px;
     justify-content: space-between;
@@ -663,8 +658,8 @@
   }
   .hv-lead-foot {
     display: grid;
-    gap: 2px;
-    margin-top: 6px;
+    gap: var(--space-2);
+    margin-top: var(--space-6);
   }
   .hv-lead-foot > span {
     visibility: visible;
@@ -673,7 +668,7 @@
     min-height: 24px;
   }
   .hv-net {
-    padding-block: 8px;
+    padding-block: var(--space-sm);
   }
   .hv-net .hv-net-amount {
     font-size: var(--fs-figure);
@@ -690,11 +685,11 @@
   .hv-net .heute-wealth-chart svg {
     max-height: 62px;
   }
-  .hv-card {
-    padding: 10px 12px;
+  .hv-card:not(.bp-section) {
+    padding: var(--space-10) var(--space-md);
   }
   .hv-revisions td:nth-child(2) {
-    padding-right: 8px;
+    padding-right: var(--space-sm);
   }
   .hv-revisions th:first-child {
     width: 30px;
@@ -762,7 +757,7 @@
 .hv-net-value {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .hv-net-value > a {
   display: flex;
@@ -773,12 +768,12 @@
 }
 .hv-net-value .hv-net-delta {
   font-size: var(--fs-meta);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   min-height: 20px;
 }
 .hv-net-value strong {
   font-size: var(--fs-display);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
   color: var(--ink);
 }
 @media (max-width: 767px) {
@@ -802,9 +797,9 @@
 
 .hv-head .month-switch .month-now {
   display: inline-flex;
-  gap: 6px;
+  gap: var(--space-6);
   width: auto;
-  padding-inline: 8px;
+  padding-inline: var(--space-sm);
   white-space: nowrap;
 }
 @media (max-width: 767px) {
@@ -861,9 +856,9 @@
     display: grid;
     grid-template-columns: 30px minmax(0, 1fr) auto;
     align-items: center;
-    column-gap: 4px;
+    column-gap: var(--space-xs);
     border-top: 1px solid var(--rule);
-    padding-top: 6px;
+    padding-top: var(--space-6);
   }
   .hv-revisions td {
     border: 0;
@@ -894,7 +889,7 @@
 .hv-available {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   color: var(--good);
 }
 .hv-pace {
@@ -912,7 +907,7 @@
   .hv-monthline {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .hv-monthline > span {
     min-width: 0;
@@ -954,7 +949,7 @@
   .hv-monthline {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .hv-monthline > span {
     min-width: 0;
@@ -981,7 +976,7 @@
 .hv-card-title {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 @media (max-width: 767px) {
@@ -1015,7 +1010,7 @@
 @media (max-width: 767px) {
   .hv-head-phone {
     flex-wrap: wrap;
-    gap: 4px;
+    gap: var(--space-xs);
     min-height: 44px;
   }
   .hv-head-phone .hv-head-title {
@@ -1037,7 +1032,7 @@
   :root:not(:has([data-budget-redesign='1'])) .hv-head-phone .seg {
     position: relative;
     border: 0;
-    padding: 0 2px;
+    padding: 0 var(--space-2);
     gap: 0;
     isolation: isolate;
   }
@@ -1054,7 +1049,7 @@
     position: relative;
     min-width: 44px;
     min-width: 44px;
-    padding-inline: 2px;
+    padding-inline: var(--space-2);
     font-size: var(--fs-label);
     white-space: nowrap;
     background: transparent;
@@ -1062,7 +1057,7 @@
   }
   :root:not(:has([data-budget-redesign='1'])) .hv-head-phone .seg button[aria-pressed='true'] {
     color: var(--ink);
-    font-weight: 650;
+    font-weight: var(--fw-strong);
   }
   :root:not(:has([data-budget-redesign='1']))
     .hv-head-phone
@@ -1089,11 +1084,11 @@
   }
   .hv-head-phone .seg-slide button {
     min-width: 0;
-    padding-inline: 2px;
+    padding-inline: var(--space-2);
     font-size: var(--fs-label);
   }
   .heute-screen {
-    gap: 10px;
+    gap: var(--space-10);
   }
   .hv-lead-value {
     font-size: var(--fs-dimension);
@@ -1122,21 +1117,21 @@
   .heute-screen {
     padding-bottom: 72px;
   }
-  .hv-tasks .hv-card-head > a {
-    margin-right: 64px;
+  .hv-tasks .bp-section-link {
+    margin-right: calc(var(--touch) + var(--space-20));
   }
   .hv-revisions td:nth-child(2) {
     overflow-wrap: break-word;
   }
   .hv-revisions td:last-child {
-    padding-left: 4px;
+    padding-left: var(--space-xs);
   }
   .hv-revisions td:first-child {
-    padding-right: 4px;
+    padding-right: var(--space-xs);
   }
   .hv-revisions td:nth-child(2) {
     overflow-wrap: break-word;
-    padding-right: 4px;
+    padding-right: var(--space-xs);
   }
   .hv-revisions td:last-child a {
     scroll-margin-block: 88px;
@@ -1150,13 +1145,13 @@
 .heute-lead-explanation {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px 20px;
+  gap: var(--space-sm) var(--space-20);
 }
 .heute-lead-explanation > :not(.heute-breakdown) {
   grid-column: 1 / -1;
 }
 .heute-lead-explanation > p {
-  margin-block: 4px;
+  margin-block: var(--space-xs);
 }
 .heute-lead-explanation .heute-breakdown {
   min-width: 0;
@@ -1168,7 +1163,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   padding-block: 0;
   min-height: 44px;
 }
@@ -1187,7 +1182,7 @@
   [data-heute-detail='metrics'] .heute-kennzahlen {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--space-md);
   }
   [data-heute-detail='metrics'] .heute-kennzahlen > .heute-note {
     grid-column: 1 / -1;
@@ -1195,7 +1190,7 @@
   [data-heute-detail='wealth'] .heute-explanation {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: 12px 28px;
+    gap: var(--space-md) 28px;
     align-items: start;
   }
   [data-heute-detail='wealth'] :is(.heute-detail-nav, .heute-detail-title, .heute-more) {
@@ -1241,7 +1236,7 @@
     gap: 12px var(--space-lg);
     min-height: 0;
     margin-inline: -16px;
-    padding: 6px 16px 0;
+    padding: var(--space-6) var(--space-lg) 0;
     border-bottom: var(--stroke-hairline) solid var(--rule);
     background: var(--ground);
   }
@@ -1278,7 +1273,7 @@
     text-align: left;
     overflow-wrap: anywhere;
     font-size: var(--fs-body);
-    font-weight: 550;
+    font-weight: var(--fw-semibold);
     color: var(--ink);
   }
   :root:has([data-budget-redesign='1']) .hv-head-phone .month-switch .icon-btn:nth-child(3) {
@@ -1289,7 +1284,7 @@
     width: auto;
     margin-left: auto;
     margin-right: -8px;
-    padding-inline: 8px;
+    padding-inline: var(--space-sm);
     font-size: var(--fs-label);
     color: var(--ink-2);
   }
@@ -1330,11 +1325,11 @@
     background: transparent;
     white-space: nowrap;
     font-size: var(--fs-meta);
-    font-weight: 500;
+    font-weight: var(--fw-medium);
     color: var(--ink-2);
   }
   :root:has([data-budget-redesign='1']) .hv-head-phone .seg-slide button[aria-pressed='true'] {
-    font-weight: 550;
+    font-weight: var(--fw-semibold);
     color: var(--ink);
   }
   :root:has([data-budget-redesign='1'])
@@ -1362,7 +1357,7 @@
 
 /* Detail "Fällig · alle Zahlungen": one card, one table; the phone uses two compact lines. */
 :root:has([data-budget-redesign='1']) .hv-due-card {
-  padding: 4px 16px;
+  padding: var(--space-xs) var(--space-lg);
   min-width: 0;
 }
 :root:has([data-budget-redesign='1']) .hv-due-table {
@@ -1371,17 +1366,17 @@
   font-size: var(--fs-table);
 }
 :root:has([data-budget-redesign='1']) .hv-due-table th {
-  padding: 8px 8px 8px 0;
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) 0;
   color: var(--ink-2);
   font-family: var(--font-tech);
   text-transform: uppercase;
   font-size: var(--fs-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   text-align: left;
   border-bottom: 1px solid var(--rule-strong);
 }
 :root:has([data-budget-redesign='1']) .hv-due-table td {
-  padding: 6px 8px 6px 0;
+  padding: var(--space-6) var(--space-sm) var(--space-6) 0;
   border-bottom: 1px solid var(--rule);
   vertical-align: middle;
 }
@@ -1406,7 +1401,7 @@
 }
 :root:has([data-budget-redesign='1']) .hv-due-table .heute-row-open {
   text-align: left;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 :root:has([data-budget-redesign='1']) .hv-due-table tbody tr {
   /* Anchor of the stretched row button (.heute-row-open::after) */
@@ -1421,7 +1416,7 @@
 :root:has([data-budget-redesign='1']) .hv-tasks-table .hv-task-what {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   border-bottom: 0;
 }
 :root:has([data-budget-redesign='1']) .hv-tasks-table tr {
@@ -1438,7 +1433,7 @@
 :root:has([data-budget-redesign='1']) .hv-tasks-table .is-urgent .hv-task-what,
 :root:has([data-budget-redesign='1']) .hv-tasks-table .is-urgent .hv-task-when {
   color: var(--red);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 :root:has([data-budget-redesign='1']) .hv-tasks-table .hv-task-action {
   text-align: right;
@@ -1451,7 +1446,7 @@
 }
 @media (max-width: 767px) {
   :root:has([data-budget-redesign='1']) .hv-due-card {
-    padding: 0 12px;
+    padding: 0 var(--space-md);
   }
   :root:has([data-budget-redesign='1']) .hv-due-table,
   :root:has([data-budget-redesign='1']) .hv-due-table tbody {
@@ -1471,9 +1466,9 @@
     grid-template-areas:
       'name name amount'
       'date account cover';
-    column-gap: 8px;
+    column-gap: var(--space-sm);
     align-items: center;
-    padding: 6px 0;
+    padding: var(--space-6) 0;
     border-top: 1px solid var(--rule);
   }
   :root:has([data-budget-redesign='1']) .hv-due-table tbody tr:first-child {
@@ -1529,7 +1524,7 @@
     right: 0;
     min-width: 200px;
     display: grid;
-    padding: 4px;
+    padding: var(--space-xs);
     background: var(--raised);
     border: 1px solid var(--rule-strong);
     border-radius: var(--radius-md);
@@ -1537,7 +1532,7 @@
   }
   :root:has([data-budget-redesign='1']) .hv-due-menu-item {
     min-height: var(--touch);
-    padding: 6px 10px;
+    padding: var(--space-6) var(--space-10);
     text-align: left;
     font-size: var(--fs-table);
     color: var(--ink);
