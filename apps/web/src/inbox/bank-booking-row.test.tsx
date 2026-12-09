@@ -296,3 +296,18 @@ it('saves a ready-to-assign inflow with its income type in the same patch', asyn
     splits: [{ amountCents: 1500, categoryId: null, incomeTypeId: 'synthetic-income' }],
   });
 });
+
+it('releases a row that was confirmed earlier without a category when the owner checks it', async () => {
+  matchBody = { ...matchBody, reviewedOn: '2026-10-16' };
+  const { onConfirmInline } = renderRow({ ...base, status: 'confirmed' });
+  await waitFor(() => expect(confirm().disabled).toBe(false));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  fireEvent.click(confirm());
+  await waitFor(() =>
+    expect(onConfirmInline).toHaveBeenCalledWith('b1', {
+      payeeId: 'p1',
+      unlockReconciled: true,
+      splits: [{ amountCents: -1500, categoryId: 'c1' }],
+    }),
+  );
+});
