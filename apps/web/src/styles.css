@@ -378,3 +378,41 @@
     border-bottom-color: var(--line-2);
   }
 }
+
+/* /dev/bauteile: Blueprint primitives */
+.dev-blueprint {
+  display: grid;
+  gap: var(--space-xl);
+  margin-top: var(--space-lg);
+}
+.dev-blueprint-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-lg);
+}
+.dev-blueprint-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-table);
+}
+.dev-blueprint-table th {
+  padding: var(--space-6) 0;
+  text-align: start;
+  font-weight: var(--fw-regular);
+  color: var(--ink-2);
+}
+.dev-blueprint-table td {
+  padding: var(--space-6) 0;
+  text-align: end;
+}
+.dev-blueprint-table tr + tr {
+  border-top: var(--stroke-hairline) solid var(--rule);
+}
+.dev-blueprint-chips,
+.dev-blueprint-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-sm) var(--space-md);
+  margin: var(--space-md) 0 0;
+}

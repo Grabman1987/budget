@@ -3,7 +3,9 @@
 @import './tokens.css';
 @import './redesign-tokens.css';
 @import './scale-tokens.css';
+@import './blueprint-tokens.css';
 @import './scales.css';
 @import './base.css';
 @import './components.css';
 @import './charts.css';
+@import './blueprint.css';

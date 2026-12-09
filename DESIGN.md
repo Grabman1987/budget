@@ -196,6 +196,16 @@ spacing:
   gutter: "32px"
   section: "44px"
   touch: "44px"
+blueprint:
+  space-2: "2px"
+  space-6: "6px"
+  space-10: "10px"
+  space-20: "20px"
+  fw-regular: "400"
+  fw-medium: "500"
+  fw-semibold: "600"
+  fw-strong: "640"
+  tracking-label: "0.06em"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"

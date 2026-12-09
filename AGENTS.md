@@ -8,6 +8,8 @@ Instructions for coding agents working in this repository.
 
 Project skill profiles and their provenance are listed in [`docs/skills.md`](docs/skills.md). Read only the matching `.agents/skills/<name>/SKILL.md` for the task; these profiles supplement `SPEC.md` and the queue process.
 
+For any change that touches markup, CSS, components or charts, read [`.claude/skills/blueprint-design/SKILL.md`](.claude/skills/blueprint-design/SKILL.md) (binding short form: tokens, amount colour rule, position numbers, primitives, definition of done) and [`docs/design/BLUEPRINT.md`](docs/design/BLUEPRINT.md) (the same rules with reasons and examples). Use tokens and the shared primitives only; never hard-code a colour, size, weight, spacing, radius or shadow.
+
 ## Before every push
 
 Working habits; the rules behind them are in [`docs/queue/README.md`](docs/queue/README.md) (section "Failures and pre-push habits").

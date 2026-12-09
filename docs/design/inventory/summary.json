@@ -1,0 +1,1563 @@
+{
+ "color": {
+  "total": 31,
+  "distinct": 13,
+  "values": [
+   {
+    "value": "#fff",
+    "count": 7,
+    "files": 3,
+    "token": "--raised",
+    "distance": "0"
+   },
+   {
+    "value": "#1747a6",
+    "count": 4,
+    "files": 1,
+    "token": "--grid-line",
+    "distance": "0"
+   },
+   {
+    "value": "#6786ac",
+    "count": 4,
+    "files": 1,
+    "token": "--line-2",
+    "distance": "0"
+   },
+   {
+    "value": "#0b1b33",
+    "count": 2,
+    "files": 1,
+    "token": "--ink",
+    "distance": "0"
+   },
+   {
+    "value": "#3a4e6e",
+    "count": 2,
+    "files": 1,
+    "token": "--ink-2",
+    "distance": "0"
+   },
+   {
+    "value": "#4d6a89",
+    "count": 2,
+    "files": 1,
+    "token": "--ink-3",
+    "distance": "0"
+   },
+   {
+    "value": "#d6dfed",
+    "count": 2,
+    "files": 1,
+    "token": "--rule",
+    "distance": "0"
+   },
+   {
+    "value": "#e9eef6",
+    "count": 2,
+    "files": 1,
+    "token": "--graticule",
+    "distance": "0"
+   },
+   {
+    "value": "rgba(210, 236, 255, 0.14)",
+    "count": 2,
+    "files": 1,
+    "token": "--rule",
+    "distance": "23"
+   },
+   {
+    "value": "#0f3a8f",
+    "count": 1,
+    "files": 1,
+    "token": "--primary-hover",
+    "distance": "0"
+   },
+   {
+    "value": "#640",
+    "count": 1,
+    "files": 1,
+    "token": "--warning",
+    "distance": "39"
+   },
+   {
+    "value": "rgba(15, 34, 64, 0.04)",
+    "count": 1,
+    "files": 1,
+    "token": "--card-border",
+    "distance": "0"
+   },
+   {
+    "value": "rgba(23, 71, 166, 0.14)",
+    "count": 1,
+    "files": 1,
+    "token": "--grid-line",
+    "distance": "0"
+   }
+  ],
+  "files": [
+   [
+    "apps/web/src/reports/period-report-summary.css",
+    23
+   ],
+   [
+    "apps/web/src/shell/precision.css",
+    4
+   ],
+   [
+    "apps/web/src/reports/onepager-report.css",
+    2
+   ],
+   [
+    "apps/web/src/reports/month-frame.tsx",
+    1
+   ],
+   [
+    "apps/web/src/reports/jahresreport-page.css",
+    1
+   ]
+  ]
+ },
+ "font-size": {
+  "total": 3,
+  "distinct": 3,
+  "values": [
+   {
+    "value": "12",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "14",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "15",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   }
+  ],
+  "files": [
+   [
+    "apps/web/src/wealth/allocation-v3.tsx",
+    2
+   ],
+   [
+    "packages/ui/src/components/dimension-chain-drawing.tsx",
+    1
+   ]
+  ]
+ },
+ "spacing": {
+  "total": 3604,
+  "distinct": 78,
+  "values": [
+   {
+    "value": "8px",
+    "count": 842,
+    "files": 109,
+    "token": "--space-sm",
+    "distance": "0"
+   },
+   {
+    "value": "12px",
+    "count": 616,
+    "files": 104,
+    "token": "--space-md",
+    "distance": "0"
+   },
+   {
+    "value": "4px",
+    "count": 410,
+    "files": 88,
+    "token": "--space-xs",
+    "distance": "0"
+   },
+   {
+    "value": "16px",
+    "count": 360,
+    "files": 86,
+    "token": "--space-lg",
+    "distance": "0"
+   },
+   {
+    "value": "6px",
+    "count": 238,
+    "files": 59,
+    "token": "--space-xs",
+    "distance": "2"
+   },
+   {
+    "value": "10px",
+    "count": 214,
+    "files": 58,
+    "token": "--space-sm",
+    "distance": "2"
+   },
+   {
+    "value": "14px",
+    "count": 121,
+    "files": 39,
+    "token": "--space-md",
+    "distance": "2"
+   },
+   {
+    "value": "2px",
+    "count": 115,
+    "files": 39,
+    "token": "--space-xs",
+    "distance": "2"
+   },
+   {
+    "value": "24px",
+    "count": 108,
+    "files": 50,
+    "token": "--space-xl",
+    "distance": "0"
+   },
+   {
+    "value": "20px",
+    "count": 88,
+    "files": 42,
+    "token": "--space-lg",
+    "distance": "4"
+   },
+   {
+    "value": "18px",
+    "count": 41,
+    "files": 22,
+    "token": "--space-lg",
+    "distance": "2"
+   },
+   {
+    "value": "28px",
+    "count": 40,
+    "files": 22,
+    "token": "--space-xl",
+    "distance": "4"
+   },
+   {
+    "value": "3px",
+    "count": 34,
+    "files": 18,
+    "token": "--space-xs",
+    "distance": "1"
+   },
+   {
+    "value": "-4px",
+    "count": 32,
+    "files": 15,
+    "token": "--space-xs",
+    "distance": "0"
+   },
+   {
+    "value": "22px",
+    "count": 25,
+    "files": 16,
+    "token": "--space-xl",
+    "distance": "2"
+   },
+   {
+    "value": "32px",
+    "count": 24,
+    "files": 17,
+    "token": "--space-gutter",
+    "distance": "0"
+   },
+   {
+    "value": "5px",
+    "count": 23,
+    "files": 13,
+    "token": "--space-xs",
+    "distance": "1"
+   },
+   {
+    "value": "7px",
+    "count": 21,
+    "files": 15,
+    "token": "--space-sm",
+    "distance": "1"
+   },
+   {
+    "value": "1px",
+    "count": 20,
+    "files": 15,
+    "token": "--space-xs",
+    "distance": "3"
+   },
+   {
+    "value": "40px",
+    "count": 17,
+    "files": 15,
+    "token": "--space-section",
+    "distance": "4"
+   },
+   {
+    "value": "-8px",
+    "count": 15,
+    "files": 13,
+    "token": "--space-sm",
+    "distance": "0"
+   },
+   {
+    "value": "9px",
+    "count": 15,
+    "files": 13,
+    "token": "--space-sm",
+    "distance": "1"
+   },
+   {
+    "value": "-3px",
+    "count": 14,
+    "files": 7,
+    "token": "--space-xs",
+    "distance": "1"
+   },
+   {
+    "value": "-16px",
+    "count": 13,
+    "files": 6,
+    "token": "--space-lg",
+    "distance": "0"
+   },
+   {
+    "value": "36px",
+    "count": 11,
+    "files": 9,
+    "token": "--space-gutter",
+    "distance": "4"
+   },
+   {
+    "value": "72px",
+    "count": 10,
+    "files": 10,
+    "token": "--space-section",
+    "distance": "28"
+   },
+   {
+    "value": "-6px",
+    "count": 9,
+    "files": 6,
+    "token": "--space-xs",
+    "distance": "2"
+   },
+   {
+    "value": "44px",
+    "count": 9,
+    "files": 4,
+    "token": "--space-section",
+    "distance": "0"
+   },
+   {
+    "value": "64px",
+    "count": 8,
+    "files": 6,
+    "token": "--space-section",
+    "distance": "20"
+   },
+   {
+    "value": "48px",
+    "count": 7,
+    "files": 7,
+    "token": "--space-section",
+    "distance": "4"
+   },
+   {
+    "value": "88px",
+    "count": 7,
+    "files": 6,
+    "token": "--space-section",
+    "distance": "44"
+   },
+   {
+    "value": "-1px",
+    "count": 6,
+    "files": 5,
+    "token": "--space-xs",
+    "distance": "3"
+   },
+   {
+    "value": "30px",
+    "count": 6,
+    "files": 5,
+    "token": "--space-gutter",
+    "distance": "2"
+   },
+   {
+    "value": "38px",
+    "count": 6,
+    "files": 4,
+    "token": "--space-gutter",
+    "distance": "6"
+   },
+   {
+    "value": "-2px",
+    "count": 5,
+    "files": 3,
+    "token": "--space-xs",
+    "distance": "2"
+   },
+   {
+    "value": "11px",
+    "count": 5,
+    "files": 4,
+    "token": "--space-md",
+    "distance": "1"
+   },
+   {
+    "value": "-5px",
+    "count": 4,
+    "files": 3,
+    "token": "--space-xs",
+    "distance": "1"
+   },
+   {
+    "value": "-10px",
+    "count": 4,
+    "files": 4,
+    "token": "--space-sm",
+    "distance": "2"
+   },
+   {
+    "value": "-12px",
+    "count": 4,
+    "files": 4,
+    "token": "--space-md",
+    "distance": "0"
+   },
+   {
+    "value": "-44px",
+    "count": 4,
+    "files": 3,
+    "token": "--space-section",
+    "distance": "0"
+   },
+   {
+    "value": "-7px",
+    "count": 3,
+    "files": 2,
+    "token": "--space-sm",
+    "distance": "1"
+   },
+   {
+    "value": "-11px",
+    "count": 3,
+    "files": 2,
+    "token": "--space-md",
+    "distance": "1"
+   },
+   {
+    "value": "80px",
+    "count": 3,
+    "files": 3,
+    "token": "--space-section",
+    "distance": "36"
+   },
+   {
+    "value": "100px",
+    "count": 3,
+    "files": 3,
+    "token": "--space-section",
+    "distance": "56"
+   },
+   {
+    "value": "-14px",
+    "count": 2,
+    "files": 2,
+    "token": "--space-md",
+    "distance": "2"
+   },
+   {
+    "value": "-24px",
+    "count": 2,
+    "files": 2,
+    "token": "--space-xl",
+    "distance": "0"
+   },
+   {
+    "value": "-28px",
+    "count": 2,
+    "files": 2,
+    "token": "--space-xl",
+    "distance": "4"
+   },
+   {
+    "value": "34px",
+    "count": 2,
+    "files": 2,
+    "token": "--space-gutter",
+    "distance": "2"
+   },
+   {
+    "value": "56px",
+    "count": 2,
+    "files": 2,
+    "token": "--space-section",
+    "distance": "12"
+   },
+   {
+    "value": "70px",
+    "count": 2,
+    "files": 2,
+    "token": "--space-section",
+    "distance": "26"
+   },
+   {
+    "value": "104px",
+    "count": 2,
+    "files": 2,
+    "token": "--space-section",
+    "distance": "60"
+   },
+   {
+    "value": "-20px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-lg",
+    "distance": "4"
+   },
+   {
+    "value": "-30px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-gutter",
+    "distance": "2"
+   },
+   {
+    "value": "-36px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-gutter",
+    "distance": "4"
+   },
+   {
+    "value": "-50px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "6"
+   },
+   {
+    "value": "0",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "0.25em",
+    "count": 1,
+    "files": 1,
+    "token": "--space-xs",
+    "distance": "3.75"
+   },
+   {
+    "value": "8",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "9",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "10",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "13.5px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-md",
+    "distance": "1.5"
+   },
+   {
+    "value": "13px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-md",
+    "distance": "1"
+   },
+   {
+    "value": "24",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "26px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-xl",
+    "distance": "2"
+   },
+   {
+    "value": "50px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "6"
+   },
+   {
+    "value": "52px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "8"
+   },
+   {
+    "value": "58px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "14"
+   },
+   {
+    "value": "62px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "18"
+   },
+   {
+    "value": "68px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "24"
+   },
+   {
+    "value": "76px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "32"
+   },
+   {
+    "value": "94px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "50"
+   },
+   {
+    "value": "96px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "52"
+   },
+   {
+    "value": "112px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "68"
+   },
+   {
+    "value": "116px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "72"
+   },
+   {
+    "value": "117px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "73"
+   },
+   {
+    "value": "128px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "84"
+   },
+   {
+    "value": "160px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "116"
+   },
+   {
+    "value": "176px",
+    "count": 1,
+    "files": 1,
+    "token": "--space-section",
+    "distance": "132"
+   }
+  ],
+  "files": [
+   [
+    "apps/web/src/budget/plan.css",
+    319
+   ],
+   [
+    "apps/web/src/ledger/ledger.css",
+    229
+   ],
+   [
+    "apps/web/src/wealth/redesign.css",
+    153
+   ],
+   [
+    "apps/web/src/pages/settings-redesign.css",
+    144
+   ],
+   [
+    "apps/web/src/heute/overview.css",
+    123
+   ],
+   [
+    "apps/web/src/heute/heute.css",
+    119
+   ],
+   [
+    "packages/ui/src/styles/components.css",
+    99
+   ],
+   [
+    "apps/web/src/budget/plan-year.css",
+    89
+   ],
+   [
+    "apps/web/src/ledger/capture-redesign.css",
+    83
+   ],
+   [
+    "apps/web/src/reports/reports-future.css",
+    82
+   ],
+   [
+    "apps/web/src/reports/spending-reports.css",
+    75
+   ],
+   [
+    "apps/web/src/inbox/inbox-redesign.css",
+    74
+   ],
+   [
+    "apps/web/src/reports/onepager-report.css",
+    66
+   ],
+   [
+    "apps/web/src/shell/shell.css",
+    65
+   ],
+   [
+    "apps/web/src/reports/jahresreport-page.css",
+    63
+   ]
+  ]
+ },
+ "radius": {
+  "total": 122,
+  "distinct": 6,
+  "values": [
+   {
+    "value": "8px",
+    "count": 39,
+    "files": 20,
+    "token": "--radius-sm",
+    "distance": "0"
+   },
+   {
+    "value": "4px",
+    "count": 26,
+    "files": 16,
+    "token": "--radius-xs",
+    "distance": "0"
+   },
+   {
+    "value": "1px",
+    "count": 23,
+    "files": 9,
+    "token": "--radius-titleblock",
+    "distance": "1"
+   },
+   {
+    "value": "12px",
+    "count": 23,
+    "files": 15,
+    "token": "--radius-sheet",
+    "distance": "0"
+   },
+   {
+    "value": "50%",
+    "count": 9,
+    "files": 6,
+    "token": "--radius-sheet",
+    "distance": "38"
+   },
+   {
+    "value": "999px",
+    "count": 2,
+    "files": 2,
+    "token": "--radius-pill",
+    "distance": "0"
+   }
+  ],
+  "files": [
+   [
+    "apps/web/src/budget/plan.css",
+    18
+   ],
+   [
+    "apps/web/src/ledger/ledger.css",
+    15
+   ],
+   [
+    "apps/web/src/reports/spending-reports.css",
+    13
+   ],
+   [
+    "apps/web/src/heute/heute.css",
+    6
+   ],
+   [
+    "apps/web/src/shell/precision.css",
+    5
+   ],
+   [
+    "packages/ui/src/styles/components.css",
+    4
+   ],
+   [
+    "apps/web/src/pages/portfolio-report-shared.css",
+    4
+   ],
+   [
+    "apps/web/src/wealth/redesign.css",
+    4
+   ],
+   [
+    "apps/web/src/shell/shell.css",
+    4
+   ],
+   [
+    "apps/web/src/reports/reports-future.css",
+    3
+   ],
+   [
+    "apps/web/src/wealth/wealth.css",
+    3
+   ],
+   [
+    "apps/web/src/reports/explorer-report.css",
+    3
+   ],
+   [
+    "apps/web/src/reports/jahresreport-page.css",
+    2
+   ],
+   [
+    "apps/web/src/reports/month-report.css",
+    2
+   ],
+   [
+    "apps/web/src/reports/table-reports.css",
+    2
+   ]
+  ]
+ },
+ "shadow": {
+  "total": 67,
+  "distinct": 46,
+  "values": [
+   {
+    "value": "0 0 0 3px var(--tint-2)",
+    "count": 6,
+    "files": 4,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 0 0 1px var(--future)",
+    "count": 4,
+    "files": 4,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 0 0 1px var(--want)",
+    "count": 4,
+    "files": 4,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 0 0 var(--stroke-hairline) var(--rule-strong)",
+    "count": 3,
+    "files": 2,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "repeating-linear-gradient(135deg, var(--want) 0 2px, transparent 2px 5px)",
+    "count": 3,
+    "files": 3,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset -1px 0 var(--rule-strong)",
+    "count": 2,
+    "files": 2,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 -2px var(--line)",
+    "count": 2,
+    "files": 2,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 0 0 1px color-mix(in srgb, var(--red) 28%, transparent)",
+    "count": 2,
+    "files": 2,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 0 0 1px var(--good)",
+    "count": 2,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 0 0 1px var(--line-2)",
+    "count": 2,
+    "files": 2,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 0 0 1px var(--line)",
+    "count": 2,
+    "files": 2,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "0 1px 2px rgba(15, 34, 64, 0.04)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset -1px 0 0 var(--rule-strong)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 -1px var(--rule)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 0 0 1px color-mix(in srgb, var(--on-good-soft) 14%, transparent)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 0 0 1px var(--rule-strong)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 0 0 1px var(--rule)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 0 0 var(--stroke-hairline) var(--field)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 0 1px 0 var(--rule)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "inset 2px 0 var(--plan-class)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient( 90deg, var(--ground-2) calc(var(--sidebar) - 1px), var(--rule) calc(var(--sidebar) - 1px) var(--sidebar), var(--ground) var(--sidebar) )",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient( to right, transparent, #000 44px, #000 calc(100% - 44px), transparent )",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient( transparent 4px, var(--surface-2) 4px, var(--surface-2) 18px, transparent 18px )",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient(#000 calc(100% - 18px), transparent)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient(to bottom, #000, transparent)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient(to left, #000 calc(100% - 44px), transparent)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient(to right, #000 calc(100% - 44px), transparent)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient(var(--graticule) 1px, transparent 1px), linear-gradient(90deg, var(--graticule) 1px, transparent 1px)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient(var(--grid-ink) 1px, transparent 1px), linear-gradient(90deg, var(--grid-ink) 1px, transparent 1px), linear-gradient(color-mix(in srgb, var(--grid-ink) 50%, transparent) 1px, transparent 1px), linear-gradient( 90deg, color-mix(in srgb, var(--grid-ink) 50%, transparent) 1px, transparent 1px )",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px), linear-gradient(color-mix(in srgb, var(--grid-line) 45%, transparent) 1px, transparent 1px), linear-gradient( 90deg, color-mix(in srgb, var(--grid-line) 45%, transparent) 1px, transparent 1px )",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient(var(--rule), var(--rule)) bottom / 100% 1px no-repeat",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "linear-gradient(var(--tint), var(--tint))",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "radial-gradient( ellipse 100% 100% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.5) 38%, transparent 72% )",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "radial-gradient(ellipse 60% 120% at 100% 0%, #000, transparent 75%)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "repeating-linear-gradient(45deg, var(--future) 0 1.5px, transparent 1.5px 5px), repeating-linear-gradient(135deg, var(--future) 0 1.5px, transparent 1.5px 5px)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "repeating-linear-gradient(45deg, var(--future) 0 1px, transparent 1px 5px), repeating-linear-gradient(135deg, var(--future) 0 1px, transparent 1px 5px)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "repeating-linear-gradient(45deg, var(--primary) 0 1px, var(--surface) 1px 5px)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "repeating-linear-gradient(135deg, transparent 0 3px, var(--line-2) 3px 4px)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "repeating-linear-gradient(135deg, var(--good) 0 2px, var(--good-soft) 2px 5px)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "repeating-linear-gradient(135deg, var(--line-2) 0 1.5px, transparent 1.5px 5px)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "repeating-linear-gradient(135deg, var(--primary) 0 1px, var(--tint) 1px 4px)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "repeating-linear-gradient(135deg, var(--primary) 0 2px, var(--surface) 2px 5px)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "repeating-linear-gradient(135deg, var(--rule-strong) 0 1px, transparent 1px 4px)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "repeating-linear-gradient(135deg, var(--rule-strong) 0 1px, transparent 1px 5px)",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   }
+  ],
+  "files": [
+   [
+    "packages/ui/src/styles/components.css",
+    13
+   ],
+   [
+    "apps/web/src/shell/precision.css",
+    10
+   ],
+   [
+    "apps/web/src/budget/plan.css",
+    5
+   ],
+   [
+    "apps/web/src/budget/plan-redesign.css",
+    4
+   ],
+   [
+    "apps/web/src/heute/overview.css",
+    4
+   ],
+   [
+    "apps/web/src/shell/shell.css",
+    3
+   ],
+   [
+    "apps/web/src/reports/reports-future.css",
+    3
+   ],
+   [
+    "packages/ui/src/styles/scales.css",
+    3
+   ],
+   [
+    "apps/web/src/reports/table-reports.css",
+    2
+   ],
+   [
+    "apps/web/src/reports/month-report.css",
+    2
+   ],
+   [
+    "apps/web/src/heute/heute.css",
+    2
+   ],
+   [
+    "apps/web/src/reports/onepager-report.css",
+    2
+   ],
+   [
+    "apps/web/src/reports/spending-reports.css",
+    2
+   ],
+   [
+    "apps/web/src/charts/sankey-chart.css",
+    2
+   ],
+   [
+    "apps/web/src/reports/flow-savings-redesign.css",
+    2
+   ]
+  ]
+ },
+ "font-weight": {
+  "total": 553,
+  "distinct": 12,
+  "values": [
+   {
+    "value": "600",
+    "count": 170,
+    "files": 60,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "500",
+    "count": 93,
+    "files": 42,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "650",
+    "count": 83,
+    "files": 40,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "620",
+    "count": 65,
+    "files": 28,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "400",
+    "count": 52,
+    "files": 32,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "640",
+    "count": 40,
+    "files": 24,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "560",
+    "count": 30,
+    "files": 16,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "450",
+    "count": 8,
+    "files": 3,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "550",
+    "count": 5,
+    "files": 4,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "580",
+    "count": 5,
+    "files": 4,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "520",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   },
+   {
+    "value": "700",
+    "count": 1,
+    "files": 1,
+    "token": "",
+    "distance": ""
+   }
+  ],
+  "files": [
+   [
+    "apps/web/src/budget/plan.css",
+    48
+   ],
+   [
+    "packages/ui/src/styles/components.css",
+    32
+   ],
+   [
+    "apps/web/src/ledger/ledger.css",
+    30
+   ],
+   [
+    "apps/web/src/heute/overview.css",
+    25
+   ],
+   [
+    "apps/web/src/wealth/redesign.css",
+    24
+   ],
+   [
+    "apps/web/src/reports/spending-reports.css",
+    19
+   ],
+   [
+    "apps/web/src/pages/settings-redesign.css",
+    18
+   ],
+   [
+    "apps/web/src/reports/reports-future.css",
+    16
+   ],
+   [
+    "apps/web/src/shell/shell.css",
+    14
+   ],
+   [
+    "apps/web/src/expected/expected.css",
+    12
+   ],
+   [
+    "apps/web/src/reports/onepager-report.css",
+    12
+   ],
+   [
+    "packages/ui/src/styles/emoji.css",
+    12
+   ],
+   [
+    "apps/web/src/budget/plan-year.css",
+    11
+   ],
+   [
+    "apps/web/src/reports/table-reports.css",
+    11
+   ],
+   [
+    "apps/web/src/wealth/portfolio.css",
+    10
+   ]
+  ]
+ },
+ "tokenUse": {
+  "--ground": 83,
+  "--ground-2": 23,
+  "--raised": 37,
+  "--surface": 234,
+  "--surface-2": 51,
+  "--card-border": 41,
+  "--card-shadow": 32,
+  "--grid-line": 4,
+  "--ink": 969,
+  "--ink-2": 535,
+  "--ink-3": 203,
+  "--line": 432,
+  "--line-2": 157,
+  "--rule": 568,
+  "--rule-strong": 180,
+  "--graticule": 6,
+  "--primary": 72,
+  "--primary-hover": 2,
+  "--on-primary": 10,
+  "--red": 121,
+  "--red-soft": 19,
+  "--on-red": 3,
+  "--good": 42,
+  "--good-hover": 0,
+  "--on-good": 27,
+  "--good-soft": 12,
+  "--on-good-soft": 13,
+  "--quiet-soft": 14,
+  "--need": 11,
+  "--want": 34,
+  "--future": 30,
+  "--tint": 112,
+  "--tint-2": 35,
+  "--overlay": 1,
+  "--shadow": 12,
+  "--heat-red": 7,
+  "--heat-green": 7,
+  "--plus-ink": 27,
+  "--minus-ink": 35,
+  "--good-ink": 1,
+  "--bad-ink": 0,
+  "--heat-max": 14,
+  "--fs-dimension": 40,
+  "--fs-display": 21,
+  "--fs-headline": 40,
+  "--fs-title": 73,
+  "--fs-figure": 55,
+  "--fs-body": 172,
+  "--fs-table": 118,
+  "--fs-meta": 284,
+  "--fs-label": 243,
+  "--fs-chart-label": 80,
+  "--fs-measure": 14,
+  "--fs-revision": 1,
+  "--lh-dimension": 3,
+  "--lh-display": 4,
+  "--lh-headline": 5,
+  "--lh-title": 13,
+  "--lh-figure": 5,
+  "--lh-body": 5,
+  "--lh-table": 9,
+  "--lh-meta": 14,
+  "--lh-label": 3,
+  "--lh-chart-label": 1,
+  "--lh-measure": 0,
+  "--lh-revision": 0,
+  "--radius-titleblock": 3,
+  "--radius-stamp": 1,
+  "--radius-xs": 21,
+  "--radius-sm": 59,
+  "--radius-md": 88,
+  "--radius-sheet": 18,
+  "--radius-sheet-mobile": 4,
+  "--radius-pill": 3,
+  "--radius-round": 4,
+  "--space-xs": 131,
+  "--space-sm": 191,
+  "--space-md": 90,
+  "--space-lg": 60,
+  "--space-xl": 24,
+  "--space-gutter": 4,
+  "--space-section": 6,
+  "--touch": 280,
+  "--stroke-hairline": 148,
+  "--stroke-measure": 19,
+  "--stroke-plan": 2,
+  "--stroke-active": 3,
+  "--stroke-focus": 3,
+  "--bar-progress": 33,
+  "--bar-progress-small": 0,
+  "--bar-stacked": 10,
+  "--bar-tint": 9,
+  "--field": 13,
+  "--warning": 22,
+  "--warning-soft": 4,
+  "--color-ground": 0,
+  "--color-ground-2": 0,
+  "--color-raised": 0,
+  "--color-ink": 0,
+  "--color-ink-2": 0,
+  "--color-ink-3": 0,
+  "--color-line": 0,
+  "--color-line-2": 0,
+  "--color-rule": 0,
+  "--color-rule-strong": 0,
+  "--color-graticule": 0,
+  "--color-primary": 0,
+  "--color-primary-hover": 0,
+  "--color-on-primary": 0,
+  "--color-red": 0,
+  "--color-red-soft": 0,
+  "--color-need": 0,
+  "--color-want": 0,
+  "--color-future": 0,
+  "--color-tint": 0,
+  "--color-tint-2": 0,
+  "--color-heat-red": 0,
+  "--color-heat-green": 0,
+  "--color-plus-ink": 0,
+  "--color-minus-ink": 0,
+  "--color-good-ink": 0,
+  "--color-bad-ink": 0,
+  "--font-ui": 11,
+  "--font-tech": 111,
+  "--text-dimension": 0,
+  "--text-display": 0,
+  "--text-headline": 0,
+  "--text-title": 0,
+  "--text-figure": 0,
+  "--text-body": 0,
+  "--text-label": 0,
+  "--text-chart-label": 0,
+  "--shadow-float": 1,
+  "--ease-out": 38,
+  "--spacing": 0,
+  "--breakpoint-sm": 0,
+  "--breakpoint-lg": 0
+ }
+}

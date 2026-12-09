@@ -82,6 +82,13 @@ describe('S2 generated ON roles', () => {
     }
   });
 
+  it('keeps the additive Blueprint tokens current with DESIGN.md', () => {
+    const css = readFileSync(new URL('./styles/blueprint-tokens.css', import.meta.url), 'utf8');
+    expect(css).toBe(generator.generateBlueprintTokensCss(design));
+    expect(css).toContain('--fw-strong: 640;');
+    expect(css).toContain('--space-6: 6px;');
+  });
+
   it('keeps the committed ON output current with the same generator', () => {
     expect(readFileSync(new URL('./styles/redesign-tokens.css', import.meta.url), 'utf8')).toBe(
       generated(),
