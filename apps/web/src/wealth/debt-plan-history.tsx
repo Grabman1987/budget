@@ -12,7 +12,7 @@ import {
   type LoanSchedule,
   type LoanTermsInput,
 } from '@budget/domain';
-import { Button, Field, TextInput, maskMoneyText, useAmountPrivacy } from '@budget/ui';
+import { Button, Field, SectionCard, TextInput, maskMoneyText, useAmountPrivacy } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState, type ReactNode } from 'react';
 import { request } from '../api/http';
@@ -131,19 +131,8 @@ export function DebtPlanHistory({
   if (currentBasis && acceptedBasis === null) setAcceptedBasis(currentBasis);
   const needsAdoption =
     currentBasis !== null && acceptedBasis !== null && currentBasis !== acceptedBasis;
-  return (
-    <section
-      className="vcomp debt-full debt-plan-history"
-      aria-labelledby="debt-plan-history-title"
-    >
-      <div className="head">
-        <h2 id="debt-plan-history-title">
-          {REDESIGN_ENABLED
-            ? 'Restschuld und Tilgungsplan'
-            : `Kreditverlauf und Tilgungsplan: ${maskMoneyText(loan.name)}`}
-        </h2>
-        <span className="aside">Ist und Modell getrennt</span>
-      </div>
+  const body = (
+    <>
       {!REDESIGN_ENABLED && choice}
       {(query.isPending || query.isFetching) && (
         <LoadingNote what="Kreditbasis und Monatsverlauf" />
@@ -182,6 +171,30 @@ export function DebtPlanHistory({
           </Button>
         </p>
       )}
+    </>
+  );
+  return REDESIGN_ENABLED ? (
+    <SectionCard
+      no={1}
+      title="Restschuld und Tilgungsplan"
+      headingId="debt-plan-history-title"
+      className="vcomp debt-full debt-plan-history"
+      link={<span className="aside">Ist und Modell getrennt</span>}
+    >
+      {body}
+    </SectionCard>
+  ) : (
+    <section
+      className="vcomp debt-full debt-plan-history"
+      aria-labelledby="debt-plan-history-title"
+    >
+      <div className="head">
+        <h2 id="debt-plan-history-title">
+          {`Kreditverlauf und Tilgungsplan: ${maskMoneyText(loan.name)}`}
+        </h2>
+        <span className="aside">Ist und Modell getrennt</span>
+      </div>
+      {body}
     </section>
   );
 }

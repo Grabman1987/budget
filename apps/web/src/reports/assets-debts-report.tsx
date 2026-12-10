@@ -193,6 +193,9 @@ function Body({
     <>
       <section className="card rf-card rf-wide" aria-labelledby="ad-title">
         <div className="tbd-head">
+          <span className="bp-section-no" aria-hidden="true">
+            1
+          </span>
           <h2 id="ad-title">
             {debtOnly ? 'Schulden-Verlauf' : 'Nettovermögen'} · {text}
           </h2>
@@ -279,10 +282,10 @@ function Body({
       {debtOnly ? (
         <details className="rf-wide wealth-debt-detail">
           <summary>Alle Monatsenden und Quellkonten</summary>
-          <MonthDetails history={history} selected={selected} onSelect={onSelect} />
+          <MonthDetails history={history} selected={selected} onSelect={onSelect} firstNo={3} />
         </details>
       ) : (
-        <MonthDetails history={history} selected={selected} onSelect={onSelect} />
+        <MonthDetails history={history} selected={selected} onSelect={onSelect} firstNo={2} />
       )}
     </>
   );
@@ -292,10 +295,12 @@ function MonthDetails({
   history,
   selected,
   onSelect,
+  firstNo,
 }: {
   history: AssetsDebtsHistory;
   selected: string;
   onSelect: (month: string) => void;
+  firstNo: number;
 }) {
   useAmountPrivacy();
   const { months } = history;
@@ -304,6 +309,9 @@ function MonthDetails({
       {' '}
       <section className="card rf-card rf-wide" aria-labelledby="ad-months">
         <div className="tbd-head">
+          <span className="bp-section-no" aria-hidden="true">
+            {firstNo}
+          </span>
           <h2 id="ad-months">Monatsenden</h2>
         </div>
         <ReportTable
@@ -362,12 +370,20 @@ function MonthDetails({
           </tbody>
         </ReportTable>
       </section>
-      <Breakdown history={history} month={selected} />
+      <Breakdown history={history} month={selected} no={firstNo + 1} />
     </>
   );
 }
 
-function Breakdown({ history, month }: { history: AssetsDebtsHistory; month: string }) {
+function Breakdown({
+  history,
+  month,
+  no,
+}: {
+  history: AssetsDebtsHistory;
+  month: string;
+  no: number;
+}) {
   useAmountPrivacy();
   const m = history.months.find((x) => x.month === month) ?? history.months.at(-1)!;
   const group = (title: string, rows: typeof m.assets, total: number, id: string) => (
@@ -401,6 +417,9 @@ function Breakdown({ history, month }: { history: AssetsDebtsHistory; month: str
       data-testid="ad-breakdown"
     >
       <div className="tbd-head">
+        <span className="bp-section-no" aria-hidden="true">
+          {no}
+        </span>
         <h2 id="ad-breakdown">
           Konten · {longMonth(m.month)}{' '}
           {m.incomplete && (
@@ -459,7 +478,12 @@ function DebtComparison({ history }: { history: AssetsDebtsHistory }) {
   );
   return (
     <section className="card rf-card rf-wide" aria-labelledby="debt-comparison-title">
-      <h2 id="debt-comparison-title">Schulden nach Konto</h2>
+      <div className="tbd-head">
+        <span className="bp-section-no" aria-hidden="true">
+          2
+        </span>
+        <h2 id="debt-comparison-title">Schulden nach Konto</h2>
+      </div>
       <p className="vnote">
         Tatsächliche Monatsendstände: {longDay(first.date)} bis {longDay(last.date)}. Beträge zeigen
         die Restschuld; getilgte Konten bleiben enthalten. Gezahlte Zinsen werden aus diesen Salden

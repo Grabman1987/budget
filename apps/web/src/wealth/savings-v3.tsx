@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@budget/ui';
+import { Button, SectionCard } from '@budget/ui';
 import type { AccountRow as AccountView } from '../ledger/types';
 import type { SecurityRecord } from './portfolio-api';
 import type { SavingsPlanRecord } from './savings-api';
@@ -205,13 +205,16 @@ function PlanCard({
   const money = (value: number | null) =>
     value === null || !account ? 'Nicht verfügbar' : nativeCurrency(value, account.currency);
   return (
-    <section className="wealth-sheet wealth-plan-card" aria-label={`${name} · Plan`}>
-      <div className="wealth-section-head">
-        <h2>{name} · Plan</h2>
+    <SectionCard
+      no={1}
+      title={`${name} · Plan`}
+      className="wealth-sheet wealth-plan-card"
+      link={
         <button type="button" onClick={onEdit}>
           Bearbeiten
         </button>
-      </div>
+      }
+    >
       <dl>
         {group.rows.map((row) => (
           <div key={row.id}>
@@ -249,6 +252,6 @@ function PlanCard({
           Verlauf, Beenden und Ausführungen →
         </AppLink>
       </p>
-    </section>
+    </SectionCard>
   );
 }

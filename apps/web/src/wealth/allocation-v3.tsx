@@ -1,4 +1,4 @@
-import { privateAmount, useAmountPrivacy } from '@budget/ui';
+import { ActionLink, SectionCard, privateAmount, useAmountPrivacy } from '@budget/ui';
 import { AppLink } from '../shell/app-link';
 import { eur } from '../ledger/format';
 import type { PortfolioAllocationView } from './allocation-api';
@@ -42,21 +42,24 @@ export function AllocationV3({ view, art }: { view: PortfolioAllocationView; art
     known && view.risk!.allocation.rows.every((row) => row.shareBp >= 0 && row.shareBp <= 10000);
   const circumference = 2 * Math.PI * 70;
   const targetLink = (
-    <AppLink
+    <ActionLink
+      as={AppLink}
       to="/einstellungen/anlageklassen"
       search={{ panel: 'sollquoten' }}
       state={{ panelOpenedInApp: true }}
     >
       In Einstellungen bearbeiten
-    </AppLink>
+    </ActionLink>
   );
   return (
     <div className="wealth-allocation-v3">
-      <section className="wealth-sheet" aria-labelledby="allocation-v3-title">
-        <div className="wealth-section-head">
-          <h2 id="allocation-v3-title">Ist, Ziel und Abweichung</h2>
-          {targetLink}
-        </div>
+      <SectionCard
+        no={1}
+        title="Ist, Ziel und Abweichung"
+        headingId="allocation-v3-title"
+        className="wealth-sheet"
+        link={targetLink}
+      >
         <div className="wealth-allocation-columns">
           <div className="wealth-donut">
             {geometry ? (
@@ -162,7 +165,7 @@ export function AllocationV3({ view, art }: { view: PortfolioAllocationView; art
           {view.quality.confidence === 'provisional' &&
             ' Vorläufig: Klassifikation und Bewertung prüfen; Sparplanoptimierung wird zurückgehalten.'}
         </p>
-      </section>
+      </SectionCard>
       <AllocationStages view={view} />
       <section className="wealth-sheet wealth-allocation-action">
         <span>

@@ -1,5 +1,5 @@
 import { targetTierStarts } from '@budget/domain';
-import { privateAmount, useAmountPrivacy } from '@budget/ui';
+import { ActionLink, SectionCard, privateAmount, useAmountPrivacy } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { longDay, eur } from '../ledger/format';
 import { EmptyNote, ErrorNote, LoadingNote } from '../ledger/states';
@@ -16,17 +16,21 @@ export function AllocationStages({ view }: { view: PortfolioAllocationView }) {
   );
   const starts = targetTierStarts(version?.tiers ?? []);
   return (
-    <section className="wealth-sheet" aria-label="Vermögensstufen">
-      <div className="wealth-section-head">
-        <h2>Vermögensstufen</h2>
-        <AppLink
+    <SectionCard
+      no={2}
+      title="Vermögensstufen"
+      className="wealth-sheet"
+      link={
+        <ActionLink
+          as={AppLink}
           to="/einstellungen/anlageklassen"
           search={{ panel: 'sollquoten' }}
           state={{ panelOpenedInApp: true }}
         >
           In Einstellungen bearbeiten
-        </AppLink>
-      </div>
+        </ActionLink>
+      }
+    >
       {query.isPending && <LoadingNote what="Vermögensstufen" />}
       {query.isError && (
         <ErrorNote
@@ -95,7 +99,7 @@ export function AllocationStages({ view }: { view: PortfolioAllocationView }) {
           </table>
         </div>
       )}
-    </section>
+    </SectionCard>
   );
 }
 

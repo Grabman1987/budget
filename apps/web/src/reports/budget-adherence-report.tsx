@@ -159,6 +159,9 @@ function Body({ data }: { data: BudgetAdherenceReport }) {
       <ReportBodyDisclosure id="adherence-categories" label="Kategorien im Detail">
         <section className="sr-card" aria-labelledby="ba-main">
           <div className="sr-head">
+            <span className="bp-section-no" aria-hidden="true">
+              1
+            </span>
             <h2 id="ba-main">
               {monthLabel(data.month)}
               {day ? ` · bis ${day}` : ''}
@@ -267,6 +270,9 @@ function Body({ data }: { data: BudgetAdherenceReport }) {
       <ReportBodyDisclosure id="adherence-allocation" label="50/30/20 · zugewiesenes Geld">
         <section className="sr-card" aria-labelledby="ba-523">
           <div className="sr-head">
+            <span className="bp-section-no" aria-hidden="true">
+              2
+            </span>
             <h2 id="ba-523">50/30/20 je Monat</h2>
             <span className="sr-state">zugewiesenes Geld</span>
           </div>
@@ -305,6 +311,9 @@ function Body({ data }: { data: BudgetAdherenceReport }) {
       <ReportBodyDisclosure id="adherence-deviation" label="Planabweichung · rollierend 12 Monate">
         <section className="sr-card sr-wide" aria-labelledby="ba-dev">
           <div className="sr-head">
+            <span className="bp-section-no" aria-hidden="true">
+              3
+            </span>
             <h2 id="ba-dev">Planabweichung, rollierend 12 Monate</h2>
             <span className="sr-state">Ziel ± 10 %</span>
           </div>

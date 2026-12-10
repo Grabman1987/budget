@@ -158,6 +158,9 @@ function FlowBody({
     <>
       <section className="mr-card mr-wide" aria-labelledby="flow-title">
         <div className="tbd-head">
+          <span className="bp-section-no" aria-hidden="true">
+            1
+          </span>
           <h2 id="flow-title">Geldfluss {period}</h2>
           {!REDESIGN_ENABLED && (
             <Segmented
@@ -248,6 +251,9 @@ function FlowBody({
         >
           <section className="mr-card mr-wide" aria-labelledby="flow-list-title">
             <div className="tbd-head">
+              <span className="bp-section-no" aria-hidden="true">
+                2
+              </span>
               <h2 id="flow-list-title">Stückliste des Flusses</h2>
             </div>
             <div

@@ -224,6 +224,9 @@ export function BasketBody({
       <ReportBodyDisclosure id="inflation-basis" label="Warenkorb, VPI und Datenquellen">
         <section className="sr-card" aria-labelledby="pi-main">
           <div className="sr-head">
+            <span className="bp-section-no" aria-hidden="true">
+              1
+            </span>
             <h2 id="pi-main">Eigene Teuerung, 12 Monate</h2>
             <span className="sr-state" data-testid="pi-reference-state">
               {data.latestComparison ? (
@@ -323,6 +326,9 @@ export function BasketBody({
       <ReportBodyDisclosure id="inflation-method" label="So wird gerechnet">
         <section className="sr-card" aria-labelledby="pi-how">
           <div className="sr-head">
+            <span className="bp-section-no" aria-hidden="true">
+              2
+            </span>
             <h2 id="pi-how">So wird gerechnet</h2>
           </div>
           <p className="sr-note">
@@ -345,6 +351,9 @@ export function BasketBody({
           <ReportBodyDisclosure id="inflation-monthly" label="Änderung zum Vorjahresmonat">
             <section className="sr-card sr-wide" aria-labelledby="pi-monthly">
               <div className="sr-head">
+                <span className="bp-section-no" aria-hidden="true">
+                  3
+                </span>
                 <h2 id="pi-monthly">
                   Teuerung je Monat gegen den <Term term="VPI" />
                 </h2>
@@ -368,6 +377,9 @@ export function BasketBody({
           <ReportBodyDisclosure id="inflation-yearly" label="Je Kalenderjahr">
             <section className="sr-card sr-wide" aria-labelledby="pi-yearly">
               <div className="sr-head">
+                <span className="bp-section-no" aria-hidden="true">
+                  4
+                </span>
                 <h2 id="pi-yearly">Je Kalenderjahr</h2>
               </div>
               <ReportTable
@@ -435,6 +447,9 @@ export function BasketBody({
       <ReportBodyDisclosure id="inflation-contributions" label="Beitrag je Kategorie · vollständig">
         <section className="sr-card sr-wide" aria-labelledby="pi-contrib">
           <div className="sr-head">
+            <span className="bp-section-no" aria-hidden="true">
+              5
+            </span>
             <h2 id="pi-contrib">Beitrag je Kategorie</h2>
             <span className="sr-state">
               Summe {pp(data.contributionSumBp)} <Term term="Pp" />
@@ -504,6 +519,9 @@ export function BasketBody({
       >
         <section className="sr-card sr-wide" aria-labelledby="pi-basket">
           <div className="sr-head">
+            <span className="bp-section-no" aria-hidden="true">
+              6
+            </span>
             <h2 id="pi-basket">Warenkorb</h2>
             <ReportViewControl
               label="Warenkorbansicht"

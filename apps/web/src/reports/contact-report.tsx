@@ -141,6 +141,9 @@ export function ContactReportPage() {
           <>
             <section className="rs rs-wide" aria-labelledby="contact-open-title">
               <div className="tbd-head">
+                <span className="bp-section-no" aria-hidden="true">
+                  1
+                </span>
                 <h2 id="contact-open-title">Offen</h2>
                 <span className="tbd-state">
                   {view.contacts.filter((c) => c.balanceCents !== 0).length} offene Kontakte · Stand{' '}
@@ -213,6 +216,9 @@ export function ContactReportPage() {
                 {person && (
                   <section className="rs rs-wide kt-sheet" aria-labelledby="contact-sheet-title">
                     <div className="tbd-head">
+                      <span className="bp-section-no" aria-hidden="true">
+                        2
+                      </span>
                       <h2 id="contact-sheet-title" tabIndex={-1} ref={heading}>
                         <span className="avatar kt-av" aria-hidden="true">
                           {initials(person.contact.name)}

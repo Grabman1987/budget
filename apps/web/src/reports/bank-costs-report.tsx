@@ -103,7 +103,7 @@ function Body({ data }: { data: BankCostsReport }) {
       <>
         <p role="status">Noch keine geschlossenen Monate mit Daten.</p>
         <ReportBodyDisclosure id="costs-credit" label="Kredit- und Dispolinien · Originalwährungen">
-          <CreditLinesTable lines={data.creditLines} />
+          <CreditLinesTable lines={data.creditLines} no={1} />
         </ReportBodyDisclosure>
       </>
     );
@@ -111,6 +111,9 @@ function Body({ data }: { data: BankCostsReport }) {
     <>
       <section className="sr-card sr-wide" aria-labelledby="bc-main">
         <div className="sr-head">
+          <span className="bp-section-no" aria-hidden="true">
+            1
+          </span>
           <h2 id="bc-main">
             {REDESIGN_ENABLED ? 'Kosten je Monat' : 'Was kostet uns das Geld selbst?'}
           </h2>
@@ -210,11 +213,14 @@ function Body({ data }: { data: BankCostsReport }) {
         </ReportBodyDisclosure>
       </section>
       <ReportBodyDisclosure id="costs-credit" label="Kredit- und Dispolinien · Originalwährungen">
-        <CreditLinesTable lines={data.creditLines} />
+        <CreditLinesTable lines={data.creditLines} no={2} />
       </ReportBodyDisclosure>
       <ReportBodyDisclosure id="costs-kinds" label="Kosten nach Art">
         <section className="sr-card sr-wide" aria-labelledby="bc-kinds">
           <div className="sr-head">
+            <span className="bp-section-no" aria-hidden="true">
+              3
+            </span>
             <h2 id="bc-kinds">Kosten nach Art</h2>
           </div>
           <ReportTable
@@ -273,6 +279,9 @@ function Body({ data }: { data: BankCostsReport }) {
       <ReportBodyDisclosure id="costs-sources" label="Kosten nach Quelle">
         <section className="sr-card sr-wide" aria-labelledby="bc-sources">
           <div className="sr-head">
+            <span className="bp-section-no" aria-hidden="true">
+              4
+            </span>
             <h2 id="bc-sources">Je Kostenquelle · 12 Monate</h2>
           </div>
           <ReportTable
@@ -312,6 +321,9 @@ function Body({ data }: { data: BankCostsReport }) {
       <ReportBodyDisclosure id="costs-years" label="Kosten je Kalenderjahr">
         <section className="sr-card sr-wide" aria-labelledby="bc-years">
           <div className="sr-head">
+            <span className="bp-section-no" aria-hidden="true">
+              5
+            </span>
             <h2 id="bc-years">Je Kalenderjahr</h2>
           </div>
           <ReportTable
@@ -362,11 +374,16 @@ function Body({ data }: { data: BankCostsReport }) {
     </>
   );
 }
-export function CreditLinesTable({ lines }: { lines: CreditLineRow[] }) {
+export function CreditLinesTable({ lines, no }: { lines: CreditLineRow[]; no?: number }) {
   useAmountPrivacy();
   return (
     <section className="sr-card sr-wide" aria-labelledby="bc-credit-lines">
       <div className="sr-head">
+        {no !== undefined && (
+          <span className="bp-section-no" aria-hidden="true">
+            {no}
+          </span>
+        )}
         <h2 id="bc-credit-lines">Kredit- und Dispolinien</h2>
       </div>
       <p className="sr-note">
