@@ -607,20 +607,15 @@ a.btn {
   }
 }
 
-/* The page action leads when present; a closed form never changes the header hierarchy. */
-[data-budget-redesign='1'].app:has(
-    main :is(.btn-primary, .wealth-investment):not(dialog:not([open]) *, [hidden] *)
-  )
-  .topbar
-  .btn-primary {
+/* Blueprint D1: capture looks the same on every page, outlined, and never counts as the page's
+   primary action. */
+[data-budget-redesign='1'].app .topbar .btn-primary {
+  border: var(--stroke-hairline) solid var(--rule-strong);
   background: transparent;
   color: var(--ink);
 }
-[data-budget-redesign='1'].app:has(
-    main :is(.btn-primary, .wealth-investment):not(dialog:not([open]) *, [hidden] *)
-  )
-  .topbar
-  .btn-primary:hover {
+[data-budget-redesign='1'].app .topbar .btn-primary:hover {
+  border-color: var(--line-2);
   background: var(--tint);
 }
 /* ---------- Header status ---------- */

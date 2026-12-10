@@ -306,8 +306,9 @@ Owner wealth-detail directive (2026-10-15, #499): signed account bars meet at on
 **Owner Z4 decision (2026-10-13, #451):** the left account list follows the
 Zerosum arrangement: navigation icons without 01–05 numbers, a KONTEN heading
 with create/settings actions, uppercase groups with chevron/icon/total and no
-subtitle, typed account rows with right-aligned balances. Every negative sidebar
-balance uses `--red`; selected accounts share the active navigation treatment.
+subtitle, typed account rows with right-aligned balances. Negative card, loan and
+cash balances keep their minus in ink; only a budget or investment account below zero
+shows the red pill; selected accounts share the active navigation treatment.
 The precision-layer light and Prussian-blue dark tokens and sidebar footer stay.
 
 **Owner decision 2026-10-12 — Plan inspector (#446).** Plan › Monat uses grid | 320px sticky inspector from 1180px, with native keyboard disclosures and only Monatsüberblick initially open. Selected categories expose the existing money forms and category actions. Under 1180px the inspector stays collapsible below the grid for package 2. Precision tokens, compact grid density and the other Plan registers stay unchanged. This Plan-month exception supersedes the earlier ban on inspector columns below.
