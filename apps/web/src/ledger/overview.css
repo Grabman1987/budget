@@ -1,6 +1,6 @@
 /* Account overview only: the register, sidebar, grouping and money producers keep their defaults. */
 .account-overview-577.kview {
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .account-overview-577 .overview-actions,
 .account-overview-577 .overview-lead-links,
@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: var(--space-sm) var(--space-lg);
 }
 .account-overview-577 .overview-actions {
   justify-content: flex-end;
@@ -21,11 +21,11 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-block: 4px;
+  gap: var(--space-sm);
+  margin-block: var(--space-xs);
   font-size: var(--fs-dimension);
   line-height: var(--lh-dimension);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -35,7 +35,7 @@
 .account-overview-577 .overview-lead-links a,
 .account-overview-577 .overview-account-link {
   display: inline-flex;
-  gap: 8px;
+  gap: var(--space-sm);
   align-items: center;
   min-height: 36px;
   max-width: 100%;
@@ -62,7 +62,7 @@
 .account-overview-577 .overview-table > tbody > tr > th,
 .account-overview-577 .overview-table > tbody > tr > td {
   display: table-cell;
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
   height: 36px;
   min-width: 0;
   border-bottom: 1px solid var(--rule-strong);
@@ -95,22 +95,22 @@
 .account-overview-577 .overview-table .overview-group > td {
   height: 32px;
   background: var(--ground-2);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .account-overview-577 .overview-group .circle-no {
-  margin-inline-end: 8px;
+  margin-inline-end: var(--space-sm);
 }
 .account-overview-577 .overview-table .overview-row-value {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   white-space: normal;
 }
 .account-overview-577 .overview-account-link {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 124px;
   width: 100%;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--ink);
   text-decoration: none;
 }
@@ -124,14 +124,14 @@
   color: var(--ink-3);
 }
 .account-overview-577 .overview-platform-mark {
-  margin-inline-start: 8px;
-  font-weight: 400;
+  margin-inline-start: var(--space-sm);
+  font-weight: var(--fw-regular);
 }
 .account-overview-577 .overview-check {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-xs);
   font-size: var(--fs-meta);
   color: var(--ink-2);
   white-space: normal;
@@ -159,14 +159,14 @@
 }
 .account-overview-577 .overview-table .overview-detail > td {
   height: auto;
-  padding: 12px;
+  padding: var(--space-md);
   background: var(--surface-2);
 }
 .account-overview-577 .overview-detail-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 24px;
-  margin: 0 0 12px;
+  gap: var(--space-md) var(--space-xl);
+  margin: 0 0 var(--space-md);
 }
 .account-overview-577 .overview-detail-facts > div {
   min-width: 0;
@@ -176,10 +176,10 @@
   color: var(--ink-3);
 }
 .account-overview-577 .overview-detail-facts dd {
-  margin: 4px 0 0;
+  margin: var(--space-xs) 0 0;
 }
 .account-overview-577 .overview-platform-links {
-  margin-block: 12px;
+  margin-block: var(--space-md);
 }
 .account-overview-577 .overview-group-amount {
   display: inline-block;
@@ -191,7 +191,7 @@
   min-width: 44px;
 }
 .account-overview-577 .overview-detail .bank-balance {
-  margin-block: 12px;
+  margin-block: var(--space-md);
 }
 @media (max-width: 1100px) {
   .account-overview-577 .overview-table,
@@ -207,8 +207,8 @@
     grid-template-columns: minmax(0, 1fr) 80px max-content 44px;
     grid-template-areas: 'name line value details';
     align-items: center;
-    gap: 0 4px;
-    padding: 4px 0;
+    gap: 0 var(--space-xs);
+    padding: var(--space-xs) 0;
     border-bottom: 1px solid var(--rule-strong);
   }
   .account-overview-577 .overview-table > tbody > tr > th,
@@ -251,9 +251,9 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'name value';
     align-items: center;
-    gap: 8px;
+    gap: var(--space-sm);
     margin: 0;
-    padding: 8px;
+    padding: var(--space-sm);
     background: var(--ground-2);
     border-bottom: 1px solid var(--rule-strong);
   }
@@ -265,7 +265,7 @@
   }
   .account-overview-577 .overview-table > tbody > .overview-detail {
     display: block;
-    padding: 12px;
+    padding: var(--space-md);
     background: var(--surface-2);
   }
   .account-overview-577 .overview-table.is-ordering > tbody > .overview-account-row {
@@ -294,24 +294,24 @@
 
 /* K1: presentation only. The OFF branch and shared account/order/value styles stay intact. */
 .account-overview-redesign.kview {
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .account-overview-redesign .overview-actions {
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .account-overview-redesign .overview-bookings-link {
   margin-inline-end: auto;
 }
 .account-overview-redesign .overview-lead {
   /* Opaque card: the key figure never sits on the drafting grid. */
-  padding: 14px 16px 12px;
+  padding: 14px var(--space-lg) var(--space-md);
   background: var(--surface);
   border: 1px solid var(--card-border);
-  border-radius: 12px;
+  border-radius: var(--radius-sheet);
   box-shadow: var(--card-shadow);
 }
 .account-overview-redesign .overview-lead-links {
-  gap: 4px 16px;
+  gap: var(--space-xs) var(--space-lg);
 }
 .account-overview-redesign .overview-table > tbody > .overview-account-row > th,
 .account-overview-redesign .overview-table > tbody > .overview-account-row > td {
@@ -373,8 +373,8 @@
   .account-overview-redesign .overview-table > tbody > .overview-account-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
     grid-template-areas: 'name name details' 'line value details';
-    gap: 4px 8px;
-    padding-block: 8px;
+    gap: var(--space-xs) var(--space-sm);
+    padding-block: var(--space-sm);
   }
   .account-overview-redesign .overview-table.is-ordering > tbody > .overview-account-row {
     grid-template-areas: 'name name details' 'line value details' 'order order order';
@@ -395,7 +395,7 @@
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -415,7 +415,7 @@
 .account-overview-redesign .overview-group-review {
   color: var(--ink-2);
   font-size: var(--fs-meta);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .account-overview-redesign .overview-check[data-review-state='checked'] {
   color: var(--primary);
@@ -427,7 +427,7 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .account-overview-redesign .overview-review-track {
   display: flex;
@@ -453,7 +453,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'label links' 'value links';
-    column-gap: 32px;
+    column-gap: var(--space-gutter);
     align-items: center;
   }
   .account-overview-redesign .overview-lead h2 {
@@ -484,11 +484,11 @@
 
 @media (min-width: 1101px) {
   [data-budget-redesign='1'] .sheet:has(> .account-overview-redesign) {
-    row-gap: 12px;
+    row-gap: var(--space-md);
   }
   .account-overview-redesign.kview {
     grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
-    column-gap: 16px;
+    column-gap: var(--space-lg);
   }
   .account-overview-redesign > * {
     grid-column: 1 / -1;
@@ -517,8 +517,8 @@
   .account-overview-redesign .overview-table > tbody > .overview-account-row {
     grid-template-columns: minmax(0, 1fr) 60px max-content 44px;
     grid-template-areas: 'name line value details';
-    gap: 0 4px;
-    padding-block: 4px;
+    gap: 0 var(--space-xs);
+    padding-block: var(--space-xs);
   }
   .account-overview-redesign .overview-table.is-ordering > tbody > .overview-account-row {
     grid-template-areas: 'name line value details' 'order order order order';
@@ -568,7 +568,7 @@
 }
 .account-overview-redesign .overview-actions-menu > .konten-menu-content {
   width: 256px;
-  padding: 8px;
+  padding: var(--space-sm);
 }
 .account-overview-redesign .overview-actions-menu > summary {
   border: 0;
@@ -576,9 +576,9 @@
 }
 .account-overview-redesign .overview-actions-menu.has-label > summary {
   display: inline-flex;
-  gap: 8px;
+  gap: var(--space-sm);
   width: auto;
-  padding-inline: 12px;
+  padding-inline: var(--space-md);
   border: 1px solid var(--rule-strong);
 }
 .account-overview-redesign:has(.overview-actions-menu.has-label) .overview-lead {
@@ -591,14 +591,13 @@
 }
 .account-overview-redesign .overview-lead {
   min-height: 88px;
-  max-width: 960px;
   display: grid;
   grid-template-columns: 240px 240px minmax(0, 1fr);
   grid-template-areas: 'label . .' 'value links .';
   align-content: start;
   align-items: end;
   column-gap: 40px;
-  padding: 14px 44px 12px 16px;
+  padding: 14px var(--space-section) var(--space-md) var(--space-lg);
   border: 1px solid var(--card-border);
 }
 .account-overview-redesign .overview-lead h2 {
@@ -614,7 +613,7 @@
 .account-overview-redesign .overview-lead-links {
   grid-area: links;
   display: block;
-  padding-block-end: 6px;
+  padding-block-end: var(--space-6);
 }
 .account-overview-redesign .overview-lead-links > a:first-child {
   width: 240px;
@@ -622,8 +621,8 @@
   color: var(--ink);
   text-decoration: none;
 }
+/* Blueprint D8: content uses the full page width, like every other screen. */
 .account-overview-redesign .overview-accounts {
-  max-width: 960px;
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
@@ -631,7 +630,7 @@
 .account-overview-redesign .overview-table > thead > tr > th {
   font-family: var(--font-tech);
   text-transform: uppercase;
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   height: 28px;
 }
 .account-overview-redesign .overview-col-details {
@@ -648,7 +647,7 @@
 }
 .account-overview-redesign .overview-account-link {
   grid-template-columns: minmax(0, 1fr) 174px;
-  column-gap: 16px;
+  column-gap: var(--space-lg);
 }
 .account-overview-redesign .overview-row-details .btn {
   padding-inline: 0;
@@ -657,30 +656,27 @@
 }
 .account-overview-redesign .overview-check {
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .account-overview-redesign .overview-group-toggle {
   font-size: var(--fs-meta);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .account-overview-redesign .overview-group-review {
   font-size: var(--fs-meta);
 }
-.account-overview-redesign .closed-account-disclosure {
-  max-width: 960px;
-}
 @media (max-width: 767px) {
   .account-overview-redesign .overview-lead {
     display: block;
-    padding: 6px 12px 8px;
+    padding: var(--space-6) var(--space-md) var(--space-sm);
     min-height: 0;
   }
   .account-overview-redesign .overview-lead h2 {
     font-size: var(--fs-table);
-    padding-inline-end: 44px;
+    padding-inline-end: var(--space-section);
   }
   .account-overview-redesign .overview-lead-value {
-    margin-block: 2px 0;
+    margin-block: var(--space-2) 0;
     font-size: var(--fs-dimension);
   }
   .account-overview-redesign .overview-lead-links {
@@ -702,15 +698,15 @@
   .account-overview-redesign .overview-accounts {
     border: 0;
     background: var(--surface);
-    border-radius: 12px;
-    padding-inline: 12px;
+    border-radius: var(--radius-sheet);
+    padding-inline: var(--space-md);
   }
   .account-overview-redesign .overview-table > tbody > .overview-account-row {
     grid-template-columns: minmax(0, 1fr) 60px max-content 44px;
     grid-template-areas: 'name line value details';
     min-height: 48px;
     padding-block: 0;
-    column-gap: 6px;
+    column-gap: var(--space-6);
     border-bottom-color: var(--rule);
     box-shadow: none;
   }
@@ -723,7 +719,7 @@
   }
   .account-overview-redesign .overview-group :is(.grp-title, .overview-group-amount) {
     font-size: var(--fs-meta);
-    font-weight: 650;
+    font-weight: var(--fw-strong);
     color: var(--ink-2);
   }
   .account-overview-redesign .overview-table .overview-group > th,
@@ -770,7 +766,7 @@
   .account-overview-redesign .overview-lead {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas: 'label label' 'value links';
-    column-gap: 16px;
+    column-gap: var(--space-lg);
   }
   .account-overview-redesign .overview-lead-links {
     min-width: 0;

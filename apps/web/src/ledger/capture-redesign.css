@@ -26,7 +26,7 @@
     width: min(960px, calc(100vw - 32px));
   }
   .bkform-redesign.bk-split-cols .bk-cols {
-    column-gap: 24px;
+    column-gap: var(--space-xl);
   }
   .bkform-redesign .bk-col-lines {
     border: 0;
@@ -37,9 +37,9 @@
 .bkform-redesign .bk-editor-titlebar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 60px;
-  padding: 8px 24px;
+  padding: var(--space-sm) var(--space-xl);
   border-bottom: 1px solid var(--rule);
   flex-shrink: 0;
   background: var(--surface);
@@ -49,14 +49,14 @@
   min-width: 0;
   font-size: var(--fs-headline);
   line-height: var(--lh-headline);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .bkform-redesign .receipt-upload-only {
   display: contents;
 }
 .bkform-redesign .bk-editor-receipt-actions .receipt-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-sm);
   flex-wrap: nowrap;
 }
 .bkform-redesign .bk-editor-receipt-actions .btn {
@@ -70,7 +70,7 @@
   font-family: var(--font-tech);
   font-size: var(--fs-label);
   line-height: var(--lh-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-2);
@@ -97,7 +97,7 @@
   inset-block-start: calc(100% + 4px);
   width: min(360px, calc(100vw - 32px));
   z-index: 20;
-  padding: 16px;
+  padding: var(--space-lg);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -105,13 +105,13 @@
 .bkform-redesign .bk-amount-primary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px;
-  gap: 8px;
+  gap: var(--space-sm);
   align-items: end;
 }
 .bkform-redesign .bk-amount-primary .bk-status {
   width: 44px;
   height: 44px;
-  margin-block-end: 4px;
+  margin-block-end: var(--space-xs);
   padding: 0;
   border: 0;
   background: transparent;
@@ -128,13 +128,13 @@
 }
 .bkform-redesign .bk-amount-primary .amount-box {
   min-height: 52px;
-  padding-inline: 12px;
+  padding-inline: var(--space-md);
 }
 .bkform-redesign .bk-amount-primary .amount-input {
   min-width: 0;
   font-size: var(--fs-figure);
   text-align: start;
-  font-weight: 640;
+  font-weight: var(--fw-strong);
 }
 .bkform-redesign .bk-amount-primary .amount-hint:not(.is-result) {
   position: absolute;
@@ -189,7 +189,7 @@
 .bkform-redesign .bk-date-row {
   grid-template-columns: minmax(0, 1fr) 44px;
   align-items: end;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 /* Reserve the full tabular date plus field padding before shrinking adjacent controls. */
 .bkform-redesign .bk-date-input > .input {
@@ -215,7 +215,7 @@
 }
 .bkform-redesign .bk-contact-line > legend {
   padding: 0;
-  margin-block-end: 4px;
+  margin-block-end: var(--space-xs);
 }
 .bkform-redesign :is(.bk-contact-add, .bk-line-add) {
   color: var(--primary);
@@ -227,8 +227,8 @@
 .bkform-redesign .bk-contact-line .bk-share {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 212px 44px;
-  gap: 8px;
-  margin-block: 4px;
+  gap: var(--space-sm);
+  margin-block: var(--space-xs);
   padding: 0;
   border: 0;
   align-items: center;
@@ -247,14 +247,14 @@
 }
 .bkform-redesign .bk-contact-line .bk-share-value {
   display: flex;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .bkform-redesign .bk-contact-line .bk-share-value .amount {
   min-width: 0;
 }
 .bkform-redesign .bk-contact-line .amount-box {
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
 }
 .bkform-redesign .bk-contact-line .amount-input {
   font-size: var(--fs-table);
@@ -262,7 +262,7 @@
 .bkform-redesign .bk-foot {
   background: var(--surface);
   min-height: 68px;
-  padding: 12px 24px;
+  padding: var(--space-md) var(--space-xl);
 }
 .bkform-redesign .bk-foot .btn {
   min-height: 44px;
@@ -305,8 +305,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas: 'kind amount' 'payee context' 'lines memo';
-    gap: 14px 32px;
-    padding: 20px 24px;
+    gap: 14px var(--space-gutter);
+    padding: var(--space-20) var(--space-xl);
   }
   .bkform-redesign .bk-body:has(> .kdiff) {
     grid-template-areas: 'guard guard' 'kind amount' 'payee context' 'lines memo';
@@ -351,7 +351,7 @@
     grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr);
     /* Both cells are one Field (label row + control row): top-aligned labels, equal control rows. */
     align-items: start;
-    gap: 12px;
+    gap: var(--space-md);
   }
   .bkform-redesign .bk-account-row {
     display: block;
@@ -383,7 +383,7 @@
   .bkform-redesign .bk-col-lines {
     grid-area: lines;
     display: grid;
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .bkform-redesign .bk-col-memo {
     grid-area: memo;
@@ -417,8 +417,8 @@
 @media (max-width: 767px) {
   .bkform-redesign .bk-editor-titlebar {
     min-height: 48px;
-    padding: 2px 8px;
-    gap: 2px;
+    padding: var(--space-2) var(--space-sm);
+    gap: var(--space-2);
   }
   .bkform-redesign .bk-editor-titlebar h2 {
     font-size: var(--fs-title);
@@ -451,10 +451,10 @@
     display: flex;
     flex-direction: column;
     gap: 0;
-    padding: 0 16px 8px;
+    padding: 0 var(--space-lg) var(--space-sm);
   }
   .bkform-redesign .bk-head {
-    padding: 0 0 8px;
+    padding: 0 0 var(--space-sm);
     border: 0;
   }
   .bkform-redesign .bk-kind-label {
@@ -464,7 +464,7 @@
     min-height: 44px;
   }
   .bkform-redesign .bk-amount-primary {
-    padding-block: 6px 8px;
+    padding-block: var(--space-6) var(--space-sm);
   }
   .bkform-redesign .bk-amount-primary .amount > label {
     position: absolute;
@@ -508,7 +508,7 @@
   .bkform-redesign .bk-body .field-row:not(.amount):not(.bk-contact-line .field-row) {
     display: grid;
     grid-template-columns: 88px minmax(0, 1fr);
-    gap: 0 8px;
+    gap: 0 var(--space-sm);
     align-items: center;
     min-height: 44px;
     border-top: 1px solid var(--rule);
@@ -517,7 +517,7 @@
   .bkform-redesign .bk-body .field-row > label {
     font-family: var(--font-sans);
     font-size: var(--fs-table);
-    font-weight: 400;
+    font-weight: var(--fw-regular);
     text-transform: none;
     letter-spacing: normal;
   }
@@ -525,7 +525,7 @@
     min-height: 44px;
     border-color: transparent;
     background-color: transparent;
-    padding-inline: 0 20px;
+    padding-inline: 0 var(--space-20);
     font-size: var(--fs-table);
   }
   .bkform-redesign .bk-body .combo {
@@ -544,7 +544,7 @@
   .bkform-redesign .bk-note {
     min-height: 44px;
     grid-column: 2;
-    padding-block: 10px;
+    padding-block: var(--space-10);
   }
   .bkform-redesign .bk-line {
     padding: 0;
@@ -554,7 +554,7 @@
     display: block;
   }
   .bkform-redesign .bk-contact-host {
-    padding-block: 4px;
+    padding-block: var(--space-xs);
   }
   .bkform-redesign .bk-contact-line {
     border-top: 1px solid var(--rule);
@@ -563,7 +563,7 @@
   .bkform-redesign .bk-contact-line > legend {
     float: left;
     width: 88px;
-    margin: 0 8px 0 0;
+    margin: 0 var(--space-sm) 0 0;
     line-height: 44px;
     font-family: var(--font-sans);
     font-size: var(--fs-table);
@@ -576,11 +576,11 @@
   }
   .bkform-redesign .bk-contact-line .bk-share {
     grid-template-columns: minmax(0, 1fr) 160px 44px;
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .bkform-redesign .bk-contact-line .bk-share-value {
     display: grid;
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .bkform-redesign .bk-foot {
     min-height: 68px;
@@ -621,7 +621,7 @@
     position: static;
     width: auto;
     max-width: none;
-    margin: 8px;
+    margin: var(--space-sm);
     translate: none;
   }
 }
@@ -654,7 +654,7 @@
   .bkform-redesign .bk-save-new::before {
     content: '+';
     font-size: var(--fs-headline);
-    font-weight: 500;
+    font-weight: var(--fw-medium);
   }
 }
 @media (max-width: 767px) {
@@ -678,7 +678,7 @@
   min-height: 44px;
 }
 .bkform-redesign .bk-line + .bk-line {
-  padding-block-start: 8px;
+  padding-block-start: var(--space-sm);
 }
 .bkform-redesign .bk-repeat-native {
   height: 44px;
@@ -747,7 +747,7 @@
     position: relative;
   }
   .bkform-redesign .bk-line:has(.bk-category-tools) .bk-line-fields {
-    padding-inline-end: 44px;
+    padding-inline-end: var(--space-section);
   }
   .bkform-redesign .bk-line:has(.bk-category-context) .bk-line-fields {
     padding-inline-end: 88px;
@@ -772,7 +772,7 @@
     inset-inline-end: -44px;
   }
   .bkform-redesign .bk-category-context .kavail {
-    margin-block: 8px 0;
+    margin-block: var(--space-sm) 0;
   }
 }
 .bkform-redesign .kdiff.is-bad {
@@ -813,7 +813,7 @@
   .bkform-redesign .bk-amount-primary {
     order: -5;
     display: block;
-    padding-block: 4px;
+    padding-block: var(--space-xs);
   }
   .bkform-redesign .bk-amount-primary .amount-box {
     display: flex;
@@ -835,14 +835,14 @@
   }
   .bkform-redesign .bk-head {
     order: -6;
-    padding-block-end: 4px;
+    padding-block-end: var(--space-xs);
   }
   .bkform-redesign .bk-kind {
     --seg-pad: 0px;
     min-height: 44px;
   }
   .bkform-redesign .bk-kind button {
-    padding-inline: 8px;
+    padding-inline: var(--space-sm);
     font-size: var(--fs-meta);
   }
   .bkform-redesign .bk-payee {
@@ -863,7 +863,7 @@
   .bkform-redesign .bk-line-fields:has(> .bk-mobile-row-icon) {
     display: grid;
     grid-template-columns: 16px minmax(0, 1fr);
-    gap: 8px;
+    gap: var(--space-sm);
     align-items: start;
   }
   .bkform-redesign .bk-mobile-row-icon {
@@ -884,7 +884,7 @@
     flex: none;
   }
   .bkform-redesign .bk-foot .btn {
-    padding-inline: 10px;
+    padding-inline: var(--space-10);
   }
   .bkform-redesign .bk-body > .kdiff {
     order: -7;
@@ -894,14 +894,14 @@
 /* Inset grouped capture: one opaque surface, with suggestions floating over following rows. */
 @media (max-width: 767px) {
   .bkform-redesign .bk-body {
-    padding-block-start: 8px;
+    padding-block-start: var(--space-sm);
   }
   .bkform-redesign .bk-cols {
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
     min-width: 0;
-    padding: 8px 0;
+    padding: var(--space-sm) 0;
     background: transparent;
     border-radius: 0;
   }
@@ -942,13 +942,13 @@
     max-width: none;
     --fs-dimension: 44px;
     font-size: var(--fs-dimension);
-    font-weight: 500;
+    font-weight: var(--fw-medium);
     text-align: right;
     font-variant-numeric: tabular-nums;
     caret-color: currentColor;
   }
   .bkform-redesign .bk-amount-primary .amount-box {
-    gap: 4px;
+    gap: var(--space-xs);
     color: var(--ink);
   }
   .bkform-redesign .bk-amount-primary[data-kind='expense'] .amount-box {
@@ -986,7 +986,7 @@
   }
   .bkform-redesign .is-capture-overlay .combo-option {
     min-height: 44px;
-    padding-inline: 12px;
+    padding-inline: var(--space-md);
     border-radius: 0;
     border-bottom: 1px solid var(--rule);
   }
@@ -1010,7 +1010,7 @@
     padding-inline-end: 0;
   }
   .bkform-redesign .bk-line:has(.bk-category-tools) .is-capture-overlay > .input {
-    padding-inline-end: 44px;
+    padding-inline-end: var(--space-section);
   }
   .bkform-redesign .bk-line:has(.bk-category-context) .is-capture-overlay > .input {
     padding-inline-end: 88px;
@@ -1102,7 +1102,7 @@
     white-space: pre;
     --fs-dimension: 44px;
     font-size: var(--fs-dimension);
-    font-weight: 500;
+    font-weight: var(--fw-medium);
     font-variant-numeric: tabular-nums;
   }
   .bkform-redesign .bk-amount-primary .amount-ops {
@@ -1112,8 +1112,8 @@
     z-index: 2;
     grid-template-columns: repeat(4, minmax(44px, 1fr));
     grid-template-rows: 44px;
-    gap: 4px;
-    padding: 4px 64px 4px 16px;
+    gap: var(--space-xs);
+    padding: var(--space-xs) 64px var(--space-xs) var(--space-lg);
     border: 0;
     border-top: 1px solid var(--rule);
     background: var(--surface);
@@ -1145,7 +1145,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-sm);
     flex: none;
     padding: 12px 16px calc(8px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--rule-strong);
@@ -1161,7 +1161,7 @@
   .bkform-redesign .bk-form-actions > .bk-save-new {
     border: 0;
     background: transparent;
-    padding-inline: 8px;
+    padding-inline: var(--space-sm);
   }
   .bkform-redesign .bk-form-actions .bk-save-new-icon {
     display: none;
@@ -1186,7 +1186,7 @@
   .bkform-redesign .bk-save-hint {
     color: var(--ink-2);
     font-size: var(--fs-meta);
-    margin: 4px 0 0;
+    margin: var(--space-xs) 0 0;
   }
   .bk-focus-scope[data-compact-viewport]
     .bkform-redesign:is(:has(.bk-amount-primary .amount-box:focus-within), [data-amount-pointer])

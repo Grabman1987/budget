@@ -1,7 +1,7 @@
 .kreconcile .amount-box:not(:has(.amount-sign)) {
   grid-template-columns: minmax(0, 1fr) auto;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 var(--space-md);
 }
 .kreconcile .amount-input {
   font-size: var(--fs-headline);
@@ -33,7 +33,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .reconcile-balance > .amount-cur {
   grid-area: auto;

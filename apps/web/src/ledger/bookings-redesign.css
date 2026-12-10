@@ -1,5 +1,5 @@
 .bookings-redesign.kview {
-  gap: 16px;
+  gap: var(--space-lg);
 }
 .bookings-redesign .bookings-redesign-heading {
   margin-inline-end: auto;
@@ -13,7 +13,7 @@
   flex-wrap: wrap;
 }
 .bookings-redesign .kfilter {
-  gap: 12px 16px;
+  gap: var(--space-md) var(--space-lg);
 }
 .bookings-redesign .kfilter :is(input, select, button),
 .bookings-redesign :is(.ksort, .kcat-btn, .kname-btn, .kinline-btn, .kstatus-btn),
@@ -45,7 +45,7 @@
 }
 
 [data-budget-redesign='1'] .sheet:has(> .bookings-redesign) {
-  row-gap: 12px;
+  row-gap: var(--space-md);
 }
 [data-budget-redesign='1'] .sheet:has(> .bookings-redesign) > .area-page-menu {
   margin-block: 0;
@@ -58,7 +58,7 @@
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 8px;
+  gap: var(--space-sm);
   margin-inline-start: auto;
   min-width: 0;
 }
@@ -74,14 +74,14 @@
   padding-inline: 0;
 }
 .konten-frame-bookings .bookings-redesign {
-  gap: 10px;
+  gap: var(--space-10);
 }
 .konten-frame-bookings .kfilter,
 .konten-frame-bookings .kstatus-chips {
-  gap: 6px;
+  gap: var(--space-6);
 }
 .konten-frame-bookings .ksum {
-  margin-block: 6px;
+  margin-block: var(--space-6);
   font-size: var(--fs-meta);
 }
 
@@ -89,13 +89,13 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 36%);
   align-items: start;
-  gap: 16px;
-  margin-block-end: 12px;
+  gap: var(--space-lg);
+  margin-block-end: var(--space-md);
 }
 .konten-register-head .konten-view-bar {
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .konten-register-head .konten-view-bar > section {
   flex: 1 1 280px;
@@ -105,13 +105,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .konten-register-head .kfilter-search-row {
   flex: 1 1 240px;
   min-width: 0;
   margin: 0;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .konten-register-head .kf-search {
   flex: 1;
@@ -133,7 +133,7 @@
   gap: 0;
 }
 .konten-register-head .kstatus-chips .btn {
-  padding-inline: 8px;
+  padding-inline: var(--space-sm);
   min-height: 44px;
   font-size: var(--fs-meta);
 }
@@ -149,16 +149,16 @@
 }
 .register-summary {
   min-width: 0;
-  padding: 12px;
+  padding: var(--space-md);
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
   font-variant-numeric: tabular-nums;
 }
 .register-summary h2 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-sm);
   font-size: var(--fs-table);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .register-summary .seg button {
   min-height: 44px;
@@ -168,16 +168,16 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
-  margin-block: 12px;
+  gap: var(--space-md);
+  margin-block: var(--space-md);
 }
 .register-summary-kpis dt {
   color: var(--ink-2);
   font-size: var(--fs-meta);
 }
 .register-summary-kpis dd {
-  margin: 4px 0 0;
-  font-weight: 600;
+  margin: var(--space-xs) 0 0;
+  font-weight: var(--fw-semibold);
 }
 .register-summary svg {
   display: block;
@@ -199,7 +199,7 @@
   font-size: var(--fs-meta);
 }
 .register-summary-table :is(th, td) {
-  padding: 4px;
+  padding: var(--space-xs);
   text-align: right;
 }
 .register-summary-table th:first-child {
@@ -217,7 +217,7 @@
 }
 .ktx.ktx-redesign .kmonth-totals > th {
   height: auto;
-  padding-block: 8px;
+  padding-block: var(--space-sm);
 }
 .kmonth-totals > th > span:first-child {
   float: left;
@@ -225,7 +225,7 @@
 .kmonth-sums {
   display: block;
   text-align: right;
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 1100px) {
@@ -238,7 +238,7 @@
 }
 @media (max-width: 767px) {
   .konten-register-head {
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .konten-register-head .konten-view-bar > section {
     order: 3;
@@ -262,6 +262,6 @@
   }
   .kmonth-sums {
     text-align: left;
-    margin-block-start: 4px;
+    margin-block-start: var(--space-xs);
   }
 }

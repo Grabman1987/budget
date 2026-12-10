@@ -16,7 +16,7 @@
 .kfx-history summary {
   cursor: pointer;
   min-height: var(--touch);
-  padding-block: 12px;
+  padding-block: var(--space-md);
 }
 .kfx-history summary:focus-visible {
   outline: 2px solid var(--line);
@@ -68,7 +68,7 @@
   .kaccts > .ktable tbody {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
-    gap: 0 24px;
+    gap: 0 var(--space-xl);
   }
   .kaccts > .ktable.is-ordering tbody {
     grid-template-columns: minmax(0, 1fr);
@@ -114,10 +114,10 @@
   justify-content: flex-end;
 }
 .kbar {
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .kbar .btn {
-  gap: 6px;
+  gap: var(--space-6);
 }
 /* Edit mode of the account order: an extra column with grip and arrows. */
 .kc-order {
@@ -135,7 +135,7 @@
 }
 .kstate {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
   justify-items: start;
 }
 .kstate p {
@@ -177,22 +177,22 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-md);
 }
 .tbd-head h2 {
   margin: 0;
   font-size: var(--fs-headline);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.01em;
 }
 .tbd-state {
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .tbd-state span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .tbd-state .ok {
   color: var(--line);
@@ -202,10 +202,10 @@
 }
 .tbd-fig {
   font-size: var(--fs-dimension);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.03em;
   line-height: 1.05;
-  margin: 10px 0 16px;
+  margin: var(--space-10) 0 var(--space-lg);
   font-stretch: 96%;
 }
 
@@ -215,13 +215,13 @@
   border-collapse: collapse;
 }
 .ktable thead th {
-  padding: 8px;
+  padding: var(--space-sm);
   border-bottom: 1px solid var(--line-2);
   text-align: left;
   font-size: var(--fs-label);
 }
 .ktable td {
-  padding: 12px 8px;
+  padding: var(--space-md) var(--space-sm);
   border-bottom: 1px solid var(--rule);
   vertical-align: middle;
 }
@@ -235,7 +235,7 @@
   width: 150px;
   text-align: right;
   white-space: nowrap;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .kc-line {
   width: 200px;
@@ -269,7 +269,7 @@
 .kdelta {
   display: inline-block;
   min-width: 56px;
-  margin-left: 8px;
+  margin-left: var(--space-sm);
   text-align: right;
   font-family: var(--font-tech);
   font-size: var(--fs-chart-label);
@@ -279,19 +279,19 @@
 .kgroup td {
   background: var(--ground-2);
   border-bottom: 1px solid var(--line-2);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .kgroup.is-flash td {
   background: var(--tint-2);
 }
 .grp-title {
-  font-weight: 640;
+  font-weight: var(--fw-strong);
   font-size: var(--fs-body);
 }
 .grp-sub {
-  margin-left: 8px;
+  margin-left: var(--space-sm);
   font-size: var(--fs-chart-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--ink-3);
 }
 /* Negative depot cash lines use the same red as the sidebar tree (.acct-cash.is-neg). */
@@ -302,10 +302,10 @@
   background: var(--tint);
 }
 .kname {
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--ink);
   text-decoration: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   /* A long name without spaces must not widen the table (and with it the page) at tablet widths. */
   overflow-wrap: anywhere;
 }
@@ -317,7 +317,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--space-xs) var(--space-sm);
   margin: 3px 0 0;
   font-size: var(--fs-chart-label);
   color: var(--ink-3);
@@ -325,8 +325,8 @@
 .kutil {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 6px;
+  gap: var(--space-sm);
+  margin-top: var(--space-6);
   font-size: var(--fs-label);
   color: var(--ink-3);
 }
@@ -347,17 +347,17 @@
   background: var(--need);
 }
 .kclosed {
-  margin: 14px 0 4px;
+  margin: 14px 0 var(--space-xs);
   font-size: var(--fs-body);
   color: var(--ink-2);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 .kclosed summary {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   min-height: 32px;
-  padding: 0 4px;
+  padding: 0 var(--space-xs);
   cursor: pointer;
   font-family: var(--font-tech);
   font-size: var(--fs-label);
@@ -370,21 +370,21 @@
 }
 .kclosed ul {
   list-style: none;
-  margin: 4px 0 0;
+  margin: var(--space-xs) 0 0;
   padding: 0;
 }
 .kclosed li {
   display: grid;
   grid-template-columns: 1fr auto auto;
   align-items: baseline;
-  gap: 4px 14px;
-  padding: 8px 4px;
+  gap: var(--space-xs) 14px;
+  padding: var(--space-sm) var(--space-xs);
   border-bottom: 1px solid var(--rule);
 }
 .kclosed-val {
   min-width: 110px;
   text-align: right;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -392,7 +392,7 @@
   background: var(--tint-2);
 }
 .ksum {
-  margin: 12px 0 4px;
+  margin: var(--space-md) 0 var(--space-xs);
   font-size: var(--fs-body);
   color: var(--ink-2);
 }
@@ -402,12 +402,12 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--touch);
-  gap: 4px;
+  gap: var(--space-xs);
   margin-bottom: 14px;
   color: var(--ink-2);
   text-decoration: none;
-  font-weight: 560;
-  border-radius: 4px;
+  font-weight: var(--fw-semibold);
+  border-radius: var(--radius-xs);
 }
 .kback:hover {
   color: var(--line);
@@ -416,13 +416,13 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-lg);
   flex-wrap: wrap;
 }
 .kacct-head h2 {
   margin: 0;
   font-size: var(--fs-figure);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
@@ -432,28 +432,28 @@
 .kacct-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .kfigs {
   display: flex;
   align-items: flex-start;
   flex-wrap: wrap;
-  gap: 16px 40px;
-  margin: 20px 0 8px;
+  gap: var(--space-lg) 40px;
+  margin: var(--space-20) 0 var(--space-sm);
 }
 .fig {
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
 }
 .fig strong {
   font-size: var(--fs-figure);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
 .fig strong.muted {
   color: var(--ink-2);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
 }
 .fig small {
   font-size: var(--fs-chart-label);
@@ -463,13 +463,13 @@
   min-height: 140px;
 }
 .kchart {
-  margin-block: 8px;
+  margin-block: var(--space-sm);
 }
 .kchart-head {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--space-sm) var(--space-md);
 }
 .kchart-head .seg {
   margin-left: auto;
@@ -483,14 +483,14 @@
 .kchart-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   min-height: var(--touch);
-  padding: 0 8px 0 0;
+  padding: 0 var(--space-sm) 0 0;
   border: 0;
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   cursor: pointer;
 }
 .kchart-box .chart {
@@ -500,15 +500,15 @@
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 20px;
-  margin-top: 8px;
+  gap: var(--space-6) var(--space-20);
+  margin-top: var(--space-sm);
   font-size: var(--fs-chart-label);
   color: var(--ink-2);
 }
 .legend span {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .legend svg {
   width: 26px;
@@ -526,21 +526,21 @@
 }
 .kname-s {
   display: block;
-  font-weight: 580;
+  font-weight: var(--fw-semibold);
 }
 .kcat {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   font-size: var(--fs-body);
 }
 .kcat.is-none {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .kc-run {
   color: var(--ink-2);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
 }
 .status {
   display: inline-flex;
@@ -548,7 +548,7 @@
   gap: 5px;
   font-size: var(--fs-chart-label);
   color: var(--ink-3);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
 }
 .status.ok {
   color: var(--line);
@@ -569,13 +569,13 @@
 .kupcoming-toggle {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   width: 100%;
   min-height: 40px;
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
   text-align: left;
   color: var(--ink);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
   cursor: pointer;
 }
 .kupcoming-toggle svg {
@@ -591,10 +591,10 @@
   outline-offset: -2px;
 }
 .ktable .kregister-today td {
-  padding: 12px 8px;
+  padding: var(--space-md) var(--space-sm);
   border-block: 1px solid var(--rule);
   background: var(--surface-2);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
 }
 .ktx .is-upcoming .kx-date {
   white-space: nowrap;
@@ -607,7 +607,7 @@
 .ktx .is-upcoming .kcell-edit,
 .ktx .is-upcoming .kstatus-btn {
   color: var(--ink-3);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .ktx .is-upcoming .kupcoming-positive {
   color: color-mix(in srgb, var(--plus-ink) 70%, var(--ink-3));
@@ -634,14 +634,14 @@
   .ktable .kregister-today td {
     display: block;
     margin: 0 -16px;
-    padding-inline: 16px;
+    padding-inline: var(--space-lg);
   }
   .kupcoming-toggle {
     min-height: var(--touch);
     padding: 0;
   }
   .ktable .kregister-today td {
-    padding-block: 12px;
+    padding-block: var(--space-md);
   }
   .ktx tr.is-upcoming .kx-check {
     display: none;
@@ -667,8 +667,8 @@
 .kv-list div {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
-  padding: 8px 0;
+  gap: var(--space-lg);
+  padding: var(--space-sm) 0;
   border-bottom: 1px solid var(--rule);
 }
 .kv-list dt {
@@ -676,13 +676,13 @@
 }
 .kv-list dd {
   margin: 0;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 
 /* Forms in the side panel */
 .kform {
   display: grid;
-  gap: 16px;
+  gap: var(--space-lg);
 }
 .kreconcile .btn {
   min-height: 44px;
@@ -693,19 +693,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-lg);
 }
 .kform-switch small {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--space-2);
   font-size: var(--fs-chart-label);
   color: var(--ink-3);
 }
 .panel-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
 }
 .panel-actions .btn {
   height: 42px;
@@ -741,7 +741,7 @@
   padding: 0;
   text-align: left;
   color: inherit;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .kname-btn {
   max-width: 100%;
@@ -756,7 +756,7 @@
 .kcat-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .kcat-edit {
   color: var(--ink-3);
@@ -769,7 +769,7 @@
 .ksort {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
@@ -779,7 +779,7 @@
   width: 40px;
 }
 .kday td {
-  padding: 16px 8px 6px;
+  padding: var(--space-lg) var(--space-sm) var(--space-6);
   background: transparent;
   border-bottom: 1px solid var(--line-2);
 }
@@ -804,8 +804,8 @@
 .kselect-all {
   display: none;
   align-items: center;
-  gap: 10px;
-  margin: 12px 0 0;
+  gap: var(--space-10);
+  margin: var(--space-md) 0 0;
   font-size: var(--fs-body);
   color: var(--ink-2);
 }
@@ -818,13 +818,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 10px 14px;
+  gap: var(--space-10) 14px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--rule);
 }
 .kf {
   display: grid;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .kf .select-sm {
   min-width: 150px;
@@ -832,7 +832,7 @@
 .kf-closed {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   font-size: var(--fs-chart-label);
   color: var(--ink-3);
 }
@@ -844,7 +844,7 @@
   position: absolute;
   top: 100%;
   left: 0;
-  margin-top: 4px;
+  margin-top: var(--space-xs);
   white-space: nowrap;
 }
 .kfilter:has(.kf-closed) {
@@ -861,7 +861,7 @@
 .kfilter-search-row {
   display: flex;
   align-items: end;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .kfilter-search-row .kf-search {
   flex: 1;
@@ -878,8 +878,8 @@
 .kfilter-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+  gap: var(--space-sm);
+  margin-top: var(--space-10);
 }
 .kfilter-chip.btn {
   min-height: 44px;
@@ -920,13 +920,13 @@
 }
 .kfilter-sheet > .kf-search {
   max-width: none;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-md);
 }
 .kfilter-actions {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  padding-top: 16px;
+  gap: var(--space-sm);
+  padding-top: var(--space-lg);
   position: sticky;
   bottom: 0;
   background: var(--raised);
@@ -964,11 +964,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-  padding: 10px 12px;
+  gap: var(--space-10);
+  margin-top: var(--space-md);
+  padding: var(--space-10) var(--space-md);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--tint);
 }
 .kbulk .select-sm {
@@ -981,16 +981,16 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .kdiff {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin: 4px 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  font-weight: 600;
+  gap: var(--space-sm);
+  margin: var(--space-xs) 0;
+  padding: var(--space-10) var(--space-md);
+  border-radius: var(--radius-sm);
+  font-weight: var(--fw-semibold);
   font-size: var(--fs-body);
 }
 .kdiff.is-ok {
@@ -1004,22 +1004,22 @@
 .kcheck {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   white-space: nowrap;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .ksplits {
   display: grid;
-  gap: 12px;
+  gap: var(--space-md);
   margin: 0;
-  padding: 12px;
+  padding: var(--space-md);
   border: 1px solid var(--line-2);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 .ksplit {
   display: grid;
-  gap: 8px;
-  padding-bottom: 12px;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-md);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -1031,13 +1031,13 @@
     display: grid;
   }
   .kview {
-    gap: 20px;
+    gap: var(--space-20);
   }
   .tbd-fig {
     font-size: var(--fs-dimension);
   }
   .kfigs {
-    gap: 12px 24px;
+    gap: var(--space-md) var(--space-xl);
   }
   .fig strong {
     font-size: var(--fs-figure);
@@ -1047,7 +1047,7 @@
   }
   .grp-sub {
     display: block;
-    margin: 2px 0 0 0;
+    margin: var(--space-2) 0 0 0;
   }
   .ktable thead {
     display: none;
@@ -1059,8 +1059,8 @@
   .ktable tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 12px;
-    padding: 12px 0;
+    gap: var(--space-xs) var(--space-md);
+    padding: var(--space-md) 0;
     border-bottom: 1px solid var(--rule);
   }
   .ktable td {
@@ -1073,7 +1073,7 @@
   .kgroup {
     background: var(--ground-2);
     margin: 0 -16px;
-    padding: 10px 16px !important;
+    padding: var(--space-10) var(--space-lg) !important;
     grid-template-areas: 'name num';
   }
   .kgroup .kc-pos,
@@ -1143,10 +1143,10 @@
   .ktx-all .kday {
     display: block;
     margin: 0 -16px;
-    padding: 10px 16px;
+    padding: var(--space-10) var(--space-lg);
   }
   .kfilter {
-    gap: 10px;
+    gap: var(--space-10);
   }
   .kf {
     flex: 1 1 45%;
@@ -1179,11 +1179,11 @@
   right: 0;
   z-index: 5;
   margin: 0;
-  padding: 4px;
+  padding: var(--space-xs);
   list-style: none;
   background: var(--raised);
   border: 1px solid var(--rule-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   box-shadow: var(--shadow);
   max-height: 240px;
   overflow: auto;
@@ -1198,11 +1198,11 @@
 .combo-option {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-md);
   align-items: center;
   min-height: 40px;
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: var(--space-6) var(--space-10);
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 .combo-hint {
@@ -1215,7 +1215,7 @@
   background: var(--tint-2);
 }
 .combo-group {
-  padding: 8px 10px 2px;
+  padding: var(--space-sm) var(--space-10) var(--space-2);
   font-family: var(--font-tech);
   font-size: var(--fs-label);
   letter-spacing: 0.06em;
@@ -1223,7 +1223,7 @@
   color: var(--ink-3);
 }
 .combo-empty {
-  padding: 10px;
+  padding: var(--space-10);
   color: var(--ink-2);
 }
 .is-capture-category .combo-list {
@@ -1240,7 +1240,7 @@
 @media (min-width: 768px) and (pointer: fine) {
   .bkform .is-capture-category .combo-option {
     min-height: 36px;
-    padding-block: 4px;
+    padding-block: var(--space-xs);
   }
 }
 @media (pointer: coarse) {
@@ -1251,19 +1251,19 @@
 .kchips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
 }
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   height: 36px;
-  padding: 0 12px;
+  padding: 0 var(--space-md);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
   font-size: var(--fs-body);
-  font-weight: 520;
+  font-weight: var(--fw-medium);
   color: var(--ink);
 }
 .chip:hover {
@@ -1273,12 +1273,12 @@
 .chip[aria-pressed='true'] {
   background: var(--tint-2);
   border-color: var(--line);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .kavail {
   min-height: 1.4em;
-  margin: 6px 0 0;
+  margin: var(--space-6) 0 0;
   font-size: var(--fs-chart-label);
   color: var(--ink-2);
 }
@@ -1288,7 +1288,7 @@
 .kform-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: start;
 }
 .kdate {
@@ -1296,12 +1296,12 @@
 }
 .kmore > summary {
   cursor: pointer;
-  padding: 8px 0;
-  font-weight: 560;
+  padding: var(--space-sm) 0;
+  font-weight: var(--fw-semibold);
   color: var(--ink-2);
 }
 .kmore .kform {
-  padding-top: 8px;
+  padding-top: var(--space-sm);
 }
 .khint {
   margin: 0;
@@ -1331,12 +1331,12 @@
 .ksplit-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
   align-items: center;
   justify-content: flex-end;
 }
 .ksplits .chain-inline {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-xs);
 }
 .ksplits:disabled {
   opacity: 0.7;
@@ -1371,9 +1371,9 @@
 .bk-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   flex: none;
-  padding: 10px 10px 10px 12px;
+  padding: var(--space-10) var(--space-10) var(--space-10) var(--space-md);
   border-bottom: 1px solid var(--rule);
 }
 .bk-kind {
@@ -1384,7 +1384,7 @@
   height: 34px;
 }
 .bk-kind-fixed {
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   font-size: var(--fs-title);
 }
 .bk-body {
@@ -1392,7 +1392,7 @@
   scroll-padding-block: 1px;
   min-height: 0;
   overflow: auto;
-  padding: 16px 20px 12px;
+  padding: var(--space-lg) var(--space-20) var(--space-md);
   align-content: start;
   gap: 14px;
 }
@@ -1404,9 +1404,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-sm);
   flex: none;
-  padding: 12px 20px 16px;
+  padding: var(--space-md) var(--space-20) var(--space-lg);
   border-top: 1px solid var(--rule);
   background: var(--ground);
   border-radius: 0 0 12px 12px;
@@ -1420,17 +1420,17 @@
 .bk-foot-extra {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: var(--space-xs) var(--space-sm);
   margin-right: auto;
 }
 .bk-discard {
-  margin: 0 20px 8px;
+  margin: 0 var(--space-20) var(--space-sm);
   flex: none;
   flex-wrap: wrap;
   align-items: center;
 }
 .bk-body .khint {
-  margin-top: 4px;
+  margin-top: var(--space-xs);
 }
 .ksplit-start {
   justify-self: start;
@@ -1438,19 +1438,19 @@
 }
 .kcontact {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .kcontact-new {
   display: grid;
-  gap: 8px;
-  padding: 12px;
+  gap: var(--space-sm);
+  padding: var(--space-md);
   border: 1px solid var(--line-2);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 .kcontact-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 
 /* Verfügbar column of the category list: heading row, amounts right-aligned */
@@ -1461,7 +1461,7 @@
   display: flex;
   justify-content: flex-end;
   margin: -4px -4px 0;
-  padding: 6px 14px 4px;
+  padding: var(--space-6) 14px var(--space-xs);
   background: var(--raised);
   border-bottom: 1px solid var(--rule);
   font-family: var(--font-tech);
@@ -1473,7 +1473,7 @@
 .combo-avail {
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
 }
 .combo-avail.is-neg {
   color: color-mix(in srgb, var(--red) 50%, var(--ink));
@@ -1485,7 +1485,7 @@
 @media (max-width: 767px) {
   .bk-head {
     flex-wrap: wrap;
-    padding: 6px 8px 8px 12px;
+    padding: var(--space-6) var(--space-sm) var(--space-sm) var(--space-md);
   }
   .bk-kind {
     order: 5;
@@ -1503,18 +1503,18 @@
     margin: 0;
   }
   .bk-body {
-    padding: 8px 16px;
-    gap: 6px;
+    padding: var(--space-sm) var(--space-lg);
+    gap: var(--space-6);
   }
   .bk-body .field-row {
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .bk-body .amount-box {
     min-height: var(--touch);
-    padding-block: 4px;
+    padding-block: var(--space-xs);
   }
   .bk-foot {
-    padding: 10px 16px 12px;
+    padding: var(--space-10) var(--space-lg) var(--space-md);
   }
   .bk-foot .btn {
     height: 44px;
@@ -1565,8 +1565,8 @@ button.kstatus-btn:focus-visible {
 .kstatus-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-top: 8px;
+  gap: var(--space-xs) var(--space-sm);
+  margin-top: var(--space-sm);
 }
 .kstatus-chips > .btn {
   min-height: var(--touch);
@@ -1594,7 +1594,7 @@ button.kstatus-btn:focus-visible {
   flex-basis: 100%;
 }
 .kbooking-legend {
-  margin-block: 8px;
+  margin-block: var(--space-sm);
   font-size: var(--fs-label);
 }
 .kbooking-legend > summary {
@@ -1606,24 +1606,24 @@ button.kstatus-btn:focus-visible {
   color: var(--ink-2);
 }
 .kbooking-legend-body {
-  padding: 8px 0;
+  padding: var(--space-sm) 0;
   border-block: 1px solid var(--rule);
 }
 .kbooking-legend-body ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: var(--space-sm) var(--space-lg);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .kbooking-legend-body ul + ul {
-  margin-top: 8px;
+  margin-top: var(--space-sm);
 }
 .kbooking-legend-body li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .kbooking-legend-body .status {
   margin: 0;
@@ -1687,7 +1687,7 @@ button.kstatus-btn:focus-visible {
 .kdate-status {
   display: flex;
   align-items: end;
-  gap: 12px;
+  gap: var(--space-md);
   flex-wrap: wrap;
 }
 .kform-pair:has(.bk-dates) {
@@ -1714,25 +1714,25 @@ button.kstatus-btn:focus-visible {
   max-height: 132px;
 }
 .bk-date-chips {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-sm);
 }
 .bk-date-chips .chip {
   height: 44px;
 }
 .bkform .kmore > summary {
   min-height: 44px;
-  padding-block: 12px;
+  padding-block: var(--space-md);
 }
 .bk-more-summary {
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 
 @media (max-width: 767px) {
   .bk-date-chips {
-    margin-bottom: 4px;
+    margin-bottom: var(--space-xs);
   }
   .bkform .kmore > summary {
-    padding-block: 8px;
+    padding-block: var(--space-sm);
   }
 }
 
@@ -1754,8 +1754,8 @@ button.kstatus-btn:focus-visible {
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  gap: 6px;
-  padding-inline: 10px;
+  gap: var(--space-6);
+  padding-inline: var(--space-10);
 }
 .bk-status[aria-pressed='true'] {
   background: var(--good);
@@ -1773,7 +1773,7 @@ button.kstatus-btn:focus-visible {
 .bk-date-row,
 .bk-category-row {
   display: grid;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 .bk-account-row {
@@ -1808,12 +1808,12 @@ button.kstatus-btn:focus-visible {
 }
 .bk-category-row .ksplit-start {
   margin-top: calc(var(--fs-body) * 1.45 + 6px);
-  padding-inline: 8px;
+  padding-inline: var(--space-sm);
 }
 .bk-date-input {
   display: flex;
   min-width: 0;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .bk-calendar {
   position: relative;
@@ -1822,7 +1822,7 @@ button.kstatus-btn:focus-visible {
   flex: 0 0 44px;
   height: 44px;
   border: 1px solid var(--rule-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 .bk-calendar input {
   position: absolute;
@@ -1883,7 +1883,7 @@ button.kstatus-btn:focus-visible {
 .bk-lines,
 .bk-line {
   display: grid;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 .bk-lines {
@@ -1896,13 +1896,13 @@ button.kstatus-btn:focus-visible {
 }
 .bk-line + .bk-line {
   border-top: 1px solid var(--rule);
-  padding-top: 12px;
+  padding-top: var(--space-md);
 }
 .bk-line-fields,
 .bk-date-row {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--space-sm);
   align-items: end;
 }
 .bk-line-fields.is-multiple > .amount {
@@ -1926,11 +1926,11 @@ button.kstatus-btn:focus-visible {
 .bk-share {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 8px;
-  padding: 8px;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
   background: var(--surface-2);
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 .bk-share-heading {
   grid-column: 1 / -1;
@@ -1945,7 +1945,7 @@ button.kstatus-btn:focus-visible {
 }
 .bk-share-value {
   display: grid;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 .bk-share > .btn {
@@ -1954,11 +1954,11 @@ button.kstatus-btn:focus-visible {
 .bk-line-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .bk-save-reason {
   margin: 0;
-  padding: 8px 20px;
+  padding: var(--space-sm) var(--space-20);
   color: var(--red);
   font-size: var(--fs-meta);
 }
@@ -1982,14 +1982,14 @@ button.kstatus-btn:focus-visible {
     flex: 1 0 100%;
   }
   .bk-head .seg button {
-    padding-inline: 4px;
+    padding-inline: var(--space-xs);
   }
   .bk-body {
-    padding-top: 4px;
-    gap: 4px;
+    padding-top: var(--space-xs);
+    gap: var(--space-xs);
   }
   .bk-context-fields {
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .bk-body .field-row {
     gap: 0;
@@ -2046,8 +2046,8 @@ button.kstatus-btn:focus-visible {
   }
   /* Lines: Betrag, Kategorie and Teilen share one row, so two lines fit without scrolling. */
   .bk-split-cols .bk-body {
-    padding-top: 12px;
-    gap: 8px;
+    padding-top: var(--space-md);
+    gap: var(--space-sm);
   }
   .bk-split-cols .bk-body .khint {
     margin-top: 0;
@@ -2131,7 +2131,7 @@ button.kstatus-btn:focus-visible {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: var(--space-sm) var(--space-lg);
   width: 100%;
   overflow-wrap: anywhere;
 }
@@ -2139,7 +2139,7 @@ button.kstatus-btn:focus-visible {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
   width: 100%;
 }
 .kselection-bar .btn,
@@ -2160,7 +2160,7 @@ button.kstatus-btn:focus-visible {
 }
 .kbulk-result ul {
   margin: 0;
-  padding-inline-start: 20px;
+  padding-inline-start: var(--space-20);
 }
 .kbulk-result a {
   display: inline-flex;

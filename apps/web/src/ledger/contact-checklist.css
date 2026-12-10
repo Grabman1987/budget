@@ -12,7 +12,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   min-height: var(--touch, 44px);
   padding: 0;
   font-family: var(--font-tech);
@@ -30,7 +30,7 @@
 .cc-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   min-height: var(--touch, 44px);
   min-width: 0;
   font-size: var(--fs-table);
@@ -70,18 +70,18 @@
   color: var(--ink-2);
 }
 .cc-hint {
-  margin: 8px 0;
+  margin: var(--space-sm) 0;
   font-size: var(--fs-label);
   color: var(--ink-2);
 }
 .cc-resplit {
   display: grid;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
 }
 .cc-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-sm);
   justify-content: flex-end;
 }
 .cc-cutoff {
