@@ -1,4 +1,4 @@
-import { useAmountPrivacy, Button, DimensionChain, SectionCard, maskMoneyText } from '@budget/ui';
+import { useAmountPrivacy, Button, DimensionChain, maskMoneyText } from '@budget/ui';
 import { addDays, cents, formatDecimal, parseAmount } from '@budget/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -749,16 +749,16 @@ export function DebtTermsPrompt({ view }: { view: DebtsView }) {
   );
   if (!missing.length) return null;
   return (
-    <SectionCard
-      no={3}
-      title="Konditionen ergänzen"
+    <section
       className="wealth-sheet wealth-debt-terms-prompt"
+      aria-label="Fehlende Kreditkonditionen"
     >
+      <h2>Konditionen ergänzen</h2>
       <p>
         Für {missing.map((account) => account.name).join(' · ')} fehlen Zins, Rate oder Gebühren.
         Ohne vollständige Konditionen bleibt ein Tilgungsdatum nicht verfügbar.
       </p>
       <AppLink to="/einstellungen/konten">Gespeicherte Konditionen pflegen</AppLink>
-    </SectionCard>
+    </section>
   );
 }

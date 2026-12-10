@@ -1,6 +1,6 @@
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { cents, debtOverview, formatDecimal, lastDayOfMonth, parseAmount } from '@budget/domain';
-import { SectionCard, TextInput, useAmountPrivacy } from '@budget/ui';
+import { TextInput, useAmountPrivacy } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { longDay, nativeCurrency } from '../ledger/format';
@@ -353,13 +353,14 @@ function Overview({ accounts, asOf }: { accounts: OverviewAccount[]; asOf: strin
   );
   return REDESIGN_ENABLED ? (
     <>
-      <SectionCard
-        no={2}
-        title="Schulden nach Konto"
-        headingId="wealth-debt-accounts-title"
+      <section
         className="wealth-sheet wealth-debt-accounts"
-        link={<span className="vnote">Stand {longDay(asOf)}</span>}
+        aria-label="Aktuelle Schulden nach Konto"
       >
+        <div className="wealth-section-head">
+          <h2 id="wealth-debt-accounts-title">Schulden nach Konto</h2>
+          <span className="vnote">Stand {longDay(asOf)}</span>
+        </div>
         <table className="wealth-table">
           <thead>
             <tr>
@@ -421,7 +422,7 @@ function Overview({ accounts, asOf }: { accounts: OverviewAccount[]; asOf: strin
           </tbody>
         </table>
         {accounts.length === 0 && <p>Keine offenen Schulden.</p>}
-      </SectionCard>
+      </section>
       <details className="wealth-details">
         <summary>Tilgungsübersicht und weitere Sondertilgungen</summary>
         {legacy}
