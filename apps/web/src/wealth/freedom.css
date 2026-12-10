@@ -29,7 +29,7 @@
 }
 .freedom-chart {
   width: 100%;
-  margin-top: 12px;
+  margin-top: var(--space-md);
 }
 .freedom-chart > svg {
   display: block;
@@ -49,7 +49,7 @@
 }
 .freedom-view .kv-table th,
 .freedom-view .kv-table td {
-  padding: 8px 4px;
+  padding: var(--space-sm) var(--space-xs);
   border-bottom: 1px solid var(--rule);
   vertical-align: top;
 }
@@ -61,13 +61,13 @@
   text-align: left;
   font-size: var(--fs-meta);
   color: var(--ink-2);
-  padding: 8px 0;
+  padding: var(--space-sm) 0;
 }
 .freedom-view .kv-table a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-right: 12px;
+  margin-right: var(--space-md);
 }
 .freedom-data summary {
   cursor: pointer;
@@ -95,9 +95,9 @@
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: 'input cur';
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   min-height: 52px;
-  padding: 8px 12px;
+  padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
   background: var(--raised);
@@ -116,7 +116,7 @@
 .freedom-view .kv {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 16px;
+  gap: var(--space-lg);
   padding: 9px 0;
   border-top: 1px solid var(--rule);
   font-size: var(--fs-body);
@@ -142,10 +142,10 @@
 .freedom-view .freedom-head-end {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .freedom-view .freedom-info-text {
-  margin-top: 8px;
+  margin-top: var(--space-sm);
 }
 .freedom-view .freedom-info-text[hidden] {
   display: none;
@@ -154,7 +154,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-lg);
   min-height: var(--touch);
   font-size: var(--fs-body);
 }

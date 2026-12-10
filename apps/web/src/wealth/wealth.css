@@ -16,7 +16,7 @@
   grid-column: 1 / -1;
 }
 .vnote {
-  margin: 10px 0 0;
+  margin: var(--space-10) 0 0;
   font-size: var(--fs-body);
   color: var(--ink-2);
   max-width: 64ch;
@@ -26,7 +26,7 @@
   width: 100%;
   min-height: 320px;
   max-height: 400px;
-  margin: 4px 0 6px;
+  margin: var(--space-xs) 0 var(--space-6);
 }
 .vnw .chain-inline {
   margin-bottom: 18px;
@@ -52,14 +52,14 @@
 }
 .vbars {
   list-style: none;
-  margin: 8px 0 0;
+  margin: var(--space-sm) 0 0;
   padding: 0;
 }
 .vbars li {
   display: grid;
   grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 96px;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   padding: 7px 0;
   border-top: 1px solid var(--rule);
   font-size: var(--fs-body);
@@ -96,7 +96,7 @@
 }
 .vb-val {
   text-align: right;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   white-space: nowrap;
 }
 .vb-name {
@@ -135,7 +135,7 @@
 .valuation-hint {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-sm);
   color: var(--ink-2);
 }
 .valuation-hint .icon {
@@ -168,12 +168,12 @@
 .composition-switch {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-block: 8px;
+  gap: var(--space-xs);
+  margin-block: var(--space-sm);
 }
 .composition-switch button {
   min-height: 44px;
-  padding: 8px 12px;
+  padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--rule);
   background: transparent;
   color: var(--ink-2);
@@ -185,7 +185,7 @@
   color: var(--ink);
 }
 .asset-composition-groups {
-  margin-top: 12px;
+  margin-top: var(--space-md);
 }
 .asset-composition-group {
   border-top: 1px solid var(--rule);
@@ -194,14 +194,14 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   min-height: 44px;
-  padding-block: 8px;
+  padding-block: var(--space-sm);
   cursor: pointer;
 }
 .asset-composition-amount {
   display: grid;
-  gap: 4px;
+  gap: var(--space-xs);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -215,7 +215,7 @@
   table-layout: fixed;
 }
 .asset-composition :is(th, td) {
-  padding: 8px 4px;
+  padding: var(--space-sm) var(--space-xs);
   border-bottom: 1px solid var(--rule);
   text-align: left;
   vertical-align: middle;
@@ -238,9 +238,9 @@
 .asset-history-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: var(--space-sm) var(--space-lg);
   padding: 0;
-  margin: 12px 0;
+  margin: var(--space-md) 0;
   list-style: none;
   color: var(--ink-2);
   font-size: var(--fs-label);
@@ -248,7 +248,7 @@
 .asset-history-legend li {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .asset-history-legend i {
   display: inline-block;

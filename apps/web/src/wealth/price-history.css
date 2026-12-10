@@ -1,12 +1,12 @@
 .price-history {
   min-width: 0;
-  margin-block: 24px;
+  margin-block: var(--space-xl);
 }
 .price-history-ranges {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-block: 12px;
+  gap: var(--space-sm);
+  margin-block: var(--space-md);
 }
 .price-history-ranges .btn {
   min-height: 44px;

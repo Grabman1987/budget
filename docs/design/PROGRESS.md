@@ -15,7 +15,7 @@ repository; the commands below rebuild them.
 | 1 Audit (no code changes) | done, released by the owner | [`AUDIT.md`](AUDIT.md), [`before/`](before/), [`inventory/`](inventory/) |
 | 2 Spec (`blueprint-design` skill, `BLUEPRINT.md`) | done, released by the owner (D1–D11 as proposed) | [`SKILL.md`](../../.claude/skills/blueprint-design/SKILL.md), [`BLUEPRINT.md`](BLUEPRINT.md), [`AUDIT.md` §9](AUDIT.md), `AGENTS.md` |
 | 3 Primitives (PageHeader, StatHero, SectionCard, ...) | done, released by the owner; PR #1430 | `packages/ui/src/components/blueprint.tsx`, `/dev/bauteile` section 9 |
-| 4 Migration screen by screen + lint rule | in progress: Heute, Shell, Plan and Konten (first pass) done; Konten, Vermögen, Reports, lint rule open | see below |
+| 4 Migration screen by screen + lint rule | in progress: Heute, Shell, Plan, Konten and Vermögen (first pass) done; Konten, Vermögen, Reports, lint rule open | see below |
 
 ## Phase 1: what exists
 
@@ -100,7 +100,7 @@ share `packages/ui` and the shell.
 | `Button` default not primary; heading, `small`, `th` reset (F3, F7) | | open: done per screen (explicit variants), reset measured after the screens |
 | Plan | `design/blueprint-plan` | Prognose: sections 1–3 are `SectionCard`, red only on the first month below zero (D2), table heads as technical labels; 508 literals tokenised in `budget/`, `expected/` and the forecast stylesheets; before/after in `screens/plan/`. Open on Plan: Monat and Jahr heads and heroes, expanders (F11), `Button` variants |
 | Konten | `design/blueprint-konten` | overview uses the full width (D8, F8); 464 literals tokenised in `ledger/` and `contacts/`; before/after in `screens/konten/`. Open on Konten: hero as `StatHero`, review state as `StatusChip`, `Button` variants |
-| Vermögen | | open |
+| Vermögen | `design/blueprint-vermoegen` | overview sections 1–3 are `SectionCard`, links `ActionLink`, task text wraps on the phone (F12); 319 literals tokenised in `wealth/`; before/after in `screens/vermoegen/`. Open: hero as `StatHero`, Schulden and Portfolio pages (heads, several filled buttons) |
 | Reports | | open |
 | Lint rule against new literals | | open |
 

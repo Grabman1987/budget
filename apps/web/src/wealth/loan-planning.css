@@ -15,20 +15,20 @@
   vertical-align: top;
 }
 .loan-name {
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .loan-measures {
-  margin: 4px 0 0;
-  padding-left: 16px;
+  margin: var(--space-xs) 0 0;
+  padding-left: var(--space-lg);
   font-size: var(--fs-body);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   color: var(--ink-2);
 }
 .loan-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-top: 8px;
+  gap: var(--space-xs) var(--space-sm);
+  margin-top: var(--space-sm);
 }
 .loan-rate-table .loan-actions {
   margin-top: 0;
@@ -37,8 +37,8 @@
 .loan-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
 }
 .loan-error,
 .loan-empty {
@@ -49,13 +49,13 @@
 }
 .strategy-fields {
   display: grid;
-  gap: 16px;
+  gap: var(--space-lg);
 }
 .strategy-extra {
   max-width: 360px;
 }
 .strategy-result {
-  margin-top: 16px;
+  margin-top: var(--space-lg);
 }
 .strategy-input-table td input {
   min-width: 90px;
@@ -68,8 +68,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 16px 24px;
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-lg) var(--space-xl);
   border-bottom: 1px solid var(--rule);
 }
 .loan-editor-head {
@@ -86,9 +86,9 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 16px 24px;
+  padding: var(--space-lg) var(--space-xl);
   display: grid;
-  gap: 16px;
+  gap: var(--space-lg);
 }
 .loan-editor fieldset {
   min-width: 0;
@@ -96,20 +96,20 @@
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 12px;
+  gap: var(--space-md);
 }
 .loan-editor .loan-measure {
   border-top: 1px solid var(--rule);
-  padding-top: 12px;
+  padding-top: var(--space-md);
 }
 .loan-editor legend {
-  font-weight: 600;
-  padding: 8px 0;
+  font-weight: var(--fw-semibold);
+  padding: var(--space-sm) 0;
 }
 .loan-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-md);
 }
 .loan-editor input,
 .loan-editor select {
@@ -118,7 +118,7 @@
   min-width: 0;
 }
 .loan-preview p {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-xs);
   overflow-wrap: anywhere;
 }
 
@@ -142,9 +142,9 @@
   .strategy-input-table tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px 16px;
+    gap: var(--space-sm) var(--space-lg);
     border-bottom: 1px solid var(--rule);
-    padding: 12px 0;
+    padding: var(--space-md) 0;
   }
   .loan-scenario-table th[scope='row'],
   .strategy-table th[scope='row'],
@@ -188,9 +188,9 @@
   .loan-rate-table tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px;
+    gap: var(--space-sm);
     border-bottom: 1px solid var(--rule);
-    padding: 10px 0;
+    padding: var(--space-10) 0;
   }
   .loan-rate-table td.loan-actions-cell {
     grid-column: 1 / -1;
@@ -215,8 +215,8 @@
   .loan-editor-head,
   .loan-editor-foot,
   .loan-editor-body {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: var(--space-lg);
+    padding-right: var(--space-lg);
   }
   .loan-grid {
     grid-template-columns: minmax(0, 1fr);
