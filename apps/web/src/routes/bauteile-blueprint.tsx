@@ -13,6 +13,7 @@ import {
 import { cents } from '@budget/domain';
 import { useState } from 'react';
 import { AppLink } from '../shell/app-link';
+import { chartPoints } from '../charts/tooltip-data';
 import { useElementWidth } from '../charts/use-element-width';
 
 const MONTHS = ['Oktober 2026', 'November 2026', 'Dezember 2026'];
@@ -21,7 +22,19 @@ const MONTHS = ['Oktober 2026', 'November 2026', 'Dezember 2026'];
 function Annotations({ width }: { width: number }) {
   const height = 180;
   return (
-    <ChartSvg width={width} height={height} label="Beispiel für Diagramm-Beschriftungen">
+    <ChartSvg
+      width={width}
+      height={height}
+      label="Beispiel für Diagramm-Beschriftungen"
+      points={chartPoints(
+        ['2026-10-01', '2026-11-01', '2026-12-01'],
+        (i) => 16 + (i * (width - 32)) / 2,
+        [
+          { name: 'Deckel', values: [2380, 2380, 2380], color: 'var(--line)', format: String },
+          { name: 'Untergrenze', values: [0, 0, 0], color: 'var(--ink-3)', format: String },
+        ],
+      )}
+    >
       <ChartAnnotation
         kind="reference"
         y={40}
