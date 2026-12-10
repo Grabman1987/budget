@@ -115,3 +115,7 @@ their own layout and become `StatHero` together with the shell PR; amounts still
 Open question for the owner: on the phone the cards appear in the order 3-1-2-4-5 ("Als
 Nächstes" first). BLUEPRINT §4.1 asks for the same order as on the desktop. Not changed yet,
 because it moves the tasks below two charts.
+
+## Literal ratchet
+
+`node scripts/design/check-literals.mjs` runs in `npm run lint`. It counts hard-coded colour, font-size, font-weight, spacing, radius and shadow values per stylesheet and fails when a file holds more than its entry in `scripts/design/literal-baseline.json` (965 values in 83 files at introduction; a new stylesheet starts at zero). After a clean-up, lower the baseline with `--update`; never raise it.
