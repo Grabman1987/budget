@@ -143,6 +143,14 @@
   font-weight: var(--fw-semibold);
   color: var(--line);
 }
+/* Report heads that carry a position number: number, title, then the state at the far end. */
+:is(.tbd-head, .payee-section-head):has(> .bp-section-no) {
+  align-items: center;
+  justify-content: flex-start;
+}
+:is(.tbd-head, .payee-section-head) > .bp-section-no + h2 {
+  margin-right: auto;
+}
 /* Basis = the heading's own width: when heading and link do not fit, the link wraps below. */
 .bp-section-heading {
   flex: 1 1 auto;

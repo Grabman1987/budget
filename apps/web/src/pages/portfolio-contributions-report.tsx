@@ -217,6 +217,9 @@ function ContributionsBody({
     <>
       <section className="vnw vnw-wide contributions-window" aria-labelledby="contributions-title">
         <div className="tbd-head">
+          <span className="bp-section-no" aria-hidden="true">
+            1
+          </span>
           <h2 id="contributions-title">Wertpapiere · {periodText(period, history.from)}</h2>
           <span className="tbd-state">Wertpapieransicht ohne Depotkassa</span>
         </div>
@@ -273,6 +276,9 @@ function ContributionsBody({
       </section>
       <section className="contributions-years" aria-labelledby="contributions-years-title">
         <div className="tbd-head">
+          <span className="bp-section-no" aria-hidden="true">
+            2
+          </span>
           <h2 id="contributions-years-title">Je Kalenderjahr im Zeitraum</h2>
         </div>
         <div

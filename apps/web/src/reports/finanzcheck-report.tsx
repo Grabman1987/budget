@@ -349,6 +349,9 @@ function Body({
       <div className="ov-split">
         <section className="card ov-card" aria-labelledby="fc-today">
           <div className="tbd-head">
+            <span className="bp-section-no" aria-hidden="true">
+              1
+            </span>
             <h2 id="fc-today" tabIndex={REDESIGN_ENABLED ? -1 : undefined}>
               Heute
             </h2>
@@ -393,6 +396,9 @@ function Body({
 
         <section className="card ov-card" aria-labelledby="fc-actions">
           <div className="tbd-head">
+            <span className="bp-section-no" aria-hidden="true">
+              2
+            </span>
             <h2 id="fc-actions" tabIndex={REDESIGN_ENABLED ? -1 : undefined}>
               Maßnahmen
             </h2>
@@ -420,6 +426,9 @@ function Body({
 
       <section className="card ov-card" aria-labelledby="fc-matrix">
         <div className="tbd-head">
+          <span className="bp-section-no" aria-hidden="true">
+            3
+          </span>
           <h2 id="fc-matrix" tabIndex={REDESIGN_ENABLED ? -1 : undefined}>
             {timelines.length} aktive Regeln, {matrix.days.length} Auswertungstage
           </h2>

@@ -262,6 +262,9 @@ function ReportBody({
     <>
       <section className="payee-lead" aria-labelledby="payee-report-title">
         <div className="payee-section-head">
+          <span className="bp-section-no" aria-hidden="true">
+            1
+          </span>
           <h2 id="payee-report-title">
             {data.rows.length} Empfänger · {data.period}
           </h2>
@@ -400,6 +403,9 @@ function ReportBody({
       >
         <section className="payee-frequent" aria-labelledby="payee-frequent-title">
           <div className="payee-section-head">
+            <span className="bp-section-no" aria-hidden="true">
+              2
+            </span>
             <h2 id="payee-frequent-title">Häufige Empfänger</h2>
           </div>
           <table className="payee-compact-table">
@@ -436,6 +442,9 @@ function ReportBody({
       >
         <section className="payee-detail" aria-labelledby="payee-detail-title">
           <div className="payee-section-head">
+            <span className="bp-section-no" aria-hidden="true">
+              3
+            </span>
             <h2 id="payee-detail-title">Alle Empfänger</h2>
             <span>{data.rows.length} Empfänger</span>
           </div>

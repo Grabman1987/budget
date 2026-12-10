@@ -10,7 +10,7 @@ import { wholePictureQuery } from './whole-picture-report';
 import { monthLong } from './overview-format';
 
 /** Existing monthly bridge reader; only chart coordinates are calculated here. */
-export function WealthMonthlyBridge({ period }: { period: Period }) {
+export function WealthMonthlyBridge({ period, no }: { period: Period; no: number }) {
   useAmountPrivacy();
   const query = useQuery(wholePictureQuery(period));
   const [ref, width] = useElementWidth<HTMLDivElement>({ retainPositive: true });
@@ -25,6 +25,9 @@ export function WealthMonthlyBridge({ period }: { period: Period }) {
   return (
     <section className="card rf-card rf-wide" aria-labelledby="wealth-monthly-title">
       <div className="tbd-head">
+        <span className="bp-section-no" aria-hidden="true">
+          {no}
+        </span>
         <h2 id="wealth-monthly-title">Veränderung je Monat</h2>
       </div>
       {query.isPending && <LoadingNote what="Monatliche Veränderung" />}
