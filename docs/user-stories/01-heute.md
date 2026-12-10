@@ -147,4 +147,4 @@ Bereich: Startseite „Heute“ (Route `/`). Status und Verweise wie in `docs/US
 ### H-xx – Heute-Karten im einheitlichen Blueprint-Kartenkopf (#1430)
 - **Story:** Als Nutzer möchte ich, dass die nummerierten Karten auf Heute denselben Kopf haben (Positionsnummer, Titel, Verweis mit „→“), damit ich Karten sicher benennen kann und kein Hinweis den Titel verdeckt.
 - **Abnahmekriterien:** Karten 1–5 zeigen die Positionsnummer im Kreis vor dem Titel; jeder Verweis in die Vollansicht endet mit „→“ (auch „Details“ der Kontoprognose); der Deckungshinweis in „Fällig“ ist ein Status mit Symbol und Text und rückt bei Platzmangel unter den Titel, statt ihn zu überlagern; Zahlen, Reihenfolge und Ziele der Verweise sind unverändert.
-- **Status:** umgesetzt, noch nicht veröffentlicht (Nutzerabnahme offen) — **Verweis:** #1430
+- **Status:** live (Nutzerabnahme offen) — **Verweis:** #1430
