@@ -15,11 +15,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
 }
 .asset-settings .head {
   justify-content: space-between;
-  margin-block: 20px;
+  margin-block: var(--space-20);
 }
 .asset-class-table {
   width: 100%;
@@ -39,8 +39,8 @@
 .asset-detail {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px 16px;
-  margin-block: 24px;
+  gap: var(--space-sm) var(--space-lg);
+  margin-block: var(--space-xl);
 }
 .asset-detail dd {
   margin: 0;
@@ -53,11 +53,11 @@
 .asset-instruments li,
 .asset-target-class {
   border-top: 1px solid var(--rule);
-  padding-block: 12px;
+  padding-block: var(--space-md);
 }
 .asset-check {
   display: flex;
-  gap: 12px;
+  gap: var(--space-md);
   align-items: center;
   min-height: 44px;
 }
@@ -74,13 +74,13 @@
 }
 .allocation-scope-row {
   border-top: 1px solid var(--rule);
-  padding-block: 12px;
+  padding-block: var(--space-md);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--space-md);
 }
 .allocation-scope-editor {
-  margin-bottom: 24px;
+  margin-bottom: var(--space-xl);
 }
 @media (min-width: 768px) {
   dialog.overlay.modal:has(.asset-target-form) {
@@ -89,7 +89,7 @@
   .asset-target-class {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px 16px;
+    gap: var(--space-sm) var(--space-lg);
   }
   .asset-target-class > h3,
   .asset-target-class > p,
@@ -99,7 +99,7 @@
 }
 .asset-class-form fieldset {
   display: grid;
-  gap: 16px;
+  gap: var(--space-lg);
   margin: 0;
 }
 @media (max-width: 767px) {
@@ -146,8 +146,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     border-top: 1px solid var(--rule-strong);
-    padding-block: 12px;
-    gap: 8px;
+    padding-block: var(--space-md);
+    gap: var(--space-sm);
   }
   .asset-class-table th:first-child {
     grid-column: 1 / -1;
@@ -156,7 +156,7 @@
   .asset-class-table td,
   .asset-class-table th {
     display: block;
-    padding: 4px;
+    padding: var(--space-xs);
     border: 0;
   }
   .asset-class-table td::before {
@@ -172,7 +172,7 @@
 .asset-target-form:has(.stage-grid) > fieldset {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px 16px;
+  gap: var(--space-sm) var(--space-lg);
 }
 .asset-target-form:has(.stage-grid) > fieldset > * {
   grid-column: 1 / -1;
@@ -217,7 +217,7 @@
 .stage-version-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--space-lg);
 }
 .stage-grid-section {
   min-width: 0;
@@ -227,14 +227,14 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: var(--space-sm) var(--space-lg);
 }
 .stage-grid-tools > p,
 .stage-saved-state {
   margin: 0;
 }
 .stage-saved-state {
-  margin-block: 8px;
+  margin-block: var(--space-sm);
 }
 .stage-grid {
   table-layout: fixed;
@@ -248,7 +248,7 @@
 }
 .stage-grid td,
 .stage-grid th {
-  padding: 0 4px;
+  padding: 0 var(--space-xs);
   border-bottom: 1px solid var(--rule);
   vertical-align: middle;
 }
@@ -278,7 +278,7 @@
   width: 100%;
   min-width: 0;
   min-height: 44px;
-  padding-inline: 4px;
+  padding-inline: var(--space-xs);
 }
 .stage-grid .field-row > label {
   position: absolute;
@@ -293,7 +293,7 @@
 .stage-share-cell {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 .stage-share-cell > .field-row {
@@ -319,7 +319,7 @@
   right: 0;
   top: 100%;
   width: min(280px, 80vw);
-  padding: 12px;
+  padding: var(--space-md);
   border: 1px solid var(--rule);
   background: var(--surface);
 }
@@ -342,7 +342,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .stage-grid button {
   min-width: 44px;
@@ -381,9 +381,9 @@
   .stage-grid tbody > tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px;
-    padding: 12px;
-    margin-block: 12px;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    margin-block: var(--space-md);
     border: 1px solid var(--rule);
     background: var(--surface-2);
   }
@@ -410,7 +410,7 @@
   }
   .stage-phone-label {
     display: inline;
-    margin-right: 8px;
+    margin-right: var(--space-sm);
   }
   .stage-choose {
     justify-content: start;
@@ -418,7 +418,7 @@
   .stage-options-panel {
     position: static;
     width: 100%;
-    margin-block: 8px;
+    margin-block: var(--space-sm);
   }
   .stage-share-cell:has(.stage-cell-options[open]) {
     flex-wrap: wrap;

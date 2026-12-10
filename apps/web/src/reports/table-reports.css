@@ -5,7 +5,7 @@
 .table-report {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: var(--space-xl);
   margin-top: -8px;
 }
 .table-report > * {
@@ -14,17 +14,17 @@
 .tr-card {
   background: var(--surface);
   border: 1px solid var(--card-border);
-  border-radius: 12px;
+  border-radius: var(--radius-sheet);
   box-shadow: var(--card-shadow);
-  padding: 20px 24px 22px;
+  padding: var(--space-20) var(--space-xl) 22px;
   min-width: 0;
 }
 .table-report .tbd-head {
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-md);
 }
 .table-report .chain-inline {
-  margin: 4px 0 20px;
+  margin: var(--space-xs) 0 var(--space-20);
 }
 .table-report .vnote {
   margin-top: 14px;
@@ -37,23 +37,23 @@
 }
 .table-report .tbd-fig .cents {
   font-size: var(--fs-figure);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
   letter-spacing: 0;
 }
 .tr-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: var(--space-xl);
   align-items: start;
 }
 .rtools {
   display: flex;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: center;
   flex-wrap: wrap;
 }
 .rtools .btn {
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 /* ---------- Tables ---------- */
@@ -68,14 +68,14 @@
 }
 .table-report .rtable thead th {
   text-align: left;
-  padding: 8px;
+  padding: var(--space-sm);
   border-bottom: 1px solid var(--line-2);
   font-size: var(--fs-label);
   white-space: nowrap;
 }
 .table-report .rtable td,
 .table-report .rtable tbody th {
-  padding: 10px 8px;
+  padding: var(--space-10) var(--space-sm);
   border-bottom: 1px solid var(--rule);
   vertical-align: middle;
   text-align: left;
@@ -91,7 +91,7 @@
 .rgrid thead th,
 .rgrid td,
 .rgrid tbody th {
-  padding: 7px 8px;
+  padding: 7px var(--space-sm);
   font-size: var(--fs-body);
 }
 .rg-first {
@@ -100,7 +100,7 @@
   text-align: left;
 }
 .rg-first .sw {
-  margin-right: 8px;
+  margin-right: var(--space-sm);
   vertical-align: -1px;
 }
 .rsticky .rg-first {
@@ -115,12 +115,12 @@
 }
 .rk-sum th,
 .rk-sum td {
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   border-top: 1px solid var(--line-2);
 }
 .rk-res th,
 .rk-res td {
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .rk-res td {
   background-color: var(--tint);
@@ -134,11 +134,11 @@
   color: var(--ink-2);
 }
 .lv-1 .rg-first {
-  padding-left: 24px;
+  padding-left: var(--space-xl);
 }
 .lv-2 .rg-first {
   padding-left: 40px;
-  font-weight: 450;
+  font-weight: var(--fw-regular);
   color: var(--ink-2);
 }
 .hc2.hc-red {
@@ -160,7 +160,7 @@
   align-items: center;
   gap: 3px;
   font-size: var(--fs-chart-label);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
   white-space: nowrap;
 }
 .dl-0 {
@@ -181,18 +181,18 @@
 .year-compare {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-lg);
   margin: 0 0 18px;
 }
 .year-compare > div {
   border-left: 1px solid var(--rule-strong);
   padding-left: 14px;
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
 }
 .year-compare strong {
   font-size: var(--fs-figure);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
 }
 .year-compare small {
@@ -203,20 +203,20 @@
 /* ---------- Kategorieübersicht ---------- */
 .category-trend-detail {
   min-width: 0;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-20);
 }
 .category-trend-choice {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 12px 0;
+  gap: var(--space-xs) var(--space-lg);
+  margin: var(--space-md) 0;
   border: 1px solid var(--rule);
 }
 .category-trend-choice label,
 .category-trend-previous {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
   overflow-wrap: anywhere;
 }
@@ -230,7 +230,7 @@
 }
 .category-trend-values th small {
   display: block;
-  font-weight: 450;
+  font-weight: var(--fw-regular);
 }
 .category-month-link {
   display: inline-flex;
@@ -254,15 +254,15 @@
 .rc-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   text-align: left;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   min-height: 44px;
   color: var(--ink);
 }
 .rc-btn small {
-  margin-left: 4px;
-  font-weight: 450;
+  margin-left: var(--space-xs);
+  font-weight: var(--fw-regular);
   color: var(--ink-3);
   font-size: var(--fs-meta);
 }
@@ -272,26 +272,26 @@
   background: var(--tint);
 }
 .rc-detail td {
-  padding: 4px 12px 16px;
+  padding: var(--space-xs) var(--space-md) var(--space-lg);
 }
 .rc-d {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px 36px;
+  gap: var(--space-xl) 36px;
 }
 .rc-facts {
   display: grid;
-  gap: 12px;
+  gap: var(--space-md);
   margin: 0;
   align-content: start;
 }
 .rc-facts dd {
-  margin: 2px 0 0;
-  font-weight: 620;
+  margin: var(--space-2) 0 0;
+  font-weight: var(--fw-strong);
 }
 .rc-facts small {
   display: block;
-  font-weight: 450;
+  font-weight: var(--fw-regular);
   color: var(--ink-3);
   font-size: var(--fs-meta);
 }
@@ -328,13 +328,13 @@
 }
 .table-report .chart-legend {
   list-style: none;
-  margin: 8px 0 0;
+  margin: var(--space-sm) 0 0;
   padding: 0;
 }
 .table-report .chart-legend li {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 
 @media (max-width: 1100px) {
@@ -344,7 +344,7 @@
 }
 @media (max-width: 767px) {
   .tr-card {
-    padding: 16px 14px 18px;
+    padding: var(--space-lg) 14px 18px;
   }
   .year-compare {
     grid-template-columns: minmax(0, 1fr);
@@ -360,11 +360,11 @@
   }
   .table-report .rtable td,
   .table-report .rtable tbody th {
-    padding: 9px 6px;
+    padding: 9px var(--space-6);
   }
   .rgrid td,
   .rgrid tbody th {
-    padding: 7px 6px;
+    padding: 7px var(--space-6);
   }
 }
 

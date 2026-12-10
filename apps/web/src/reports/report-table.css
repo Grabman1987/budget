@@ -16,7 +16,7 @@
   font-variant-numeric: tabular-nums;
 }
 .report-table-scroll table.report-table :is(th, td) {
-  padding: 12px 8px;
+  padding: var(--space-md) var(--space-sm);
   border-bottom: 1px solid var(--rule);
   vertical-align: middle;
   text-align: left;
@@ -26,13 +26,13 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  padding: 8px;
+  padding: var(--space-sm);
   border-bottom-color: var(--line-2);
   background: var(--surface);
   color: var(--ink-2);
   font-family: var(--font-tech);
   font-size: var(--fs-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
@@ -40,7 +40,7 @@
   z-index: 3;
 }
 .report-table-scroll .report-table .lv-1 .rg-first {
-  padding-inline-start: 24px;
+  padding-inline-start: var(--space-xl);
 }
 .report-table-scroll .report-table .lv-2 .rg-first {
   padding-inline-start: 40px;

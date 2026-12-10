@@ -1,20 +1,20 @@
 .portfolio-contributions-report {
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: var(--space-xl);
 }
 .contributions-window,
 .contributions-years {
   min-width: 0;
 }
 .contributions-period {
-  margin: 8px 0 0;
+  margin: var(--space-sm) 0 0;
   color: var(--ink-2);
 }
 .contributions-primary {
   display: grid;
   justify-items: start;
-  gap: 4px;
-  margin-block: 10px 16px;
+  gap: var(--space-xs);
+  margin-block: var(--space-10) var(--space-lg);
 }
 .contributions-primary .tech {
   color: var(--ink-2);
@@ -22,17 +22,17 @@
 }
 .contributions-primary strong {
   font-size: var(--fs-figure);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.02em;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
 .contributions-window .chain-inline {
-  margin-block: 12px 20px;
+  margin-block: var(--space-md) var(--space-20);
 }
 .contributions-chart-wrap {
   min-width: 0;
-  margin-top: 12px;
+  margin-top: var(--space-md);
 }
 .contributions-chart {
   display: block;
@@ -76,7 +76,7 @@
 .contributions-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 20px;
+  gap: var(--space-10) var(--space-20);
   color: var(--ink-2);
   font-size: var(--fs-chart-label);
 }
@@ -103,11 +103,11 @@
   background: var(--line);
 }
 .contributions-years {
-  padding-top: 16px;
+  padding-top: var(--space-lg);
   border-top: 1px solid var(--line-2);
 }
 .contributions-years .vnote {
-  margin: 12px 0 0;
+  margin: var(--space-md) 0 0;
 }
 .contributions-window .rtable,
 .contributions-years .rtable {
@@ -133,12 +133,12 @@
 .contributions-unavailable {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px 0;
+  gap: var(--space-md);
+  padding: var(--space-md) 0;
   border-block: 1px solid var(--line-2);
 }
 .contributions-unavailable p {
-  margin: 8px 0;
+  margin: var(--space-sm) 0;
 }
 .contributions-links {
   display: flex;

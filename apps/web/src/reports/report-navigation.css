@@ -1,7 +1,7 @@
 .report-heading {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   width: 100%;
 }
 .report-heading h1 {
@@ -10,7 +10,7 @@
 }
 .report-navigation {
   display: flex;
-  gap: 4px;
+  gap: var(--space-xs);
   flex-shrink: 0;
 }
 .report-navigation .icon-btn {
@@ -31,9 +31,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
-  padding: 4px 8px;
+  padding: var(--space-xs) var(--space-sm);
   cursor: pointer;
   list-style: none;
   border: 1px solid var(--rule-strong);
@@ -51,7 +51,7 @@
   width: min(24rem, calc(100vw - 48px));
   max-height: min(32rem, 65vh);
   overflow: auto;
-  padding: 8px;
+  padding: var(--space-sm);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -68,14 +68,14 @@
 }
 .report-switcher-menu ul {
   list-style: none;
-  margin: 4px 0 0;
+  margin: var(--space-xs) 0 0;
   padding: 0;
 }
 .report-switcher-menu a {
   display: flex;
   align-items: center;
   min-height: 44px;
-  padding: 4px 8px;
+  padding: var(--space-xs) var(--space-sm);
   color: var(--ink);
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -85,7 +85,7 @@
   background: var(--tint);
 }
 .report-switcher-menu p {
-  margin: 8px;
+  margin: var(--space-sm);
 }
 @media (min-width: 768px) {
   .titleblock-report .report-switcher summary {
@@ -125,5 +125,5 @@
 
 .report-switcher-menu .report-switcher-children {
   margin: 0;
-  padding-inline-start: 20px;
+  padding-inline-start: var(--space-20);
 }

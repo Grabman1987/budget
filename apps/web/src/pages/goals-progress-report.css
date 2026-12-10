@@ -16,7 +16,7 @@
   align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .goals-report-head > span {
   color: var(--ink-2);
@@ -24,18 +24,18 @@
 .goals-report-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 24px;
+  gap: var(--space-xl);
+  margin-top: var(--space-xl);
 }
 .goals-report-item {
   min-width: 0;
-  padding-block: 16px;
+  padding-block: var(--space-lg);
   border-top: 1px solid var(--line-2);
 }
 .goal-report-heading {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .goal-report-heading > .tech {
   color: var(--ink-3);
@@ -50,12 +50,12 @@
 .goal-report-open {
   color: var(--ink);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   cursor: pointer;
   border: 0;
   background: none;
   min-height: 44px;
-  padding: 8px 0;
+  padding: var(--space-sm) 0;
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -65,10 +65,10 @@
 .goal-report-open:focus-visible {
   outline: 2px solid var(--line);
   outline-offset: 3px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .goal-report-meta {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-md);
   color: var(--ink-3);
   font-size: var(--fs-meta);
   overflow-wrap: anywhere;
@@ -78,7 +78,7 @@
   position: relative;
   background: var(--tint);
   border: 1px solid var(--line-2);
-  margin: 12px 1px;
+  margin: var(--space-md) 1px;
 }
 .goal-report-bar i {
   display: block;
@@ -95,10 +95,10 @@
 }
 .goal-report-figures {
   display: grid;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .goal-report-figures strong {
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .goal-report-figures > span {
   overflow-wrap: anywhere;
@@ -106,7 +106,7 @@
 .goal-report-status,
 .goal-report-unknown {
   display: flex;
-  gap: 6px;
+  gap: var(--space-6);
   align-items: baseline;
 }
 .goal-report-status svg,
@@ -120,7 +120,7 @@
 .goals-report-scroll {
   max-width: 100%;
   overflow-x: auto;
-  margin-top: 12px;
+  margin-top: var(--space-md);
   border-block: 1px solid var(--line-2);
 }
 .goals-report-scroll:focus-visible {
@@ -133,7 +133,7 @@
 }
 .goals-report-table th,
 .goals-report-table td {
-  padding: 10px 8px;
+  padding: var(--space-10) var(--space-sm);
   text-align: right;
   white-space: nowrap;
   border-bottom: 1px solid var(--rule);
@@ -165,18 +165,18 @@
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 10px 0;
+  gap: var(--space-sm);
+  padding: var(--space-10) 0;
   border-bottom: 1px solid var(--rule);
 }
 .goal-report-detail dd {
   margin: 0;
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 @media (max-width: 700px) {
   .goals-report-list {
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .goals-report-head > span {
     font-size: var(--fs-body);

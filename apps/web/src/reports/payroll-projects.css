@@ -6,7 +6,7 @@
 }
 .pp-scroll {
   overflow-x: auto;
-  margin-top: 16px;
+  margin-top: var(--space-lg);
 }
 .pp-scroll table {
   min-width: 540px;
@@ -16,14 +16,14 @@
 }
 .pp-scroll .rtable thead th {
   text-align: left;
-  padding: 8px;
+  padding: var(--space-sm);
   border-bottom: 1px solid var(--line-2);
   font-size: var(--fs-label);
   white-space: nowrap;
 }
 .pp-scroll .rtable td,
 .pp-scroll .rtable tbody th {
-  padding: 10px 8px;
+  padding: var(--space-10) var(--space-sm);
   border-bottom: 1px solid var(--rule);
   vertical-align: middle;
   text-align: left;
@@ -33,25 +33,25 @@
   white-space: nowrap;
 }
 .pp-scroll .rtable .is-total {
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   border-top: 1px solid var(--line-2);
 }
 .pp-slip {
-  padding-bottom: 20px;
+  padding-bottom: var(--space-20);
 }
 .pp-slip h3 {
-  margin: 8px 0;
+  margin: var(--space-sm) 0;
 }
 .pp-warning {
   border: 1px solid var(--red);
   color: var(--red);
-  padding: 12px;
+  padding: var(--space-md);
 }
 .pp-ratio {
   display: flex;
   height: 24px;
   border: 1px solid var(--line);
-  margin-top: 20px;
+  margin-top: var(--space-20);
 }
 .pp-ratio span + span {
   border-left: 1px solid var(--line);
@@ -72,7 +72,7 @@
   width: 100%;
   height: auto;
   display: block;
-  margin: 16px 0;
+  margin: var(--space-lg) 0;
 }
 .pp-chart text {
   fill: var(--ink-2);
@@ -113,18 +113,18 @@
 .pp-project-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
-  gap: 32px;
+  gap: var(--space-gutter);
 }
 .pp-project {
   border-top: 1px solid var(--line-2);
-  padding-top: 16px;
+  padding-top: var(--space-lg);
   min-width: 0;
 }
 .pp-project dl div {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  padding: 6px 0;
+  gap: var(--space-md);
+  padding: var(--space-6) 0;
 }
 .pp-project dd {
   margin: 0;
@@ -133,7 +133,7 @@
 .pp-project summary {
   cursor: pointer;
   min-height: 44px;
-  padding: 12px 0;
+  padding: var(--space-md) 0;
 }
 .pp-bookings {
   width: 100%;
@@ -144,7 +144,7 @@
 .pp-bookings th,
 .pp-bookings td {
   text-align: left;
-  padding: 0 4px;
+  padding: 0 var(--space-xs);
   border-bottom: 1px solid var(--rule);
 }
 .pp-bookings a {
@@ -179,7 +179,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
-    padding-bottom: 8px;
+    padding-bottom: var(--space-sm);
     border-bottom: 1px solid var(--rule);
   }
   .pp-bookings td {
@@ -196,34 +196,34 @@
 .pp-form fieldset {
   border: 0;
   border-top: 1px solid var(--rule-strong);
-  padding: 16px 0 0;
+  padding: var(--space-lg) 0 0;
   min-width: 0;
 }
 .pp-form legend {
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .pp-form label {
   display: grid;
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: var(--space-6);
+  margin-bottom: var(--space-md);
 }
 .pp-form input:not(.amount-input),
 .pp-form select {
   background: var(--ground);
   color: var(--ink);
   border: 1px solid var(--rule-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   min-height: 44px;
-  padding: 8px;
+  padding: var(--space-sm);
   width: 100%;
 }
 .pp-line {
   border-top: 1px solid var(--rule);
-  margin-top: 16px;
-  padding-top: 12px;
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
 }
 .pp-settings {
-  margin-top: 32px;
+  margin-top: var(--space-gutter);
 }
 .pp-settings .rtable td,
 .pp-settings .rtable th {
@@ -232,21 +232,21 @@
 .pp-name-form {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-md);
   align-items: end;
-  margin: 20px 0;
+  margin: var(--space-20) 0;
 }
 .pp-name-form label {
   display: grid;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .pp-name-form input {
   min-height: 44px;
   background: var(--ground);
   color: var(--ink);
   border: 1px solid var(--rule-strong);
-  border-radius: 4px;
-  padding: 8px;
+  border-radius: var(--radius-xs);
+  padding: var(--space-sm);
   max-width: 100%;
 }
 @media (max-width: 767px) {
@@ -297,8 +297,8 @@
 .pp-upload-form .panel-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 16px 24px;
+  gap: var(--space-sm);
+  padding: var(--space-lg) var(--space-xl);
   border-top: 1px solid var(--rule);
 }
 .pp-form .btn,
@@ -334,7 +334,7 @@
 }
 .pp-slip th,
 .pp-slip td {
-  padding: 10px 8px;
+  padding: var(--space-10) var(--space-sm);
   border-bottom: 1px solid var(--rule);
 }
 .pp-slip .n {

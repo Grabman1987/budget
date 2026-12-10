@@ -2,7 +2,7 @@
   display: flex;
   align-items: flex-start;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: var(--space-20);
   min-width: 0;
   container-type: inline-size;
 }
@@ -12,7 +12,7 @@
   width: 794px;
   max-width: calc(100cqw / var(--paper-scale));
   min-height: 1123px;
-  padding: 44px 48px;
+  padding: var(--space-section) 48px;
   display: flex;
   flex: none;
   flex-direction: column;
@@ -30,10 +30,10 @@
 }
 [data-budget-redesign='1'] .period-paper-heading > span,
 [data-budget-redesign='1'] .period-summary-label {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-sm);
   font-size: var(--fs-meta);
   color: var(--ink-2);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 [data-budget-redesign='1'] .period-paper-heading h2 {
   margin: 0;
@@ -41,18 +41,18 @@
 }
 [data-budget-redesign='1'] .period-paper-lead {
   font-size: var(--fs-figure);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   line-height: 1.25;
 }
 [data-budget-redesign='1'] .period-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-sm);
 }
 [data-budget-redesign='1'] .period-kpis > div {
   display: grid;
-  gap: 2px;
-  padding: 10px 12px;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-md);
   border: 1px solid var(--rule-strong);
   min-width: 0;
 }
@@ -79,7 +79,7 @@
   font-variant-numeric: tabular-nums;
 }
 [data-budget-redesign='1'] .period-summary-table.report-table :is(th, td) {
-  padding: 6px 0;
+  padding: var(--space-6) 0;
   border-bottom: 1px solid var(--rule);
   text-align: right;
 }
@@ -93,13 +93,13 @@
 }
 [data-budget-redesign='1'] .period-summary-table.report-table tr > :first-child {
   text-align: left;
-  font-weight: 500;
-  padding-right: 8px;
+  font-weight: var(--fw-medium);
+  padding-right: var(--space-sm);
   overflow-wrap: anywhere;
 }
 [data-budget-redesign='1'] .period-summary-table.report-table tfoot th,
 [data-budget-redesign='1'] .period-summary-table.report-table tfoot td {
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 [data-budget-redesign='1'] .period-wealth-line {
   font-size: var(--fs-body);
@@ -113,8 +113,8 @@
 }
 [data-budget-redesign='1'] .period-paper-footer > div {
   display: grid;
-  gap: 2px;
-  padding: 6px 10px;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-10);
   border-left: 1px solid var(--rule);
   font-size: var(--fs-meta);
   min-width: 0;
@@ -129,13 +129,13 @@
   flex: 0 1 320px;
   align-self: flex-start;
   min-width: 140px;
-  padding: 12px 16px;
+  padding: var(--space-md) var(--space-lg);
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
 }
 [data-budget-redesign='1'] .period-print-settings h2 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-sm);
   font-size: var(--fs-title);
 }
 [data-budget-redesign='1'] .period-print-settings dl {
@@ -145,21 +145,21 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
-  padding-block: 8px;
+  gap: var(--space-sm);
+  padding-block: var(--space-sm);
   border-top: 1px solid var(--rule);
   font-size: var(--fs-meta);
 }
 [data-budget-redesign='1'] .period-print-settings dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 [data-budget-redesign='1'] .period-print-settings .btn {
   white-space: normal;
   text-align: left;
   min-height: 44px;
   height: auto;
-  margin-top: 8px;
+  margin-top: var(--space-sm);
 }
 [data-budget-redesign='1'] .period-wealth-rows {
   margin: 0;
@@ -169,13 +169,13 @@
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
-  padding-block: 6px;
+  gap: var(--space-sm);
+  padding-block: var(--space-6);
   border-top: 1px solid var(--rule);
 }
 [data-budget-redesign='1'] .period-wealth-rows dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 [data-budget-redesign='1'] .period-summary-note {
   margin: 0;
@@ -211,7 +211,7 @@
 @media (max-width: 767px) {
   [data-budget-redesign='1'] .period-summary {
     display: grid;
-    gap: 12px;
+    gap: var(--space-md);
     background: var(--ground);
   }
   [data-budget-redesign='1'] .period-paper,
@@ -222,7 +222,7 @@
     min-height: 0;
     padding: 0;
     border: 0;
-    gap: 8px;
+    gap: var(--space-sm);
     background: transparent;
   }
   [data-budget-redesign='1'] .period-paper-lead,
@@ -233,10 +233,10 @@
   }
   [data-budget-redesign='1'] .period-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    gap: var(--space-6);
   }
   [data-budget-redesign='1'] .period-kpis > div {
-    padding: 8px 10px;
+    padding: var(--space-sm) var(--space-10);
     border-radius: var(--radius-sm);
   }
   [data-budget-redesign='1'] .period-summary-table thead,
@@ -287,7 +287,7 @@
   min-height: 44px;
 }
 [data-budget-redesign='1'] .period-comparison .ov-card {
-  padding: 12px 16px;
+  padding: var(--space-md) var(--space-lg);
   border-radius: var(--radius-md);
   box-shadow: none;
 }
@@ -295,7 +295,7 @@
   max-width: 100%;
   min-width: 0;
   overflow-x: auto;
-  margin-top: 16px;
+  margin-top: var(--space-lg);
 }
 [data-budget-redesign='1'] .period-comparison-table table {
   min-width: 520px;
@@ -304,7 +304,7 @@
   text-align: left;
   font-size: var(--fs-meta);
   color: var(--ink-2);
-  padding-block: 8px;
+  padding-block: var(--space-sm);
 }
 [data-budget-redesign='1'] .period-comparison-detail > summary {
   min-height: 44px;
@@ -316,7 +316,7 @@
 @media (max-width: 767px) {
   [data-budget-redesign='1'] .period-comparison .dv li {
     min-height: 60px;
-    padding-block: 8px;
+    padding-block: var(--space-sm);
   }
   [data-budget-redesign='1'] .period-comparison .dv-track {
     height: 16px;
@@ -368,7 +368,7 @@
     box-sizing: border-box;
     padding: 10mm;
     margin: 0;
-    gap: 12px;
+    gap: var(--space-md);
     background: #fff;
     color: var(--ink);
     border: 0;
@@ -398,10 +398,10 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   [data-budget-redesign='1'] .period-kpis > div {
-    padding: 8px 10px;
+    padding: var(--space-sm) var(--space-10);
   }
   [data-budget-redesign='1'] .period-summary-table.report-table :is(th, td) {
-    padding-block: 4px;
+    padding-block: var(--space-xs);
   }
   [data-budget-redesign='1'] .period-summary-table.report-table thead {
     display: table-header-group;
@@ -436,8 +436,8 @@
 [data-budget-redesign='1'] .period-comparison-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-block: 8px;
+  gap: var(--space-sm);
+  margin-block: var(--space-sm);
 }
 [data-budget-redesign='1'] .period-comparison-actions .btn {
   min-height: 44px;
@@ -472,7 +472,7 @@
 [data-budget-redesign='1'] .period-summary-table .period-drill-toggle {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   width: 100%;
   min-height: 44px;
   padding: 0;
@@ -496,7 +496,7 @@
   display: none;
 }
 [data-budget-redesign='1'] .period-summary-table .period-drill-row > td {
-  padding: 0 0 8px;
+  padding: 0 0 var(--space-sm);
   text-align: left;
 }
 [data-budget-redesign='1'] .period-drill ul {
@@ -508,8 +508,8 @@
 [data-budget-redesign='1'] .period-drill li {
   display: grid;
   grid-template-columns: 3.2em minmax(0, 1fr) auto;
-  gap: 8px;
-  padding: 6px 0;
+  gap: var(--space-sm);
+  padding: var(--space-6) 0;
   border-bottom: 1px solid var(--rule);
   font-size: var(--fs-meta);
 }
@@ -528,9 +528,9 @@
 [data-budget-redesign='1'] .period-drill-total {
   display: flex;
   justify-content: space-between;
-  margin: 6px 0;
+  margin: var(--space-6) 0;
   font-size: var(--fs-meta);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 [data-budget-redesign='1'] .period-drill > a {
   display: inline-flex;
@@ -539,7 +539,7 @@
 }
 [data-budget-redesign='1'] .period-drill-note {
   margin: 0;
-  padding: 8px 0;
+  padding: var(--space-sm) 0;
   color: var(--ink-2);
   font-size: var(--fs-meta);
 }

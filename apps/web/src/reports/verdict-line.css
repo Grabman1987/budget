@@ -2,6 +2,6 @@
   color: var(--ink-2);
   font-size: var(--fs-body);
   line-height: 1.45;
-  margin: 12px 0 20px;
+  margin: var(--space-md) 0 var(--space-20);
   overflow-wrap: anywhere;
 }

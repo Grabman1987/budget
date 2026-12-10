@@ -1,12 +1,12 @@
 [data-budget-redesign='1'] .redesign-report-frame {
   display: grid;
-  gap: 12px;
+  gap: var(--space-md);
   min-width: 0;
 }
 [data-budget-redesign='1'] .redesign-report-frame > .report-verdict {
   background: var(--surface);
   margin: 0;
-  padding: 12px;
+  padding: var(--space-md);
 }
 /* Keep report labels and source controls measurable above the shared drafting grid. */
 [data-budget-redesign='1']
@@ -23,9 +23,9 @@
   background: var(--surface);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px 32px;
+  gap: var(--space-sm) var(--space-gutter);
   align-items: end;
-  padding: 0 12px 8px;
+  padding: 0 var(--space-md) var(--space-sm);
   min-width: 0;
 }
 [data-budget-redesign='1'] .redesign-report-heading,
@@ -35,7 +35,7 @@
 [data-budget-redesign='1'] .redesign-report-back {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   min-height: 44px;
   color: var(--primary);
   font-size: var(--fs-meta);
@@ -45,7 +45,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 [data-budget-redesign='1'] .redesign-report-title h1 {
   font-size: var(--fs-display);
@@ -57,7 +57,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 [data-budget-redesign='1'] .redesign-report-control {
@@ -68,7 +68,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: var(--space-xs);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -77,7 +77,7 @@
   flex-wrap: wrap;
   border: 0;
   padding: 0;
-  gap: 6px;
+  gap: var(--space-6);
 }
 [data-budget-redesign='1'] .redesign-report-calculation .ct-term {
   border: 0;
@@ -89,12 +89,12 @@
   line-height: var(--lh-meta);
 }
 [data-budget-redesign='1'] .redesign-report-calculation .ct-pair {
-  gap: 4px;
+  gap: var(--space-xs);
 }
 [data-budget-redesign='1'] .redesign-report-calculation .ct-term {
   display: inline-flex;
   flex-direction: row;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 [data-budget-redesign='1'] .redesign-report-result {
   font-size: var(--fs-dimension);
@@ -112,12 +112,12 @@
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: var(--space-xs) var(--space-lg);
 }
 [data-budget-redesign='1'] .redesign-report-detail {
   background: var(--surface);
   border-block: 1px solid var(--rule);
-  padding-inline: 12px;
+  padding-inline: var(--space-md);
   font-size: var(--fs-table);
 }
 [data-budget-redesign='1'] .redesign-report-detail > summary {
@@ -130,7 +130,7 @@
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 [data-budget-redesign='1'] .redesign-report-detail dd {
   margin: 0;
@@ -176,14 +176,14 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   font-size: var(--fs-meta);
 }
 [data-budget-redesign='1'] .redesign-report-equation .ct-label {
   text-transform: none;
   letter-spacing: normal;
   font-family: inherit;
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 @media (max-width: 767px) {
   /* Keep the complete filter above the fixed app navigation, and capture button, including its last switch. */
@@ -233,7 +233,7 @@
 [data-budget-redesign='1'] .redesign-report-heading {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
 }
 [data-budget-redesign='1'] .redesign-report-title {
   flex: 1;
@@ -243,7 +243,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: var(--space-sm) var(--space-lg);
   min-width: 0;
 }
 [data-budget-redesign='1'] .redesign-report-source {
@@ -251,7 +251,7 @@
 }
 @media (max-width: 767px) {
   [data-budget-redesign='1'] .redesign-report-heading {
-    gap: 8px;
+    gap: var(--space-sm);
   }
   [data-budget-redesign='1'] .redesign-report-heading .report-navigation {
     width: auto;

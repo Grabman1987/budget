@@ -1,18 +1,18 @@
 /* Report 4.1 Depots im Vergleich: one drawing card per depot, then the figures side by side. */
 .depots {
   list-style: none;
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-md);
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
+  gap: var(--space-lg);
 }
 .depot {
   display: grid;
   align-content: start;
-  gap: 10px;
+  gap: var(--space-10);
   min-width: 0;
-  padding: 16px;
+  padding: var(--space-lg);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
   background: var(--surface-2);
@@ -24,12 +24,12 @@
 .depot-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .depot-head h3 {
   margin: 0;
   font-size: var(--fs-title);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   overflow-wrap: anywhere;
 }
 .depot-head small {
@@ -44,16 +44,16 @@
   display: grid;
   place-items: center;
   border: var(--stroke-hairline) solid var(--line);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   color: var(--line);
   font-family: var(--font-tech);
   font-size: var(--fs-measure);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .depot-fig {
   margin: 0;
   font-size: var(--fs-figure);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
@@ -71,12 +71,12 @@
 }
 .depot-calc .is-total td {
   border-top: 1px solid var(--line-2);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .depot-perf {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .depot-perf .tech {
   display: block;
@@ -106,7 +106,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   border-top: 1px solid var(--rule);
 }
 .depot-prods li span {
@@ -121,15 +121,15 @@
   inset-inline-start: 0;
   background: var(--surface);
   text-align: left;
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   font-size: var(--fs-table);
   color: var(--ink);
 }
 .depots-kpi thead .depots-first {
   color: var(--ink-2);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .depots-sum {
   background: var(--tint);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }

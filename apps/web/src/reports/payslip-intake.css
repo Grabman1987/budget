@@ -2,8 +2,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-block: 16px;
+  gap: var(--space-sm);
+  margin-block: var(--space-lg);
 }
 .payslip-upload p {
   flex-basis: 100%;
@@ -21,7 +21,7 @@ dialog.overlay.modal.is-wide:has(.payslip-review-layout) {
 /* The review owns its body padding, so the sticky bar needs no knowledge of the dialog's own:
    --payslip-pad is the one value for the side padding and the bar's bleed. */
 dialog.overlay .panel-body:has(.payslip-review-layout) {
-  padding: 20px 0 0;
+  padding: var(--space-20) 0 0;
   /* A focused field is never hidden behind the sticky bar. */
   scroll-padding-bottom: 96px;
 }
@@ -37,7 +37,7 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   align-items: start;
-  gap: 24px;
+  gap: var(--space-xl);
 }
 /* The preview stays in view while the long form scrolls, so the left column is never empty. */
 @media (min-width: 768px) {
@@ -65,7 +65,7 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
 .payslip-document-fields .check-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
 }
 .income-payslips-head,
@@ -74,14 +74,14 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-md);
 }
 .income-payslips-list {
   padding: 0;
   list-style: none;
 }
 .income-payslips-list > li {
-  padding-block: 12px;
+  padding-block: var(--space-md);
   border-bottom: 1px solid var(--card-border);
 }
 .income-payslip-amount {
@@ -98,7 +98,7 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
 @media (max-width: 767px) {
   .payslip-document-review {
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: var(--space-lg);
   }
 }
 .payslip-intake-review {
@@ -114,7 +114,7 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .payslip-intake-review select {
   max-width: 100%;
@@ -123,7 +123,7 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
 .payslip-review-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--space-md);
 }
 .payslip-document-fields select {
   width: 100%;
@@ -131,46 +131,46 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
 }
 .payslip-lines {
   width: 100%;
-  margin-block: 16px 0;
+  margin-block: var(--space-lg) 0;
   border-collapse: collapse;
 }
 .payslip-lines caption {
-  padding-block: 0 4px;
+  padding-block: 0 var(--space-xs);
   text-align: left;
   font-family: var(--font-tech);
   font-size: var(--fs-meta);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--ink-3);
 }
 .payslip-lines th,
 .payslip-lines td {
-  padding-block: 8px;
+  padding-block: var(--space-sm);
   border-bottom: 1px solid var(--rule);
   vertical-align: baseline;
 }
 .payslip-lines th {
   text-align: left;
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   overflow-wrap: anywhere;
 }
 .payslip-lines td {
-  padding-inline-start: 16px;
+  padding-inline-start: var(--space-lg);
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .payslip-review-summary {
-  margin-top: 24px;
-  padding-top: 16px;
+  margin-top: var(--space-xl);
+  padding-top: var(--space-lg);
   border-top: 1px solid var(--rule-strong);
   overflow-wrap: normal;
 }
 .payslip-review-summary dl {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px 24px;
+  gap: var(--space-md) var(--space-xl);
   margin: 0;
 }
 .payslip-review-summary dt {
@@ -178,11 +178,11 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
   color: var(--ink-3);
 }
 .payslip-review-summary dd {
-  margin: 4px 0 0;
+  margin: var(--space-xs) 0 0;
   font-variant-numeric: tabular-nums;
 }
 .payslip-review-summary p {
-  margin: 12px 0 0;
+  margin: var(--space-md) 0 0;
 }
 /* Sticky bar over the full dialog width (the body pads 24 px sideways and 32 px at the bottom). */
 .payslip-review-actions {
@@ -193,7 +193,7 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: var(--space-sm) var(--space-lg);
   margin: 16px calc(-1 * var(--payslip-pad)) 0;
   padding: 12px var(--payslip-pad);
   border-top: 1px solid var(--rule-strong);
@@ -205,7 +205,7 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .payslip-review-actions .btn {
   min-height: 44px;
@@ -228,7 +228,7 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
 .payslip-intake-review .sources-actions {
   display: flex;
   flex-wrap: nowrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 
 .payslip-intake-review .sources-actions > * {
@@ -245,7 +245,7 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
   color: var(--ink-3);
 }
 .payslip-intake-review .source-status dd {
-  margin: 4px 0;
+  margin: var(--space-xs) 0;
 }
 .payslip-password-details {
   flex-basis: 100%;
@@ -258,12 +258,12 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
 }
 .payslip-password {
   display: grid;
-  gap: 8px;
+  gap: var(--space-sm);
   max-width: 360px;
-  margin-block: 8px;
+  margin-block: var(--space-sm);
 }
 .payslip-password-controls {
-  margin-block: 8px;
+  margin-block: var(--space-sm);
 }
 @media (max-width: 600px) {
   .payslip-intake-review .sources-actions {
@@ -306,6 +306,6 @@ dialog.overlay .panel-body:has(.payslip-review-layout) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 6px 0;
+  gap: var(--space-md);
+  padding: var(--space-6) 0;
 }

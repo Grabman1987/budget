@@ -60,7 +60,7 @@
   place-items: center;
   font-family: var(--font-tech);
   font-size: var(--fs-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--ink-3);
 }
 .pz-h span + span {
@@ -83,30 +83,30 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 16px;
+  gap: var(--space-lg);
   flex-wrap: wrap;
 }
 .ps-head h2 {
-  margin: 4px 0 0;
+  margin: var(--space-xs) 0 0;
   font-size: var(--fs-display);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.02em;
   line-height: 1.05;
 }
 .ps-head h2 small {
   font-size: var(--fs-body);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--ink-3);
   letter-spacing: 0;
 }
 .ps-fig {
   display: grid;
   justify-items: end;
-  gap: 2px;
+  gap: var(--space-2);
 }
 .ps-fig strong {
   font-size: var(--fs-dimension);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.03em;
   line-height: 1;
   font-stretch: 96%;
@@ -117,7 +117,7 @@
 }
 .ps-fig > span:last-child {
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--line);
 }
 .ps-body > .chain-inline {
@@ -134,7 +134,7 @@
 }
 .ps-sec {
   border-top: 1px solid var(--rule-strong);
-  padding-top: 10px;
+  padding-top: var(--space-10);
   min-width: 0;
 }
 .ps-wide {
@@ -149,10 +149,10 @@
 .ps-h {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-10);
   font-size: var(--fs-body);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
 }
 .ps-h span {
   width: 18px;
@@ -162,27 +162,27 @@
   border: 1px solid var(--line-2);
   font-family: var(--font-tech);
   font-size: var(--fs-label);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--line);
 }
 .ps-note {
-  margin: 8px 0 0;
+  margin: var(--space-sm) 0 0;
   font-size: var(--fs-meta);
   color: var(--ink-3);
 }
 .ps-nwfig {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  margin-bottom: 6px;
+  gap: var(--space-10);
+  margin-bottom: var(--space-6);
 }
 .ps-nwfig strong {
   font-size: var(--fs-figure);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .ps-delta {
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .is-up {
   color: var(--plus-ink);
@@ -197,7 +197,7 @@
   font-variant-numeric: tabular-nums;
 }
 .ps-cats td {
-  padding: 5px 4px 5px 0;
+  padding: 5px var(--space-xs) 5px 0;
   border-bottom: 1px solid var(--rule);
   white-space: nowrap;
 }
@@ -230,11 +230,11 @@
 .ps-kpi {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .ps-kpi strong {
   font-size: var(--fs-display);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   line-height: 1;
 }
 .ps-kpi span {
@@ -243,15 +243,15 @@
 }
 .ps-over {
   list-style: none;
-  margin: 10px 0 0;
+  margin: var(--space-10) 0 0;
   padding: 0;
   font-size: var(--fs-body);
 }
 .ps-over li {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
-  padding: 4px 0;
+  gap: var(--space-10);
+  padding: var(--space-xs) 0;
   border-top: 1px solid var(--rule);
 }
 .ps-over small {
@@ -261,7 +261,7 @@
   color: var(--red);
 }
 .ps-cells {
-  margin-top: 10px;
+  margin-top: var(--space-10);
   display: grid;
   grid-template-columns: repeat(16, minmax(0, 1fr));
   gap: 3px;
@@ -289,7 +289,7 @@
   border-collapse: collapse;
 }
 .ps-revt thead th {
-  padding: 4px 8px 6px 0;
+  padding: var(--space-xs) var(--space-sm) var(--space-6) 0;
   border-bottom: 1px solid var(--rule-strong);
   font-size: var(--fs-label);
   text-align: left;
@@ -298,7 +298,7 @@
   text-align: right;
 }
 .ps-revt td {
-  padding: 7px 8px 7px 0;
+  padding: 7px var(--space-sm) 7px 0;
   border-top: 1px solid var(--rule);
   font-size: var(--fs-body);
   vertical-align: middle;
@@ -306,7 +306,7 @@
 .ps-revt td.n {
   text-align: right;
   white-space: nowrap;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
 }
 .ps-revt .rev-mark {
@@ -330,7 +330,7 @@
   border-left: 1px solid var(--line-2);
 }
 .ps-tb-cell {
-  padding: 6px 10px 7px;
+  padding: var(--space-6) var(--space-10) 7px;
   border-right: 1px solid var(--line-2);
   border-bottom: 1px solid var(--line-2);
   display: grid;
@@ -348,7 +348,7 @@
 }
 .ps-tb-cell strong {
   font-size: var(--fs-body);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -362,7 +362,7 @@
   position: relative;
   display: flex;
   height: var(--bar-stacked);
-  margin: 6px 0 14px;
+  margin: var(--space-6) 0 14px;
   background: var(--tint);
 
   opacity: var(--bar-tint);
@@ -400,7 +400,7 @@
 .b523-leg {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 14px;
+  gap: var(--space-sm) 14px;
   font-size: var(--fs-body);
 }
 .b523-leg span {
@@ -418,7 +418,7 @@
   border: var(--stroke-hairline) dashed var(--ink-2);
 }
 .b523-note {
-  margin: 8px 0 0;
+  margin: var(--space-sm) 0 0;
   font-size: var(--fs-meta);
   color: var(--ink-3);
 }
@@ -442,8 +442,8 @@
   }
   .ps-body {
     border: 0;
-    padding: 16px 14px 0;
-    gap: 16px;
+    padding: var(--space-lg) 14px 0;
+    gap: var(--space-lg);
   }
   .ps-fig {
     justify-items: start;
@@ -455,7 +455,7 @@
     grid-row: auto;
   }
   .ps-tb {
-    margin: 8px -14px 0;
+    margin: var(--space-sm) -14px 0;
     width: auto;
     grid-template-columns: 1fr 1fr;
     border-left: 0;
@@ -548,7 +548,7 @@
     overflow: hidden;
   }
   .ps-body {
-    gap: 8px;
+    gap: var(--space-sm);
     padding: 18px 28px 0;
   }
   .ps-tb {
@@ -582,10 +582,10 @@
 .ps-sources {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--space-20);
 }
 .ps-income h4 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-sm);
 }
 .ps-income .ps-cats td:first-child {
   white-space: normal;

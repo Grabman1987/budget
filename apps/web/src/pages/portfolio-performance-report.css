@@ -1,6 +1,6 @@
 .portfolio-performance-report {
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: var(--space-xl);
 }
 
 .performance-window,
@@ -11,8 +11,8 @@
 .performance-primary {
   display: grid;
   justify-items: start;
-  gap: 4px;
-  margin-block: 12px 16px;
+  gap: var(--space-xs);
+  margin-block: var(--space-md) var(--space-lg);
 }
 
 .performance-primary .tech {
@@ -22,26 +22,26 @@
 
 .performance-primary strong {
   font-size: var(--fs-figure);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.02em;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
 
 .performance-window .chain-inline {
-  margin-block: 12px 20px;
+  margin-block: var(--space-md) var(--space-20);
 }
 
 .performance-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 20px 0 0;
+  margin: var(--space-20) 0 0;
   border-block: 1px solid var(--line-2);
 }
 
 .performance-metric {
   min-width: 0;
-  padding: 12px 14px;
+  padding: var(--space-md) 14px;
   border-inline-start: 1px solid var(--rule);
 }
 
@@ -59,9 +59,9 @@
 }
 
 .performance-metric dd {
-  margin: 4px 0 0;
+  margin: var(--space-xs) 0 0;
   font-size: var(--fs-figure);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -74,18 +74,18 @@
 
 .performance-window .vnote,
 .performance-realized .vnote {
-  margin: 12px 0 0;
+  margin: var(--space-md) 0 0;
 }
 
 .performance-realized {
-  padding-top: 16px;
+  padding-top: var(--space-lg);
   border-top: 1px solid var(--line-2);
 }
 
 .performance-realized-value {
-  margin: 10px 0 0;
+  margin: var(--space-10) 0 0;
   font-size: var(--fs-figure);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -95,19 +95,19 @@
 }
 
 .performance-incomplete {
-  margin: 6px 0 0;
+  margin: var(--space-6) 0 0;
 }
 
 .performance-unavailable {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px 0;
+  gap: var(--space-md);
+  padding: var(--space-md) 0;
   border-block: 1px solid var(--line-2);
 }
 
 .performance-unavailable p {
-  margin: 8px 0;
+  margin: var(--space-sm) 0;
 }
 
 .performance-links {
@@ -119,13 +119,13 @@
   min-width: 0;
 }
 .performance-chart {
-  margin-block: 20px;
+  margin-block: var(--space-20);
 }
 
 .performance-legends {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: var(--space-sm) var(--space-lg);
 }
 .performance-line-0 {
   --series: var(--line);
@@ -149,13 +149,13 @@
 .benchmark-choices {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: var(--space-xs) var(--space-lg);
   border: 0;
   padding: 0;
-  margin: 12px 0;
+  margin: var(--space-md) 0;
 }
 .benchmark-choices legend {
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .benchmark-setup {
   flex-basis: 100%;
@@ -163,7 +163,7 @@
 .benchmark-choices label {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
 }
 .performance-heatmap td {
@@ -180,7 +180,7 @@
   min-height: 44px;
   display: list-item;
   cursor: pointer;
-  padding-block: 12px;
+  padding-block: var(--space-md);
 }
 .portfolio-performance-report summary:focus-visible {
   outline: 2px solid var(--line);

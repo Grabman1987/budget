@@ -2,7 +2,7 @@
 .contact-report {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 32px 48px;
+  gap: var(--space-gutter) 48px;
   margin-top: -8px;
 }
 .contact-report > * {
@@ -10,27 +10,27 @@
   min-width: 0;
 }
 .contact-report .rs .tbd-head {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-sm);
   flex-wrap: wrap;
 }
 .contact-report .chain-inline {
-  margin: 4px 0 20px;
+  margin: var(--space-xs) 0 var(--space-20);
 }
 .contact-report .kt-jump {
   list-style: none;
-  margin: 16px 0 0;
+  margin: var(--space-lg) 0 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .contact-report .kt-jump a {
   display: flex;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: center;
-  padding: 8px 12px 8px 8px;
+  padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm);
   border: 1px solid var(--rule-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   text-decoration: none;
   min-height: 44px;
@@ -52,7 +52,7 @@
 .contact-report .kt-sheet h2 {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   flex-wrap: wrap;
   overflow-wrap: anywhere;
 }
@@ -62,14 +62,14 @@
 }
 .contact-report .kt-sum {
   font-size: var(--fs-headline);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .contact-report .kt-grid {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 28px;
   align-items: start;
-  margin-top: 16px;
+  margin-top: var(--space-lg);
 }
 .contact-report .rtable {
   width: 100%;
@@ -78,13 +78,13 @@
 }
 .contact-report .rtable th {
   text-align: left;
-  padding: 8px;
+  padding: var(--space-sm);
   border-bottom: 1px solid var(--line-2);
   font-size: var(--fs-label);
   white-space: nowrap;
 }
 .contact-report .rtable td {
-  padding: 10px 8px;
+  padding: var(--space-10) var(--space-sm);
   border-bottom: 1px solid var(--rule);
   vertical-align: top;
 }
@@ -110,7 +110,7 @@
 .contact-report-back a {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   min-height: 44px;
 }
 .contact-report .kt-av {
@@ -130,6 +130,6 @@
     flex-direction: column;
   }
   .contact-report {
-    gap: 24px;
+    gap: var(--space-xl);
   }
 }

@@ -10,7 +10,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .preview-head span,
 .preview-lead > span,
@@ -20,26 +20,26 @@
 }
 .preview-lead {
   display: grid;
-  gap: 8px;
-  margin: 16px 0;
+  gap: var(--space-sm);
+  margin: var(--space-lg) 0;
 }
 .preview-lead strong {
   font-size: var(--fs-dimension);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.03em;
   line-height: 1.15;
 }
 .preview-average {
-  margin: 12px 0;
+  margin: var(--space-md) 0;
 }
 .preview-incomplete {
   border-block: 1px dashed var(--line-2);
-  padding: 12px 0;
+  padding: var(--space-md) 0;
 }
 .preview-chart {
   width: 100%;
   height: auto;
-  margin-top: 20px;
+  margin-top: var(--space-20);
   overflow: visible;
 }
 .preview-chart text {
@@ -62,7 +62,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   font-size: var(--fs-chart-label);
 }
 .preview-swatch {
@@ -74,18 +74,18 @@
 .preview-swatch.periodic {
   background: repeating-linear-gradient(135deg, transparent 0 3px, var(--line-2) 3px 4px);
   border: 1px solid var(--line-2);
-  margin-left: 8px;
+  margin-left: var(--space-sm);
 }
 .preview-dash {
   width: 24px;
   border-top: 1px dashed var(--line-2);
-  margin-left: 8px;
+  margin-left: var(--space-sm);
 }
 .preview-scroll {
   max-width: 100%;
   overflow-x: auto;
   border-block: 1px solid var(--line-2);
-  margin-top: 12px;
+  margin-top: var(--space-md);
 }
 .preview-scroll:focus-visible {
   outline: 2px solid var(--line);
@@ -99,7 +99,7 @@
 .preview-table th,
 .preview-table td {
   white-space: nowrap;
-  padding: 12px 8px;
+  padding: var(--space-md) var(--space-sm);
   font-size: var(--fs-table);
   text-align: right;
   border-bottom: 1px solid var(--rule);
@@ -107,7 +107,7 @@
 .preview-table thead th {
   font-family: var(--font-tech);
   color: var(--ink-2);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
 }
 .preview-table th:first-child {
   position: sticky;
@@ -124,8 +124,8 @@
   display: block;
   color: var(--ink-3);
   font-size: var(--fs-label);
-  font-weight: 400;
-  margin-top: 4px;
+  font-weight: var(--fw-regular);
+  margin-top: var(--space-xs);
 }
 .preview-table .is-periodic td {
   background: var(--tint);
@@ -133,10 +133,10 @@
 .preview-table .preview-sum th,
 .preview-table .preview-sum td {
   border-top: 1px solid var(--line-2);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .preview-events {
-  margin-top: 12px;
+  margin-top: var(--space-md);
 }
 .preview-events details {
   border-top: 1px solid var(--rule);
@@ -144,7 +144,7 @@
 .preview-events summary {
   cursor: pointer;
   min-height: 44px;
-  padding: 12px 0;
+  padding: var(--space-md) 0;
 }
 .preview-events table {
   width: 100%;
@@ -153,7 +153,7 @@
 .preview-events th,
 .preview-events td {
   text-align: left;
-  padding: 10px 8px;
+  padding: var(--space-10) var(--space-sm);
   border-bottom: 1px solid var(--rule);
 }
 @media (max-width: 700px) {
@@ -167,14 +167,14 @@
   }
   .preview-table th,
   .preview-table td {
-    padding: 10px 8px;
+    padding: var(--space-10) var(--space-sm);
   }
   .preview-events table {
     font-size: var(--fs-table);
   }
   .preview-events th,
   .preview-events td {
-    padding-inline: 4px;
+    padding-inline: var(--space-xs);
   }
   .preview-head span {
     font-size: var(--fs-label);

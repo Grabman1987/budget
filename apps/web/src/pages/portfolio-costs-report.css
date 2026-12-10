@@ -2,7 +2,7 @@
 .costs-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: var(--space-xl);
   align-items: start;
 }
 .costs-main > * {
@@ -20,9 +20,9 @@
   padding-block: 7px;
 }
 .costs-sub {
-  margin: 22px 0 6px;
+  margin: 22px 0 var(--space-6);
   font-size: var(--fs-body);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .costs-facts {
   display: grid;
@@ -32,23 +32,23 @@
   border-top: 1px solid var(--rule);
 }
 .costs-facts > div {
-  padding: 12px 12px 0 0;
+  padding: var(--space-md) var(--space-md) 0 0;
 }
 .costs-facts dt {
   color: var(--ink-2);
   font-size: var(--fs-label);
 }
 .costs-facts dd {
-  margin: 4px 0 0;
+  margin: var(--space-xs) 0 0;
   font-size: var(--fs-figure);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
 }
 .costs-facts dd small {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--space-2);
   font-size: var(--fs-meta);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   color: var(--ink-3);
 }
 .costs-products {

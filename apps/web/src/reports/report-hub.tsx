@@ -22,7 +22,10 @@ export function ReportHub({ initialGroup }: { initialGroup?: HubGroup | undefine
   const row = (report: HubReport) => (
     <li key={report.id} value={report.no}>
       <AppLink to={`/reports/${report.id}`}>
-        <span className="report-hub-number" aria-hidden="true">
+        <span
+          className={REDESIGN_ENABLED ? 'report-hub-number bp-section-no' : 'report-hub-number'}
+          aria-hidden="true"
+        >
           {report.no}
         </span>
         <strong>{report.name}</strong>

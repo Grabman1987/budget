@@ -21,26 +21,26 @@
   gap: 22px;
 }
 .settings-group-label {
-  margin: 0 0 6px;
-  padding: 0 12px;
+  margin: 0 0 var(--space-6);
+  padding: 0 var(--space-md);
 }
 .settings-nav ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
 }
 .settings-nav a {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 var(--space-md);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--ink-2);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   font-size: var(--fs-body);
   text-decoration: none;
   transition:
@@ -59,7 +59,7 @@
 }
 .settings-nav a[aria-current='page'] {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   background: var(--raised);
   border-color: var(--rule-strong);
 }
@@ -88,7 +88,7 @@
 }
 .settings-nav-index a {
   min-height: var(--touch);
-  padding: 0 16px;
+  padding: 0 var(--space-lg);
   border: 0;
   border-radius: 0;
   font-size: var(--fs-title);
@@ -108,10 +108,10 @@
 /* E1: isolate the six-group layout from the existing production presentation. */
 [data-budget-redesign='1'] .settings-layout {
   grid-template-columns: 250px minmax(0, 1fr);
-  column-gap: 32px;
+  column-gap: var(--space-gutter);
 }
 [data-budget-redesign='1'] .settings-nav {
-  gap: 4px;
+  gap: var(--space-xs);
 }
 [data-budget-redesign='1'] .settings-nav-rail {
   max-height: calc(100dvh - 160px);
@@ -121,14 +121,14 @@
 [data-budget-redesign='1'] .settings-group-label {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   min-height: var(--touch);
   margin: 0;
-  padding: 8px 12px;
+  padding: var(--space-sm) var(--space-md);
   list-style: none;
   cursor: pointer;
   color: var(--ink-2);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   border-radius: var(--radius-sm);
 }
 [data-budget-redesign='1'] .settings-group-label::-webkit-details-marker {
@@ -148,7 +148,7 @@
 }
 [data-budget-redesign='1'] .settings-nav a {
   min-height: var(--touch);
-  padding: 8px 12px 8px 38px;
+  padding: var(--space-sm) var(--space-md) var(--space-sm) 38px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -157,7 +157,7 @@
   border-color: var(--rule-strong);
 }
 [data-budget-redesign='1'] .settings-nav-index {
-  gap: 16px;
+  gap: var(--space-lg);
 }
 [data-budget-redesign='1'] .settings-nav-index .settings-group-label {
   color: var(--ink);
@@ -168,7 +168,7 @@
 [data-budget-redesign='1'] .settings-back:has(.settings-source-return) {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-md);
 }
 [data-budget-redesign='1'] .settings-source-return {
   display: inline-flex;
@@ -184,7 +184,7 @@
 @media (min-width: 768px) and (max-width: 1100px) {
   [data-budget-redesign='1'] .settings-layout {
     grid-template-columns: 208px minmax(0, 1fr);
-    column-gap: 20px;
+    column-gap: var(--space-20);
   }
 }
 
@@ -201,18 +201,18 @@
   .settings-back {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 20px;
+    gap: var(--space-md);
+    margin-bottom: var(--space-20);
   }
   .settings-back a {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-xs);
     min-height: var(--touch);
     margin-left: -8px;
-    padding: 0 8px;
+    padding: 0 var(--space-sm);
     color: var(--ink-2);
-    font-weight: 560;
+    font-weight: var(--fw-semibold);
     text-decoration: none;
   }
   .settings-back a:hover {
@@ -220,14 +220,14 @@
   }
   .settings-here {
     color: var(--ink);
-    font-weight: 640;
+    font-weight: var(--fw-strong);
   }
 }
 
 [data-budget-redesign='1'] .settings-nav .settings-direct-link {
-  padding: 8px 12px;
-  gap: 10px;
-  font-weight: 600;
+  padding: var(--space-sm) var(--space-md);
+  gap: var(--space-10);
+  font-weight: var(--fw-semibold);
 }
 [data-budget-redesign='1'] .settings-direct-link > svg {
   color: var(--primary);
@@ -237,13 +237,13 @@
   border-radius: var(--radius-pill);
   background: var(--tint);
   color: var(--primary);
-  padding: 2px 6px;
+  padding: var(--space-2) var(--space-6);
   font-size: var(--fs-label);
   white-space: nowrap;
 }
 [data-budget-redesign='1'] .settings-nav-rail a:has(.settings-nav-new) {
   justify-content: flex-start;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 [data-budget-redesign='1'] .settings-nav-rail a:has(.settings-nav-new) .settings-item-label {
   flex: 0 0 auto;

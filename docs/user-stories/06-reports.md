@@ -738,3 +738,5 @@ Status: implemented for review; CI and owner acceptance pending. Other reports i
 - **Story:** Als Nutzer möchte ich Reports › Kontakte, Auswertung, Empfänger und Gehalt am Telefon lesbar sehen.
 - **Abnahmekriterien:** Kontakte ohne seitliche Tabelle, Namen brechen nie je Buchstabe; Auswertung zeigt standardmäßig den laufenden Monat; Empfängernamen über bis zu zwei Zeilen; Gehalt „Bestandteile laut Quelle“ mit linksbündigen, normalen Beschriftungen und rechtsbündigen Beträgen.
 - **Status:** live mit Train 25 (Nutzerabnahme offen) — **Verweis:** #1381
+
+- **Ergänzung Blueprint-Positionsnummern (#1430):** umgesetzt, noch nicht veröffentlicht (Nutzerabnahme offen). Der Berichtskatalog und die Abschnitte der Ausgabenanalyse zeigen dieselbe Positionsnummer im Kreis wie die Karten auf Heute, Plan und Vermögen (statt bloßer Ziffer bzw. „01 · Titel“); Reihenfolge, Namen und Zahlen sind unverändert.

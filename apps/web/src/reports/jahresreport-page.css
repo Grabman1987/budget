@@ -5,15 +5,15 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 14px;
+  gap: var(--space-10) 14px;
 }
 .yr-actions .btn {
-  gap: 6px;
+  gap: var(--space-6);
   min-height: 44px;
 }
 .ov-sheets {
   display: grid;
-  gap: 32px;
+  gap: var(--space-gutter);
   min-width: 0;
 }
 .ov-sheet {
@@ -26,53 +26,53 @@
   padding: 18px;
   background: var(--surface);
   border: 1px solid var(--card-border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   box-shadow: var(--card-shadow);
 }
 .ov-sheet-body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-lg);
   min-width: 0;
   border: var(--stroke-hairline) solid var(--line);
-  padding: 24px 28px 0;
+  padding: var(--space-xl) 28px 0;
 }
 .ov-sheet-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 16px;
+  gap: var(--space-lg);
   flex-wrap: wrap;
 }
 .ov-sheet-head h2 {
   margin: 0;
   font-size: var(--fs-display);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.02em;
   line-height: 1.05;
 }
 .ov-sheet-head h2 small {
   font-size: var(--fs-body);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--ink-3);
   letter-spacing: 0;
 }
 .ov-sheet-fig {
   display: grid;
   justify-items: end;
-  gap: 2px;
+  gap: var(--space-2);
 }
 .ov-sheet-fig strong {
   font-size: var(--fs-figure);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.03em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .ov-sheet-fig > span:last-child {
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--line);
 }
 .ov-sheet-body > .chain-inline {
@@ -85,9 +85,9 @@
 }
 .ov-sheet-kpis > div {
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
   min-width: 0;
-  padding: 10px 12px;
+  padding: var(--space-10) var(--space-md);
   border-left: 1px solid var(--rule);
 }
 .ov-sheet-kpis > div:first-child {
@@ -96,7 +96,7 @@
 }
 .ov-sheet-kpis strong {
   font-size: var(--fs-title);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -116,16 +116,16 @@
 }
 .ov-sheet-sec {
   min-width: 0;
-  padding-top: 10px;
+  padding-top: var(--space-10);
   border-top: 1px solid var(--rule-strong);
 }
 .ov-sheet-h {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-sm);
   font-size: var(--fs-body);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
 }
 .ov-sheet-h span {
   display: grid;
@@ -137,19 +137,19 @@
   color: var(--line);
 }
 .ov-sheet-note {
-  margin: 6px 0 0;
+  margin: var(--space-6) 0 0;
   font-size: var(--fs-meta);
   color: var(--ink-3);
 }
 .ov-sheet-kpi {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-sm);
   margin: 0;
 }
 .ov-sheet-kpi strong {
   font-size: var(--fs-display);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   line-height: 1;
 }
 .ov-sheet-kpi span {
@@ -158,13 +158,13 @@
 }
 .ov-table.ov-sheet-table th,
 .ov-table.ov-sheet-table td {
-  padding: 4px 4px 4px 0;
+  padding: var(--space-xs) var(--space-xs) var(--space-xs) 0;
   font-size: var(--fs-label);
   line-height: 1.25;
 }
 .ov-table.ov-sheet-table thead th {
   font-size: var(--fs-label);
-  padding: 4px 4px 6px 0;
+  padding: var(--space-xs) var(--space-xs) var(--space-6) 0;
 }
 .ov-table.ov-sheet-table tbody th {
   display: table-cell;
@@ -172,7 +172,7 @@
 }
 .ov-table.ov-sheet-table tbody th .sw,
 .ov-table.ov-sheet-table td .sw {
-  margin-right: 6px;
+  margin-right: var(--space-6);
   vertical-align: -1px;
 }
 .ov-bar {
@@ -192,13 +192,13 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .ov-shares li {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   font-size: var(--fs-body);
 }
 .ov-share-mark {
@@ -219,7 +219,7 @@
 }
 .ov-heat-table td.n,
 .ov-heat-table th.n {
-  padding-right: 6px;
+  padding-right: var(--space-6);
 }
 .ov-tb {
   display: grid;
@@ -233,7 +233,7 @@
   display: grid;
   gap: 1px;
   min-width: 0;
-  padding: 6px 10px 7px;
+  padding: var(--space-6) var(--space-10) 7px;
   border-right: 1px solid var(--line-2);
   border-bottom: 1px solid var(--line-2);
 }
@@ -243,7 +243,7 @@
 .ov-tb dd {
   margin: 0;
   font-size: var(--fs-body);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -254,15 +254,15 @@
 
 @media screen and (max-width: 760px) {
   .ov-sheets {
-    gap: 20px;
+    gap: var(--space-20);
   }
   .ov-sheet {
     padding: 0;
   }
   .ov-sheet-body {
     border-width: 1px;
-    padding: 16px 14px 0;
-    gap: 16px;
+    padding: var(--space-lg) 14px 0;
+    gap: var(--space-lg);
   }
   .ov-sheet-fig {
     justify-items: start;
@@ -282,7 +282,7 @@
   }
   .ov-tb {
     width: auto;
-    margin: 8px -14px 0;
+    margin: var(--space-sm) -14px 0;
     grid-template-columns: 1fr 1fr;
     border-left: 0;
   }
@@ -305,7 +305,7 @@
   }
   .ov-heat-table th,
   .ov-heat-table td {
-    padding-right: 6px;
+    padding-right: var(--space-6);
   }
 }
 
@@ -363,8 +363,8 @@
     break-after: auto;
   }
   .ov-sheet-body {
-    padding: 12px 16px 0;
-    gap: 8px;
+    padding: var(--space-md) var(--space-lg) 0;
+    gap: var(--space-sm);
   }
   .ov-sheet-head h2 {
     font-size: var(--fs-display);
@@ -374,10 +374,10 @@
   }
   .ov-sheet-grid,
   .ov-sheet-stack {
-    gap: 10px 20px;
+    gap: var(--space-10) var(--space-20);
   }
   .ov-sheet-sec {
-    padding-top: 6px;
+    padding-top: var(--space-6);
   }
   .ov-table.ov-sheet-table th,
   .ov-table.ov-sheet-table td {
@@ -395,13 +395,13 @@
     margin-top: 3px;
   }
   .ov-sheet-h {
-    margin-bottom: 4px;
+    margin-bottom: var(--space-xs);
   }
   .ov-sheet-kpis > div {
-    padding: 6px 8px;
+    padding: var(--space-6) var(--space-sm);
   }
   .ov-cells {
-    margin: 6px 0 8px;
+    margin: var(--space-6) 0 var(--space-sm);
   }
   .ov-cells .ov-cell {
     width: 16px;
@@ -414,7 +414,7 @@
     margin-right: -16px;
   }
   .ov-tb > div {
-    padding: 3px 8px 4px;
+    padding: 3px var(--space-sm) var(--space-xs);
   }
   .ov-scroll {
     overflow: visible;

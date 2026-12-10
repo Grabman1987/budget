@@ -1,7 +1,7 @@
 /* Settings v2: the reference's compact head, working rail, row lists and forms. OFF is untouched. */
 [data-budget-redesign='1']:has(.settings-redesign) .sheet {
-  padding: 12px 28px 40px;
-  row-gap: 12px;
+  padding: var(--space-md) 28px 40px;
+  row-gap: var(--space-md);
 }
 [data-budget-redesign='1']:has(.settings-redesign) .topbar {
   border-bottom: 0;
@@ -9,12 +9,12 @@
 }
 [data-budget-redesign='1']:has(.settings-redesign) .topbar-inner {
   padding: 0 28px;
-  gap: 12px;
+  gap: var(--space-md);
 }
 [data-budget-redesign='1']:has(.settings-redesign) .settings-shell-title {
   margin: 0;
   font-size: var(--fs-headline);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 [data-budget-redesign='1']:has(.settings-redesign) .topbar .search {
   margin-left: auto;
@@ -24,7 +24,7 @@
   margin-left: 0;
 }
 .settings-redesign .settings-body {
-  gap: 12px;
+  gap: var(--space-md);
 }
 .settings-redesign :is(.head, .settings-primary-head) {
   min-height: 44px;
@@ -34,14 +34,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-md);
 }
 .settings-redesign .settings-primary-head > h2,
 .settings-redesign > h2,
 .settings-redesign .settings-body > section > .head > h2 {
   margin: 0;
   font-size: var(--fs-headline);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .settings-redesign :is(.btn, .icon-btn, select, input:not([type='checkbox'])) {
   min-height: var(--touch);
@@ -52,20 +52,20 @@
   color: var(--ink-2);
 }
 .settings-redesign .settings-advanced {
-  margin-top: 8px;
+  margin-top: var(--space-sm);
   color: var(--ink-2);
 }
 .settings-redesign .settings-advanced > summary {
   min-height: var(--touch);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   cursor: pointer;
   font-size: var(--fs-meta);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .settings-redesign .settings-advanced[open] > summary {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-md);
 }
 .settings-redesign .settings-advanced > :not(summary) {
   color: var(--ink);
@@ -79,17 +79,17 @@
 .settings-redesign .settings-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 16px;
+  gap: var(--space-lg);
   align-items: center;
   min-height: 56px;
-  padding: 6px 16px;
+  padding: var(--space-6) var(--space-lg);
 }
 .settings-redesign .settings-row + .settings-row {
   border-top: 1px solid var(--rule);
 }
 .settings-redesign .settings-row strong {
   font-size: var(--fs-table);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .settings-redesign .settings-row small {
   display: block;
@@ -101,12 +101,12 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .settings-redesign .settings-section-title {
-  margin: 8px 0 0;
+  margin: var(--space-sm) 0 0;
   font-size: var(--fs-table);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .settings-redesign .settings-group-index {
   gap: 0;
@@ -123,17 +123,17 @@
 }
 .settings-redesign .settings-group-index > ul > li > a {
   min-height: 56px;
-  padding: 8px 0;
-  gap: 10px;
+  padding: var(--space-sm) 0;
+  gap: var(--space-10);
   border-radius: 0;
 }
 .settings-redesign .settings-group-index strong {
   display: block;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .settings-redesign .settings-group-index small {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--space-2);
   font-size: var(--fs-meta);
   color: var(--ink-2);
 }
@@ -156,21 +156,21 @@
 }
 @media (max-width: 767px) {
   [data-budget-redesign='1']:has(.settings-redesign) .sheet {
-    padding: 0 16px 96px;
+    padding: 0 var(--space-lg) 96px;
   }
   .settings-redesign .settings-body {
-    gap: 12px;
+    gap: var(--space-md);
   }
   .settings-redesign .settings-back {
-    gap: 8px;
+    gap: var(--space-sm);
     min-height: 44px;
   }
   .settings-redesign .settings-here {
     display: none;
   }
   .settings-redesign .settings-row {
-    gap: 8px;
-    padding: 8px 12px;
+    gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
   }
   .settings-redesign .settings-primary-head > h2 {
     font-size: var(--fs-title);
@@ -194,45 +194,45 @@
 
 .settings-redesign .settings-compact-form {
   display: grid;
-  gap: 12px;
+  gap: var(--space-md);
   max-width: none;
 }
 .settings-redesign .settings-form-row {
   display: grid;
   grid-template-columns: minmax(140px, 1fr) minmax(160px, 320px);
-  gap: 12px 20px;
+  gap: var(--space-md) var(--space-20);
   align-items: center;
   min-height: 60px;
-  padding: 8px 0;
+  padding: var(--space-sm) 0;
   border-bottom: 1px solid var(--rule);
 }
 .settings-redesign .settings-form-row label {
   font-size: var(--fs-table);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .settings-redesign .settings-form-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-sm);
   flex-wrap: wrap;
 }
 .settings-redesign .settings-benchmarks-v2 .benchmark-choices {
   border: 1px solid var(--rule);
   background: var(--surface);
   border-radius: var(--radius-sm);
-  padding: 8px 16px;
-  margin: 12px 0;
+  padding: var(--space-sm) var(--space-lg);
+  margin: var(--space-md) 0;
 }
 .settings-redesign .settings-benchmarks-v2 .benchmark-choices label {
   min-height: var(--touch);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-right: 16px;
+  gap: var(--space-sm);
+  margin-right: var(--space-lg);
 }
 @media (max-width: 767px) {
   .settings-redesign .settings-form-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    gap: var(--space-xs);
   }
 }
 .settings-redesign .settings-row-menu {
@@ -253,7 +253,7 @@
   right: 0;
   top: 100%;
   width: 220px;
-  padding: 4px;
+  padding: var(--space-xs);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -274,7 +274,7 @@
 .settings-redesign .settings-assignment-list .assignment-review {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 8px;
+  gap: var(--space-2) var(--space-sm);
   font-size: var(--fs-meta);
 }
 .settings-redesign .settings-assignment-list .assignment-review strong {
@@ -283,7 +283,7 @@
 .settings-redesign .settings-hidden-toggle {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
   font-size: var(--fs-meta);
   color: var(--ink-2);
@@ -292,16 +292,16 @@
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto 44px;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
   background: var(--surface-2);
   border-bottom: 1px solid var(--rule);
 }
 .settings-redesign .settings-category-group strong {
   font-family: var(--font-tech);
   font-size: var(--fs-table);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   text-transform: uppercase;
 }
 .settings-redesign .settings-category-group small {
@@ -312,15 +312,15 @@
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 88px 100px 44px;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 56px;
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
   border-bottom: 1px solid var(--rule);
 }
 .settings-redesign .settings-category-name {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   text-decoration: none;
   color: var(--ink);
   min-height: 28px;
@@ -335,14 +335,14 @@
 }
 .settings-redesign .settings-empty-row {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-md) var(--space-lg);
   color: var(--ink-2);
 }
 @media (max-width: 1100px) {
   .settings-redesign .settings-category-row {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
-    gap: 4px;
-    padding: 0 4px;
+    gap: var(--space-xs);
+    padding: 0 var(--space-xs);
   }
   .settings-redesign :is(.settings-category-count, .settings-category-class) {
     display: none;
@@ -373,18 +373,18 @@
   border: 1px solid var(--rule);
   background: var(--surface);
   border-radius: var(--radius-sm);
-  margin: 12px 0 0;
-  padding: 0 16px;
+  margin: var(--space-md) 0 0;
+  padding: 0 var(--space-lg);
 }
 .settings-redesign .settings-basket-v2 .basket-group legend {
   font-family: var(--font-tech);
   font-size: var(--fs-table);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   text-transform: uppercase;
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
 }
 .settings-redesign .settings-basket-v2 .basket-category {
-  padding: 8px 0;
+  padding: var(--space-sm) 0;
 }
 .settings-redesign .settings-basket-v2 .basket-category:last-child {
   border-bottom: 0;
@@ -395,21 +395,21 @@
 .settings-redesign .settings-basket-v2 .basket-category-top label {
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .settings-redesign .settings-basket-v2 .sr-note {
-  margin: 4px 0;
+  margin: var(--space-xs) 0;
   font-size: var(--fs-meta);
 }
 @media (max-width: 767px) {
   .settings-redesign .settings-basket-v2 .basket-category-top {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    gap: var(--space-xs);
   }
 }
 .settings-redesign .settings-connections-v2 {
   display: grid;
-  gap: 12px;
+  gap: var(--space-md);
   min-width: 0;
 }
 .settings-redesign .settings-source-register {
@@ -420,17 +420,17 @@
   font-size: var(--fs-table);
 }
 .settings-redesign .settings-source-summary {
-  padding: 10px 16px;
+  padding: var(--space-10) var(--space-lg);
   min-height: var(--touch);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 16px;
+  gap: 0 var(--space-lg);
   color: var(--ink-2);
 }
 .settings-redesign .settings-source-summary p {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   font-variant-numeric: tabular-nums;
 }
 .settings-redesign :is(.settings-source-summary ul, .settings-source-list) {
@@ -441,7 +441,7 @@
 .settings-redesign .settings-source-summary ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 12px;
+  gap: 0 var(--space-md);
 }
 .settings-redesign .settings-source-summary a {
   display: inline-flex;
@@ -460,7 +460,7 @@
   align-items: center;
   gap: 3px 14px;
   position: relative;
-  padding: 8px 16px;
+  padding: var(--space-sm) var(--space-lg);
   overflow-wrap: anywhere;
 }
 .settings-redesign .settings-source-name {
@@ -469,8 +469,8 @@
 .settings-redesign .settings-source-name strong {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-weight: 620;
+  gap: var(--space-6);
+  font-weight: var(--fw-strong);
 }
 .settings-redesign .settings-source-name svg {
   flex: none;
@@ -491,7 +491,7 @@
   grid-area: state;
 }
 .settings-redesign .settings-source-status {
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .settings-redesign .settings-source-mark {
   width: 8px;
@@ -499,7 +499,7 @@
   margin-inline-end: 7px;
   display: inline-block;
   vertical-align: 1px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--ink-3);
 }
 .settings-redesign .settings-source-mark[data-tone='good'] {
@@ -534,14 +534,14 @@
   padding-right: 116px;
 }
 .settings-redesign .settings-source-action .btn {
-  padding-inline: 8px;
+  padding-inline: var(--space-sm);
   font-size: inherit;
   max-width: 100%;
   text-align: center;
 }
 .settings-redesign .settings-source-action:has(> .btn ~ .btn) {
   display: grid;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .settings-redesign .settings-source-action .btn[aria-busy='true'] {
   cursor: progress;
@@ -562,31 +562,31 @@
   outline-offset: 2px;
 }
 .settings-redesign .settings-source-details {
-  padding: 0 16px;
+  padding: 0 var(--space-lg);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .settings-redesign .settings-source-details:not([hidden]) {
-  padding-bottom: 16px;
+  padding-bottom: var(--space-lg);
   border-top: 1px solid var(--rule);
 }
 .settings-redesign .settings-source-details > div {
-  padding-top: 12px;
+  padding-top: var(--space-md);
 }
 @media (max-width: 767px) {
   .settings-redesign .settings-source-head {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--touch);
     grid-template-areas: 'name name toggle' 'state state state' 'impact impact impact' 'scope scope scope' 'time time time' 'action action action';
     grid-template-rows: auto;
-    gap: 6px;
-    padding: 10px 12px 12px;
+    gap: var(--space-6);
+    padding: var(--space-10) var(--space-md) var(--space-md);
   }
   .settings-redesign .settings-source-name svg {
     display: none;
   }
   .settings-redesign .settings-source-summary,
   .settings-redesign .settings-source-details {
-    padding-inline: 12px;
+    padding-inline: var(--space-md);
   }
   .settings-redesign .settings-source-toggle {
     grid-area: toggle;
@@ -595,7 +595,7 @@
   }
   .settings-redesign .settings-source-time {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .settings-redesign .settings-source-action,
   .settings-redesign .settings-source-action .btn {
@@ -661,7 +661,7 @@
 .settings-redesign .settings-target-form > fieldset {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-md);
 }
 .settings-redesign
   .settings-target-form
@@ -679,7 +679,7 @@
 }
 .settings-redesign .settings-stage-scroll {
   overflow: auto;
-  margin: 12px 0;
+  margin: var(--space-md) 0;
   border: 1px solid var(--rule);
   background: var(--surface);
   border-radius: var(--radius-sm);
@@ -690,15 +690,15 @@
   font-size: var(--fs-table);
 }
 .settings-redesign .settings-stage-table th {
-  padding: 8px;
+  padding: var(--space-sm);
   text-align: left;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .settings-redesign .settings-stage-table thead {
   background: var(--surface-2);
 }
 .settings-redesign .settings-stage-table td {
-  padding: 6px 8px;
+  padding: var(--space-6) var(--space-sm);
   border-top: 1px solid var(--rule);
 }
 .settings-redesign .settings-stage-table :is(th, td) {
@@ -711,7 +711,7 @@
   min-width: 80px;
   max-width: 140px;
   width: 100%;
-  padding: 4px 8px;
+  padding: var(--space-xs) var(--space-sm);
 }
 .settings-redesign .settings-stage-table small {
   display: block;
@@ -725,12 +725,12 @@
 }
 .settings-redesign .settings-security-v2 {
   display: grid;
-  gap: 16px;
+  gap: var(--space-lg);
 }
 .settings-redesign .settings-security-copy {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   min-width: 0;
 }
 .settings-redesign .settings-security-copy > svg {
@@ -738,39 +738,39 @@
   color: var(--ink-2);
 }
 .settings-redesign .settings-security-section > .settings-section-title {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-sm);
 }
 .settings-redesign .settings-security-section .settings-source-stamp {
-  margin-top: 8px;
+  margin-top: var(--space-sm);
 }
 .settings-redesign .settings-data-v2 {
   display: grid;
-  gap: 12px;
+  gap: var(--space-md);
 }
 .settings-redesign .settings-data-v2 .settings-row > .btn {
   max-width: 100%;
   height: auto;
   min-height: 44px;
-  padding: 8px 16px;
+  padding: var(--space-sm) var(--space-lg);
   white-space: normal;
 }
 .settings-redesign .settings-project-form {
   display: flex;
   align-items: end;
-  gap: 8px;
-  margin: 12px 0;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0;
   flex-wrap: wrap;
 }
 .settings-redesign .settings-project-form label {
   flex: 1;
   min-width: 160px;
   display: grid;
-  gap: 4px;
+  gap: var(--space-xs);
   font-size: var(--fs-meta);
   color: var(--ink-2);
 }
 .settings-redesign .settings-project-form input {
-  padding: 8px;
+  padding: var(--space-sm);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -782,7 +782,7 @@
 @media (max-width: 767px) {
   .settings-redesign :is(.settings-security-section, .settings-data-v2) .settings-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .settings-redesign :is(.settings-security-section, .settings-data-v2) .settings-row > .btn {
     justify-self: start;
@@ -798,10 +798,10 @@
 }
 .settings-redesign .settings-classes-table th {
   text-align: left;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .settings-redesign .settings-classes-table :is(th, td) {
-  padding: 6px 12px;
+  padding: var(--space-6) var(--space-md);
   border-bottom: 1px solid var(--rule);
 }
 .settings-redesign .settings-classes-table thead {
@@ -813,7 +813,7 @@
   display: block;
   color: var(--ink-2);
   font-size: var(--fs-meta);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .settings-redesign .settings-classes-table select {
   max-width: 200px;
@@ -827,7 +827,7 @@
     display: none;
   }
   .settings-redesign .settings-classes-table tbody tr {
-    padding: 8px 4px;
+    padding: var(--space-sm) var(--space-xs);
     border-bottom: 1px solid var(--rule);
   }
   .settings-redesign .settings-classes-table tbody :is(th, td) {
@@ -849,7 +849,7 @@
 .settings-redesign .settings-category-name {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
-  gap: 2px 6px;
+  gap: var(--space-2) var(--space-6);
   min-height: var(--touch);
 }
 .settings-redesign .settings-category-name > small {
@@ -870,7 +870,7 @@
   display: block;
   font-size: var(--fs-meta);
   color: var(--ink-2);
-  padding-bottom: 6px;
+  padding-bottom: var(--space-6);
 }
 .settings-redesign .settings-category-phone-class {
   display: none;
@@ -900,7 +900,7 @@
   }
   .settings-redesign .settings-contacts-v2 .settings-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .settings-redesign .settings-contacts-v2 .settings-row-actions {
     justify-content: flex-start;
@@ -908,8 +908,8 @@
   .settings-redesign .settings-classes-table tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 4px 8px;
-    padding: 8px 12px;
+    gap: var(--space-xs) var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
   }
   .settings-redesign .settings-classes-table tbody :is(th, td) {
     padding: 0;
@@ -973,8 +973,8 @@
   display: grid;
   grid-template-columns: var(--source-tracks);
   align-items: center;
-  gap: 8px 14px;
-  padding: 0 16px;
+  gap: var(--space-sm) 14px;
+  padding: 0 var(--space-lg);
   min-height: 44px;
   color: var(--ink-2);
   background: var(--surface-2);
@@ -985,7 +985,7 @@
   font-size: var(--fs-meta);
 }
 .settings-redesign .settings-source-subrow > :first-child {
-  padding-inline-start: 16px;
+  padding-inline-start: var(--space-lg);
 }
 .settings-redesign .settings-source-subrow > * {
   min-width: 0;
@@ -999,7 +999,7 @@
 }
 .settings-redesign .settings-source-subrow .btn {
   font-size: inherit;
-  padding-inline: 8px;
+  padding-inline: var(--space-sm);
 }
 .settings-redesign .settings-source-content > .data-source-section {
   max-width: none;
@@ -1045,12 +1045,12 @@
   grid-column: 1 / -1;
 }
 .settings-redesign .bank-sync-action {
-  padding: 0 62px 8px 16px;
+  padding: 0 62px var(--space-sm) var(--space-lg);
   justify-content: end;
 }
 .settings-redesign .settings-source-inline,
 .settings-redesign .settings-source-content > p {
-  padding-inline: 32px 16px;
+  padding-inline: var(--space-gutter) var(--space-lg);
 }
 .settings-redesign .payslip-compact-upload {
   display: block;
@@ -1071,7 +1071,7 @@
 @media (max-width: 767px) {
   .settings-redesign .settings-source-subrow {
     grid-template-columns: minmax(0, 1fr);
-    padding: 8px 12px 12px 28px;
+    padding: var(--space-sm) var(--space-md) var(--space-md) 28px;
   }
   .settings-redesign .settings-source-subrow > :first-child {
     padding-inline-start: 0;
@@ -1081,17 +1081,17 @@
     grid-row: auto !important;
   }
   .settings-redesign .bank-sync-action {
-    padding: 8px 12px 8px 28px;
+    padding: var(--space-sm) var(--space-md) var(--space-sm) 28px;
   }
 }
 
 .settings-redesign .bank-account-commands {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .settings-redesign .settings-source-subrow .sources-actions {
-  gap: 4px;
+  gap: var(--space-xs);
 }
 @media (max-width: 767px) {
   .settings-redesign .settings-source-setup-label {
@@ -1108,7 +1108,7 @@
   max-width: 32ch;
 }
 .settings-redesign .settings-source-head .settings-source-toggle {
-  padding-inline: 8px;
+  padding-inline: var(--space-sm);
 }
 .settings-redesign .settings-source-subrow :is(.sources-actions, .bank-account-commands) {
   display: flex;
@@ -1116,7 +1116,7 @@
   flex-wrap: nowrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .settings-redesign .settings-source-subrow .btn {
   min-height: 40px;
@@ -1127,14 +1127,14 @@
   align-items: center;
   text-decoration: underline;
   text-underline-offset: 3px;
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .settings-redesign
   .settings-source-card
   :is(.settings-source-subrow, .settings-source-head)
   .btn.btn-ghost {
   border-color: var(--rule);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
 }
 .settings-redesign
   .settings-source-card
@@ -1144,7 +1144,7 @@
   background: var(--tint);
 }
 .settings-redesign .settings-source-subrow > :first-child {
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .settings-redesign .settings-source-subrow > :last-child,
 .settings-redesign .settings-source-subrow .payslip-compact-upload {
@@ -1153,7 +1153,7 @@
 .settings-redesign .source-account.settings-source-subrow > .field-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .settings-redesign .source-account.settings-source-subrow select {
   max-width: 240px;
@@ -1207,7 +1207,7 @@
 @media (max-width: 767px) {
   .settings-redesign .settings-rule-list .settings-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .settings-redesign .settings-rule-list .settings-row > div:first-child {
     min-width: 0;
@@ -1216,7 +1216,7 @@
   .settings-redesign .settings-rule-list .settings-row-actions {
     flex-wrap: nowrap;
     justify-content: space-between;
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .settings-redesign .settings-row-menu-items .btn {
     justify-content: flex-start;
@@ -1242,20 +1242,20 @@
     clip-path: inset(50%);
   }
   .settings-redesign .settings-stage-table tr {
-    margin-bottom: 8px;
-    padding: 8px;
+    margin-bottom: var(--space-sm);
+    padding: var(--space-sm);
     border: 1px solid var(--rule);
     border-radius: var(--radius-sm);
     background: var(--surface);
   }
   .settings-redesign .settings-stage-table :is(th, td) {
-    padding: 4px 0;
+    padding: var(--space-xs) 0;
     border: 0;
   }
   .settings-redesign .settings-stage-table td[data-label] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 140px);
-    gap: 8px;
+    gap: var(--space-sm);
     align-items: center;
   }
   .settings-redesign .settings-stage-table td[data-label]::before {
@@ -1272,7 +1272,7 @@
 .settings-redesign .settings-assignment-list .assignment-review {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 8px;
+  gap: var(--space-2) var(--space-sm);
   align-items: baseline;
 }
 .settings-redesign .settings-assignment-list .assignment-review > strong {

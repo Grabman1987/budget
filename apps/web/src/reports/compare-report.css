@@ -2,8 +2,8 @@
 .compare-report .dv-head {
   display: grid;
   grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) minmax(110px, 170px);
-  gap: 12px;
-  margin-top: 6px;
+  gap: var(--space-md);
+  margin-top: var(--space-6);
 }
 .dv-head-mid {
   display: flex;
@@ -19,7 +19,7 @@
 .dv li {
   display: grid;
   grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) minmax(110px, 170px);
-  gap: 12px;
+  gap: var(--space-md);
   align-items: center;
   min-height: 44px;
   border-bottom: 1px solid var(--rule);
@@ -27,7 +27,7 @@
 .dv-name {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -77,8 +77,8 @@
   .dv li {
     grid-template-columns: minmax(0, 1fr) minmax(90px, auto);
     grid-template-areas: 'name val' 'track track';
-    row-gap: 4px;
-    padding: 8px 0;
+    row-gap: var(--space-xs);
+    padding: var(--space-sm) 0;
   }
   .dv-name {
     grid-area: name;

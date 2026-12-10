@@ -9,7 +9,7 @@
 }
 .payee-dupes {
   display: grid;
-  gap: 12px;
+  gap: var(--space-md);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -27,7 +27,7 @@
 .payee-main-choice {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
 }
 .payee-list {
@@ -40,14 +40,14 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px 12px;
-  padding: 8px 0;
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-sm) 0;
   border-bottom: 1px solid var(--rule);
 }
 .payee-item-main {
   display: grid;
   min-width: 0;
-  gap: 2px;
+  gap: var(--space-2);
 }
 .payee-item-main small {
   color: var(--ink-2);

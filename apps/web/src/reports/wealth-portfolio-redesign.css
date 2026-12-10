@@ -20,7 +20,7 @@
   )
   > section,
 [data-budget-redesign='1'] .portfolio-costs-report .prep-card {
-  padding: 12px 16px;
+  padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -74,11 +74,11 @@
   color: var(--ink);
 }
 [data-budget-redesign='1'] .portfolio-performance-report .performance-metrics {
-  gap: 12px;
-  margin-block: 12px;
+  gap: var(--space-md);
+  margin-block: var(--space-md);
 }
 [data-budget-redesign='1'] .portfolio-performance-report .performance-metric {
-  padding: 0 12px 0 0;
+  padding: 0 var(--space-md) 0 0;
 }
 [data-budget-redesign='1']
   .portfolio-performance-report
@@ -203,7 +203,7 @@
   font-size: var(--fs-table);
 }
 [data-budget-redesign='1'] .portfolio-income-depth :is(th, td) {
-  padding: 8px;
+  padding: var(--space-sm);
   border-bottom: 1px solid var(--rule);
   text-align: left;
   vertical-align: top;
@@ -217,12 +217,12 @@
 }
 [data-budget-redesign='1'] .portfolio-income-depth thead th {
   font-size: var(--fs-meta);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 [data-budget-redesign='1'] .portfolio-income-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: var(--space-lg);
   padding: 0;
   list-style: none;
   font-size: var(--fs-meta);
@@ -230,7 +230,7 @@
 [data-budget-redesign='1'] .portfolio-income-legend li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 [data-budget-redesign='1'] .portfolio-income-legend i {
   width: 10px;
@@ -252,7 +252,7 @@
   overflow-x: auto;
 }
 [data-budget-redesign='1'] .metrics-lead-table :is(th, td) {
-  padding: 8px;
+  padding: var(--space-sm);
   border-bottom: 1px solid var(--rule);
   text-align: right;
 }
@@ -263,19 +263,19 @@
   white-space: nowrap;
 }
 [data-budget-redesign='1'] .gain-components {
-  margin-block: 12px;
+  margin-block: var(--space-md);
   font-variant-numeric: tabular-nums;
   font-size: var(--fs-table);
 }
 [data-budget-redesign='1'] .gain-components > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
-  padding-block: 8px;
+  gap: var(--space-xs) var(--space-md);
+  padding-block: var(--space-sm);
 }
 [data-budget-redesign='1'] .gain-components dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 [data-budget-redesign='1'] .gain-component-bar {
   grid-column: 1 / -1;
@@ -315,12 +315,12 @@
   min-width: 900px;
 }
 [data-budget-redesign='1'] .portfolio-depots-report .depot-summary :is(th, td) {
-  padding-block: 10px;
+  padding-block: var(--space-10);
   vertical-align: middle;
 }
 [data-budget-redesign='1'] .depot-summary th small {
   display: block;
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   font-size: var(--fs-meta);
   color: var(--ink-2);
 }
@@ -336,12 +336,12 @@
 }
 [data-budget-redesign='1'] .portfolio-expected-total {
   font-size: var(--fs-title);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
 }
 [data-budget-redesign='1'] .depot-comparison-detail > summary {
   min-height: 44px;
-  padding-block: 12px;
+  padding-block: var(--space-md);
 }
 @media (max-width: 1100px) {
   [data-budget-redesign='1'] .portfolio-costs-report .costs-main {

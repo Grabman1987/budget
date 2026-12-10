@@ -15,7 +15,7 @@ repository; the commands below rebuild them.
 | 1 Audit (no code changes) | done, released by the owner | [`AUDIT.md`](AUDIT.md), [`before/`](before/), [`inventory/`](inventory/) |
 | 2 Spec (`blueprint-design` skill, `BLUEPRINT.md`) | done, released by the owner (D1–D11 as proposed) | [`SKILL.md`](../../.claude/skills/blueprint-design/SKILL.md), [`BLUEPRINT.md`](BLUEPRINT.md), [`AUDIT.md` §9](AUDIT.md), `AGENTS.md` |
 | 3 Primitives (PageHeader, StatHero, SectionCard, ...) | done, released by the owner; PR #1430 | `packages/ui/src/components/blueprint.tsx`, `/dev/bauteile` section 9 |
-| 4 Migration screen by screen + lint rule | in progress: Heute, Shell, Plan, Konten and Vermögen (first pass) done; Konten, Vermögen, Reports, lint rule open | see below |
+| 4 Migration screen by screen + lint rule | in progress: Heute, Shell, Plan, Konten, Vermögen and Reports (first pass) done; Konten, Vermögen, Reports, lint rule open | see below |
 
 ## Phase 1: what exists
 
@@ -101,7 +101,7 @@ share `packages/ui` and the shell.
 | Plan | `design/blueprint-plan` | Prognose: sections 1–3 are `SectionCard`, red only on the first month below zero (D2), table heads as technical labels; 508 literals tokenised in `budget/`, `expected/` and the forecast stylesheets; before/after in `screens/plan/`. Open on Plan: Monat and Jahr heads and heroes, expanders (F11), `Button` variants |
 | Konten | `design/blueprint-konten` | overview uses the full width (D8, F8); 464 literals tokenised in `ledger/` and `contacts/`; before/after in `screens/konten/`. Open on Konten: hero as `StatHero`, review state as `StatusChip`, `Button` variants |
 | Vermögen | `design/blueprint-vermoegen` | overview sections 1–3 are `SectionCard`, links `ActionLink`, task text wraps on the phone (F12); 319 literals tokenised in `wealth/`; before/after in `screens/vermoegen/`. Open: hero as `StatHero`, Schulden and Portfolio pages (heads, several filled buttons) |
-| Reports | | open |
+| Reports | `design/blueprint-reports` | catalogue and spending analysis use the circled position number (F5); 1,073 literals tokenised in `reports/` and `pages/`; before/after in `screens/reports/`. Open: section cards and numbers in the other reports, period controls (F4), table heads (F10), expanders (F11) |
 | Lint rule against new literals | | open |
 
 Per screen: migrate the card heads and links to the primitives, run

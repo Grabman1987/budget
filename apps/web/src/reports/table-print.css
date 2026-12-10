@@ -68,7 +68,7 @@
     color: var(--ink);
   }
   .report-table-print .tr-card {
-    padding: 8px 0;
+    padding: var(--space-sm) 0;
     border: 0;
     box-shadow: none;
   }
@@ -95,7 +95,7 @@
   }
   /* Beat the screen-only .table-report .rtable .n nowrap and header/cell padding. */
   .table-report.report-table-print .rtable :is(th, td) {
-    padding: 4px;
+    padding: var(--space-xs);
     min-width: 0;
     font-size: var(--fs-table);
     white-space: normal;
@@ -133,7 +133,7 @@
   body:has(.report-table-print) [data-budget-redesign='1'] .redesign-report-head {
     display: block;
     padding: 0;
-    margin-bottom: 12px;
+    margin-bottom: var(--space-md);
   }
   body:has(.report-table-print) [data-budget-redesign='1'] .redesign-report-title h1 {
     display: block;

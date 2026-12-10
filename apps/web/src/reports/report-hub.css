@@ -1,6 +1,6 @@
 .report-hub {
   display: grid;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 @media (min-width: 768px) {
@@ -14,28 +14,28 @@
   line-height: var(--lh-title);
 }
 .report-hub p {
-  margin: 4px 0;
+  margin: var(--space-xs) 0;
   color: var(--ink-2);
 }
 .report-hub-recent {
   display: grid;
   grid-template-columns: 10rem minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
 }
 .report-hub-recent nav {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .report-hub-recent a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
   min-width: 0;
-  padding: 4px 12px;
+  padding: var(--space-xs) var(--space-md);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
   color: var(--ink);
@@ -48,7 +48,7 @@
 .report-hub .saved-explorer-links {
   display: grid;
   grid-template-columns: 10rem minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--space-md);
   align-items: center;
   min-height: 44px;
 }
@@ -59,7 +59,7 @@
 .report-hub .saved-explorer-chips {
   max-height: 44px;
   overflow-y: auto;
-  padding-inline: 2px;
+  padding-inline: var(--space-2);
 }
 .report-hub .saved-explorer-links p {
   margin: 0;
@@ -68,7 +68,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-md);
 }
 .report-hub-search label {
   max-width: 100%;
@@ -82,12 +82,12 @@
 .report-hub-groups {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-block: 4px;
+  gap: var(--space-xs);
+  margin-block: var(--space-xs);
 }
 .report-hub-groups button {
   min-height: 32px;
-  padding: 4px 12px;
+  padding: var(--space-xs) var(--space-md);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
   background: transparent;
@@ -109,11 +109,11 @@
 }
 .report-hub-list a {
   display: grid;
-  grid-template-columns: 2ch minmax(12rem, 1fr) minmax(0, 1.7fr) 9rem 16px;
+  grid-template-columns: var(--hub-no, 2ch) minmax(12rem, 1fr) minmax(0, 1.7fr) 9rem 16px;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   min-height: 32px;
-  padding: 4px 8px;
+  padding: var(--space-xs) var(--space-sm);
   color: var(--ink);
   text-decoration: none;
   font-size: var(--fs-table);
@@ -136,7 +136,7 @@
 }
 @media (max-width: 1100px) {
   .report-hub-list a {
-    grid-template-columns: 2ch minmax(10rem, 1fr) minmax(0, 1.7fr) 16px;
+    grid-template-columns: var(--hub-no, 2ch) minmax(10rem, 1fr) minmax(0, 1.7fr) 16px;
   }
   .report-hub-group {
     display: none;
@@ -146,7 +146,7 @@
   .report-hub-search {
     align-items: stretch;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .report-hub-search label {
     width: 100%;
@@ -154,7 +154,7 @@
   .report-hub-recent,
   .report-hub .saved-explorer-links {
     grid-template-columns: 1fr;
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .report-hub-recent nav {
     grid-template-columns: 1fr;
@@ -166,10 +166,10 @@
     min-height: 44px;
   }
   .report-hub-list a {
-    grid-template-columns: 2ch minmax(0, 1fr) 16px;
-    gap: 4px 8px;
+    grid-template-columns: var(--hub-no, 2ch) minmax(0, 1fr) 16px;
+    gap: var(--space-xs) var(--space-sm);
     min-height: 44px;
-    padding-block: 8px;
+    padding-block: var(--space-sm);
   }
   .report-hub-list strong {
     overflow-wrap: anywhere;
@@ -197,7 +197,7 @@
 [data-budget-redesign='1'] .report-hub-v2 .report-hub-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 40px;
+  gap: var(--space-lg) 40px;
 }
 [data-budget-redesign='1'] .report-hub-v2 .report-hub-section {
   min-width: 0;
@@ -209,15 +209,15 @@
 }
 [data-budget-redesign='1'] .report-hub-v2 h3 {
   margin: 0;
-  padding-block: 8px;
+  padding-block: var(--space-sm);
   font-size: var(--fs-table);
   color: var(--ink-2);
 }
 [data-budget-redesign='1'] .report-hub-v2 .report-hub-list > li > a {
-  grid-template-columns: 2ch minmax(0, 1fr) 16px;
+  grid-template-columns: var(--hub-no, 2ch) minmax(0, 1fr) 16px;
   min-height: 52px;
-  gap: 4px 12px;
-  padding-block: 8px;
+  gap: var(--space-xs) var(--space-md);
+  padding-block: var(--space-sm);
 }
 [data-budget-redesign='1'] .report-hub-v2 .report-hub-question {
   grid-column: 2;
@@ -235,10 +235,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 12px;
+  gap: 0 var(--space-md);
   color: var(--ink-2);
   font-size: var(--fs-meta);
-  padding-inline: 8px;
+  padding-inline: var(--space-sm);
 }
 [data-budget-redesign='1'] .report-hub-v2 .report-hub-aliases a,
 [data-budget-redesign='1'] .report-hub-v2 .report-hub-moved a {
@@ -260,7 +260,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px 16px;
+  gap: var(--space-sm) var(--space-lg);
 }
 [data-budget-redesign='1'] .report-catalog-head h1 {
   margin: 0;
@@ -280,7 +280,7 @@
 [data-budget-redesign='1'] .report-hub-v2 .saved-explorer-links {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   min-height: 44px;
 }
 [data-budget-redesign='1'] .report-hub-v2 .saved-explorer-links h2 {
@@ -304,9 +304,17 @@
    the drafting grid. */
 .app[data-budget-redesign='1'] .report-hub-catalog,
 .app[data-budget-redesign='1'] .report-hub-moved {
-  padding: 12px 16px;
+  padding: var(--space-md) var(--space-lg);
   background: var(--surface);
   border: 1px solid var(--card-border);
-  border-radius: 12px;
+  border-radius: var(--radius-sheet);
   box-shadow: var(--card-shadow);
+}
+
+/* Blueprint: the catalogue uses the same circled position number as the section cards. */
+:root:has([data-budget-redesign='1']) {
+  --hub-no: var(--space-xl);
+}
+:root:has([data-budget-redesign='1']) .report-hub-number.bp-section-no {
+  color: var(--ink-2);
 }
