@@ -304,3 +304,7 @@ Bereich: Plan (`/plan/monat`, `/plan/jahr`, `/plan/erwartet`, `/plan/sparziele`,
 - **Story:** Als Nutzer möchte ich auf Plan keine leere „Einnahmen –“-Kachel sehen, bei 1280 px mit Inspektor Filter und „Monate“ ohne Überlappung bedienen und in „Erwartet“ lange Zahlungsnamen (max. 2 Zeilen) lesen.
 - **Abnahmekriterien:** Kachel „Einnahmen im Budget“ nur mit Wert; unter 1366 px stehen die Filterchips in eigener Zeile, Hilfstexte dürfen unter den Namen umbrechen; „Zahlung“ in Plan › Erwartet hat Vorrangbreite.
 - **Status:** live mit Train 25 (Nutzerabnahme offen) — **Verweis:** #1381, #1371
+### P-xx – Prognose mit Blueprint-Kartenkopf und ruhigem Rot (#1430)
+- **Story:** Als Nutzer möchte ich die Abschnitte der Prognose nummeriert sehen und Rot nur dort, wo der Kontostand erstmals unter null fällt, damit ich den Handlungsbedarf sofort finde und spätere Monate ruhig lesen kann.
+- **Abnahmekriterien:** „Kontostand Budget-Konten“, „Liquidität je Konto“ und „Vorausschau je Monat“ tragen die Positionsnummern 1–3; in der Vorausschau ist je Spalte („Tiefpunkt“, „mit Puffer“) nur der erste Monat unter null rot, spätere stehen mit Minus in Tinte; die Spaltenköpfe von „Liquidität je Konto“ sind technische Etiketten wie in den anderen Tabellen; Zahlen unverändert.
+- **Status:** umgesetzt, noch nicht veröffentlicht (Nutzerabnahme offen) — **Verweis:** #1430

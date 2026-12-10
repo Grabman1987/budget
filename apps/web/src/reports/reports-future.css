@@ -5,7 +5,7 @@
 
 .rf-report {
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 24px;
+  gap: var(--space-xl);
   align-items: start;
   margin-top: 0;
 }
@@ -20,14 +20,14 @@
   grid-column: 1 / -1;
 }
 .rf-card {
-  padding: 22px 24px 20px;
+  padding: 22px var(--space-xl) var(--space-20);
 }
 .rf-card .tbd-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
+  gap: var(--space-10) var(--space-lg);
 }
 .rf-card .vnote {
   max-width: 72ch;
@@ -37,9 +37,9 @@
 .rf-verdict {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  margin: 14px 0 6px;
-  padding: 12px 14px;
+  gap: var(--space-md);
+  margin: 14px 0 var(--space-6);
+  padding: var(--space-md) 14px;
   border-radius: var(--radius-md);
   background: var(--quiet-soft);
   color: var(--ink);
@@ -51,11 +51,11 @@
 .rf-verdict strong {
   display: block;
   font-size: var(--fs-title);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
 }
 .rf-verdict small {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--space-2);
   font-size: var(--fs-body);
   color: var(--ink-2);
 }
@@ -79,8 +79,8 @@
 .rf-figs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px 20px;
-  margin: 14px 0 8px;
+  gap: var(--space-md) var(--space-20);
+  margin: 14px 0 var(--space-sm);
 }
 .rf-figs > div {
   min-width: 0;
@@ -91,9 +91,9 @@
 }
 .rf-figs strong {
   display: block;
-  margin: 2px 0 0;
+  margin: var(--space-2) 0 0;
   font-size: var(--fs-figure);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -111,7 +111,7 @@
   display: block;
   width: 100%;
   min-height: 260px;
-  margin: 4px 0 6px;
+  margin: var(--space-xs) 0 var(--space-6);
 }
 .rf-chart-lg {
   min-height: 320px;
@@ -134,9 +134,9 @@
   stroke-linejoin: round;
 }
 .lq-next h3 {
-  margin: 16px 0 4px;
+  margin: var(--space-lg) 0 var(--space-xs);
   font-size: var(--fs-measure);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .lq-next ol {
   list-style: none;
@@ -147,8 +147,8 @@
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 12px;
-  padding: 8px 0;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
   border-top: var(--stroke-hairline) solid var(--rule);
   font-variant-numeric: tabular-nums;
 }
@@ -173,9 +173,9 @@
 .rf-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: var(--space-sm) var(--space-20);
   list-style: none;
-  margin: 6px 0 8px;
+  margin: var(--space-6) 0 var(--space-sm);
   padding: 0;
   font-size: var(--fs-chart-label);
   color: var(--ink-2);
@@ -205,7 +205,7 @@
   background: var(--ink);
   width: 9px;
   height: 9px;
-  margin-right: 6px;
+  margin-right: var(--space-6);
 }
 .rf-legend .rf-sq-event {
   margin-right: 0;
@@ -230,7 +230,7 @@
   min-width: 0;
   max-width: 100%;
   overscroll-behavior-inline: contain;
-  margin-top: 10px;
+  margin-top: var(--space-10);
 }
 .rf-table {
   width: 100%;
@@ -239,15 +239,15 @@
 }
 .rf-table th {
   text-align: left;
-  padding: 8px;
+  padding: var(--space-sm);
   border-bottom: 1px solid var(--line-2);
   font-size: var(--fs-label);
   white-space: nowrap;
   color: var(--ink-2);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
 }
 .rf-table td {
-  padding: 10px 8px;
+  padding: var(--space-10) var(--space-sm);
   border-bottom: 1px solid var(--rule);
   vertical-align: top;
 }
@@ -258,9 +258,9 @@
 .rf-table td small,
 .rf-table th small {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--space-2);
   font-size: var(--fs-label);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   color: var(--ink-2);
 }
 .rf-table .is-muted td {
@@ -274,38 +274,38 @@
 }
 .rf-table .is-total td {
   border-top: 1px solid var(--line-2);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .rf-table .rf-grp th {
   padding-top: 14px;
   font-size: var(--fs-body);
   color: var(--ink);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
   border-bottom: 1px solid var(--rule-strong);
 }
 .rf-table .rf-grp td {
   padding-top: 14px;
   border-bottom: 1px solid var(--rule-strong);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .rf-table .is-rest td {
   color: var(--ink-2);
 }
 /* Keep the density of the former .rf-scroll wrapper when .rf-table sits in the shared ReportTable shell. */
 .report-table-scroll:has(> .rf-table) {
-  margin-top: 10px;
+  margin-top: var(--space-10);
 }
 .report-table-scroll table.report-table.rf-table {
   font-size: inherit;
   line-height: inherit;
 }
 .report-table-scroll table.report-table.rf-table th {
-  padding: 8px;
+  padding: var(--space-sm);
   font-size: var(--fs-label);
   vertical-align: baseline;
 }
 .report-table-scroll table.report-table.rf-table td {
-  padding: 10px 8px;
+  padding: var(--space-10) var(--space-sm);
   vertical-align: top;
 }
 .report-table-scroll table.report-table.rf-table .rf-grp th {
@@ -322,7 +322,7 @@
   display: inline-block;
   width: 12px;
   height: 12px;
-  margin-right: 8px;
+  margin-right: var(--space-sm);
   border-radius: 1px;
   vertical-align: -1px;
 }
@@ -331,7 +331,7 @@
 .rf-add {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-md);
   align-items: end;
   margin-top: 18px;
 }
@@ -343,7 +343,7 @@
 }
 .rf-add .rf-f {
   display: grid;
-  gap: 6px;
+  gap: var(--space-6);
   min-width: 0;
 }
 .rf-add .field-row {
@@ -355,21 +355,21 @@
 }
 .rf-pause-list {
   list-style: none;
-  margin: 12px 0 0;
+  margin: var(--space-md) 0 0;
   padding: 0;
 }
 .rf-pause-list > li {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
   align-items: start;
-  gap: 12px 18px;
-  padding: 12px 0;
+  gap: var(--space-md) 18px;
+  padding: var(--space-md) 0;
   border-top: 1px solid var(--rule);
 }
 .rf-pause-source,
 .rf-pause-effect {
   display: grid;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 .rf-pause-source small,
@@ -378,7 +378,7 @@
 }
 .rf-pause-effect ul {
   display: grid;
-  gap: 4px;
+  gap: var(--space-xs);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -388,7 +388,7 @@
 .rf-pause-submit {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .rf-pause-action,
 .rf-pause-form .input,
@@ -411,7 +411,7 @@
   height: 44px;
   margin: -10px -8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ink-2);
   cursor: pointer;
@@ -424,7 +424,7 @@
 /* Levers */
 .rf-levers {
   list-style: none;
-  margin: 10px 0 0;
+  margin: var(--space-10) 0 0;
   padding: 0;
 }
 .rf-levers li {
@@ -436,10 +436,10 @@
 .rf-lever {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: var(--space-md);
   align-items: start;
   min-height: 44px;
-  padding: 12px 0;
+  padding: var(--space-md) 0;
   cursor: pointer;
 }
 .rf-lever input {
@@ -447,16 +447,16 @@
 }
 .rf-lever strong {
   display: block;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .rf-lever small {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--space-2);
   font-size: var(--fs-chart-label);
   color: var(--ink-2);
 }
 .rf-gain {
-  font-weight: 640;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--ink-2);
@@ -465,18 +465,18 @@
 /* Cashflow: figures beside the chain */
 .rf-figure {
   font-size: var(--fs-dimension);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.03em;
   line-height: 1.05;
-  margin: 10px 0 16px;
+  margin: var(--space-10) 0 var(--space-lg);
   font-variant-numeric: tabular-nums;
 }
 .rf-note-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 14px 0 4px;
-  padding: 12px 14px;
+  gap: var(--space-sm) var(--space-xl);
+  margin: 14px 0 var(--space-xs);
+  padding: var(--space-md) 14px;
   border-radius: var(--radius-md);
   background: var(--surface-2);
   color: var(--ink-2);
@@ -487,7 +487,7 @@
   font-variant-numeric: tabular-nums;
 }
 .rf-state {
-  margin: 10px 0 0;
+  margin: var(--space-10) 0 0;
   color: var(--ink-2);
 }
 
@@ -528,7 +528,7 @@
     white-space: normal;
   }
   .rf-card {
-    padding: 16px;
+    padding: var(--space-lg);
   }
   .rf-figure {
     font-size: var(--fs-dimension);
@@ -541,7 +541,7 @@
   }
   .rf-pause-list > li {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: var(--space-10);
   }
   .rf-pause-actions {
     justify-content: flex-start;
@@ -600,13 +600,13 @@
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 2px 0;
+  padding: var(--space-2) 0;
   min-height: 24px;
   border: 0;
   background: none;
   color: var(--ink);
   font: inherit;
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
   text-align: left;
   text-decoration: underline;
   text-decoration-color: var(--rule-strong);
@@ -615,7 +615,7 @@
 }
 .rf-month-btn small {
   margin-top: 0;
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   color: var(--ink-2);
 }
 .rf-month-btn[aria-pressed='true'] {
@@ -627,7 +627,7 @@
   background: var(--surface-2);
 }
 .rf-table tbody th[scope='row'] {
-  padding: 8px;
+  padding: var(--space-sm);
   border-bottom: 1px solid var(--rule);
   font-size: inherit;
   white-space: nowrap;
@@ -648,9 +648,9 @@
 /* Forecast tools remain mounted while folded, retaining local drafts and existing write paths. */
 .repay-invest > summary {
   min-height: 44px;
-  padding: 12px 24px;
+  padding: var(--space-md) var(--space-xl);
   cursor: pointer;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 
 /* Forecast disclosures share the same layout and target size. */
@@ -658,12 +658,12 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: var(--space-sm) var(--space-lg);
   min-height: 44px;
-  padding: 12px 24px;
+  padding: var(--space-md) var(--space-xl);
   cursor: pointer;
   list-style: none;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 :is(.rf-tools, .rf-backtest) > summary::-webkit-details-marker {
   display: none;
@@ -671,7 +671,7 @@
 .rf-tools > summary small {
   color: var(--ink-2);
   font-size: var(--fs-meta);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 :is(.rf-tools, .rf-backtest) > summary svg {
   margin-left: auto;
@@ -710,12 +710,12 @@
 .rf-moves .rf-strike {
   min-width: 44px;
   min-height: 44px;
-  padding: 4px;
+  padding: var(--space-xs);
 }
 @media (max-width: 767px) {
   .repay-invest > summary,
   :is(.rf-tools, .rf-backtest) > summary {
-    padding-inline: 12px;
+    padding-inline: var(--space-md);
   }
   .rf-tools > summary small {
     flex-basis: 100%;

@@ -6,7 +6,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
 }
 .xp-detail-nav a {
   display: inline-flex;
@@ -14,7 +14,7 @@
   min-height: 44px;
 }
 .xp-detail-body {
-  padding: 20px;
+  padding: var(--space-20);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -30,28 +30,28 @@
 
 .xp {
   display: grid;
-  gap: 20px;
+  gap: var(--space-20);
   margin-top: -4px;
 }
 .xp-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .xp-spacer {
   flex: 1;
 }
 .xp-aside {
   font-size: var(--fs-body);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 .xp-sub {
   display: block;
   font-size: var(--fs-chart-label);
-  font-weight: 450;
+  font-weight: var(--fw-regular);
   color: var(--ink-3);
 }
 .xp-note {
@@ -93,11 +93,11 @@
   font-size: var(--fs-table);
 }
 .xp-name strong {
-  font-weight: 580;
+  font-weight: var(--fw-semibold);
 }
 .xp .grp-sub {
-  margin-left: 8px;
-  font-weight: 450;
+  margin-left: var(--space-sm);
+  font-weight: var(--fw-regular);
   font-size: var(--fs-chart-label);
   color: var(--ink-3);
 }
@@ -120,10 +120,10 @@
 .xp-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
+  gap: var(--space-6);
+  padding: var(--space-2) var(--space-sm);
   border: 1px solid var(--rule-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-size: var(--fs-chart-label);
   line-height: 1.5;
 }
@@ -132,12 +132,12 @@
   align-items: center;
   gap: 5px;
   font-size: var(--fs-chart-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--ink-2);
 }
 .xp-status.is-alert {
   color: var(--red);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 
 /* Income button (title block value): looks exactly like the plain value and adds no height to
@@ -147,7 +147,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-2);
   padding: 0;
   font: inherit;
   color: inherit;
@@ -168,20 +168,20 @@
 }
 .xp-big {
   font-size: var(--fs-dimension);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.03em;
-  margin: 6px 0 2px;
+  margin: var(--space-6) 0 var(--space-2);
 }
 .xp-sub,
 .xp-panel .panel-h {
   margin-top: 0;
 }
 .xp-panel .panel-h {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 .xp-newversion {
   display: grid;
-  gap: 12px;
+  gap: var(--space-md);
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid var(--rule);
@@ -190,11 +190,11 @@
 h4.xp-sub {
   margin: 0;
   font-size: var(--fs-meta);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--ink);
 }
 .xp-set {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-xs);
 }
 .xp-occ {
   list-style: none;
@@ -209,21 +209,21 @@ h4.xp-sub {
     'state act'
     'book book'
     'link link';
-  gap: 4px 12px;
+  gap: var(--space-xs) var(--space-md);
   align-items: center;
-  padding: 10px 0;
+  padding: var(--space-10) 0;
   border-bottom: 1px solid var(--rule);
   font-size: var(--fs-body);
 }
 .xp-occ-date {
   grid-area: date;
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
 }
 .xp-occ-amt {
   grid-area: amt;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .xp-occ > li > .xp-status {
   grid-area: state;
@@ -266,13 +266,13 @@ h4.xp-sub {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .xp-link {
   grid-area: link;
   display: grid;
-  gap: 8px;
-  padding: 8px 0 4px;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0 var(--space-xs);
 }
 .xp-inc > li {
   grid-template-areas:
@@ -298,11 +298,11 @@ h4.xp-sub {
   font-size: var(--fs-body);
 }
 .xp-table:not(.ptable) th {
-  padding: 6px 0 8px;
+  padding: var(--space-6) 0 var(--space-sm);
   border-bottom: 1px solid var(--line-2);
   text-align: left;
   font-size: var(--fs-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
 }
 .xp-table:not(.ptable) th.col-num {
   text-align: right;
@@ -330,7 +330,7 @@ h4.xp-sub {
 
 @media (max-width: 767px) {
   .xp {
-    gap: 16px;
+    gap: var(--space-lg);
   }
   .xp-toolbar .seg {
     max-width: 100%;
@@ -354,9 +354,9 @@ h4.xp-sub {
   .xp-table.ptable tr {
     display: grid;
     grid-template-columns: 34px minmax(0, 1fr) auto;
-    column-gap: 8px;
-    row-gap: 4px;
-    padding: 12px 0;
+    column-gap: var(--space-sm);
+    row-gap: var(--space-xs);
+    padding: var(--space-md) 0;
     border-bottom: 1px solid var(--rule);
   }
   .xp-table.ptable td {
@@ -381,8 +381,8 @@ h4.xp-sub {
   /* Two lines per row: name and amount, then due date, category and status. */
   .xp-table.xp-next tr.prow {
     grid-template-columns: 34px auto minmax(0, 1fr) auto;
-    row-gap: 2px;
-    padding-block: 6px;
+    row-gap: var(--space-2);
+    padding-block: var(--space-6);
   }
   .xp-table.xp-next .col-name {
     grid-column: 2 / 4;
@@ -421,7 +421,7 @@ h4.xp-sub {
   }
   .xp-table.xp-next .col-cat .xp-chip > * {
     vertical-align: middle;
-    margin-right: 6px;
+    margin-right: var(--space-6);
   }
   .xp-table.xp-next .xp-name {
     width: 100%;
@@ -458,7 +458,7 @@ h4.xp-sub {
     grid-row: 3;
   }
   .xp-contracts .col-due {
-    margin-top: 4px;
+    margin-top: var(--space-xs);
   }
   .xp-contracts .col-due::before,
   .xp-contracts .col-num::before {
@@ -469,7 +469,7 @@ h4.xp-sub {
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-3);
-    font-weight: 500;
+    font-weight: var(--fw-medium);
   }
   .xp-next tbody > tr.pgroup {
     position: sticky;
@@ -485,7 +485,7 @@ h4.xp-sub {
   .xp-table.ptable tr.pgroup {
     background: var(--ground-2);
     margin: 0 -16px;
-    padding: 12px 16px;
+    padding: var(--space-md) var(--space-lg);
     border-bottom: 1px solid var(--line-2);
   }
   .xp-table.ptable tr.pgroup .col-name {
@@ -513,11 +513,11 @@ h4.xp-sub {
   .xp .prow.is-alert {
     background: var(--red-soft);
     margin: 0 -16px;
-    padding-inline: 16px;
+    padding-inline: var(--space-lg);
   }
   .xp .grp-sub {
     display: block;
-    margin: 2px 0 0 22px;
+    margin: var(--space-2) 0 0 22px;
   }
   .xp-big {
     font-size: var(--fs-dimension);
@@ -537,13 +537,13 @@ h4.xp-sub {
   .xp-table.xp-next .xp-name {
     flex-direction: row;
     align-items: baseline;
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .xp-table.xp-next .xp-name .xp-sub {
     display: inline;
   }
   .xp-table.xp-next .pgroup td {
-    padding-block: 2px;
+    padding-block: var(--space-2);
   }
   .xp-table.xp-next .grp-toggle {
     min-height: 32px;
@@ -603,10 +603,10 @@ h4.xp-sub {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .xp-occ-move label {
   display: grid;
-  gap: 4px;
+  gap: var(--space-xs);
   color: var(--ink-2);
 }

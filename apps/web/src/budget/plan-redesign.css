@@ -1203,7 +1203,7 @@
   min-height: var(--touch);
   align-content: center;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .plan-contact-advances p {
   color: var(--ink-2);
@@ -1260,7 +1260,7 @@
     gap: var(--space-xs);
     border-radius: var(--radius-md);
     font-size: var(--fs-body);
-    font-weight: 600;
+    font-weight: var(--fw-semibold);
   }
 }
 
@@ -1307,7 +1307,7 @@ dialog.plan-assign-sheet::backdrop {
 .plan-assign-name {
   margin: 0;
   font-size: var(--fs-title);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   overflow-wrap: anywhere;
 }
 .plan-assign-figures {
@@ -1401,7 +1401,7 @@ dialog.plan-assign-sheet::backdrop {
   border-bottom: 1px solid var(--rule);
   background: var(--red-soft);
   color: var(--red);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   text-align: left;
 }
 .plan-month-frame .plan-lead-controls > .plan-uncategorized-hint {

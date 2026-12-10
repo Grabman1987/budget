@@ -1,7 +1,7 @@
 .plan-panel-detail {
   min-width: 0;
   display: grid;
-  gap: 24px;
+  gap: var(--space-xl);
 }
 .plan-panel-detail .insp-card {
   min-width: 0;
@@ -9,7 +9,7 @@
 }
 .plan-panel-nav {
   display: grid;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .plan-panel-nav a {
   display: inline-flex;

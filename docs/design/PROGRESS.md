@@ -15,7 +15,7 @@ repository; the commands below rebuild them.
 | 1 Audit (no code changes) | done, released by the owner | [`AUDIT.md`](AUDIT.md), [`before/`](before/), [`inventory/`](inventory/) |
 | 2 Spec (`blueprint-design` skill, `BLUEPRINT.md`) | done, released by the owner (D1–D11 as proposed) | [`SKILL.md`](../../.claude/skills/blueprint-design/SKILL.md), [`BLUEPRINT.md`](BLUEPRINT.md), [`AUDIT.md` §9](AUDIT.md), `AGENTS.md` |
 | 3 Primitives (PageHeader, StatHero, SectionCard, ...) | done, released by the owner; PR #1430 | `packages/ui/src/components/blueprint.tsx`, `/dev/bauteile` section 9 |
-| 4 Migration screen by screen + lint rule | in progress: Heute and Shell done; Plan, Konten, Vermögen, Reports, lint rule open | see below |
+| 4 Migration screen by screen + lint rule | in progress: Heute, Shell and Plan (first pass) done; Konten, Vermögen, Reports, lint rule open | see below |
 
 ## Phase 1: what exists
 
@@ -98,7 +98,7 @@ share `packages/ui` and the shell.
 | Heute | `design/blueprint-heute` | cards 1–5 are `SectionCard` (compact), links are `ActionLink`, coverage hint is a `StatusChip`; 203 literals replaced by tokens with `scripts/design/tokenize.mjs`; before/after in `screens/heute/` |
 | Shell | `design/blueprint-shell` | sidebar: card, loan and cash balances in ink, red only on the pill; "+ Buchung" outlined on every page; before/after in `screens/shell/` |
 | `Button` default not primary; heading, `small`, `th` reset (F3, F7) | | open: done per screen (explicit variants), reset measured after the screens |
-| Plan | | open |
+| Plan | `design/blueprint-plan` | Prognose: sections 1–3 are `SectionCard`, red only on the first month below zero (D2), table heads as technical labels; 508 literals tokenised in `budget/`, `expected/` and the forecast stylesheets; before/after in `screens/plan/`. Open on Plan: Monat and Jahr heads and heroes, expanders (F11), `Button` variants |
 | Konten | | open |
 | Vermögen | | open |
 | Reports | | open |

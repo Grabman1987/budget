@@ -4,6 +4,7 @@ import {
   Button,
   Field,
   Select,
+  SectionCard,
   Segmented,
   Switch,
   TextInput,
@@ -1024,14 +1025,17 @@ function LeversCard({
 
 function OutlookCard({ report }: { report: LiquidityReport }) {
   useAmountPrivacy();
+  // Blueprint D2: red marks where the projection first falls below zero; later months stay ink.
+  const firstLow = report.months.findIndex((m) => m.lowCents < 0);
+  const firstShort = report.months.findIndex((m) => m.lowBufferCents < 0);
   return (
-    <section className="card rf-card rf-wide" aria-labelledby="liq-outlook">
-      <div className="tbd-head">
-        <h2 id="liq-outlook">Vorausschau je Monat</h2>
-        <span className="tbd-state">
-          <span className="ink">bis {shortDay(report.verdictEnd)}</span>
-        </span>
-      </div>
+    <SectionCard
+      no={3}
+      title="Vorausschau je Monat"
+      headingId="liq-outlook"
+      className="rf-card rf-wide"
+      link={<span className="ink">bis {shortDay(report.verdictEnd)}</span>}
+    >
       <ReportTable
         caption="Vorausschau je Monat"
         regionLabel="Vorausschau je Monat, bei Bedarf horizontal verschiebbar"
@@ -1073,15 +1077,15 @@ function OutlookCard({ report }: { report: LiquidityReport }) {
                 <strong>{eur(m.endCents)}</strong>
                 {m.partialEnd && <small>am {shortDay(report.verdictEnd)}</small>}
               </td>
-              <td className={`n${m.lowCents < 0 ? ' is-alert' : ''}`}>{eur(m.lowCents)}</td>
-              <td className={`n${m.lowBufferCents < 0 ? ' is-short' : ' muted'}`}>
+              <td className={`n${i === firstLow ? ' is-alert' : ''}`}>{eur(m.lowCents)}</td>
+              <td className={`n${i === firstShort ? ' is-short' : ' muted'}`}>
                 {eur(m.lowBufferCents)}
               </td>
             </tr>
           ))}
         </tbody>
       </ReportTable>
-    </section>
+    </SectionCard>
   );
 }
 

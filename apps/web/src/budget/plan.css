@@ -9,8 +9,8 @@
 .plan-unclassified {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  padding: 16px;
+  gap: var(--space-sm) var(--space-lg);
+  padding: var(--space-lg);
   border-bottom: 1px solid var(--rule);
 }
 .plan-unclassified p {
@@ -31,14 +31,14 @@
 }
 .plan .assign-btn.is-ghost {
   color: var(--ink-3);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .plan .quick-assign-actions,
 .plan .quick-assign-actions [role='group'] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .plan .quick-assign-actions {
   flex-basis: 100%;
@@ -115,19 +115,19 @@
 .plan .sb-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
-  margin-top: 12px;
+  gap: var(--space-6) 18px;
+  margin-top: var(--space-md);
   font-size: var(--fs-body);
   color: var(--ink-2);
 }
 .plan .sb-legend span {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .plan .sb-legend b {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 
 /* Rail + table */
@@ -172,7 +172,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
   padding-left: 36px;
 }
 .plan .rail-list .rail-io::after {
@@ -180,26 +180,26 @@
 }
 .plan .rail-io strong {
   font-size: var(--fs-body);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .plan .rail-io-sub {
   margin-top: -8px;
 }
 .plan .rail-io-sub strong {
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--ink-2);
 }
 .plan .rail-btn {
   display: grid;
   grid-template-columns: 28px 1fr;
   grid-template-areas: 'no name' 'no fill' 'no status';
-  column-gap: 8px;
+  column-gap: var(--space-sm);
   row-gap: 5px;
   width: 100%;
   text-align: left;
-  padding: 2px 6px 2px 0;
-  border-radius: 8px;
+  padding: var(--space-2) var(--space-6) var(--space-2) 0;
+  border-radius: var(--radius-sm);
 }
 .plan .rail-btn:hover .rail-name {
   color: var(--line);
@@ -213,15 +213,15 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--line-2);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--ground);
   font-family: var(--font-tech);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   font-size: var(--fs-measure);
   color: var(--ink-2);
 }
 .plan .rail-list:not(.is-flow) .rail-no {
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .plan .is-full .rail-no {
   background: var(--line);
@@ -241,15 +241,15 @@
 }
 .plan .rail-name {
   grid-area: name;
-  font-weight: 580;
+  font-weight: var(--fw-semibold);
   font-size: var(--fs-body);
   line-height: 1.3;
-  padding-top: 4px;
+  padding-top: var(--space-xs);
 }
 .plan .rail-name small {
   display: block;
   font-size: var(--fs-meta);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--ink-3);
 }
 .plan .is-none .rail-name {
@@ -272,7 +272,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--space-xs) var(--space-sm);
   font-size: var(--fs-meta);
   color: var(--ink-3);
 }
@@ -282,11 +282,11 @@
 .plan .rail-list .rail-level {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: -4px 0 10px;
+  gap: var(--space-6);
+  margin: -4px 0 var(--space-10);
   padding-bottom: 0;
   font-size: var(--fs-label);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--line);
 }
 .plan .rail-list li.rail-level::before {
@@ -304,7 +304,7 @@
 .plan .rail-level svg {
   width: 12px;
   height: 10px;
-  margin-left: 8px;
+  margin-left: var(--space-sm);
 }
 .plan .rail-level svg path {
   fill: none;
@@ -319,27 +319,27 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding-bottom: 12px;
+  gap: var(--space-10);
+  padding-bottom: var(--space-md);
 }
 .plan .ptoolbar .spacer {
   flex: 1;
 }
 .plan .ptoolbar .seg .count {
-  margin-left: 4px;
+  margin-left: var(--space-xs);
 }
 .plan .dist-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .plan .dist-actions .btn {
-  gap: 6px;
+  gap: var(--space-6);
 }
 .plan .dist-left {
   font-family: var(--font-tech);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   font-size: var(--fs-table);
   letter-spacing: 0.03em;
   color: var(--line);
@@ -353,41 +353,41 @@
   min-width: 24px;
   height: 24px;
   border: 1px solid var(--line);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   font-family: var(--font-tech);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   font-size: var(--fs-measure);
   color: var(--line);
 }
 .plan .grp-sub {
-  margin-left: 8px;
+  margin-left: var(--space-sm);
   font-size: var(--fs-chart-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--ink-3);
 }
 .plan .grp-status svg {
   color: var(--line);
 }
 .plan .pgroup .btn-xs {
-  margin-left: 10px;
+  margin-left: var(--space-10);
   vertical-align: middle;
 }
 .plan .prow .rev-tri {
   display: inline-block;
   width: 18px;
   height: 16px;
-  margin-left: 6px;
+  margin-left: var(--space-6);
   vertical-align: -3px;
 }
 .plan .pname {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-weight: 580;
+  gap: var(--space-sm);
+  font-weight: var(--fw-semibold);
   font-size: var(--fs-table);
   text-decoration: none;
   text-align: left;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .plan .pname:hover {
   color: var(--line);
@@ -398,7 +398,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-3);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
 }
 .plan .ptable .pbar {
   position: relative;
@@ -445,8 +445,8 @@
 .plan .pmeta {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 4px;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
   font-size: var(--fs-chart-label);
   color: var(--ink-3);
 }
@@ -464,14 +464,14 @@
   color: var(--ink-2);
 }
 .plan .col-avail {
-  font-weight: 640;
+  font-weight: var(--fw-strong);
 }
 /* New card debt: blueprint, dashed outline like every debt (DESIGN.md), never red or amber. */
 .plan .debt-val,
 .plan .lg-debt {
-  padding: 0 6px;
+  padding: 0 var(--space-6);
   border: 1px dashed var(--ink-2);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .plan .lg-debt {
   font-style: normal;
@@ -479,10 +479,10 @@
 }
 .plan .assign-btn {
   margin: -4px -8px;
-  padding: 4px 8px;
+  padding: var(--space-xs) var(--space-sm);
   border: 1px solid transparent;
-  border-radius: 8px;
-  font-weight: 560;
+  border-radius: var(--radius-sm);
+  font-weight: var(--fw-semibold);
 }
 .plan .assign-btn:hover {
   border-color: var(--line-2);
@@ -492,13 +492,13 @@
   width: 124px;
   height: 32px;
   margin: -6px -8px;
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
   text-align: right;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--raised);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   box-shadow: 0 0 0 3px var(--tint-2);
   outline: none;
 }
@@ -507,13 +507,13 @@
 }
 .plan .ghost {
   display: block;
-  margin: 8px -2px 0 auto;
-  padding: 2px 8px;
+  margin: var(--space-sm) -2px 0 auto;
+  padding: var(--space-2) var(--space-sm);
   /* Keep the frame's 1px geometry without drawing a ghost-button border. */
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-family: var(--font-tech);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   font-size: var(--fs-body);
   letter-spacing: 0.03em;
   color: var(--line);
@@ -530,15 +530,15 @@
 .plan .plegend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 20px;
-  margin-top: 12px;
+  gap: var(--space-6) var(--space-20);
+  margin-top: var(--space-md);
   font-size: var(--fs-chart-label);
   color: var(--ink-2);
 }
 .plan .plegend span {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .plan .lg-bar {
   position: relative;
@@ -563,38 +563,38 @@
 .plan .lg-ghost {
   font-style: normal;
   font-family: var(--font-tech);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   font-size: var(--fs-label);
   color: var(--line);
   border: 1px dashed var(--line);
-  border-radius: 4px;
-  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  padding: 0 var(--space-6);
 }
 
 /* Envelope panel */
 .plan .kform .big {
   font-size: var(--fs-dimension);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.03em;
-  margin: 6px 0 2px;
+  margin: var(--space-6) 0 var(--space-2);
 }
 .plan .panel-h {
-  margin: 12px 0 0;
+  margin: var(--space-md) 0 0;
   font-size: var(--fs-body);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .plan .kv-total {
   border-top: var(--stroke-hairline) solid var(--line);
 }
 .plan .kv-total dt {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 
 @media (max-width: 1180px) {
   .plan .plan-body {
     grid-template-columns: 220px minmax(0, 1fr);
-    gap: 24px;
+    gap: var(--space-xl);
   }
   .plan .ptable .col-num {
     width: 116px;
@@ -608,7 +608,7 @@
 }
 @media (max-width: 767px) {
   .plan {
-    gap: 20px;
+    gap: var(--space-20);
   }
   .plan .tbd {
     display: contents;
@@ -619,7 +619,7 @@
   .plan .triage {
     order: 2;
     margin-top: 0;
-    padding: 10px 12px 4px;
+    padding: var(--space-10) var(--space-md) var(--space-xs);
   }
   .plan .plan-body {
     order: 3;
@@ -633,9 +633,9 @@
   .plan .triage-table tr {
     display: grid;
     grid-template-columns: 30px 1fr;
-    column-gap: 8px;
-    row-gap: 8px;
-    padding: 12px 0;
+    column-gap: var(--space-sm);
+    row-gap: var(--space-sm);
+    padding: var(--space-md) 0;
     border-top: 1px solid var(--rule);
   }
   .plan .triage-table tr:first-child {
@@ -658,17 +658,17 @@
   }
   .plan .plan-body {
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: var(--space-lg);
   }
   .plan .rail {
     position: static;
   }
   .plan .rail-list {
     display: flex;
-    gap: 8px;
+    gap: var(--space-sm);
     overflow-x: auto;
     margin: 0 -16px;
-    padding: 0 16px 6px;
+    padding: 0 var(--space-lg) var(--space-6);
     scrollbar-width: none;
   }
   .plan .rail-list li {
@@ -686,9 +686,9 @@
   .plan .rail-btn {
     width: 138px;
     min-height: 44px;
-    padding: 8px;
+    padding: var(--space-sm);
     border: 1px solid var(--rule-strong);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     grid-template-columns: 24px 1fr;
   }
   .plan .rail-no {
@@ -698,7 +698,7 @@
   }
   .plan .rail-name {
     font-size: var(--fs-chart-label);
-    padding-top: 2px;
+    padding-top: var(--space-2);
   }
   .plan .is-next .rail-btn {
     border-color: var(--line);
@@ -723,9 +723,9 @@
   .plan .ptable tr {
     display: grid;
     grid-template-columns: 34px repeat(3, minmax(0, 1fr));
-    column-gap: 8px;
-    row-gap: 6px;
-    padding: 12px 0;
+    column-gap: var(--space-sm);
+    row-gap: var(--space-6);
+    padding: var(--space-md) 0;
     border-bottom: 1px solid var(--rule);
   }
   .plan .ptable td {
@@ -763,7 +763,7 @@
   }
   .plan .prow .rev-tri {
     display: block;
-    margin: 4px 0 0;
+    margin: var(--space-xs) 0 0;
   }
   .plan .ptable .col-num::before {
     content: attr(data-label);
@@ -773,18 +773,18 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-3);
-    font-weight: 500;
+    font-weight: var(--fw-medium);
   }
   .plan .pgroup {
     background: var(--ground-2);
     margin: 0 -16px;
-    padding: 12px 16px !important;
+    padding: var(--space-md) var(--space-lg) !important;
     border-bottom: 1px solid var(--line-2) !important;
   }
   .plan .prow.is-over {
     background: var(--red-soft);
     margin: 0 -16px;
-    padding-inline: 16px !important;
+    padding-inline: var(--space-lg) !important;
   }
   .plan .prow.is-empty .col-name {
     grid-column: 1 / -1;
@@ -794,7 +794,7 @@
   }
   .plan .assign-btn {
     margin: -4px 0;
-    padding: 4px 0;
+    padding: var(--space-xs) 0;
     min-height: 44px;
   }
   .plan .assign-input {
@@ -803,12 +803,12 @@
     height: 44px;
   }
   .plan .ghost {
-    margin: 6px 0 0;
+    margin: var(--space-6) 0 0;
     min-height: 44px;
   }
   .plan .grp-sub {
     display: block;
-    margin: 2px 0 0 22px;
+    margin: var(--space-2) 0 0 22px;
   }
   .plan .plegend {
     display: none;
@@ -820,13 +820,13 @@
 .plan .plan-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: var(--space-xl);
   align-items: start;
 }
 .plan .plan-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--space-20);
   min-width: 0;
 }
 
@@ -837,7 +837,7 @@
   overflow: hidden;
 }
 .plan .ptoolbar {
-  padding: 12px 14px;
+  padding: var(--space-md) 14px;
   border-bottom: 1px solid var(--card-border);
   background: var(--surface);
 }
@@ -845,17 +845,17 @@
   display: none;
 }
 .plan .ptable thead th {
-  padding: 10px 12px;
+  padding: var(--space-10) var(--space-md);
   background: var(--surface-2);
   border-bottom: 1px solid var(--card-border);
   color: var(--ink-3);
 }
 .plan .ptable td {
-  padding: 10px 12px;
+  padding: var(--space-10) var(--space-md);
   border-bottom-color: var(--card-border);
 }
 .plan .ptable .col-pos {
-  padding-left: 16px;
+  padding-left: var(--space-lg);
 }
 .plan .ptable .col-avail {
   padding-right: 14px;
@@ -889,7 +889,7 @@
   margin: -3px 0;
 }
 .plan .plegend {
-  padding: 12px 16px 14px;
+  padding: var(--space-md) var(--space-lg) 14px;
   border-top: 1px solid var(--card-border);
   background: var(--surface-2);
 }
@@ -898,34 +898,34 @@
 .plan .plan-summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--space-lg);
   min-width: 0;
 }
 .plan .insp-card {
-  padding: 16px 18px 18px;
+  padding: var(--space-lg) 18px 18px;
 }
 .plan .insp-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .plan .insp-title {
   margin: 0;
   font-size: var(--fs-body);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.005em;
   color: var(--ink);
 }
 .plan .insp-status {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 12px 0 4px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0 var(--space-xs);
+  padding: var(--space-sm) var(--space-10);
+  border-radius: var(--radius-sm);
   font-size: var(--fs-body);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
 }
 .plan .insp-status.is-good {
   background: var(--good-soft);
@@ -936,13 +936,13 @@
   color: var(--red);
 }
 .plan .insp-list {
-  margin: 8px 0 0;
+  margin: var(--space-sm) 0 0;
 }
 .plan .insp-list > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-md);
   min-height: 34px;
   border-bottom: 1px solid var(--card-border);
   font-size: var(--fs-body);
@@ -955,16 +955,16 @@
 }
 .plan .insp-list dd {
   margin: 0;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
 }
 .plan .insp-total {
-  margin-top: 4px;
-  padding-top: 6px;
+  margin-top: var(--space-xs);
+  padding-top: var(--space-6);
   border-top: 1px solid var(--rule-strong);
 }
 .plan .insp-total dt {
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--ink);
 }
 .plan .split-band .tbd-state {
@@ -988,10 +988,10 @@
 
 @media (max-width: 767px) {
   .plan .plan-grid {
-    gap: 16px;
+    gap: var(--space-lg);
   }
   .plan .hero-kpi.tbd {
-    padding: 18px 16px 14px;
+    padding: 18px var(--space-lg) 14px;
   }
   .plan .hero-top {
     flex-direction: column;
@@ -1005,14 +1005,14 @@
     height: 44px;
   }
   .plan .ptable-wrap.card {
-    border-radius: 12px;
+    border-radius: var(--radius-sheet);
   }
   .plan .triage {
     order: 0;
-    padding: 12px 14px 4px;
+    padding: var(--space-md) 14px var(--space-xs);
   }
   .plan .ptable tr {
-    padding: 10px 12px;
+    padding: var(--space-10) var(--space-md);
   }
   .plan .ptable td {
     padding: 0;
@@ -1027,8 +1027,8 @@
 /* Inspector status: every line that applies, worst first. */
 .plan .insp-status {
   display: grid;
-  gap: 6px;
-  margin: 12px 0 4px;
+  gap: var(--space-6);
+  margin: var(--space-md) 0 var(--space-xs);
   padding: 0;
   list-style: none;
   background: none;
@@ -1036,11 +1036,11 @@
 .plan .insp-status li {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-10);
+  border-radius: var(--radius-sm);
   font-size: var(--fs-body);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
   line-height: 1.35;
 }
 .plan .insp-status li svg {
@@ -1064,15 +1064,15 @@
 .plan .split-band .sb-note {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
-  margin: 10px 0 0;
+  gap: var(--space-6);
+  margin: var(--space-10) 0 0;
   font-size: var(--fs-chart-label);
   line-height: 1.4;
   color: var(--ink-3);
 }
 .plan .split-band .sb-note svg {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--space-2);
 }
 .plan .split-band .sb-comparison {
   display: block;
@@ -1090,18 +1090,18 @@
 .plan .pgroup .grp-toggle {
   display: inline-flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-sm);
   max-width: 100%;
   text-align: left;
 }
 .plan .pgroup .grp-toggle > svg {
   flex: none;
-  margin-top: 8px;
+  margin-top: var(--space-sm);
 }
 .plan .pgroup .grp-text {
   display: grid;
   min-width: 0;
-  padding-block: 6px;
+  padding-block: var(--space-6);
   text-align: left;
 }
 .plan .pgroup .grp-title {
@@ -1110,7 +1110,7 @@
 .plan .pgroup .grp-sub {
   margin: 0;
   font-size: var(--fs-chart-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--ink-3);
 }
 .plan .pgroup .group-none {
@@ -1122,7 +1122,7 @@
 .plan .pempty {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   font-size: var(--fs-body);
   color: var(--ink-3);
 }
@@ -1137,10 +1137,10 @@
 .plan .assign-note {
   display: grid;
   justify-items: end;
-  gap: 4px;
-  margin-top: 6px;
+  gap: var(--space-xs);
+  margin-top: var(--space-6);
   font-size: var(--fs-chart-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   line-height: 1.35;
   text-align: right;
   white-space: normal;
@@ -1148,23 +1148,23 @@
 }
 .plan .assign-note button {
   min-height: 32px;
-  padding: 0 4px;
+  padding: 0 var(--space-xs);
   font-size: var(--fs-chart-label);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 @media (max-width: 767px) {
   .plan .hero-kpi.is-negative.tbd {
-    padding: 12px 14px 10px;
+    padding: var(--space-md) 14px var(--space-10);
   }
   .plan .hero-kpi.is-negative .hero-fig {
     font-size: var(--fs-figure);
   }
   .plan .pgroup .grp-text {
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-2);
   }
   .plan .pgroup .grp-sub {
     display: block;
@@ -1182,17 +1182,17 @@
 .plan .pm-layout {
   margin: 0;
   font-size: var(--fs-body);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
   color: var(--ink-2);
 }
 .plan .hero-month {
   text-transform: none;
   letter-spacing: 0;
   font-family: inherit;
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
 }
 .plan .insp-month {
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--ink-3);
 }
 .plan .pmulti-scroll {
@@ -1213,7 +1213,7 @@
 .plan .ptable-multi .col-pos {
   width: 48px;
   padding-left: 14px;
-  padding-right: 4px;
+  padding-right: var(--space-xs);
 }
 .plan .ptable-multi .col-name {
   width: 26%;
@@ -1224,45 +1224,45 @@
 }
 .plan .ptable-multi .col-num {
   width: auto;
-  padding-inline: 8px;
+  padding-inline: var(--space-sm);
 }
 .plan .ptable-multi .pm-first {
   border-left: 1px solid var(--card-border);
 }
 .plan .ptable-multi .pm-head {
-  padding: 8px 12px 6px;
+  padding: var(--space-sm) var(--space-md) var(--space-6);
   border-left: 1px solid var(--card-border);
   text-align: left;
   vertical-align: bottom;
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .plan .ptable-multi .pm-head .pm-month {
   display: block;
   font-size: var(--fs-table);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.005em;
   color: var(--ink);
 }
 .plan .ptable-multi .pm-head.is-now .pm-month::after {
   content: 'laufend';
-  margin-left: 8px;
+  margin-left: var(--space-sm);
   padding: 1px 7px;
   border-radius: var(--radius-md);
   background: var(--good-soft);
   color: var(--on-good-soft);
   font-size: var(--fs-label);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   letter-spacing: 0.02em;
 }
 .plan .ptable-multi .pm-tba {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--space-2);
   font-size: var(--fs-chart-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--ink-2);
 }
 .plan .ptable-multi .pm-tba b {
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
@@ -1271,7 +1271,7 @@
   color: var(--red);
 }
 .plan .ptable-multi .pm-cols th {
-  padding: 6px 8px 8px;
+  padding: var(--space-6) var(--space-sm) var(--space-sm);
   border-top: 0;
 }
 .plan .ptable-multi thead tr:first-child th {
@@ -1294,7 +1294,7 @@
   white-space: normal;
 }
 .plan .ptable-multi .col-avail {
-  padding-right: 8px;
+  padding-right: var(--space-sm);
 }
 .plan .ptable-multi .pname {
   white-space: normal;
@@ -1303,15 +1303,15 @@
 .income-targets-source {
   color: var(--ink-3);
   font-size: var(--fs-meta);
-  margin: 8px 0;
+  margin: var(--space-sm) 0;
 }
 .income-targets-gap {
   color: var(--red);
 }
 .income-targets-bars {
   display: grid;
-  gap: 6px;
-  margin: 12px 0;
+  gap: var(--space-6);
+  margin: var(--space-md) 0;
 }
 .income-targets-bars > div {
   height: var(--bar-progress);
@@ -1330,7 +1330,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
   width: 100%;
   min-height: 44px;
   text-align: left;
@@ -1351,8 +1351,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding-block: 8px;
+  gap: var(--space-md);
+  padding-block: var(--space-sm);
 }
 .cover-all-controls select {
   /* Keep .select's 100% (compressible): width:auto sized the page to the longest option. */
@@ -1371,7 +1371,7 @@
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--red);
   cursor: pointer;
@@ -1387,7 +1387,7 @@
 
 .plan-detail {
   display: grid;
-  gap: 20px;
+  gap: var(--space-20);
 }
 .plan-detail .kform {
   max-width: 640px;
@@ -1396,7 +1396,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
 }
 .plan-detail-nav a {
   display: inline-flex;
@@ -1404,27 +1404,27 @@
   min-height: 44px;
 }
 .plan-budget-money {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-md);
   color: var(--ink-2);
   font-size: var(--fs-body);
 }
 .plan-budget-money summary {
   min-height: 44px;
   cursor: pointer;
-  padding-block: 12px;
+  padding-block: var(--space-md);
 }
 .plan-budget-money summary:focus-visible {
   outline: 2px solid var(--line);
   outline-offset: 2px;
 }
 .plan-budget-money ul {
-  margin-block: 0 12px;
+  margin-block: 0 var(--space-md);
 }
 .cover-missing {
   color: var(--red);
 }
 .cover-missing p {
-  margin-block: 8px;
+  margin-block: var(--space-sm);
 }
 .cover-missing a {
   display: inline-flex;
@@ -1435,8 +1435,8 @@
 .plan-create {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px;
+  gap: var(--space-sm);
+  padding: var(--space-md);
   border-top: 1px solid var(--rule);
 }
 .plan-add {
@@ -1445,12 +1445,12 @@
 }
 .plan .plan-add-row td {
   grid-column: 1 / -1;
-  padding: 0 12px;
+  padding: 0 var(--space-md);
 }
 
 /* Compact grouped worksheet, owner 12.10.2026 (#441). */
 .sheet:has(> .plan) {
-  row-gap: 12px;
+  row-gap: var(--space-md);
 }
 .sheet:has(> .plan) > .registers {
   margin-top: 0;
@@ -1458,7 +1458,7 @@
 .plan,
 .plan .plan-main,
 .plan .plan-grid {
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .plan .plan-topbar {
   position: sticky;
@@ -1466,12 +1466,12 @@
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
   background: var(--surface);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
-  padding: 4px 8px;
+  padding: var(--space-xs) var(--space-sm);
   font-size: var(--fs-body);
 }
 .plan .plan-popover {
@@ -1481,9 +1481,9 @@
 .plan .plan-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 32px;
-  padding: 4px 10px;
+  padding: var(--space-xs) var(--space-10);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
   white-space: nowrap;
@@ -1505,21 +1505,21 @@
 /* "Zu verteilen" is the lead figure of the Plan head (owner decision 18.10.2026): T2 display,
    the largest figure here; the label in T9 lettering. Green above 0, red only below. */
 .plan .plan-popover summary.plan-tba {
-  gap: 10px;
-  padding: 2px 14px;
+  gap: var(--space-10);
+  padding: var(--space-2) 14px;
 }
 .plan .plan-tba-label {
   font-family: var(--font-tech);
   font-size: var(--fs-label);
   line-height: var(--lh-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .plan .plan-tba strong {
   font-size: var(--fs-display);
   line-height: var(--lh-display);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
@@ -1552,7 +1552,7 @@
   left: 0;
   z-index: 6;
   width: min(640px, 100%);
-  padding: 16px;
+  padding: var(--space-lg);
   background: var(--raised);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
@@ -1578,8 +1578,8 @@
 }
 .plan .ptoolbar {
   position: relative;
-  gap: 8px;
-  padding: 4px 12px;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-md);
   min-height: 40px;
 }
 .plan .quick-assign-actions {
@@ -1588,7 +1588,7 @@
 }
 .plan .quick-assign-actions .plan-popover-content {
   display: grid;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .plan .quick-assign-actions summary {
   border-radius: var(--radius-md);
@@ -1596,7 +1596,7 @@
 .plan .plan-grid-head {
   display: flex;
   justify-content: space-between;
-  padding: 0 12px;
+  padding: 0 var(--space-md);
 }
 .plan .plan-grid-head .btn,
 .plan .plan-add {
@@ -1604,16 +1604,16 @@
   height: 28px;
 }
 .plan .ptable thead th {
-  padding: 4px 12px;
+  padding: var(--space-xs) var(--space-md);
 }
 .plan .ptable .prow td {
   height: 40px;
-  padding: 3px 12px;
+  padding: 3px var(--space-md);
   vertical-align: middle;
 }
 .plan .ptable .pgroup td {
   height: 36px;
-  padding: 0 12px;
+  padding: 0 var(--space-md);
 }
 .plan .ptable .pgroup:not(:first-child) td {
   border-top: 1px solid var(--rule-strong);
@@ -1643,7 +1643,7 @@
 .plan .ptable .pbar,
 .plan .pbar:has(.pbar-tick) {
   height: 3px;
-  margin: 2px 0 0;
+  margin: var(--space-2) 0 0;
   max-width: none;
 }
 .plan .pbar-tick,
@@ -1665,10 +1665,10 @@
 }
 .plan .plan-add-row td {
   height: 28px;
-  padding: 0 12px;
+  padding: 0 var(--space-md);
 }
 .plan .plan-create {
-  padding: 4px 12px;
+  padding: var(--space-xs) var(--space-md);
 }
 .plan .assign-btn,
 .plan .ghost,
@@ -1677,7 +1677,7 @@
 }
 .plan .ghost {
   display: inline-flex;
-  margin: 0 0 0 4px;
+  margin: 0 0 0 var(--space-xs);
 }
 @media (max-width: 767px) {
   html:has(.plan .ptoolbar) {
@@ -1707,7 +1707,7 @@
   .plan .ptable tr,
   .plan .prow:has(.plan-select) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: 4px 12px;
+    padding: var(--space-xs) var(--space-md);
   }
   .plan .ptable .col-name {
     grid-column: 1 / -1;
@@ -1731,7 +1731,7 @@
     box-shadow: none;
   }
   .plan .ptable .pgroup:not(:first-child) {
-    margin-top: 12px;
+    margin-top: var(--space-md);
     border-top: 1px solid var(--rule-strong);
   }
   .plan .pgroup .grp-title {
@@ -1774,8 +1774,8 @@
 
 @media (min-width: 768px) {
   .sheet:has(> .plan) {
-    padding-top: 12px;
-    row-gap: 4px;
+    padding-top: var(--space-md);
+    row-gap: var(--space-xs);
   }
   .plan .ptoolbar {
     padding-block: 0;
@@ -1783,7 +1783,7 @@
   }
   .plan .ptable .prow td {
     height: 32px;
-    padding-block: 2px;
+    padding-block: var(--space-2);
   }
   .plan .plan-select {
     min-height: 24px;
@@ -1799,7 +1799,7 @@
 
 @media (min-width: 768px) {
   .sheet:has(> .plan) > .titleblock .tb-cell {
-    padding-block: 8px;
+    padding-block: var(--space-sm);
   }
 }
 
@@ -1828,7 +1828,7 @@
 @media (max-width: 767px) {
   .plan .ghost {
     display: block;
-    margin: 4px 0 0 auto;
+    margin: var(--space-xs) 0 0 auto;
     max-width: 100%;
   }
 }
@@ -1842,9 +1842,9 @@
 .plan .inspector-fold-title,
 .plan .inspector-section > summary {
   min-height: 44px;
-  padding: 12px 16px;
+  padding: var(--space-md) var(--space-lg);
   cursor: pointer;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .plan .inspector-section {
   border-top: 1px solid var(--card-border);
@@ -1861,7 +1861,7 @@
   flex-wrap: wrap;
 }
 .plan .inspector-selection {
-  padding: 16px;
+  padding: var(--space-lg);
 }
 .plan .inspector-head,
 .plan .inspector-menu,
@@ -1869,7 +1869,7 @@
 .plan .quick-assign-inline [role='group'] {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .plan .inspector-head h2 {
   margin: 0;
@@ -1928,7 +1928,7 @@
 @media (min-width: 1180px) {
   .plan .plan-grid {
     grid-template-columns: minmax(0, 1fr) 320px;
-    column-gap: 16px;
+    column-gap: var(--space-lg);
   }
   .plan .plan-inspector {
     position: sticky;
@@ -2014,7 +2014,7 @@
 .plan .plan-inspector summary {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   list-style: none;
 }
 .plan .plan-inspector summary::-webkit-details-marker {
@@ -2033,18 +2033,18 @@
 }
 .plan .plan-inspector .rail {
   position: static;
-  padding: 0 16px 16px;
+  padding: 0 var(--space-lg) var(--space-lg);
 }
 .plan .plan-inspector .plan-budget-money > ul {
   margin: 0;
-  padding: 0 16px 16px 40px;
+  padding: 0 var(--space-lg) var(--space-lg) 40px;
   color: var(--ink-2);
 }
 .plan .inspector-selection .inspector-section {
-  margin: 16px -16px 0;
+  margin: var(--space-lg) -16px 0;
 }
 .plan .inspector-selection .inspector-menu {
-  padding: 0 16px 8px;
+  padding: 0 var(--space-lg) var(--space-sm);
 }
 .plan .inspector-head {
   flex-wrap: nowrap;
@@ -2053,7 +2053,7 @@
 }
 .plan .inspector-head h2 {
   min-width: 0;
-  padding-top: 8px;
+  padding-top: var(--space-sm);
   line-height: 1.25;
 }
 .plan .inspector-head .inspector-close {
@@ -2062,10 +2062,10 @@
   padding: 0;
 }
 .plan .inspector-target {
-  margin-top: 4px;
+  margin-top: var(--space-xs);
 }
 .plan .inspector-target .panel-h {
-  margin-bottom: 2px;
+  margin-bottom: var(--space-2);
 }
 .plan .inspector-target .panel-sub {
   margin: 0;
@@ -2074,7 +2074,7 @@
   appearance: none;
   display: block;
   height: var(--bar-progress);
-  margin: 8px 0 6px;
+  margin: var(--space-sm) 0 var(--space-6);
   border: 0;
   border-radius: var(--radius-xs);
   overflow: hidden;
@@ -2106,11 +2106,11 @@
 .plan .plan-inspector .quick-assign-inline .btn {
   flex: 1 1 auto;
   justify-content: center;
-  padding-inline: 8px;
+  padding-inline: var(--space-sm);
   white-space: nowrap;
 }
 .plan .inspector-selection .insp-list + .quick-assign-inline {
-  margin-top: 12px;
+  margin-top: var(--space-md);
 }
 
 .plan .plan-automatic {
@@ -2161,7 +2161,7 @@
 .plan .plan-chip-scroll {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
   width: 100%;
   flex-wrap: wrap;
@@ -2172,13 +2172,13 @@
 .plan .ptable-zero .group-heading {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 .plan .ptable-zero .group-heading .plan-add {
   flex-shrink: 0;
   min-width: 28px;
-  padding-inline: 4px;
+  padding-inline: var(--space-xs);
 }
 .plan .ptable-zero .pgroup .grp-toggle {
   min-width: 0;
@@ -2199,12 +2199,12 @@
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr) minmax(0, 3fr);
   grid-template-rows: 24px 4px;
-  column-gap: 6px;
+  column-gap: var(--space-6);
   align-items: center;
 }
 .plan .ptable-zero .col-num {
   width: 108px;
-  padding-inline: 8px;
+  padding-inline: var(--space-sm);
 }
 .plan .ptable-zero .prow .plan-select {
   grid-column: 1;
@@ -2228,7 +2228,7 @@
   text-align: right;
   font-size: var(--fs-chart-label);
   color: var(--ink-3);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .plan .spending-status.neg-alert {
   color: var(--red);
@@ -2263,7 +2263,7 @@
   }
   .plan .plan-topbar {
     display: block;
-    padding: 4px;
+    padding: var(--space-xs);
     flex-wrap: nowrap;
   }
   .plan .plan-chip-scroll {
@@ -2288,7 +2288,7 @@
   }
   .plan .ptable-zero thead tr {
     display: block;
-    padding: 0 8px;
+    padding: 0 var(--space-sm);
   }
   .plan .ptable-zero thead .col-name {
     display: block;
@@ -2304,7 +2304,7 @@
   .plan .ptable-zero .pgroup {
     border-radius: var(--radius-md);
     background: var(--surface-2);
-    padding: 0 8px !important;
+    padding: 0 var(--space-sm) !important;
     row-gap: 0;
   }
   .plan .ptable-zero .pgroup .col-name {
@@ -2312,7 +2312,7 @@
   }
   .plan .ptable-zero .pgroup .col-num {
     font-size: var(--fs-chart-label);
-    padding-bottom: 6px;
+    padding-bottom: var(--space-6);
   }
   .plan .ptable-zero .pgroup .col-num::before,
   .plan .ptable-zero .prow .col-num::before {
@@ -2321,8 +2321,8 @@
   .plan .ptable-zero .prow:not(.is-empty) {
     grid-template-columns: 44px minmax(0, 1fr) auto;
     grid-template-rows: 44px 20px 4px;
-    gap: 0 8px;
-    padding: 0 8px 6px !important;
+    gap: 0 var(--space-sm);
+    padding: 0 var(--space-sm) var(--space-6) !important;
   }
   .plan .ptable-zero .prow .col-name {
     display: contents;
@@ -2347,13 +2347,13 @@
     z-index: 1;
   }
   .plan .ptable-zero .col-avail .ghost {
-    margin: 0 4px 0 0;
+    margin: 0 var(--space-xs) 0 0;
   }
   .plan .plan-available {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: var(--space-xs);
     min-height: 44px;
     margin: 0;
     font-size: var(--fs-body);
@@ -2395,12 +2395,12 @@
   left: 0;
   z-index: 6;
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
   min-width: 240px;
   max-width: min(360px, calc(100vw - 32px));
   max-height: calc(100dvh - 220px);
   overflow-y: auto;
-  padding: 8px;
+  padding: var(--space-sm);
   background: var(--raised);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
@@ -2409,17 +2409,17 @@
 }
 .plan .plan-menu-group {
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
 }
 .plan .plan-menu-group + .plan-menu-group,
 .plan .plan-menu-sep {
-  margin-top: 6px;
-  padding-top: 6px;
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
   border: 0;
   border-top: 1px solid var(--rule-strong);
 }
 .plan .plan-menu-heading {
-  padding: 2px 10px;
+  padding: var(--space-2) var(--space-10);
   font-family: var(--font-tech);
   font-size: var(--fs-label);
   letter-spacing: 0.06em;
@@ -2433,10 +2433,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
   width: 100%;
   min-height: 36px;
-  padding: 4px 10px;
+  padding: var(--space-xs) var(--space-10);
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -2456,7 +2456,7 @@
 }
 .plan .plan-menu-item[aria-pressed='true'] {
   background: var(--surface-2);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .plan .plan-menu-selected {
   margin-inline-start: auto;
@@ -2467,7 +2467,7 @@
   cursor: not-allowed;
 }
 .plan .plan-menu-reason {
-  padding: 0 10px 4px;
+  padding: 0 var(--space-10) var(--space-xs);
   font-size: var(--fs-meta);
   color: var(--ink-2);
 }
@@ -2504,7 +2504,7 @@
   grid-row: 1;
   font-family: var(--font-tech);
   font-size: var(--fs-measure);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   text-transform: uppercase;
 }
 .plan .band-number {
@@ -2580,7 +2580,7 @@
   grid-row: 1;
   font-family: var(--font-ui);
   font-size: var(--fs-body);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   text-transform: none;
 }
 .plan .ptable-zero .pmulti .spending-status {
@@ -2596,7 +2596,7 @@
   display: block;
   color: var(--ink-3);
   font-size: var(--fs-label);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   line-height: 1.2;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -2608,7 +2608,7 @@
   .plan .ptable-zero .pmulti .col-name {
     grid-template-columns: minmax(0, 1.75fr) 24px minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: 28px 4px;
-    padding-top: 4px;
+    padding-top: var(--space-xs);
   }
   .plan .ptable-zero .pmulti .spending-status {
     grid-column: 4;
@@ -2619,7 +2619,7 @@
     grid-row: 2;
   }
   .plan .ptable-zero .pmulti .col-num {
-    padding-inline: 8px;
+    padding-inline: var(--space-sm);
   }
   .plan .pmulti .col-num > .band-total {
     white-space: nowrap;
@@ -2655,7 +2655,7 @@
 @media (max-width: 767px) {
   .plan .ptable-zero .pmulti:not(.is-empty) {
     grid-template-rows: 44px auto 44px 20px 4px;
-    padding-bottom: 4px !important;
+    padding-bottom: var(--space-xs) !important;
   }
   .plan .pmulti .band-parent {
     grid-column: 1 / -1;
@@ -2670,8 +2670,8 @@
     grid-row: 2;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    padding-bottom: 4px;
+    gap: var(--space-sm);
+    padding-bottom: var(--space-xs);
   }
   .plan .band-parent-totals .band-total::before {
     content: attr(data-label);
@@ -2728,7 +2728,7 @@
     flex: none;
     min-width: 44px;
     min-height: 44px;
-    padding: 4px;
+    padding: var(--space-xs);
     border: 1px solid var(--rule-strong);
     border-radius: var(--radius-md);
     background: var(--surface);
@@ -2766,10 +2766,10 @@
     inset-inline: 16px;
     bottom: calc(var(--tabbar-h) + var(--fab-gap) + var(--fab-size) + 8px);
     display: grid;
-    gap: 8px;
+    gap: var(--space-sm);
     max-height: calc(100dvh - var(--tabbar-h) - var(--fab-gap) - var(--fab-size) - 32px);
     overflow-y: auto;
-    padding: 12px;
+    padding: var(--space-md);
     border: 1px solid var(--rule-strong);
     border-radius: var(--radius-md);
     background: var(--raised);
@@ -2780,7 +2780,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .plan .plan-selection-bar p {
     margin: 0;
@@ -2793,7 +2793,7 @@
 
 @media (min-width: 768px) {
   .plan .pmulti-scroll:has(> .ptable-zero) {
-    padding-inline-end: 4px;
+    padding-inline-end: var(--space-xs);
   }
 }
 
@@ -2813,7 +2813,7 @@
   display: flex;
   align-items: center;
   cursor: pointer;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 /* One native table; compact phone columns keep all metadata available in the booking cell. */
 .plan .activity-table {
@@ -2825,13 +2825,13 @@
 }
 .plan .activity-table th,
 .plan .activity-table td {
-  padding: 4px 8px;
+  padding: var(--space-xs) var(--space-sm);
   text-align: left;
   vertical-align: top;
   overflow-wrap: anywhere;
 }
 .plan .activity-table th {
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   color: var(--ink-2);
   border-bottom: 1px solid var(--rule-strong);
 }
@@ -2886,7 +2886,7 @@
 @media (max-width: 599px) {
   .plan .activity-table th,
   .plan .activity-table td {
-    padding-inline: 4px;
+    padding-inline: var(--space-xs);
   }
   .plan .activity-table .activity-amount {
     width: 7.25rem;
@@ -2915,7 +2915,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 
 /* Shareable category filters (#589); the existing budget figures and actions stay authoritative. */
@@ -2924,8 +2924,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
 }
 .plan-category-search {
   flex: 1 1 120px;
@@ -2942,7 +2942,7 @@
 }
 .plan-filter-segments button {
   min-width: 44px;
-  padding-inline: 6px;
+  padding-inline: var(--space-6);
   font-size: var(--fs-meta);
 }
 .plan-filter-segments .has-overspending:not([aria-pressed='true']) {
@@ -2954,7 +2954,7 @@
 }
 .plan-filter-cover,
 .plan-filter-empty {
-  padding: 12px;
+  padding: var(--space-md);
 }
 .plan .plan-filterbar .plan-menu-panel {
   left: auto;
@@ -2984,12 +2984,12 @@
 
 .plan-filter-scope {
   margin: 0;
-  padding: 0 12px 8px;
+  padding: 0 var(--space-md) var(--space-sm);
   color: var(--ink-2);
   font-size: var(--fs-meta);
 }
 .plan-uncategorized {
-  padding: 12px;
+  padding: var(--space-md);
 }
 .plan-uncategorized table {
   width: 100%;
@@ -2997,7 +2997,7 @@
 }
 .plan-uncategorized th,
 .plan-uncategorized td {
-  padding: 8px;
+  padding: var(--space-sm);
   text-align: left;
   border-bottom: 1px solid var(--rule);
 }
@@ -3042,7 +3042,7 @@
    remain outside the scroll container. Phone/coarse controls retain their 44px rules. */
 @media (min-width: 1180px) and (pointer: fine) {
   .plan-month .plan-main {
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .plan-month .plan-topbar {
     padding-block: 0;

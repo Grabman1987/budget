@@ -333,7 +333,7 @@
   margin: var(--space-md) 0 var(--space-xs);
   font-family: var(--font-tech);
   font-size: var(--fs-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--ink-2);
@@ -366,7 +366,7 @@
   align-items: center;
   min-height: var(--touch);
   font-size: var(--fs-meta);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .payments-reference-detail .panel-actions {
   flex-wrap: wrap;
