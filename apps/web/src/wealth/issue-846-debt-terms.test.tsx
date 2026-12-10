@@ -24,7 +24,7 @@ it('offers the existing terms editor for missing terms and never fabricates a pa
     ],
   } as unknown as DebtsView;
   const result = render(<DebtTermsPrompt view={view} />);
-  expect(screen.getByRole('region', { name: 'Fehlende Kreditkonditionen' }).textContent).toContain(
+  expect(screen.getByRole('region', { name: 'Konditionen ergänzen' }).textContent).toContain(
     'Tilgungsdatum nicht verfügbar',
   );
   expect(
