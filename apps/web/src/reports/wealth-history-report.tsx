@@ -127,6 +127,9 @@ function Body({ history }: { history: NetWorthHistory }) {
     <>
       <section className="card rf-card rf-wide" aria-labelledby="wh-title">
         <div className="tbd-head">
+          <span className="bp-section-no" aria-hidden="true">
+            1
+          </span>
           <h2 id="wh-title">Nettovermögen · {text}</h2>
           <span className="tbd-state">
             <span className={rising ? 'ok' : 'ink'} data-testid="wh-state">
@@ -184,9 +187,12 @@ function Body({ history }: { history: NetWorthHistory }) {
             'Die Linie zeigt das tägliche Nettovermögen. Die Kontotypen bleiben in der Struktur vollständig aufgeschlüsselt.'}
         </p>
       </section>
-      {REDESIGN_ENABLED && <WealthMonthlyBridge period={history.period} />}
+      {REDESIGN_ENABLED && <WealthMonthlyBridge period={history.period} no={2} />}
       <section className="card rf-card rf-wide" aria-labelledby="wh-structure">
         <div className="tbd-head">
+          <span className="bp-section-no" aria-hidden="true">
+            {REDESIGN_ENABLED ? 3 : 2}
+          </span>
           <h2 id="wh-structure">Struktur</h2>
         </div>
         <div

@@ -416,3 +416,15 @@
   gap: var(--space-sm) var(--space-md);
   margin: var(--space-md) 0 0;
 }
+
+/* A head that carries a Blueprint position number outside a SectionCard: number, title, then
+   the state at the far end. Unlayered and prefixed with :root so it wins over the head rules of
+   every page stylesheet, layered or lazily loaded. */
+:root :has(> .bp-section-no):not(.bp-section-heading) {
+  align-items: center;
+  justify-content: flex-start;
+  column-gap: var(--space-sm);
+}
+:root :not(.bp-section-heading) > .bp-section-no + :is(h2, h3) {
+  margin-right: auto;
+}

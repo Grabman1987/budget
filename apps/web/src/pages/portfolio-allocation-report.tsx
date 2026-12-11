@@ -128,6 +128,9 @@ function AllocationBody({ data }: { data: AllocationReport }) {
     <>
       <section className="prep-card" aria-labelledby="alloc-title">
         <div className="tbd-head">
+          <span className="bp-section-no" aria-hidden="true">
+            1
+          </span>
           <h2 id="alloc-title">
             <Term>Allokation</Term> · Woraus das Portfolio besteht
           </h2>
@@ -178,6 +181,9 @@ function AllocationBody({ data }: { data: AllocationReport }) {
       </section>
       <section className="prep-card" aria-labelledby="alloc-soll-title">
         <div className="tbd-head">
+          <span className="bp-section-no" aria-hidden="true">
+            2
+          </span>
           <h2 id="alloc-soll-title">Soll und Ist über die Zeit</h2>
         </div>
         {data.history ? (

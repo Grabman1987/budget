@@ -179,6 +179,9 @@ function SavingsBody({
         <section className="tr-card" aria-labelledby="savings-title">
           {!REDESIGN_ENABLED && <BookRuleMetric code="R17" />}
           <div className="tbd-head">
+            <span className="bp-section-no" aria-hidden="true">
+              1
+            </span>
             <h2 id="savings-title">
               <Term>Sparquote</Term> · {periodName(period, window)}
             </h2>
@@ -284,6 +287,9 @@ function SavingsBody({
 
         <section className="tr-card" aria-labelledby="age-title">
           <div className="tbd-head">
+            <span className="bp-section-no" aria-hidden="true">
+              2
+            </span>
             <h2 id="age-title">Geldalter</h2>
             {now && (
               <span className="tbd-state">
@@ -356,6 +362,9 @@ function SavingsBody({
       >
         <section className="tr-card" aria-labelledby="years-title">
           <div className="tbd-head">
+            <span className="bp-section-no" aria-hidden="true">
+              3
+            </span>
             <h2 id="years-title">Je Jahr</h2>
           </div>
           <ReportTable
