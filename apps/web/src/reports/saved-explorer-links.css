@@ -2,7 +2,7 @@
   min-width: 0;
 }
 .saved-explorer-links h2 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-sm);
   font-size: var(--fs-headline);
 }
 .saved-explorer-links p {
@@ -11,16 +11,16 @@
 .saved-explorer-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .saved-explorer-chips a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   min-width: 44px;
   min-height: 44px;
   max-width: 100%;
-  padding: 4px 12px;
+  padding: var(--space-xs) var(--space-md);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
   color: var(--ink);

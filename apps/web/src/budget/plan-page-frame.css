@@ -39,7 +39,7 @@
   list-style: none;
   border: var(--stroke-hairline) solid var(--rule-strong);
   border-radius: var(--radius-md);
-  font-weight: 550;
+  font-weight: var(--fw-semibold);
 }
 .plan-v2-page .plan-v2-view > summary::marker,
 .plan-v2-page .plan-v2-view > summary::before,

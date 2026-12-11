@@ -1,12 +1,12 @@
 [data-budget-redesign='1'] .r11-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--space-md);
   min-width: 0;
 }
 [data-budget-redesign='1'] .r11-body .sr-card {
   min-width: 0;
-  padding: 12px 16px;
+  padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   box-shadow: none;
@@ -14,25 +14,25 @@
 [data-budget-redesign='1'] .r11-body h2 {
   font-size: var(--fs-title);
   line-height: var(--lh-title);
-  margin-block: 0 12px;
+  margin-block: 0 var(--space-md);
 }
 [data-budget-redesign='1'] .r11-body .r8-body-disclosure > summary {
   min-height: 44px;
   align-content: center;
-  padding-block: 8px;
+  padding-block: var(--space-sm);
   border-block: 1px solid var(--rule);
   cursor: pointer;
   color: var(--ink-2);
 }
 [data-budget-redesign='1'] .r11-bullets {
   display: grid;
-  gap: 12px;
+  gap: var(--space-md);
 }
 [data-budget-redesign='1'] .r11-bullet {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   font-size: var(--fs-table);
 }
 [data-budget-redesign='1'] .r11-bullet-value {
@@ -80,7 +80,7 @@
   cursor: pointer;
 }
 [data-budget-redesign='1'] .r11-chart-table {
-  margin-block-start: 12px;
+  margin-block-start: var(--space-md);
   overflow-x: auto;
 }
 [data-budget-redesign='1'] .r11-table {
@@ -89,7 +89,7 @@
   font-size: var(--fs-table);
 }
 [data-budget-redesign='1'] .r11-table :is(th, td) {
-  padding: 8px;
+  padding: var(--space-sm);
   border-block-end: 1px solid var(--rule);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -135,7 +135,7 @@
 @media (max-width: 767px) {
   [data-budget-redesign='1'] .r11-bullet {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    gap: var(--space-xs);
   }
   [data-budget-redesign='1'] .r11-bullet-value {
     text-align: left;
@@ -153,9 +153,9 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-sm);
     min-height: 52px;
-    padding-block: 8px;
+    padding-block: var(--space-sm);
     border-block-end: 1px solid var(--rule);
     font-size: var(--fs-table);
   }
@@ -208,7 +208,7 @@
 }
 @media (max-width: 767px) {
   [data-budget-redesign='1'] .r11-accuracy .accuracy-bars {
-    gap: 8px;
+    gap: var(--space-sm);
   }
   [data-budget-redesign='1'] .r11-accuracy .accuracy-bar-track {
     height: 136px;

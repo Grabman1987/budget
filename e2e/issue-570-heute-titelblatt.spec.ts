@@ -79,7 +79,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }) => {
       await page.goto('/?period=payday');
       if (redesign) {
-        await expect(page.locator('.hv-number')).toHaveText(['1', '2', '3', '4', '5']);
+        await expect(page.locator('.bp-section-no')).toHaveText(['1', '2', '3', '4', '5']);
         await page.getByRole('link', { name: 'Kennzahlen', exact: true }).click();
       }
       if (!redesign)

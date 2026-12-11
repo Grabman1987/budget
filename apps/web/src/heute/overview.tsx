@@ -5,6 +5,9 @@ import {
   Segmented,
   RevisionTriangle,
   BudgetStateMark,
+  ActionLink,
+  SectionCard,
+  StatusChip,
 } from '@budget/ui';
 import { addDays } from '@budget/domain';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
@@ -207,6 +210,27 @@ function Card({
   titleAside?: ReactNode;
   className?: string | undefined;
 }) {
+  const link = aside ?? (
+    <ActionLink as={DetailLink} kind={kind}>
+      {kind === 'pace' ? 'Pace' : kind === 'forecast' ? 'Prognose' : 'Alle'}
+    </ActionLink>
+  );
+  // Numbered sections are Blueprint section cards; the unnumbered wealth card is a hero.
+  if (number)
+    return (
+      <SectionCard
+        no={number}
+        title={title}
+        headingId={`hv-${kind}-title`}
+        titleAside={titleAside}
+        link={link}
+        density="compact"
+        className={`hv-card hv-${kind} ${className}`}
+        data-card={kind}
+      >
+        {children}
+      </SectionCard>
+    );
   return (
     <section
       className={`hv-card hv-${kind} ${className}`}
@@ -215,21 +239,10 @@ function Card({
     >
       <div className="hv-card-head">
         <div className="hv-card-title">
-          <h2 id={`hv-${kind}-title`}>
-            {number && (
-              <span className="hv-number" aria-hidden="true">
-                {number}
-              </span>
-            )}
-            {title}
-          </h2>
+          <h2 id={`hv-${kind}-title`}>{title}</h2>
           {titleAside}
         </div>
-        {aside ?? (
-          <DetailLink kind={kind}>
-            {kind === 'pace' ? 'Pace' : kind === 'forecast' ? 'Prognose' : 'Alle'} →
-          </DetailLink>
-        )}
+        {link}
       </div>
       {children}
     </section>
@@ -532,15 +545,17 @@ export function HeuteOverview({
             title="Fällig"
             kind="due"
             aside={
-              <DetailLink kind="due" className={uncovered ? 'hv-uncovered' : undefined}>
-                {data ? (
-                  <BudgetStateMark state={uncovered ? 'open' : 'met'}>
+              data ? (
+                <DetailLink kind="due" className="hv-due-link">
+                  <StatusChip state={uncovered ? 'due' : 'ok'}>
                     {uncovered} von {outflows.length} ohne Deckung auf dem Konto
-                  </BudgetStateMark>
-                ) : (
-                  'Alle →'
-                )}
-              </DetailLink>
+                  </StatusChip>
+                </DetailLink>
+              ) : (
+                <ActionLink as={DetailLink} kind="due">
+                  Alle
+                </ActionLink>
+              )
             }
           >
             {!data ? (

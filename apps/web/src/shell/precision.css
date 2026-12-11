@@ -549,6 +549,15 @@ button {
 .acct-group-bar .acct-amount.is-neg {
   color: var(--red);
 }
+/* Blueprint: a negative balance is a fact, not a warning. Card, loan and cash balances keep their
+   minus in ink; red stays with the pill on budget and investment accounts below zero. */
+:root:has([data-budget-redesign='1']) .acct-amount.is-neg:not(.is-pill) {
+  color: var(--ink-2);
+}
+:root:has([data-budget-redesign='1']) .acct-group-bar .acct-amount.is-neg:not(.is-pill),
+:root:has([data-budget-redesign='1']) .acct-cash.is-neg {
+  color: var(--ink-3);
+}
 .app.is-collapsed .sidebar-scroll {
   display: none;
 }

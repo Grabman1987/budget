@@ -1,5 +1,5 @@
 .plan-year {
-  padding: 28px 32px 72px;
+  padding: 28px var(--space-gutter) 72px;
   min-width: 0;
 }
 .plan-year.plan-year-v2 {
@@ -33,7 +33,7 @@
   }
 }
 .year-planning {
-  margin-bottom: 32px;
+  margin-bottom: var(--space-gutter);
   overflow: hidden;
 }
 .year-planning .seg button {
@@ -42,36 +42,36 @@
 .event-check {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
   overflow-wrap: anywhere;
 }
 .event-actions {
   display: flex;
-  gap: 12px;
+  gap: var(--space-md);
   align-items: center;
   flex-wrap: wrap;
-  margin-top: 12px;
+  margin-top: var(--space-md);
 }
 .event-form > fieldset {
   border: 0;
   padding: 0;
   display: grid;
-  gap: 16px;
+  gap: var(--space-lg);
   min-width: 0;
 }
 .event-months {
   border: 1px solid var(--rule);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 12px;
+  gap: var(--space-sm);
+  padding: var(--space-md);
 }
 .event-months label {
   min-height: 44px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .year-sheet {
   overflow: hidden;
@@ -80,8 +80,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 20px 24px 12px;
+  gap: var(--space-lg);
+  padding: var(--space-20) var(--space-xl) var(--space-md);
   flex-wrap: wrap;
 }
 .year-toolbar h2 {
@@ -95,7 +95,7 @@
 .year-note {
   color: var(--ink-2);
   font-size: var(--fs-body);
-  padding: 0 24px 16px;
+  padding: 0 var(--space-xl) var(--space-lg);
   margin: 0;
   max-width: 72ch;
 }
@@ -111,7 +111,7 @@
 }
 .year-table th,
 .year-table td {
-  padding: 12px;
+  padding: var(--space-md);
   border-bottom: 1px solid var(--rule);
   white-space: nowrap;
   text-align: right;
@@ -130,7 +130,7 @@
 .year-table thead th {
   background: var(--surface-2);
   font-family: var(--font-label, 'Barlow Semi Condensed', sans-serif);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--ink-2);
 }
 .year-table thead th:first-child,
@@ -139,21 +139,21 @@
 .year-table tfoot th,
 .year-table tfoot td {
   background: var(--surface-2);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .year-table tbody th {
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .year-table abbr {
   text-decoration: none;
 }
 .year-table .category-icon {
-  margin-right: 6px;
+  margin-right: var(--space-6);
 }
 .year-group button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   border: 0;
   background: transparent;
   color: inherit;
@@ -173,7 +173,7 @@
 }
 .year-end {
   border-left: 1px solid var(--rule-strong);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .year-amount {
   white-space: nowrap;
@@ -192,20 +192,20 @@
   left: 0;
   bottom: 100%;
   width: min(32rem, 70vw);
-  padding: 8px 12px;
+  padding: var(--space-sm) var(--space-md);
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--rule-strong);
   border-radius: var(--r-sm);
   font-size: var(--fs-label);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   white-space: normal;
 }
 .year-totals {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px 40px;
-  padding: 20px 24px;
+  gap: var(--space-20) 40px;
+  padding: var(--space-20) var(--space-xl);
   margin: 0;
   border-top: 1px solid var(--rule-strong);
 }
@@ -214,13 +214,13 @@
   font-size: var(--fs-body);
 }
 .year-totals dd {
-  margin: 6px 0 0;
+  margin: var(--space-6) 0 0;
   font-size: var(--fs-figure);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
 }
 .year-empty {
-  padding: 16px 24px 24px;
+  padding: var(--space-lg) var(--space-xl) var(--space-xl);
 }
 .year-phone {
   display: none;
@@ -233,11 +233,11 @@
     padding: 0;
   }
   .year-planning {
-    margin-bottom: 8px;
+    margin-bottom: var(--space-sm);
   }
   .year-toolbar {
-    padding: 4px 16px;
-    gap: 8px;
+    padding: var(--space-xs) var(--space-lg);
+    gap: var(--space-sm);
   }
   .year-toolbar h2 {
     font-size: var(--fs-body);
@@ -252,7 +252,7 @@
     padding-inline: 7px;
   }
   .year-note {
-    padding: 0 16px 8px;
+    padding: 0 var(--space-lg) var(--space-sm);
     font-size: var(--fs-meta);
   }
   .year-desktop,
@@ -272,8 +272,8 @@
   .year-phone-total {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
-    padding: 12px 16px;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-lg);
     border-bottom: 1px solid var(--rule);
     align-items: baseline;
   }
@@ -284,7 +284,7 @@
     overflow-wrap: anywhere;
   }
   .year-phone-row .category-icon {
-    margin-right: 4px;
+    margin-right: var(--space-xs);
   }
   .year-phone-group {
     margin: 0;
@@ -293,41 +293,41 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     width: 100%;
-    gap: 8px;
+    gap: var(--space-sm);
     text-align: left;
-    padding: 12px 16px;
+    padding: var(--space-md) var(--space-lg);
     min-height: 48px;
     background: var(--surface-2);
     color: var(--ink);
     border: 0;
     border-bottom: 1px solid var(--rule);
     font: inherit;
-    font-weight: 620;
+    font-weight: var(--fw-strong);
     cursor: pointer;
   }
   .year-phone-summary > span:first-child {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-6);
     overflow-wrap: anywhere;
   }
   .year-phone-total {
     background: var(--surface-2);
   }
   .year-phone-annual summary {
-    padding: 16px;
+    padding: var(--space-lg);
     min-height: 48px;
     cursor: pointer;
   }
   .year-phone-annual h3 {
     margin: 0;
-    padding: 12px 16px;
+    padding: var(--space-md) var(--space-lg);
     font-size: var(--fs-body);
     background: var(--surface-2);
   }
   .year-totals {
-    padding: 16px;
-    gap: 16px;
+    padding: var(--space-lg);
+    gap: var(--space-lg);
     display: grid;
   }
 }
@@ -335,7 +335,7 @@
 /* Calendar-year scenario: existing monthly values and local event selection. */
 .year-scenario-lead {
   margin: 0;
-  padding: 8px 24px;
+  padding: var(--space-sm) var(--space-xl);
 }
 .year-scenario-lead dt {
   color: var(--ink-2);
@@ -345,20 +345,20 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  margin: 8px 0;
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0;
   font-size: var(--fs-display);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .year-scenario-lead .seg {
   flex-shrink: 0;
   font-size: var(--fs-body);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .year-scenario-lead .seg button {
-  padding-inline: 8px;
+  padding-inline: var(--space-sm);
 }
 .year-event-controls {
   position: relative;
@@ -374,14 +374,14 @@
 }
 .year-event-controls .year-events > summary {
   width: calc(100% - 176px);
-  padding: 16px;
+  padding: var(--space-lg);
 }
 .year-scenario-context {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px 24px;
-  padding: 0 24px 16px;
+  gap: var(--space-sm) var(--space-xl);
+  padding: 0 var(--space-xl) var(--space-lg);
   color: var(--ink-2);
 }
 .year-scenario-context strong {
@@ -392,12 +392,12 @@
   flex-basis: 100%;
 }
 .year-scenario-chart {
-  padding: 0 24px;
+  padding: 0 var(--space-xl);
   min-width: 0;
 }
 .year-chart-low {
   color: var(--ink-2);
-  margin-block: 8px 16px;
+  margin-block: var(--space-sm) var(--space-lg);
   font-size: var(--fs-meta);
 }
 .year-events,
@@ -408,9 +408,9 @@
 .year-instructions > summary {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
-  padding: 8px 24px;
+  padding: var(--space-sm) var(--space-xl);
   cursor: pointer;
 }
 .year-events > summary:focus-visible,
@@ -427,15 +427,15 @@
 }
 .year-event-list {
   padding: 0;
-  margin: 0 24px 16px;
+  margin: 0 var(--space-xl) var(--space-lg);
   list-style: none;
 }
 .year-event-list > li {
   display: grid;
   grid-template-columns: minmax(9ch, auto) minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 12px;
-  padding-block: 8px;
+  gap: var(--space-md);
+  padding-block: var(--space-sm);
   border-top: 1px solid var(--rule);
 }
 .year-event-list small {
@@ -453,25 +453,25 @@
 @media (max-width: 767px) {
   .year-scenario-lead,
   .year-scenario-chart {
-    padding-inline: 16px;
+    padding-inline: var(--space-lg);
   }
   .year-scenario-lead {
     padding-block: 0;
   }
   .year-scenario-lead dd {
-    margin-block: 4px;
+    margin-block: var(--space-xs);
   }
   .year-scenario-context {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding-inline: 16px;
-    padding-bottom: 4px;
-    gap: 4px 8px;
+    padding-inline: var(--space-lg);
+    padding-bottom: var(--space-xs);
+    gap: var(--space-xs) var(--space-sm);
     font-size: var(--fs-meta);
   }
   .year-scenario-context > span {
     display: grid;
-    gap: 4px;
+    gap: var(--space-xs);
     overflow-wrap: anywhere;
   }
   .year-scenario-context > small,
@@ -481,13 +481,13 @@
   }
   .year-events > summary,
   .year-instructions > summary {
-    padding-inline: 16px;
+    padding-inline: var(--space-lg);
   }
   .year-event-list {
-    margin-inline: 16px;
+    margin-inline: var(--space-lg);
   }
   .year-chart-low {
-    margin-block: 4px 8px;
+    margin-block: var(--space-xs) var(--space-sm);
   }
   .year-event-list > li {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -603,7 +603,7 @@
 }
 .plan-year-v2 .year-event-controls .year-events > summary {
   font-size: var(--fs-table);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   min-height: var(--touch);
 }
 .plan-year-v2 .year-event-controls .year-events > .year-note {
@@ -789,7 +789,7 @@
 .plan-year-v2 .year-end-annotation {
   font-size: var(--fs-chart-label);
   fill: var(--ink);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 @media (max-width: 767px) {
   .plan-year-v2 .year-reference-chart-panel .year-toolbar {

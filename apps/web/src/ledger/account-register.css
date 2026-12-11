@@ -211,7 +211,7 @@
     color: var(--ink-2);
     font-size: var(--fs-meta);
     line-height: var(--lh-meta);
-    font-weight: 400;
+    font-weight: var(--fw-regular);
     overflow: hidden;
     white-space: nowrap;
   }
@@ -258,7 +258,7 @@
     font-size: var(--fs-meta);
     line-height: var(--lh-meta);
     color: var(--ink-2);
-    font-weight: 500;
+    font-weight: var(--fw-medium);
   }
 }
 
@@ -281,7 +281,7 @@
   .kacct-register .ktx.ktx-account tr.is-upcoming {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'payee amount' 'cat run' 'date status';
-    gap: 4px 8px;
+    gap: var(--space-xs) var(--space-sm);
   }
   .ktx-account .is-upcoming .kx-payee {
     min-width: 0;

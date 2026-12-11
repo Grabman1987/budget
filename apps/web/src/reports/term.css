@@ -1,7 +1,7 @@
 .term-trigger {
   min-width: 44px;
   min-height: 44px;
-  padding: 0 2px;
+  padding: 0 var(--space-2);
   border: 0;
   background: transparent;
   color: inherit;
@@ -15,7 +15,7 @@
 .term-trigger:focus-visible {
   outline: 2px solid var(--line);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .term-popover {
   position: fixed;
@@ -24,9 +24,9 @@
   width: min(36ch, calc(100vw - 32px));
   max-height: calc(100dvh - 16px);
   overflow: auto;
-  padding: 12px 16px;
+  padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--rule-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--card-shadow);

@@ -8,7 +8,7 @@
 .contacts-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .contacts-title > h2 {
   min-width: 0;
@@ -17,19 +17,19 @@
 .contact-select-outlay {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
 }
 .contact-receipt-allocation {
   display: grid;
-  gap: 8px;
-  padding-block: 8px;
+  gap: var(--space-sm);
+  padding-block: var(--space-sm);
   border-bottom: 1px solid var(--rule);
 }
 .contacts-statement {
   display: grid;
-  gap: 16px;
-  padding-block: 16px;
+  gap: var(--space-lg);
+  padding-block: var(--space-lg);
 }
 .contacts-statement > .btn {
   justify-self: start;
@@ -53,8 +53,8 @@
 .contacts-page .ptoolbar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-block: 16px;
+  gap: var(--space-md);
+  margin-block: var(--space-lg);
 }
 .contacts-page .spacer {
   flex: 1;
@@ -66,12 +66,12 @@
 .contacts-table th {
   text-align: left;
   font-family: var(--font-tech);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--ink-3);
 }
 .contacts-table td,
 .contacts-table th {
-  padding: 8px;
+  padding: var(--space-sm);
   border-bottom: 1px solid var(--rule);
 }
 .contacts-table .num,
@@ -90,16 +90,16 @@
 .contacts-closed-history summary {
   cursor: pointer;
   min-height: 44px;
-  padding-block: 10px;
+  padding-block: var(--space-10);
 }
 .contacts-table small {
   display: block;
   color: var(--ink-2);
-  margin-top: 4px;
+  margin-top: var(--space-xs);
 }
 .contacts-form {
   display: grid;
-  gap: 16px;
+  gap: var(--space-lg);
 }
 .contacts-form h2,
 .contacts-form h3,
@@ -108,15 +108,15 @@
 }
 .contacts-balance {
   font-size: var(--fs-figure);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
 }
 .contacts-balance span {
   display: block;
   font-size: var(--fs-table);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .contacts-receipt {
-  padding-block: 16px;
+  padding-block: var(--space-lg);
   border-block: 1px solid var(--rule);
 }
 @media (max-width: 600px) {
@@ -125,7 +125,7 @@
   }
   .contacts-table td,
   .contacts-table th {
-    padding: 6px;
+    padding: var(--space-6);
   }
   .contacts-table td:last-child {
     font-size: var(--fs-label);
@@ -158,7 +158,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .contacts-note {
   color: var(--ink-2);
@@ -183,7 +183,7 @@
   right: 0;
   min-width: 220px;
   display: grid;
-  padding: 4px;
+  padding: var(--space-xs);
   background: var(--raised);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
@@ -193,7 +193,7 @@
   display: flex;
   align-items: center;
   min-height: var(--touch);
-  padding: 6px 10px;
+  padding: var(--space-6) var(--space-10);
   border-radius: var(--radius-md);
   text-align: left;
   font-size: var(--fs-table);
@@ -215,7 +215,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
   justify-content: space-between;
 }
 .contact-section-tools [role='status'],
@@ -228,7 +228,7 @@
   display: block;
   width: 100%;
   min-height: 28px;
-  padding-block: 2px;
+  padding-block: var(--space-2);
   text-align: left;
   color: var(--ink);
   font-size: var(--fs-table);
@@ -296,7 +296,7 @@
   width: 1%;
   text-align: center;
   font-size: var(--fs-meta);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   color: var(--ink-2);
 }
 .contact-settle {
@@ -323,17 +323,17 @@
   padding-top: 14px;
   text-align: left;
   font-size: var(--fs-meta);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--ink-2);
 }
 .contact-copy-fallback {
   display: grid;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .contact-copy-fallback textarea {
   width: 100%;
   min-width: 0;
-  padding: 8px;
+  padding: var(--space-sm);
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--rule-strong);
@@ -342,7 +342,7 @@
 }
 .contact-source-status {
   display: grid;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 @media (max-width: 767px) {
   .contact-source {
@@ -358,12 +358,12 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-inline: 8px;
-  padding-inline: 8px;
-  border-radius: 8px;
+  margin-inline: var(--space-sm);
+  padding-inline: var(--space-sm);
+  border-radius: var(--radius-sm);
   color: var(--red);
   background: var(--red-soft);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 
 /* Tables never sit directly on the grid (DESIGN.md): white card, name and pencil side by side. */
@@ -383,7 +383,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 4px;
+  gap: 0 var(--space-xs);
 }
 .contact-name-cell .contact-review-hint {
   order: 3;
@@ -437,7 +437,7 @@
 }
 .contact-ledger :is(th, td),
 .report-table-scroll table.report-table.contact-ledger :is(th, td) {
-  padding: 4px 8px;
+  padding: var(--space-xs) var(--space-sm);
   vertical-align: middle;
   white-space: nowrap;
 }
@@ -479,7 +479,7 @@
   min-width: 28px;
   min-height: 28px;
   padding: 0;
-  margin-inline-start: 4px;
+  margin-inline-start: var(--space-xs);
 }
 .contact-ledger .contact-art {
   color: var(--ink-2);
@@ -500,13 +500,13 @@
 }
 .contact-ledger .contact-month-head td {
   overflow: visible;
-  padding-top: 12px;
+  padding-top: var(--space-md);
   font-size: var(--fs-meta);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--ink-2);
 }
 .contact-ledger .contact-foot :is(th, td) {
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .contact-ledger .contact-carry td {
   font-size: var(--fs-meta);
@@ -517,7 +517,7 @@
   white-space: nowrap;
 }
 .contact-ledger .contact-carry-link {
-  margin-inline-start: 8px;
+  margin-inline-start: var(--space-sm);
 }
 .contacts-sign-legend {
   margin: 0;
@@ -554,10 +554,10 @@
       'payee amount settle'
       'meta bal settle'
       'status status settle';
-    column-gap: 8px;
-    row-gap: 2px;
+    column-gap: var(--space-sm);
+    row-gap: var(--space-2);
     align-items: baseline;
-    padding: 6px 0;
+    padding: var(--space-6) 0;
     border-bottom: 1px solid var(--rule);
   }
   .contact-ledger tr.contact-row td,
@@ -633,7 +633,7 @@
   .contact-ledger tr.contact-month-head,
   .contact-ledger tr.contact-carry {
     display: block;
-    padding: 4px 0;
+    padding: var(--space-xs) 0;
   }
   .contact-ledger tr.contact-carry td:not(.c-date),
   .contact-ledger tr.contact-row td.c-gift {
@@ -646,13 +646,13 @@
   }
   .contact-ledger tr.contact-month-head td.c-date {
     display: block;
-    padding: 12px 0 4px;
+    padding: var(--space-md) 0 var(--space-xs);
   }
   .contact-ledger tr.contact-foot {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
-    column-gap: 8px;
-    padding: 6px 0;
+    column-gap: var(--space-sm);
+    padding: var(--space-6) 0;
     text-align: right;
   }
   .contact-ledger tr.contact-foot th {
@@ -689,7 +689,7 @@
 
 /* Contact detail: no empty bands between page header, view menu, "Zurück" and the contact name. */
 :root:has([data-budget-redesign='1']) .sheet:has(> .contacts-statement) {
-  gap: 8px;
+  gap: var(--space-sm);
 }
 :root:has([data-budget-redesign='1']) .contacts-statement {
   padding-block-start: 0;
@@ -702,7 +702,7 @@
 
 /* Quiet marker for a real-money contact row without payee or note (one line, no weight). */
 :root:has([data-budget-redesign='1']) .contact-ledger .contact-gap {
-  margin-left: 8px;
+  margin-left: var(--space-sm);
   color: var(--ink-2);
   font-size: var(--fs-meta);
   font-style: italic;
@@ -738,7 +738,7 @@
   gap: var(--space-2, 8px);
   align-items: baseline;
   cursor: pointer;
-  padding: 6px 0;
+  padding: var(--space-6) 0;
 }
 :root:has([data-budget-redesign='1']) .contact-merchant-name {
   overflow: hidden;
@@ -761,5 +761,5 @@
   margin: 0;
 }
 :root:has([data-budget-redesign='1']) .contact-summary-line.is-balance {
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }

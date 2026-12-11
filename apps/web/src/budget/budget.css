@@ -2,22 +2,22 @@
 
 .cat-bar {
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .cat-hidden-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   font-size: var(--fs-body);
   color: var(--ink-2);
 }
 .cat-help {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-sm);
 }
 .cat-pos {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-2);
 }
 .cat-grip {
   cursor: grab;
@@ -28,7 +28,7 @@
 }
 .cat-table .kc-num {
   width: 110px;
-  font-weight: 500;
+  font-weight: var(--fw-medium);
 }
 .kc-act {
   width: 1%;
@@ -58,7 +58,7 @@
 .cat-hidden {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .cat-unit {
   display: none;
@@ -74,37 +74,37 @@
 }
 .field-row > .field-label {
   font-size: var(--fs-body);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
   color: var(--ink-2);
 }
 .kform-set {
   display: grid;
   gap: 0;
   margin: 0;
-  padding: 12px 14px 0;
+  padding: var(--space-md) 14px 0;
   border: 1px solid var(--rule-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 .kform-set legend {
-  padding: 0 6px;
+  padding: 0 var(--space-6);
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .kform-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: var(--space-md);
 }
 .split-list {
   max-height: 320px;
   overflow-y: auto;
-  padding-bottom: 8px;
+  padding-bottom: var(--space-sm);
 }
 .split-row {
   display: grid;
   grid-template-columns: 24px 84px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
   border-bottom: 1px solid var(--rule);
   font-size: var(--fs-body);
@@ -131,7 +131,7 @@
   }
   .cat-unit {
     display: inline;
-    font-weight: 400;
+    font-weight: var(--fw-regular);
     color: var(--ink-3);
   }
   .cat-table .krow,
@@ -155,5 +155,5 @@
 
 /* Grouped form fields: the last input must not sit on the fieldset's bottom border. */
 :root:has([data-budget-redesign='1']) .kform-set {
-  padding-bottom: 12px;
+  padding-bottom: var(--space-md);
 }

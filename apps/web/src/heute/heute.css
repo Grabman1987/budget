@@ -22,8 +22,8 @@
       grid-auto-flow: column;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
-      padding-block: 4px;
+      gap: var(--space-lg);
+      padding-block: var(--space-xs);
     }
   }
   .heute {
@@ -42,16 +42,16 @@
   .heute-answer-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--space-md);
   }
   .heute-answer {
     min-width: 0;
     display: grid;
-    gap: 4px;
+    gap: var(--space-xs);
     align-content: start;
-    padding: 12px 16px;
+    padding: var(--space-md) var(--space-lg);
     border: 1px solid var(--card-border);
-    border-radius: 12px;
+    border-radius: var(--radius-sheet);
     background: var(--surface);
     box-shadow: var(--card-shadow);
   }
@@ -59,7 +59,7 @@
     margin: 0;
     font-size: var(--fs-title);
     line-height: 20px;
-    font-weight: 620;
+    font-weight: var(--fw-strong);
   }
   .heute-answer a {
     color: inherit;
@@ -76,7 +76,7 @@
     font: inherit;
     font-size: var(--fs-figure);
     line-height: 1.1;
-    font-weight: 640;
+    font-weight: var(--fw-strong);
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
@@ -93,7 +93,7 @@
   .heute-answer :is(a, button):focus-visible {
     outline: 2px solid var(--line);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
   }
   .heute-answer p {
     margin: 0;
@@ -106,8 +106,8 @@
     position: relative;
     height: var(--bar-progress);
     background: var(--good);
-    border-radius: 4px;
-    margin: 4px 0;
+    border-radius: var(--radius-xs);
+    margin: var(--space-xs) 0;
   }
   .heute-answer-fill {
     display: block;
@@ -132,13 +132,13 @@
     transform: translateX(-1px);
   }
   .heute-nearest-goal {
-    margin: 8px 0 0;
+    margin: var(--space-sm) 0 0;
     font-size: var(--fs-meta);
   }
   /* Kennzahlen (#571): label, value, bar and one context line; the explanation sits behind ⓘ. */
   .heute-kennzahl {
     grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 8px;
+    column-gap: var(--space-sm);
   }
   .heute-kennzahl > :not(h2, .heute-info) {
     grid-column: 1 / -1;
@@ -195,12 +195,12 @@
   @media (max-width: 767px) {
     .heute-answer-grid {
       grid-template-columns: minmax(0, 1fr);
-      gap: 8px;
+      gap: var(--space-sm);
     }
     .heute-answer {
       grid-template-columns: minmax(0, 1fr) auto;
-      gap: 4px 8px;
-      padding: 8px 12px;
+      gap: var(--space-xs) var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
     }
     .heute-answer h2 {
       align-self: center;
@@ -220,7 +220,7 @@
     .heute-kennzahl {
       grid-template-columns: minmax(0, 1fr) auto auto;
       align-items: center;
-      padding: 0 8px 0 12px;
+      padding: 0 var(--space-sm) 0 var(--space-md);
     }
     .heute-kennzahl
       > :not(
@@ -256,7 +256,7 @@
       display: block;
       grid-column: 1 / -1;
       order: 4;
-      padding-bottom: 8px;
+      padding-bottom: var(--space-sm);
     }
     .heute-kennzahl .heute-phone-only {
       display: inline;
@@ -280,12 +280,12 @@
     display: flex;
     align-items: start;
     justify-content: space-between;
-    gap: 24px;
+    gap: var(--space-xl);
   }
   .heute-lead-head h2 {
-    margin: 0 0 8px;
+    margin: 0 0 var(--space-sm);
     font-size: var(--fs-headline);
-    font-weight: 620;
+    font-weight: var(--fw-strong);
     line-height: 1.25;
   }
   .heute-lead-head p {
@@ -300,15 +300,15 @@
   .heute-anchor {
     display: block;
     max-width: 56ch;
-    margin-top: 6px;
+    margin-top: var(--space-6);
     font-size: var(--fs-body);
-    font-weight: 560;
+    font-weight: var(--fw-semibold);
     color: var(--ink);
   }
   .heute-month-note {
     display: flex;
     align-items: center;
-    gap: 4px 8px;
+    gap: var(--space-xs) var(--space-sm);
     flex-wrap: wrap;
     margin: 0;
     font-size: var(--fs-body);
@@ -331,7 +331,7 @@
     color: var(--ink);
     font-family: var(--font-body);
     font-size: var(--fs-dimension);
-    font-weight: 640;
+    font-weight: var(--fw-strong);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;
     line-height: 1;
@@ -339,7 +339,7 @@
   .heute-lead-figure small {
     color: var(--ink-2);
     font-size: var(--fs-figure);
-    font-weight: 600;
+    font-weight: var(--fw-semibold);
     letter-spacing: -0.01em;
   }
   .heute-lead-figure.is-negative,
@@ -356,7 +356,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: var(--space-xs);
     color: var(--ink-2);
     font-size: var(--fs-table);
     font-variant-numeric: tabular-nums;
@@ -378,15 +378,15 @@
   .heute-daily-budget button:focus-visible {
     outline: 2px solid var(--line);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
   }
   .heute-daily-help {
     position: absolute;
     z-index: 3;
     inset: 100% 0 auto;
-    padding: 10px 12px;
+    padding: var(--space-10) var(--space-md);
     border: 1px solid var(--rule-strong);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: var(--raised);
     color: var(--ink);
     box-shadow: var(--card-shadow);
@@ -398,7 +398,7 @@
   .heute-lead-figure:focus-visible {
     outline: 2px solid var(--line);
     outline-offset: 4px;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
   }
   .heute-chart {
     width: 100%;
@@ -427,7 +427,7 @@
   }
   .heute-chain-area {
     border-top: 1px solid var(--rule);
-    padding-top: 12px;
+    padding-top: var(--space-md);
   }
   .heute-chain-area .chain-inline {
     align-items: start;
@@ -436,16 +436,16 @@
     min-height: 44px;
   }
   .heute-note {
-    margin: 10px 0 0;
+    margin: var(--space-10) 0 0;
     color: var(--ink-3);
     font-size: var(--fs-meta);
   }
   .heute-breakdown {
-    margin-top: 12px;
+    margin-top: var(--space-md);
     border-top: 1px solid var(--rule);
   }
   .heute-breakdown h3 {
-    margin: 12px 0 2px;
+    margin: var(--space-md) 0 var(--space-2);
     font-size: var(--fs-body);
   }
   .heute-breakdown ul {
@@ -456,7 +456,7 @@
   .heute-breakdown li {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--space-md);
     padding: 9px 0;
     border-bottom: 1px solid var(--rule);
   }
@@ -474,7 +474,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-md);
   }
   .heute-detail-nav a {
     display: inline-flex;
@@ -482,7 +482,7 @@
     min-height: 44px;
   }
   .heute-dimension {
-    padding: 20px;
+    padding: var(--space-20);
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -495,13 +495,13 @@
     min-width: 0;
   }
   .heute-section .head {
-    margin-bottom: 12px;
+    margin-bottom: var(--space-md);
   }
   .heute-section .head a {
     display: inline-flex;
     min-height: 44px;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-2);
     color: var(--ink-2);
     text-decoration: none;
   }
@@ -512,8 +512,8 @@
   .heute-figures {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 22px;
-    margin: 0 0 8px;
+    gap: var(--space-sm) 22px;
+    margin: 0 0 var(--space-sm);
   }
   .heute-figure {
     display: grid;
@@ -536,7 +536,7 @@
   .heute-figure strong {
     color: var(--ink);
     font-size: var(--fs-figure);
-    font-weight: 640;
+    font-weight: var(--fw-strong);
     font-variant-numeric: tabular-nums;
   }
   .heute-figure:focus-visible {
@@ -547,17 +547,17 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 8px 16px;
-    padding: 10px 0;
+    gap: var(--space-sm) var(--space-lg);
+    padding: var(--space-10) 0;
     border-block: 1px solid var(--rule);
     font-variant-numeric: tabular-nums;
   }
   .heute-pace .heute-chart {
     min-width: 0;
-    margin-top: 12px;
+    margin-top: var(--space-md);
   }
   .heute-pace .legend {
-    margin-top: 8px;
+    margin-top: var(--space-sm);
   }
   .heute-alert {
     color: var(--red);
@@ -565,7 +565,7 @@
   .heute-good {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-xs);
     color: var(--line);
   }
   .heute-detail-grid {
@@ -581,13 +581,13 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    margin: 0 0 8px;
+    margin: 0 0 var(--space-sm);
     color: var(--line);
     font-size: var(--fs-body);
-    font-weight: 600;
+    font-weight: var(--fw-semibold);
   }
   .heute-net-composition {
-    margin-top: 12px;
+    margin-top: var(--space-md);
   }
   .heute-net-composition.is-nonpositive .chain-minus text {
     text-anchor: start;
@@ -615,7 +615,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 4px 12px;
+    gap: var(--space-xs) var(--space-md);
   }
   .he-envelope-main > div,
   .heute-rule > div,
@@ -627,7 +627,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 8px;
+    gap: var(--space-xs) var(--space-sm);
   }
   .he-envelope-main > strong,
   .heute-amount-status > strong,
@@ -640,7 +640,7 @@
   }
   .he-envelope-bar {
     height: var(--bar-progress);
-    margin: 8px 0 4px;
+    margin: var(--space-sm) 0 var(--space-xs);
     border: 1px solid var(--rule-strong);
     background: var(--ground-2);
   }
@@ -666,7 +666,7 @@
   }
   .heute-upcoming {
     grid-template-columns: 48px minmax(0, 1fr) auto;
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .heute-upcoming time {
     color: var(--ink-2);
@@ -699,7 +699,7 @@
   }
   .heute-amount-status > .btn {
     display: flex;
-    margin: 4px 0 0 auto;
+    margin: var(--space-xs) 0 0 auto;
   }
   .heute-amount-status > span {
     display: inline-flex;
@@ -712,12 +712,12 @@
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: baseline;
-    gap: 2px 9px;
-    margin-bottom: 10px;
+    gap: var(--space-2) 9px;
+    margin-bottom: var(--space-10);
   }
   .heute-check-counts > strong {
     font-size: var(--fs-display);
-    font-weight: 640;
+    font-weight: var(--fw-strong);
     font-variant-numeric: tabular-nums;
   }
   .heute-check-counts > span {
@@ -729,7 +729,7 @@
     height: var(--bar-stacked);
     grid-column: 1 / -1;
     gap: 3px;
-    margin: 2px 0 4px;
+    margin: var(--space-2) 0 var(--space-xs);
 
     opacity: var(--bar-tint);
   }
@@ -754,7 +754,7 @@
   .heute-check-counts p {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
+    gap: var(--space-xs) var(--space-md);
     grid-column: 1 / -1;
     margin: 0;
     color: var(--ink-2);
@@ -771,7 +771,7 @@
   .heute-state {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-xs);
     color: var(--ink-2);
     font-size: var(--fs-meta);
     white-space: nowrap;
@@ -781,7 +781,7 @@
   }
   .heute-booking {
     grid-template-columns: 12px minmax(0, 1fr) auto;
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .heute-booking-class {
     width: 9px;
@@ -802,7 +802,7 @@
     width: 100%;
   }
   .heute .rev-row > td {
-    padding-block: 12px;
+    padding-block: var(--space-md);
   }
   .heute .rev-act .btn {
     min-height: 44px;
@@ -826,12 +826,12 @@
   }
   @media (max-width: 767px) {
     .heute {
-      gap: 32px;
-      padding: 0 0 24px;
+      gap: var(--space-gutter);
+      padding: 0 0 var(--space-xl);
     }
     .heute-lead-head {
       align-items: center;
-      gap: 8px;
+      gap: var(--space-sm);
     }
     .heute-lead-head h2 {
       margin: 0;
@@ -841,7 +841,7 @@
       display: none;
     }
     .heute-lead-head .btn {
-      padding-inline: 6px;
+      padding-inline: var(--space-6);
       font-size: var(--fs-label);
     }
     .heute-lead-figure {
@@ -853,14 +853,14 @@
     .heute-main-grid,
     .heute-detail-grid {
       grid-template-columns: minmax(0, 1fr);
-      gap: 32px;
+      gap: var(--space-gutter);
     }
     .heute-net-worth {
       grid-column: auto;
     }
     .heute-figures {
       justify-content: space-between;
-      gap: 8px;
+      gap: var(--space-sm);
     }
     .heute-figure {
       min-width: 0;
@@ -877,7 +877,7 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 8px;
+      gap: var(--space-sm);
       text-align: left;
     }
     .heute-booking {
@@ -887,7 +887,7 @@
       grid-column: 2;
       display: flex;
       justify-content: space-between;
-      gap: 8px;
+      gap: var(--space-sm);
       text-align: left;
     }
     .heute .rev-table thead {
@@ -900,8 +900,8 @@
     .heute .rev-table tr {
       display: grid;
       grid-template-columns: 34px minmax(0, 1fr);
-      gap: 4px 8px;
-      padding: 10px 0;
+      gap: var(--space-xs) var(--space-sm);
+      padding: var(--space-10) 0;
       border-top: 1px solid var(--rule);
     }
     .heute .rev-table td {
@@ -918,20 +918,20 @@
   }
 }
 .heute-attention {
-  padding-block: 16px;
+  padding-block: var(--space-lg);
   border-block: 1px solid var(--rule);
 }
 .heute-attention h2 {
   font-size: var(--fs-title);
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-sm);
 }
 .attention-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding-block: 4px;
+  gap: var(--space-md);
+  padding-block: var(--space-xs);
   border-top: 1px solid var(--rule);
 }
 .attention-remaining > summary,
@@ -944,7 +944,7 @@
   cursor: pointer;
 }
 .heute-view-preferences label {
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .attention-proposals {
   flex-basis: 100%;
@@ -964,7 +964,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
+  gap: var(--space-xs) var(--space-lg);
 }
 .attention-row a {
   display: inline-flex;
@@ -987,7 +987,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-md);
   color: var(--red);
 }
 .attention-envelopes a {
@@ -999,8 +999,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  padding-block: 12px;
+  gap: var(--space-sm) var(--space-20);
+  padding-block: var(--space-md);
   border-block: 1px solid var(--rule);
 }
 .heute-wealth-chart {
@@ -1061,7 +1061,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .heute-more > .btn {
   width: 100%;
@@ -1069,8 +1069,8 @@
 }
 #heute-more-content:not([hidden]) {
   display: grid;
-  gap: 32px;
-  margin-top: 24px;
+  gap: var(--space-gutter);
+  margin-top: var(--space-xl);
 }
 @media (max-width: 767px) {
   .heute-lead-head {
@@ -1080,7 +1080,7 @@
     flex-wrap: wrap;
   }
   .heute-wealth-line {
-    gap: 4px 12px;
+    gap: var(--space-xs) var(--space-md);
   }
   .heute-wealth-line a {
     font-size: var(--fs-body);
@@ -1105,13 +1105,13 @@
 
 .forecast-step-labels {
   list-style: none;
-  margin: 12px 0 0;
+  margin: var(--space-md) 0 0;
   padding: 0;
 }
 .forecast-step-labels li {
   display: flex;
-  gap: 12px;
-  padding: 4px 0;
+  gap: var(--space-md);
+  padding: var(--space-xs) 0;
   font-size: var(--fs-chart-label);
 }
 .forecast-step-labels span {
@@ -1127,7 +1127,7 @@
 }
 
 .heute-finance-check {
-  padding: 16px;
+  padding: var(--space-lg);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-sheet);
   background: var(--surface);
@@ -1147,7 +1147,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .heute-compact-forecast-head h2 {
   margin: 0;
@@ -1160,8 +1160,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px;
-  margin: 8px 0;
+  gap: var(--space-xs);
+  margin: var(--space-sm) 0;
   font-size: var(--fs-body);
 }
 .heute-forecast-low strong {
@@ -1296,7 +1296,7 @@
   color: var(--ink);
   font-family: var(--font-body);
   font-size: var(--fs-dimension);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -1576,7 +1576,7 @@
     min-width: 0;
   }
   .heute--redesign.heute-explanation .heute-breakdown li {
-    gap: 8px 16px;
+    gap: var(--space-sm) var(--space-lg);
     flex-wrap: wrap;
   }
   .heute--redesign.heute-explanation .heute-dimension {

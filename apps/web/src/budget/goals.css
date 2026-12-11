@@ -33,7 +33,7 @@
 }
 .plan.goals .goals-summary {
   font-size: var(--fs-table);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
   color: var(--ink-2);
 }
 .plan.goals .ptable .col-cat {
@@ -50,21 +50,21 @@
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 8px;
+  gap: var(--space-6) var(--space-sm);
   font-size: var(--fs-table);
 }
 .plan.goals .goal-name {
-  font-weight: 580;
+  font-weight: var(--fw-semibold);
 }
 .plan.goals .prow.is-reached .goal-name {
-  font-weight: 500;
+  font-weight: var(--fw-medium);
 }
 .plan.goals .col-missing,
 .plan.goals .col-rate {
-  font-weight: 640;
+  font-weight: var(--fw-strong);
 }
 .plan.goals .col-rate {
-  font-weight: 640;
+  font-weight: var(--fw-strong);
 }
 .plan.goals .lg-tick {
   margin-left: 0;
@@ -92,7 +92,7 @@
   /* Stacked row: position and name on top, then a labelled two-column grid of figures. */
   .plan.goals .ptable tr {
     grid-template-columns: 34px repeat(2, minmax(0, 1fr));
-    row-gap: 8px;
+    row-gap: var(--space-sm);
   }
   .plan.goals .ptable .col-name {
     grid-column: 2 / -1;
@@ -115,7 +115,7 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-3);
-    font-weight: 500;
+    font-weight: var(--fw-medium);
   }
   .plan.goals .ptable .col-cat {
     grid-column: 2;
@@ -162,7 +162,7 @@
   }
   .plan.goals .pname {
     min-height: 44px;
-    padding-block: 4px;
+    padding-block: var(--space-xs);
   }
   .plan.goals .pname .goal-name {
     overflow-wrap: anywhere;
@@ -189,7 +189,7 @@
   white-space: normal;
   margin-block-start: var(--space-xs);
   font-size: var(--fs-label);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   color: var(--ink-2);
 }
 .plan.goals .goal-future-projection > span {

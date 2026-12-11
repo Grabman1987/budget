@@ -78,7 +78,7 @@ export async function expectHeuteVisualReady(page: Page) {
   const redesign = (await page.locator('[data-budget-redesign="1"]').count()) === 1;
   if (redesign) {
     await expect(page.getByTestId('heute-lead-value')).toHaveText('−1.549,21 €');
-    await expect(page.locator('.hv-grid .hv-number')).toHaveText(['1', '2', '3', '4', '5']);
+    await expect(page.locator('.hv-grid .bp-section-no')).toHaveText(['1', '2', '3', '4', '5']);
     await expect(page.getByTestId('liquidity-chart')).toBeVisible();
     await expect(page.getByTestId('heute-wealth-history')).toBeVisible();
     await page.evaluate(() => document.fonts.ready);

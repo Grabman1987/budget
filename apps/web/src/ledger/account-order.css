@@ -2,7 +2,7 @@
 .order-controls {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-2);
   white-space: nowrap;
 }
 .order-controls .icon-btn {
@@ -50,6 +50,6 @@
   }
   [data-budget-redesign='1']:has(.settings-accounts-v2) .topbar-inner {
     flex-wrap: wrap;
-    padding-block: 8px;
+    padding-block: var(--space-sm);
   }
 }

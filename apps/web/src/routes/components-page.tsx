@@ -30,6 +30,7 @@ import { formatEuro } from '@budget/domain/money';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState, type CSSProperties } from 'react';
 import { ChartPrimitivesShowcase } from './bauteile-charts';
+import { BlueprintShowcase } from './bauteile-blueprint';
 import { AppLink } from '../shell/app-link';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { StatusCell } from '../ledger/booking-cells';
@@ -522,6 +523,10 @@ function ComponentsPage() {
       <section aria-labelledby="diagramme" id="diagramme">
         <SectionHead id="diagramme" title="Diagramm-Bausteine" detail={8} />
         <ChartPrimitivesShowcase />
+      </section>
+      <section aria-labelledby="blueprint" id="blueprint-bauteile">
+        <SectionHead id="blueprint" title="Blueprint-Bauteile" detail={9} />
+        <BlueprintShowcase />
       </section>
       <p className="dev-note">
         <Link to="/dev/diagramme">Diagramm-Spike</Link> · <Link to="/">Start</Link>

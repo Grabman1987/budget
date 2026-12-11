@@ -1,5 +1,5 @@
 import { cents, formatDecimal, type AccountLiquidityResult } from '@budget/domain';
-import { Button, maskMoneyText, useAmountPrivacy } from '@budget/ui';
+import { Button, SectionCard, maskMoneyText, useAmountPrivacy } from '@budget/ui';
 import { Fragment, useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { ReportTable } from './report-table';
@@ -96,15 +96,23 @@ export function AccountLiquidityTable({
   if (!result) return null;
   if (result.incomplete)
     return (
-      <section className="account-liquidity card rf-wide" aria-labelledby="account-liquidity-title">
-        <h2 id="account-liquidity-title">Liquidität je Konto</h2>
+      <SectionCard
+        no={2}
+        title="Liquidität je Konto"
+        headingId="account-liquidity-title"
+        className="account-liquidity rf-wide"
+      >
         <p role="alert">Kontoliquidität unvollständig: Wechselkurs fehlt.</p>
-      </section>
+      </SectionCard>
     );
   const accounts = result.withoutExpectedInflows.accounts;
   return (
-    <section className="account-liquidity card rf-wide" aria-labelledby="account-liquidity-title">
-      <h2 id="account-liquidity-title">Liquidität je Konto</h2>
+    <SectionCard
+      no={2}
+      title="Liquidität je Konto"
+      headingId="account-liquidity-title"
+      className="account-liquidity rf-wide"
+    >
       <p>
         Bis Gehalt + 30 Tage · ohne erwartete Eingänge · ohne Stellschrauben. Dispo ist kein
         Guthaben.
@@ -115,11 +123,11 @@ export function AccountLiquidityTable({
       >
         <thead>
           <tr>
-            <th>Konto</th>
-            <th>Stand heute</th>
-            <th>Tiefster Stand ohne erwartete Eingänge</th>
-            <th>Tiefpunkt am</th>
-            <th>Engpass ab</th>
+            <th className="tech">Konto</th>
+            <th className="tech">Stand heute</th>
+            <th className="tech">Tiefster Stand ohne erwartete Eingänge</th>
+            <th className="tech">Tiefpunkt am</th>
+            <th className="tech">Engpass ab</th>
           </tr>
         </thead>
         <tbody>
@@ -213,6 +221,6 @@ export function AccountLiquidityTable({
       {result.variableSpendingUnassigned && (
         <p>Die variable Monatsplanung ist keinem Konto zugeordnet und nur im Haushalt enthalten.</p>
       )}
-    </section>
+    </SectionCard>
   );
 }

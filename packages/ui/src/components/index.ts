@@ -1,4 +1,24 @@
 export { AmountInput, type AmountInputProps } from './amount-input';
+export {
+  ActionLink,
+  Amount,
+  ChartAnnotation,
+  PageHeader,
+  PeriodStepper,
+  SectionCard,
+  StatHero,
+  StatusChip,
+  type AmountProps,
+  type AmountSize,
+  type AmountTone,
+  type ChartAnnotationProps,
+  type PageHeaderProps,
+  type PeriodStepperProps,
+  type SectionCardProps,
+  type StatHeroProps,
+  type StatusChipProps,
+  type StatusChipState,
+} from './blueprint';
 export { Button, type ButtonProps } from './button';
 export { CLASS_LABEL, ClassSwatch, ClassTag, type SwatchKind } from './class-swatch';
 export { cx } from './cx';

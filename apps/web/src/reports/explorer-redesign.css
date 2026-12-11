@@ -1,11 +1,11 @@
 [data-budget-redesign='1'] .explorer-report {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--space-md);
   min-width: 0;
 }
 [data-budget-redesign='1'] .explorer-report :is(.ov-card, .tr-card) {
-  padding: 12px 16px;
+  padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   box-shadow: none;
@@ -14,7 +14,7 @@
 [data-budget-redesign='1'] .explorer-report h2 {
   font-size: var(--fs-title);
   line-height: var(--lh-title);
-  margin-block: 0 8px;
+  margin-block: 0 var(--space-sm);
 }
 [data-budget-redesign='1'] .explorer-report .ov-note,
 [data-budget-redesign='1'] .r6-meta {
@@ -26,7 +26,7 @@
 [data-budget-redesign='1'] .r6-table-details > summary {
   min-height: 44px;
   align-content: center;
-  padding-block: 8px;
+  padding-block: var(--space-sm);
   border-block: 1px solid var(--rule);
   cursor: pointer;
   color: var(--ink-2);
@@ -41,18 +41,18 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: var(--space-sm) var(--space-lg);
   min-width: 0;
   font-size: var(--fs-meta);
 }
 [data-budget-redesign='1'] .r6-saved-strip > strong {
   color: var(--ink-2);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
 }
 [data-budget-redesign='1'] .r6-saved-strip a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   min-height: 44px;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -90,9 +90,9 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) 90px auto;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-sm);
     min-height: 52px;
-    padding-block: 8px;
+    padding-block: var(--space-sm);
     width: 100%;
     color: var(--ink);
     font: inherit;
@@ -140,7 +140,7 @@
   [data-budget-redesign='1'] .redesign-report-frame:has(.explorer-report) .report-period-control {
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr) 44px;
-    gap: 4px;
+    gap: var(--space-xs);
   }
   [data-budget-redesign='1']
     .redesign-report-frame:has(.explorer-report)

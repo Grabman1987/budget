@@ -5,27 +5,27 @@
 }
 .vallo {
   list-style: none;
-  margin: 8px 0 0;
+  margin: var(--space-sm) 0 0;
   padding: 0;
 }
 .vallo li {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr) 120px;
   align-items: center;
-  gap: 16px;
-  padding: 12px 0;
+  gap: var(--space-lg);
+  padding: var(--space-md) 0;
   border-top: 1px solid var(--rule);
 }
 .vallo li:first-child {
   border-top: 0;
 }
 .va-name {
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   overflow-wrap: anywhere;
 }
 .va-name small {
   display: block;
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   font-size: var(--fs-meta);
   color: var(--ink-3);
 }
@@ -36,8 +36,8 @@
   color: var(--ink-3);
 }
 .allocation-quality-links {
-  margin: 8px 0;
-  padding-inline-start: 20px;
+  margin: var(--space-sm) 0;
+  padding-inline-start: var(--space-20);
   overflow-wrap: anywhere;
 }
 .va-track {
@@ -78,14 +78,14 @@
 .va-val strong {
   display: block;
   font-size: var(--fs-title);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .va-val small {
   font-size: var(--fs-meta);
   color: var(--ink-3);
 }
 .allocation-actions {
-  margin-top: 12px;
+  margin-top: var(--space-md);
 }
 .valloc .head .aside {
   max-width: 55%;
@@ -94,23 +94,23 @@
 .vrebal .rev-act {
   text-align: right;
   white-space: nowrap;
-  padding-left: 16px;
+  padding-left: var(--space-lg);
 }
 .target-fields {
   display: grid;
-  gap: 16px;
+  gap: var(--space-lg);
   border: 0;
   margin: 0;
   padding: 0;
   min-width: 0;
 }
 .target-total {
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .target-class-create {
   border-top: 1px solid var(--rule);
-  padding-top: 16px;
-  margin-top: 20px;
+  padding-top: var(--space-lg);
+  margin-top: var(--space-20);
 }
 @media (max-width: 767px) {
   .vallo li {
@@ -130,8 +130,8 @@
   .vrebal .rev-table tr {
     display: grid;
     grid-template-columns: 34px minmax(0, 1fr);
-    gap: 8px;
-    padding: 12px 0;
+    gap: var(--space-sm);
+    padding: var(--space-md) 0;
     border-top: 1px solid var(--rule);
   }
   .vrebal .rev-table td {

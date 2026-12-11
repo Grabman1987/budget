@@ -395,3 +395,5 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
 - **Status:** live mit Train 23 (Nutzerabnahme offen) — **Verweis:** #1353
 
 - Kontaktanteile werden nur in Euro erfasst; Rechnen im Feld (z. B. 1809,61/2) ersetzt Prozente (Owner 26.11.2026).
+
+- **Ergänzung Blueprint-Breite (#1430):** live (Nutzerabnahme offen). Die Kontenübersicht (Kennzahl, Kontentabelle, geschlossene Konten) nutzt wie alle anderen Seiten die volle Seitenbreite statt 960 px; Zahlen, Spalten und Reihenfolge sind unverändert.

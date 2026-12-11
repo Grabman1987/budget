@@ -1,17 +1,17 @@
 [data-budget-redesign='1'] .r4-contact-report {
   display: grid;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 [data-budget-redesign='1'] .r4-contact-columns {
   display: grid;
   grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--space-sm);
   align-items: start;
 }
 [data-budget-redesign='1'] :is(.r4-contact-list, .r4-contact-sheet) {
   min-width: 0;
-  padding: 8px 12px;
+  padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -21,7 +21,7 @@
   align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 [data-budget-redesign='1'] .r4-contact-heading h2 {
   margin: 0;
@@ -35,16 +35,16 @@
 }
 [data-budget-redesign='1'] .r4-contact-list ul {
   list-style: none;
-  margin: 8px 0;
+  margin: var(--space-sm) 0;
   padding: 0;
 }
 [data-budget-redesign='1'] .r4-contact-list li a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-10);
   min-height: 44px;
-  padding: 4px 0;
+  padding: var(--space-xs) 0;
   color: var(--ink);
   text-decoration: none;
   border-top: 1px solid var(--rule);
@@ -69,7 +69,7 @@
 }
 [data-budget-redesign='1'] .r4-contact-amounts {
   display: grid;
-  gap: 4px;
+  gap: var(--space-xs);
   text-align: right;
   flex-shrink: 0;
   font-size: var(--fs-meta);
@@ -84,21 +84,21 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-block: 4px;
+  gap: var(--space-sm);
+  margin-block: var(--space-xs);
 }
 [data-budget-redesign='1'] .r4-contact-sheet {
   display: grid;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 [data-budget-redesign='1'] :is(.r4-contact-history, .r4-contact-settings) {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: 44px;
 }
 [data-budget-redesign='1'] .r4-contact-report .contact-balance-chart {
-  margin-top: 8px;
+  margin-top: var(--space-sm);
 }
 [data-budget-redesign='1'] .r4-contact-report .r8-body-disclosure > summary {
   cursor: pointer;
@@ -114,7 +114,7 @@
 }
 [data-budget-redesign='1'] .r4-contact-report .rtable :is(th, td) {
   text-align: left;
-  padding: 8px;
+  padding: var(--space-sm);
   border-bottom: 1px solid var(--rule);
 }
 [data-budget-redesign='1'] .r4-contact-report .rtable .n {
@@ -141,7 +141,7 @@
 }
 @media (max-width: 767px) {
   [data-budget-redesign='1'] :is(.r4-contact-list, .r4-contact-sheet) {
-    padding: 8px 12px;
+    padding: var(--space-sm) var(--space-md);
   }
   [data-budget-redesign='1'] .r4-contact-sheet > .btn {
     width: 100%;
@@ -167,7 +167,7 @@
   display: grid;
   /* Keep the history disclosure's table minimum inside its own scroll wrapper. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 [data-budget-redesign='1'] .r4-contact-credit a {
@@ -177,18 +177,18 @@
 }
 [data-budget-redesign='1'] .r4-contact-detail {
   display: grid;
-  gap: 12px;
+  gap: var(--space-md);
   min-width: 0;
 }
 [data-budget-redesign='1'] .r4-contact-settled {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  gap: 12px;
+  gap: var(--space-md);
 }
 [data-budget-redesign='1'] .r4-contact-settled > summary {
   cursor: pointer;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 [data-budget-redesign='1'] .r4-contact-settled a {
   display: inline-flex;
@@ -197,10 +197,10 @@
 }
 
 [data-budget-redesign='1'] .r4-contact-subhead {
-  margin: 12px 0 0;
+  margin: var(--space-md) 0 0;
   color: var(--ink-2);
   font-size: var(--fs-meta);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 @media (min-width: 1001px) {
   [data-budget-redesign='1'] .r4-contact-list {
@@ -212,13 +212,13 @@
 }
 
 [data-budget-redesign='1'] .r4-contact-settled-list {
-  margin-top: 8px;
+  margin-top: var(--space-sm);
   border-top: 1px solid var(--rule);
 }
 [data-budget-redesign='1'] .r4-contact-settled-list > summary {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   cursor: pointer;
   list-style: none;
   color: var(--ink-2);

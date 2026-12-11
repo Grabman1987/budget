@@ -1,9 +1,9 @@
 [data-budget-redesign='1'] :is(.flow-report, .savings-report) {
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--space-md);
 }
 [data-budget-redesign='1'] :is(.flow-report, .savings-report) :is(.mr-card, .tr-card) {
-  padding: 12px 16px;
+  padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   box-shadow: none;
@@ -12,7 +12,7 @@
   gap: 14px;
 }
 [data-budget-redesign='1'] :is(.flow-report, .savings-report) h2 {
-  margin-block: 0 8px;
+  margin-block: 0 var(--space-sm);
   font-size: var(--fs-title);
 }
 [data-budget-redesign='1'] :is(.flow-report, .savings-report) .r8-body-disclosure > summary {
@@ -21,10 +21,10 @@
   border-block: 1px solid var(--rule);
   color: var(--ink-2);
   cursor: pointer;
-  padding-block: 8px;
+  padding-block: var(--space-sm);
 }
 [data-budget-redesign='1'] .r10-meta {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-6);
   font-size: var(--fs-meta);
   color: var(--ink-2);
 }
@@ -51,10 +51,10 @@
 [data-budget-redesign='1'] .r10-flow-ratio ul {
   list-style: none;
   padding: 0;
-  margin: 8px 0 14px;
+  margin: var(--space-sm) 0 14px;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 20px;
+  gap: var(--space-6) var(--space-20);
   font-size: var(--fs-meta);
   color: var(--ink-2);
 }
@@ -63,7 +63,7 @@
 }
 [data-budget-redesign='1'] .savings-report .chart-legend {
   font-size: var(--fs-meta);
-  gap: 6px 14px;
+  gap: var(--space-6) 14px;
 }
 @media screen {
   [data-budget-redesign='1']
@@ -82,11 +82,11 @@
 @media (max-width: 767px) {
   [data-budget-redesign='1'] .savings-report .tr-pair {
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    gap: var(--space-sm);
   }
   [data-budget-redesign='1'] .flow-report .sk-phone ul li {
     min-height: 44px;
-    padding-block: 6px;
+    padding-block: var(--space-6);
     align-items: center;
     font-size: var(--fs-body);
   }
@@ -94,7 +94,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: end;
-    gap: 0 8px;
+    gap: 0 var(--space-sm);
   }
 }
 @media print {
@@ -105,7 +105,7 @@
 [data-budget-redesign='1'] .savings-report [data-testid='money-age'] {
   font-size: var(--fs-title);
   line-height: var(--lh-title);
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-xs);
 }
 [data-budget-redesign='1'] .savings-report [data-testid='money-age'] .cents {
   font-size: inherit;

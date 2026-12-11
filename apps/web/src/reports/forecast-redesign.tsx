@@ -1,5 +1,5 @@
 import type { LiquidityHorizon, LiquidityReport } from '@budget/domain';
-import { useAmountPrivacy } from '@budget/ui';
+import { SectionCard, useAmountPrivacy } from '@budget/ui';
 import { ArrowDown, Info } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { eur, longDay } from '../ledger/format';
@@ -53,16 +53,21 @@ export function ForecastRedesign({
         <span>{low ? 'am ' + longDay(low.day) : 'Keine Prognosepunkte verfügbar'}</span>
         <small>Alle Budget-Konten, mit erwarteten Eingängen</small>
       </div>
-      <section className="forecast-reference-chart" aria-labelledby="liq-title">
-        <div className="forecast-reference-chart-head">
-          <h2 id="liq-title">Kontostand Budget-Konten</h2>
+      <SectionCard
+        no={1}
+        title="Kontostand Budget-Konten"
+        headingId="liq-title"
+        density="compact"
+        className="forecast-reference-chart"
+        link={
           <ul className="rf-legend" aria-label="Legende" data-testid="liq-legend">
             <li>{forecastLabel}</li>
             <li>10 % Puffer</li>
           </ul>
-        </div>
+        }
+      >
         <LiquidityChart report={report} salaryDay={salaryDate} compact />
-      </section>
+      </SectionCard>
       <div className="forecast-reference-table-wrap" data-testid="liq-next-events">
         <h3 id="liq-next" className="sr-only">
           Nächste Buchungsereignisse

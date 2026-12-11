@@ -1,7 +1,7 @@
 .report-detail-nav {
   display: grid;
-  gap: 8px;
-  margin-bottom: 20px;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-20);
 }
 .report-detail-nav a,
 .report-source-link,

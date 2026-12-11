@@ -32,7 +32,7 @@ test('actual monthly pace starts on the first phone screen and both folds clear 
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );
-        await page.locator('.hv-pace').getByRole('link', { name: 'Pace →' }).click();
+        await page.locator('.hv-pace').getByRole('link', { name: 'Pace', exact: true }).click();
         await expect(page.getByTestId('heute-pace-chart')).toBeVisible();
         await expect(
           page.getByRole('link', { name: 'Zurück zu Heute', exact: true }),

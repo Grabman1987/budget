@@ -8,12 +8,12 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .goals-reference .goals-total strong {
   display: block;
   font-size: var(--fs-dimension);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
   line-height: 1.08;
 }
 .goals-reference .goals-total > span {
@@ -49,7 +49,7 @@
   font-family: var(--font-tech);
   font-size: var(--fs-label);
   text-transform: uppercase;
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   letter-spacing: 0.06em;
 }
 .goals-reference-table :is(th, td):nth-child(1) {
@@ -90,7 +90,7 @@
   gap: var(--space-sm);
   width: 100%;
   min-height: var(--touch);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .goals-reference-table .pgroup button span {
   color: var(--ink-3);
@@ -105,7 +105,7 @@
   gap: var(--space-sm);
   min-height: var(--touch);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   text-decoration: none;
 }
 .goals-reference-table .goal-name:hover {
@@ -161,7 +161,7 @@
   background: color-mix(in srgb, var(--primary) 16%, transparent);
   white-space: nowrap;
   font-size: var(--fs-label);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .goals-reference-table .goal-status-pill .budget-state {
   font-size: inherit;

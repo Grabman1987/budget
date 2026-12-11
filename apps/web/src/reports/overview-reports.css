@@ -3,30 +3,30 @@
 .ov {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--space-20);
   margin-top: -4px;
 }
 .ov > * {
   min-width: 0;
 }
 .ov-card {
-  padding: 20px 24px 22px;
-  border-radius: 12px;
+  padding: var(--space-20) var(--space-xl) 22px;
+  border-radius: var(--radius-sheet);
 }
 .ov-card .tbd-head {
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-10);
 }
 .ov-card .tbd-head h2 {
   overflow-wrap: anywhere;
 }
 .ov-card .chain-inline {
-  margin: 8px 0 18px;
+  margin: var(--space-sm) 0 18px;
 }
 .ov-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--space-20);
   align-items: start;
 }
 .ov-split > * {
@@ -35,12 +35,12 @@
 .ov-figs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 36px;
-  margin: 6px 0 14px;
+  gap: var(--space-sm) 36px;
+  margin: var(--space-6) 0 14px;
 }
 .ov-figs > div {
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .ov-figs .tech {
@@ -49,7 +49,7 @@
 }
 .ov-figs strong {
   font-size: var(--fs-figure);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -60,13 +60,13 @@
   font-variant-numeric: tabular-nums;
 }
 .ov-note {
-  margin: 12px 0 0;
+  margin: var(--space-md) 0 0;
   font-size: var(--fs-body);
   color: var(--ink-2);
   max-width: 72ch;
 }
 .ov-empty {
-  margin: 8px 0;
+  margin: var(--space-sm) 0;
   color: var(--ink-2);
 }
 .ov-chart {
@@ -96,19 +96,19 @@
 }
 .ov-table th {
   text-align: left;
-  padding: 8px;
+  padding: var(--space-sm);
   border-bottom: 1px solid var(--line-2);
   font-size: var(--fs-label);
   white-space: nowrap;
-  font-weight: 500;
+  font-weight: var(--fw-medium);
 }
 .ov-table td,
 .ov-table tbody th {
-  padding: 10px 8px;
+  padding: var(--space-10) var(--space-sm);
   border-bottom: 1px solid var(--rule);
   vertical-align: top;
   font-size: var(--fs-label);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   text-align: left;
 }
 .ov-table .n {
@@ -123,7 +123,7 @@
 .ov-table tr.is-total td,
 .ov-table tr.is-total th {
   border-top: 1px solid var(--line-2);
-  font-weight: 640;
+  font-weight: var(--fw-strong);
 }
 .ov-pos {
   display: inline-flex;
@@ -131,15 +131,15 @@
   justify-content: center;
   min-width: 34px;
   height: 22px;
-  margin-right: 8px;
+  margin-right: var(--space-sm);
   padding: 0 5px;
   border: 1px solid var(--line-2);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font: var(--fs-label) var(--font-tech);
   color: var(--ink-3);
 }
 .ov-name {
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
 }
 
 /* Status: icon and word, never colour alone */
@@ -148,7 +148,7 @@
   align-items: center;
   gap: 5px;
   font-size: var(--fs-body);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
   white-space: nowrap;
   color: var(--ink-2);
 }
@@ -191,8 +191,8 @@
 .ov-cells {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin: 10px 0 14px;
+  gap: var(--space-xs);
+  margin: var(--space-10) 0 14px;
 }
 .ov-cells .ov-cell {
   width: 22px;
@@ -225,13 +225,13 @@
     gap: 14px;
   }
   .ov-card {
-    padding: 16px 14px 18px;
+    padding: var(--space-lg) 14px 18px;
   }
   .ov-split {
     grid-template-columns: minmax(0, 1fr);
   }
   .ov-figs {
-    gap: 8px 24px;
+    gap: var(--space-sm) var(--space-xl);
   }
   .ov-figs strong {
     font-size: var(--fs-figure);

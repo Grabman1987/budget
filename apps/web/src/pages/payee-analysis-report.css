@@ -1,7 +1,7 @@
 .payee-analysis-report {
   grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr);
   align-items: start;
-  gap: 24px;
+  gap: var(--space-xl);
 }
 
 .payee-analysis-report > section,
@@ -12,7 +12,7 @@
 .payee-lead,
 .payee-frequent,
 .payee-detail {
-  padding-block: 4px 18px;
+  padding-block: var(--space-xs) 18px;
   border-bottom: 1px solid var(--line-2);
 }
 
@@ -31,7 +31,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-md);
   min-width: 0;
 }
 
@@ -40,7 +40,7 @@
   min-width: 0;
   margin: 0;
   font-size: var(--fs-headline);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 
 .payee-section-head > span,
@@ -53,14 +53,14 @@
 }
 
 .payee-period {
-  margin: 5px 0 12px;
+  margin: 5px 0 var(--space-md);
 }
 
 .payee-total {
   display: grid;
   justify-items: start;
   gap: 3px;
-  margin: 10px 0 12px;
+  margin: var(--space-10) 0 var(--space-md);
 }
 
 .payee-total span {
@@ -71,13 +71,13 @@
 
 .payee-total strong {
   font-size: var(--fs-dimension);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 
 .payee-analysis-report .chain-inline {
-  margin-block: 12px 8px;
+  margin-block: var(--space-md) var(--space-sm);
 }
 .payee-chain-note,
 .payee-note,
@@ -89,19 +89,19 @@
 }
 
 .payee-chain-note {
-  margin: 4px 0 18px;
+  margin: var(--space-xs) 0 18px;
 }
 .payee-chart-title {
-  margin: 20px 0 10px;
+  margin: var(--space-20) 0 var(--space-10);
   font-size: var(--fs-table);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .payee-note {
-  margin: 10px 0 0;
+  margin: var(--space-10) 0 0;
 }
 .payee-scope {
   margin: 0;
-  padding-top: 8px;
+  padding-top: var(--space-sm);
 }
 .payee-scope strong {
   color: var(--ink);
@@ -110,7 +110,7 @@
 
 .payee-bars {
   display: grid;
-  gap: 8px;
+  gap: var(--space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -120,7 +120,7 @@
   display: grid;
   grid-template-columns: minmax(130px, 1fr) minmax(70px, 1fr) minmax(92px, auto);
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   min-width: 0;
 }
 
@@ -131,7 +131,7 @@
   min-width: 44px;
   min-height: 44px;
   overflow: hidden;
-  padding: 0 4px;
+  padding: 0 var(--space-xs);
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -171,7 +171,7 @@
   display: block;
   height: var(--bar-progress);
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--line-2) 32%, transparent);
 }
 
@@ -221,7 +221,7 @@
 .payee-compact-table td,
 .payee-table th,
 .payee-table td {
-  padding: 8px 10px;
+  padding: var(--space-sm) var(--space-10);
   border-bottom: 1px solid var(--line-2);
   text-align: start;
   vertical-align: top;
@@ -232,12 +232,12 @@
   color: var(--ink-2);
   font-family: var(--font-tech);
   font-size: var(--fs-label);
-  font-weight: 560;
+  font-weight: var(--fw-semibold);
 }
 
 .payee-compact-table tbody th,
 .payee-table tbody th {
-  font-weight: 550;
+  font-weight: var(--fw-semibold);
 }
 .payee-compact-table td:last-child,
 .payee-table .numeric {
@@ -281,23 +281,23 @@
   align-items: center;
   min-width: 44px;
   min-height: 44px;
-  padding-inline: 2px;
+  padding-inline: var(--space-2);
 }
 
 .payee-drilldown {
-  margin-top: 20px;
-  padding-top: 12px;
+  margin-top: var(--space-20);
+  padding-top: var(--space-md);
   border-top: 1px solid var(--line-2);
 }
 
 .payee-drilldown .payee-section-head {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-sm);
 }
 .payee-close {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
   border: 0;
   background: transparent;
   color: var(--ink-2);
@@ -305,7 +305,7 @@
   cursor: pointer;
 }
 .payee-drilldown .btn {
-  margin-top: 10px;
+  margin-top: var(--space-10);
 }
 
 @media (max-width: 760px) {

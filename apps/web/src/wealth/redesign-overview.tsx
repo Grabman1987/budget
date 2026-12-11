@@ -1,4 +1,11 @@
-import { Button, Segmented, useAmountPrivacy, privateAmount } from '@budget/ui';
+import {
+  ActionLink,
+  Button,
+  SectionCard,
+  Segmented,
+  useAmountPrivacy,
+  privateAmount,
+} from '@budget/ui';
 import { accountsQuery } from '../ledger/queries';
 import { freedomSumCents } from '@budget/domain';
 import { useQuery } from '@tanstack/react-query';
@@ -202,15 +209,20 @@ export function WealthOverview() {
           </>
         )}
         <div className="wealth-overview-work">
-          <section className="wealth-sheet wealth-next" aria-labelledby="wealth-next-title">
-            <div className="wealth-section-head">
-              <h2 id="wealth-next-title">Als Nächstes · Vermögen</h2>
+          <SectionCard
+            no={1}
+            title="Als Nächstes · Vermögen"
+            headingId="wealth-next-title"
+            density="compact"
+            className="wealth-sheet wealth-next"
+            link={
               <span className="vnote">
                 {proposals.isSuccess && allocation.isSuccess
                   ? `${actions.length} offen`
                   : 'Wird geprüft …'}
               </span>
-            </div>
+            }
+          >
             {proposals.isPending && <LoadingNote what="Sparplanausführungen" />}
             {proposals.isError && (
               <ErrorNote
@@ -249,21 +261,28 @@ export function WealthOverview() {
                 </button>
               </div>
             )}
-          </section>
-          <section className="wealth-sheet wealth-course" aria-labelledby="wealth-course-title">
-            <div className="wealth-section-head">
-              <h2 id="wealth-course-title">Investiert: Wert vs. eingezahlt</h2>
-              <Segmented
-                label="Zeitraum"
-                className="seg-period"
-                value={period}
-                onChange={setPeriod}
-                options={ZEITRAUM_VALUES.map((value) => ({ value, label: value }))}
-              />
-              <AppLink to="/reports/peinzahlungen" search={{ zeitraum: period }}>
-                Ganze Auswertung →
-              </AppLink>
-            </div>
+          </SectionCard>
+          <SectionCard
+            no={2}
+            title="Investiert: Wert vs. eingezahlt"
+            headingId="wealth-course-title"
+            density="compact"
+            className="wealth-sheet wealth-course"
+            link={
+              <span className="wealth-course-controls">
+                <Segmented
+                  label="Zeitraum"
+                  className="seg-period"
+                  value={period}
+                  onChange={setPeriod}
+                  options={ZEITRAUM_VALUES.map((value) => ({ value, label: value }))}
+                />
+                <ActionLink as={AppLink} to="/reports/peinzahlungen" search={{ zeitraum: period }}>
+                  Ganze Auswertung
+                </ActionLink>
+              </span>
+            }
+          >
             {chart.isPending && <LoadingNote what="Wert und Einzahlungen" />}
             {chart.isError && (
               <ErrorNote
@@ -310,19 +329,25 @@ export function WealthOverview() {
                 </>
               )}
             </div>
-          </section>
+          </SectionCard>
         </div>
-        <section
+        <SectionCard
+          no={3}
+          title="Zusammensetzung nach Anlageart"
+          headingId="wealth-composition-title"
+          density="compact"
           className="wealth-sheet wealth-composition"
-          aria-labelledby="wealth-composition-title"
-        >
-          <div className="wealth-section-head">
-            <h2 id="wealth-composition-title">Zusammensetzung nach Anlageart</h2>
-            <span>
-              <AppLink to="/reports/vermoegen-schulden">Vermögensreport →</AppLink>
-              <AppLink to="/reports/psteuern">Kosten und Steuern →</AppLink>
+          link={
+            <span className="wealth-head-links">
+              <ActionLink as={AppLink} to="/reports/vermoegen-schulden">
+                Vermögensreport
+              </ActionLink>
+              <ActionLink as={AppLink} to="/reports/psteuern">
+                Kosten und Steuern
+              </ActionLink>
             </span>
-          </div>
+          }
+        >
           <table className="wealth-table">
             <thead>
               <tr>
@@ -409,7 +434,7 @@ export function WealthOverview() {
             das ausgewählte Anlageuniversum.{' '}
             <AppLink to="/vermoegen/portfolio/allokation">Ist und Ziel vergleichen →</AppLink>
           </p>
-        </section>
+        </SectionCard>
         <p className="wealth-freedom">
           <Flag size={15} />
           Finanzielle Freiheit{' '}

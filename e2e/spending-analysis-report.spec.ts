@@ -21,7 +21,7 @@ test('shows the prototype consumption with grouped bars, retained class facts an
   expect(
     Math.abs(Number.parseInt((await lead.textContent())!.replace(/\D/g, ''), 10) - august),
   ).toBeLessThanOrEqual(2);
-  await expect(page.locator('#sa-main')).toHaveText('01 · Konsum nach Gruppe');
+  await expect(page.locator('#sa-main')).toHaveText('Konsum nach Gruppe');
   await expect(page.locator('section[aria-labelledby="sa-main"] .sr-state')).toHaveText(
     'August 2026',
   );
@@ -66,7 +66,7 @@ test('shows the prototype consumption with grouped bars, retained class facts an
   await page.goBack();
 
   // Comparison with the previous 12 months is available for the sample.
-  await expect(page.locator('#sa-moves')).toHaveText('02 · Größte Veränderungen');
+  await expect(page.locator('#sa-moves')).toHaveText('Größte Veränderungen');
   await expect(page.locator('.sa-comparison')).toContainText('Vorzeitraum:');
 
   // A category opens its bookings of the window.

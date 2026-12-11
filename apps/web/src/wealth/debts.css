@@ -23,22 +23,22 @@
 }
 .debt-overview,
 .debt-rechenweg {
-  padding: 24px;
+  padding: var(--space-xl);
   background: var(--surface);
   border: 1px solid var(--card-border);
-  border-radius: 12px;
+  border-radius: var(--radius-sheet);
   box-shadow: var(--card-shadow);
 }
 .debt-result h2 {
   margin: 0;
   font-size: var(--fs-display);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.03em;
 }
 .debt-result-interest {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: var(--space-sm) var(--space-20);
   align-items: baseline;
 }
 .debt-result-interest strong {
@@ -65,23 +65,23 @@
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
 }
 .debt-quick-scenario {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 16px 24px;
-  margin: 24px 0;
+  gap: var(--space-lg) var(--space-xl);
+  margin: var(--space-xl) 0;
 }
 .debt-quick-scenario label {
   display: grid;
-  gap: 6px;
+  gap: var(--space-6);
   max-width: 100%;
 }
 .debt-quick-scenario p {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-md);
 }
 .debt-overview .vtable td {
   vertical-align: top;
@@ -90,23 +90,23 @@
   overflow-wrap: anywhere;
 }
 .debt-stored-terms {
-  margin-top: 8px;
+  margin-top: var(--space-sm);
   max-width: 30rem;
   font-size: var(--fs-meta);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .debt-stored-terms dl {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 3px 8px;
-  margin: 0 0 4px;
+  gap: 3px var(--space-sm);
+  margin: 0 0 var(--space-xs);
 }
 .debt-stored-terms dl > div {
   display: contents;
 }
 .debt-stored-terms dt {
   color: var(--ink-3);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .debt-stored-terms dd {
   min-width: 0;
@@ -118,10 +118,10 @@
   cursor: pointer;
   min-height: 44px;
   align-content: center;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .debt-rechenweg > .vview {
-  margin-top: 24px;
+  margin-top: var(--space-xl);
 }
 .debt-rechenweg > summary:focus-visible,
 .debt-adjustments > summary:focus-visible {
@@ -131,7 +131,7 @@
 @media (max-width: 767px) {
   .debt-overview,
   .debt-rechenweg {
-    padding: 16px;
+    padding: var(--space-lg);
   }
   .debt-live-refresh .btn {
     max-width: 100%;
@@ -158,7 +158,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-top: 8px;
+  margin-top: var(--space-sm);
 }
 .debt-liquidity-link:focus-visible {
   outline: 2px solid var(--line);
@@ -166,16 +166,16 @@
 }
 .debt-choice {
   display: grid;
-  gap: 6px;
-  margin-top: 16px;
+  gap: var(--space-6);
+  margin-top: var(--space-lg);
 }
 .debts-view input,
 .debts-view select {
   width: 100%;
   min-height: 44px;
-  padding: 8px 10px;
+  padding: var(--space-sm) var(--space-10);
   border: 1px solid var(--rule-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--raised);
   color: var(--ink);
   font: inherit;
@@ -189,8 +189,8 @@
 .debt-inputs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 20px;
-  margin: 16px 0;
+  gap: var(--space-md) var(--space-20);
+  margin: var(--space-lg) 0;
 }
 .debt-inputs .field-row {
   margin: 0;
@@ -198,32 +198,32 @@
 .debt-inputs label {
   display: grid;
   align-content: start;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .debt-chart {
   min-height: 260px;
-  margin: 8px 0;
+  margin: var(--space-sm) 0;
 }
 .debt-plan-history .debt-live-inputs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin: 20px 0;
+  gap: var(--space-lg);
+  margin: var(--space-20) 0;
 }
 .debt-live-inputs > * {
   min-width: 0;
 }
 .debt-live-result {
-  margin: 20px 0;
-  padding: 12px 0;
+  margin: var(--space-20) 0;
+  padding: var(--space-md) 0;
   border-block: 1px solid var(--rule-strong);
 }
 .debt-live-result h3 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-sm);
   font-size: var(--fs-headline);
 }
 .debt-live-result p {
-  margin: 8px 0;
+  margin: var(--space-sm) 0;
 }
 .debt-live-result strong {
   font-size: var(--fs-figure);
@@ -268,7 +268,7 @@
 .debts-view .vtable th,
 .debts-view .vtable td {
   border-bottom: 1px solid var(--rule);
-  padding: 10px 8px;
+  padding: var(--space-10) var(--space-sm);
 }
 .debts-view .vtable th {
   text-align: left;
@@ -279,14 +279,14 @@
 .debts-view .vtable small {
   display: block;
   font-size: var(--fs-meta);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   color: var(--ink-3);
 }
 .debts-view .vtable th.tech {
   font-family: var(--font-tech);
   text-transform: uppercase;
   font-size: var(--fs-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   letter-spacing: 0.06em;
   color: var(--ink-3);
 }
@@ -296,12 +296,12 @@
   vertical-align: top;
 }
 .debts-view .vsave {
-  margin-top: 12px;
+  margin-top: var(--space-md);
 }
 .debts-view .vsave span,
 .debts-view .vsave strong {
   color: var(--line);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .debts-view .chain-inline {
   flex-wrap: wrap;
@@ -325,8 +325,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     border-bottom: 1px solid var(--rule);
-    padding: 10px 0;
-    gap: 8px;
+    padding: var(--space-10) 0;
+    gap: var(--space-sm);
   }
   .debt-table th,
   .debt-years th {
@@ -355,7 +355,7 @@
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: var(--space-sm) var(--space-lg);
 }
 /* Preserve comparison columns against the inherited mobile position-table rules. */
 .debt-comparison .vtable thead {
@@ -374,7 +374,7 @@
 @media (max-width: 767px) {
   .debt-comparison .vtable th,
   .debt-comparison .vtable td {
-    padding: 8px 4px;
+    padding: var(--space-sm) var(--space-xs);
     font-size: var(--fs-table);
     white-space: normal;
   }

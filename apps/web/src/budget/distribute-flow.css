@@ -51,7 +51,7 @@
 }
 .distribute-card h4 span {
   color: var(--ink-2);
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 .distribute-lead {
   display: grid;

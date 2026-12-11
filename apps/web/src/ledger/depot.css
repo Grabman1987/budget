@@ -34,7 +34,7 @@
 .depot-tabs button[aria-selected='true'] {
   color: var(--ink);
   border-bottom: 2px solid var(--line);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .depot-headline {
   display: flex;
@@ -154,7 +154,7 @@ button.depot-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-md);
   min-height: 44px;
 }
 .depot-v1 .depot-name {
@@ -165,7 +165,7 @@ button.depot-link {
 .depot-v1-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .depot-v1 .depot-register-jump {
   width: 44px;
@@ -173,14 +173,14 @@ button.depot-link {
   padding: 0;
 }
 .depot-v1 .kfigs {
-  margin-block: 8px;
+  margin-block: var(--space-sm);
 }
 .depot-v1 [data-testid='depot-value'] {
   font-size: var(--fs-dimension);
   line-height: 1.05;
 }
 .depot-v1 .depot-tabs {
-  margin-block: 12px;
+  margin-block: var(--space-md);
 }
 .depot-v1 .depot-table {
   border: 1px solid var(--rule);
@@ -190,14 +190,14 @@ button.depot-link {
 }
 .depot-v1 .depot-table th,
 .depot-v1 .depot-table td {
-  padding: 4px 12px;
+  padding: var(--space-xs) var(--space-md);
   vertical-align: middle;
 }
 .depot-v1 .depot-table thead th {
   height: 28px;
   font-family: var(--font-tech);
   font-size: var(--fs-label);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   text-transform: uppercase;
 }
 @media (max-width: 767px) {

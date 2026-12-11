@@ -35,7 +35,7 @@ sampleTest(
 
     if (isPhone(testInfo)) return;
     await expect(page.locator('.acct-group-title')).toHaveText(GROUPS);
-    // Z4: every negative account balance uses red ink and retains its minus.
+    // Every negative account balance retains its minus (colour: sidebar-zerosum.spec.ts).
     await expect(page.locator('#acct-tree-cards .is-neg')).not.toHaveCount(0);
     await expect(page.locator('#acct-tree-loans .is-neg')).not.toHaveCount(0);
     for (const text of await page.locator('.acct-tree .acct-amount.is-neg').allTextContents())

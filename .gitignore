@@ -29,3 +29,8 @@ packages/fixtures/node_modules/
 
 # Autonomous queue runner logs
 logs/queue/
+
+# Design audit artefacts, rebuilt by scripts/design (docs/design/PROGRESS.md)
+docs/design/before/
+docs/design/inventory/*.tsv
+docs/design/inventory/dom-audit.json

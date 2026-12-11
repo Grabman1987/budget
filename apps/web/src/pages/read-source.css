@@ -4,8 +4,8 @@
 }
 .source-mapping {
   border-top: 1px solid var(--rule);
-  margin-top: 24px;
-  padding-top: 16px;
+  margin-top: var(--space-xl);
+  padding-top: var(--space-lg);
   display: grid;
-  gap: 12px;
+  gap: var(--space-md);
 }

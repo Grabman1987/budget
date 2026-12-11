@@ -52,10 +52,14 @@ test('Z4: account list, remembered collapse, active selection and light/dark acc
         .getByRole('link', { name: new RegExp(`^${name}`) })
         .locator('.acct-amount');
       await expect(amount).toHaveClass(/is-neg/);
+      // Redesign: red only on the pill (budget account below zero); card and loan stay ink.
       expect(await amount.evaluate((el) => getComputedStyle(el).color)).toBe(
         await amount.evaluate((el) => {
+          const red =
+            el.classList.contains('is-pill') ||
+            !document.querySelector("[data-budget-redesign='1']");
           const probe = document.createElement('span');
-          probe.style.color = 'var(--red)';
+          probe.style.color = red ? 'var(--red)' : 'var(--ink-2)';
           el.append(probe);
           const color = getComputedStyle(probe).color;
           probe.remove();

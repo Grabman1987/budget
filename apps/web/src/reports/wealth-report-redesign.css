@@ -3,7 +3,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
   font-size: var(--fs-meta);
   color: var(--ink-2);
 }
@@ -17,7 +17,7 @@
 }
 [data-budget-redesign='1'] :is(.assets-debts-report, .wealth-history-report) .rf-card,
 [data-budget-redesign='1'] .whole-picture .whole-section {
-  padding: 12px 16px;
+  padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -25,11 +25,11 @@
 }
 [data-budget-redesign='1'] :is(.assets-debts-report, .wealth-history-report, .whole-picture) h2 {
   font-size: var(--fs-title);
-  margin-bottom: 8px;
+  margin-bottom: var(--space-sm);
 }
 [data-budget-redesign='1'] :is(.assets-debts-report, .wealth-history-report) .rf-figs {
-  gap: 12px;
-  margin-block: 8px;
+  gap: var(--space-md);
+  margin-block: var(--space-sm);
 }
 [data-budget-redesign='1'] :is(.assets-debts-report, .wealth-history-report) .rf-figs strong {
   font-size: var(--fs-title);
@@ -38,7 +38,7 @@
 [data-budget-redesign='1'] :is(.assets-debts-report, .wealth-history-report) .rf-figure {
   font-size: var(--fs-figure);
   line-height: var(--lh-figure);
-  margin-block: 8px;
+  margin-block: var(--space-sm);
 }
 [data-budget-redesign='1']
   :is(.assets-debts-report, .wealth-history-report, .whole-picture)
@@ -52,7 +52,7 @@
   color: var(--ink);
 }
 [data-budget-redesign='1'] .whole-scroll :is(td, th) {
-  padding: 8px;
+  padding: var(--space-sm);
   font-size: var(--fs-table);
 }
 [data-budget-redesign='1'] :is(.assets-debts-report, .wealth-history-report) :is(button, summary) {
@@ -78,7 +78,7 @@
 }
 [data-budget-redesign='1'] .wealth-source-analysis > summary {
   min-height: 44px;
-  padding-block: 12px;
+  padding-block: var(--space-md);
 }
 [data-budget-redesign='1'] .wealth-source-analysis .vview {
   margin-top: 0;
@@ -99,7 +99,7 @@
   justify-content: center;
   min-width: 0;
   min-height: 44px;
-  padding: 8px;
+  padding: var(--space-sm);
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: center;

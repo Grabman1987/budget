@@ -334,7 +334,10 @@ function Body({
       {REDESIGN_ENABLED && <SpendingTrend data={data} comparisonMode={comparisonMode} />}
       <section className="sr-card sr-wide" aria-labelledby="sa-main">
         <div className="sr-head">
-          <h2 id="sa-main">01 · Konsum nach Gruppe</h2>
+          <span className="bp-section-no" aria-hidden="true">
+            1
+          </span>
+          <h2 id="sa-main">Konsum nach Gruppe</h2>
           <span className="sr-state">{periodName(data.period, data.months)}</span>
         </div>
         <p className="sr-range">
@@ -547,7 +550,10 @@ function Body({
       </section>
       <section className="sr-card sr-wide" aria-labelledby="sa-moves">
         <div className="sr-head">
-          <h2 id="sa-moves">02 · Größte Veränderungen</h2>
+          <span className="bp-section-no" aria-hidden="true">
+            2
+          </span>
+          <h2 id="sa-moves">Größte Veränderungen</h2>
           <span className="sr-state">
             {comparison.previousCents === null
               ? `Kein ${comparisonLabel}`
@@ -580,7 +586,10 @@ function Body({
       </section>
       <section className="sr-card sr-wide" aria-labelledby="sa-classes">
         <div className="sr-head">
-          <h2 id="sa-classes">03 · Klassen und Zukunft</h2>
+          <span className="bp-section-no" aria-hidden="true">
+            3
+          </span>
+          <h2 id="sa-classes">Klassen und Zukunft</h2>
           <span className="sr-state">Zukunft {eur(data.futureCents)}</span>
         </div>
         {data.consumptionCents + data.futureCents > 0 && (
@@ -611,7 +620,10 @@ function Body({
       </section>
       <section className="sr-card sr-wide" aria-labelledby="sa-explorer">
         <div className="sr-head">
-          <h2 id="sa-explorer">04 · Auswertung</h2>
+          <span className="bp-section-no" aria-hidden="true">
+            4
+          </span>
+          <h2 id="sa-explorer">Auswertung</h2>
           <span className="sr-state">
             {data.months.length} Monate · {eur(data.consumptionCents)}
           </span>
