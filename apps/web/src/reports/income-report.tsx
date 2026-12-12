@@ -1,6 +1,6 @@
 import { ReportBodyDisclosure } from './report-body-disclosure';
 import { addMonths, cents } from '@budget/domain';
-import { useAmountPrivacy } from '@budget/ui';
+import { useAmountPrivacy, SectionNumber } from '@budget/ui';
 import type { ReactNode } from 'react';
 import { ReportProjectScopeNote } from './report-project-scope';
 import type { ExpectedIncomeLine, IncomeLineStatus } from '@budget/domain';
@@ -387,6 +387,7 @@ export function IncomeExpectations({
   return (
     <section className="mr-card" aria-labelledby="inc-exp-title">
       <div className="tbd-head">
+        <SectionNumber />
         <h2 id="inc-exp-title" tabIndex={REDESIGN_ENABLED ? -1 : undefined}>
           Erwartet gegen eingegangen
         </h2>

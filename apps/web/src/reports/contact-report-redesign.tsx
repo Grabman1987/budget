@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { contactBalanceLine, contactBalanceSentence } from '../contacts/contact-balance';
-import { Button, maskMoneyText, useAmountPrivacy } from '@budget/ui';
+import { Button, maskMoneyText, useAmountPrivacy, SectionNumber } from '@budget/ui';
 import { cents } from '@budget/domain';
 import { useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { useQueries, type UseQueryResult } from '@tanstack/react-query';
@@ -205,6 +205,7 @@ export function ContactReportRedesign({
               {view && (
                 <section className="r4-contact-list" aria-labelledby="r4-contact-list-title">
                   <div className="r4-contact-heading">
+                    <SectionNumber />
                     <h2 id="r4-contact-list-title">Kontaktsalden</h2>
                   </div>
                   <ul>

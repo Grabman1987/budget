@@ -1,4 +1,4 @@
-import { ChartValue, Button, useMediaQuery } from '@budget/ui';
+import { ChartValue, Button, useMediaQuery, SectionNumber } from '@budget/ui';
 import {
   useAmountPrivacy,
   maskMoneyText,
@@ -140,7 +140,6 @@ export function CompareReport({ report, meta }: { report: ReportEntry; meta: Pag
                   date={periodName(comparison.current)}
                   comparison={comparison}
                   printing={printing}
-                  no={1}
                 />
                 <details
                   className="period-comparison-detail"
@@ -152,9 +151,6 @@ export function CompareReport({ report, meta }: { report: ReportEntry; meta: Pag
                   <summary>Kennzahlen und vollständige Berechnung</summary>
                   <section className="card ov-card" aria-labelledby="vg-title">
                     <div className="tbd-head">
-                      <span className="bp-section-no" aria-hidden="true">
-                        2
-                      </span>
                       <h2 id="vg-title">
                         {comparison.current.length === 0
                           ? 'Zeitraumvergleich'
@@ -182,9 +178,7 @@ export function CompareReport({ report, meta }: { report: ReportEntry; meta: Pag
               <>
                 <section className="card ov-card" aria-labelledby="vg-title">
                   <div className="tbd-head">
-                    <span className="bp-section-no" aria-hidden="true">
-                      1
-                    </span>
+                    <SectionNumber />
                     <h2 id="vg-title">
                       {comparison.current.length === 0
                         ? 'Zeitraumvergleich'
@@ -210,7 +204,6 @@ export function CompareReport({ report, meta }: { report: ReportEntry; meta: Pag
                     rows={comparison.rows}
                     date={periodName(comparison.current)}
                     comparison={comparison}
-                    no={2}
                   />
                 )}
               </>
@@ -289,13 +282,11 @@ function Rows({
   date,
   comparison,
   printing = false,
-  no,
 }: {
   rows: CompareRow[];
   date: string;
   comparison: PeriodComparison;
   printing?: boolean;
-  no: number;
 }) {
   useAmountPrivacy();
   const [expanded, setExpanded] = useState(false);
@@ -309,9 +300,7 @@ function Rows({
       data-table-open={REDESIGN_ENABLED ? String(tableOpen) : undefined}
     >
       <div className="tbd-head">
-        <span className="bp-section-no" aria-hidden="true">
-          {no}
-        </span>
+        <SectionNumber />
         <h2 id="vg-rows">
           {REDESIGN_ENABLED ? 'Differenz je Kategorie' : 'Veränderung je Kategorie'}
         </h2>

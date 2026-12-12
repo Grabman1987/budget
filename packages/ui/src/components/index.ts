@@ -6,6 +6,7 @@ export {
   PageHeader,
   PeriodStepper,
   SectionCard,
+  SectionNumber,
   StatHero,
   StatusChip,
   type AmountProps,

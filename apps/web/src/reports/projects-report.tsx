@@ -1,6 +1,12 @@
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import type { ReactNode } from 'react';
-import { ChartValues, ChartValue, useAmountPrivacy, maskMoneyText } from '@budget/ui';
+import {
+  ChartValues,
+  ChartValue,
+  useAmountPrivacy,
+  maskMoneyText,
+  SectionNumber,
+} from '@budget/ui';
 import './month-report.css';
 import { cents } from '@budget/domain';
 import { DimensionChain, Segmented } from '@budget/ui';
@@ -108,6 +114,7 @@ export function ProjectsReport({
           <>
             <section className="mr-card mr-wide">
               <div className="tbd-head">
+                <SectionNumber />
                 <h2>Nebenprojekte</h2>
                 <AppLink to="/einstellungen/projekte">Projekte verwalten</AppLink>
               </div>

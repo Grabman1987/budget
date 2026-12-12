@@ -170,6 +170,8 @@ Do: a circled number, the title, the link to the full view.
   or the inspector.
 - One form. The plain numerals of the report catalogue and the `01 ·` prefixes inside reports are
   replaced (F5).
+- Reports use `SectionNumber`, which counts by itself; sections inside a collapsed disclosure carry
+  no number.
 - A number is not a button. Plan › Monat uses numbered view buttons today; those become plain
   section numbers.
 

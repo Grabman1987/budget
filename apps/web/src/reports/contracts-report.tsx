@@ -131,9 +131,6 @@ function Body({ data }: { data: ContractsReport }) {
       <ReportBodyDisclosure id="contracts-history" label="Monatsbindung und Preisverlauf">
         <section className="sr-card" aria-labelledby="co-main">
           <div className="sr-head">
-            <span className="bp-section-no" aria-hidden="true">
-              1
-            </span>
             <h2 id="co-main">Gebunden je Monat</h2>
             {quote !== null && r10 ? (
               <span className={`sr-status ${ok ? 'is-ok' : 'is-action'}`}>
@@ -186,9 +183,6 @@ function Body({ data }: { data: ContractsReport }) {
       <ReportBodyDisclosure id="contracts-increases" label="Preisänderungen prüfen">
         <section className="sr-card" aria-labelledby="co-raise">
           <div className="sr-head">
-            <span className="bp-section-no" aria-hidden="true">
-              2
-            </span>
             <h2 id="co-raise">Preis prüfen</h2>
             {raises.length > 0 && raiseTotal > 0 && (
               <span className="sr-state">
@@ -231,9 +225,6 @@ function Body({ data }: { data: ContractsReport }) {
       <ReportBodyDisclosure id="contracts-list" label="Verträge und Preisgeschichte im Detail">
         <section className="sr-card sr-wide" aria-labelledby="co-list">
           <div className="sr-head">
-            <span className="bp-section-no" aria-hidden="true">
-              3
-            </span>
             <h2 id="co-list">Alle Verträge und Abos</h2>
             <span className="sr-state">
               {data.items.length} Positionen · {eur(data.yearlyCents, { cents: false })} im Jahr
@@ -350,9 +341,6 @@ function Body({ data }: { data: ContractsReport }) {
         <ReportBodyDisclosure id="contracts-fx" label="Fremdwährungen · Kurse und Zahlungen">
           <section className="sr-card sr-wide" aria-labelledby="co-fx">
             <div className="sr-head">
-              <span className="bp-section-no" aria-hidden="true">
-                4
-              </span>
               <h2 id="co-fx">Fremdwährung</h2>
               {data.foreignFrom && data.foreignTo && (
                 <span className="sr-state">

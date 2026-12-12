@@ -1,6 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Period } from '@budget/domain';
-import { ChartSvg, Graticule, AxisLine, BarsAroundZero, useAmountPrivacy } from '@budget/ui';
+import {
+  ChartSvg,
+  Graticule,
+  AxisLine,
+  BarsAroundZero,
+  useAmountPrivacy,
+  SectionNumber,
+} from '@budget/ui';
 import { useElementWidth } from '../charts/use-element-width';
 import { chartPoints } from '../charts/tooltip-data';
 import { eur } from '../ledger/format';
@@ -10,7 +17,7 @@ import { wholePictureQuery } from './whole-picture-report';
 import { monthLong } from './overview-format';
 
 /** Existing monthly bridge reader; only chart coordinates are calculated here. */
-export function WealthMonthlyBridge({ period, no }: { period: Period; no: number }) {
+export function WealthMonthlyBridge({ period }: { period: Period }) {
   useAmountPrivacy();
   const query = useQuery(wholePictureQuery(period));
   const [ref, width] = useElementWidth<HTMLDivElement>({ retainPositive: true });
@@ -25,9 +32,7 @@ export function WealthMonthlyBridge({ period, no }: { period: Period; no: number
   return (
     <section className="card rf-card rf-wide" aria-labelledby="wealth-monthly-title">
       <div className="tbd-head">
-        <span className="bp-section-no" aria-hidden="true">
-          {no}
-        </span>
+        <SectionNumber />
         <h2 id="wealth-monthly-title">Veränderung je Monat</h2>
       </div>
       {query.isPending && <LoadingNote what="Monatliche Veränderung" />}

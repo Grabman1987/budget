@@ -1,5 +1,5 @@
 import type { SpendingReport } from '@budget/db';
-import { ChartSvg, Graticule, AxisLine, XTicks, useAmountPrivacy } from '@budget/ui';
+import { ChartSvg, Graticule, AxisLine, XTicks, useAmountPrivacy, SectionNumber } from '@budget/ui';
 import { chartPoints } from '../charts/tooltip-data';
 import { useElementWidth } from '../charts/use-element-width';
 import { eur, longDay } from '../ledger/format';
@@ -27,6 +27,7 @@ export function SpendingTrend({
   return (
     <section className="r8-spending-trend" aria-labelledby="r8-spending-trend-title">
       <div className="sr-head">
+        <SectionNumber />
         <h2 id="r8-spending-trend-title">Konsum im Zeitraumvergleich</h2>
       </div>
       <div ref={ref}>

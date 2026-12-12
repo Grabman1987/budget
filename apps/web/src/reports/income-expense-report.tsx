@@ -18,6 +18,7 @@ import {
   LineLegend,
   XTicks,
   useAmountPrivacy,
+  SectionNumber,
 } from '@budget/ui';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router';
@@ -267,6 +268,7 @@ export function IncomeExpenseReport({
                   data-testid="income-expense-report"
                 >
                   <div className="tbd-head">
+                    <SectionNumber />
                     <h2 id="ie-title">Einnahmen und Ausgaben</h2>
                     <Button variant="ghost" onClick={download}>
                       CSV

@@ -12,7 +12,7 @@ import {
 } from '../reports/portfolio-calculation-disclosure-512';
 import type { ValuationNote } from '../ledger/valuation-hint';
 import { useId, useState, type ReactNode } from 'react';
-import { useAmountPrivacy, DimensionChain, Button } from '@budget/ui';
+import { useAmountPrivacy, DimensionChain, Button, SectionNumber } from '@budget/ui';
 import { cents, type Period } from '@budget/domain';
 import type { PortfolioSummary } from '@budget/db';
 import { useQuery } from '@tanstack/react-query';
@@ -252,6 +252,7 @@ function PerformanceBody({
             aria-labelledby="performance-window-title"
           >
             <div className="tbd-head">
+              <SectionNumber />
               <h2 id="performance-window-title">
                 Wertpapiere ·{' '}
                 {performance ? periodText(summary.period, performance.from) : 'ohne Historie'}
@@ -355,6 +356,7 @@ function PerformanceBody({
           {' '}
           <section className="performance-realized" aria-labelledby="realized-gain-title">
             <div className="tbd-head">
+              <SectionNumber />
               <h2 id="realized-gain-title">Realisierte Gewinne</h2>
               <span className="tbd-state">Gesamte gespeicherte Historie</span>
             </div>

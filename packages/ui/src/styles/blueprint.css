@@ -143,6 +143,15 @@
   font-weight: var(--fw-semibold);
   color: var(--line);
 }
+main {
+  counter-reset: bp-section;
+}
+.bp-section-auto {
+  counter-increment: bp-section;
+}
+.bp-section-auto::before {
+  content: counter(bp-section);
+}
 /* Basis = the heading's own width: when heading and link do not fit, the link wraps below. */
 .bp-section-heading {
   flex: 1 1 auto;

@@ -4,7 +4,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { PortfolioRecordedCostHistory } from '../reports/portfolio-recorded-cost-history';
 import { PortfolioIncomeDepth } from '../reports/portfolio-income-depth';
-import { useAmountPrivacy, DimensionChain } from '@budget/ui';
+import { useAmountPrivacy, DimensionChain, SectionNumber } from '@budget/ui';
 import { cents } from '@budget/domain';
 import type { AnnualCostYear, CostsTaxesReport } from '@budget/db';
 import { queryOptions, useQuery } from '@tanstack/react-query';
@@ -243,9 +243,7 @@ function CostsBody({ data }: { data: CostsTaxesReport }) {
       <div className="costs-main">
         <section className="prep-card" aria-labelledby="costs-title">
           <div className="tbd-head">
-            <span className="bp-section-no" aria-hidden="true">
-              1
-            </span>
+            <SectionNumber />
             <h2 id="costs-title">Erträge nach Kosten und Steuern, 12 Monate</h2>
             <DecisionLink />
           </div>
@@ -348,9 +346,7 @@ function CostsBody({ data }: { data: CostsTaxesReport }) {
         </section>
         <section className="prep-card costs-latent" aria-labelledby="latent-title">
           <div className="tbd-head">
-            <span className="bp-section-no" aria-hidden="true">
-              2
-            </span>
+            <SectionNumber />
             <h2 id="latent-title">Bei Verkauf fällig</h2>
             <span className="tbd-state">Beispielrechnung</span>
           </div>
@@ -394,9 +390,7 @@ function CostsBody({ data }: { data: CostsTaxesReport }) {
       </div>
       <section className="prep-card" aria-labelledby="costs-products-title">
         <div className="tbd-head">
-          <span className="bp-section-no" aria-hidden="true">
-            3
-          </span>
+          <SectionNumber />
           <h2 id="costs-products-title">Je Produkt</h2>
         </div>
         <div

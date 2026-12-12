@@ -7,7 +7,7 @@ import {
   type RateTable,
 } from '@budget/domain';
 import { useQuery } from '@tanstack/react-query';
-import { Button, privateAmount, useAmountPrivacy } from '@budget/ui';
+import { Button, privateAmount, useAmountPrivacy, SectionNumber } from '@budget/ui';
 import { useState } from 'react';
 import { request, queryString } from '../api/http';
 import { eur, longDay } from '../ledger/format';
@@ -95,7 +95,10 @@ export function PortfolioDepotComparisonBody({ data }: { data: DepotComparison }
     : null;
   return (
     <section className="prep-card depot-summary" aria-labelledby="depot-summary-title">
-      <h2 id="depot-summary-title">Depots im gleichen Zeitraum</h2>
+      <div className="tbd-head">
+        <SectionNumber />
+        <h2 id="depot-summary-title">Depots im gleichen Zeitraum</h2>
+      </div>
       <p className="vnote">
         {longDay(data.window!.from)} bis {longDay(data.window!.to)} · EUR. Wertpapierdepots ohne
         Depotkassa; weitere Anlagen nach gespeicherten Werten und externen Flüssen.

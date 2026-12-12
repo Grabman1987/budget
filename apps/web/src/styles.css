@@ -426,5 +426,10 @@
   column-gap: var(--space-sm);
 }
 :root :not(.bp-section-heading) > .bp-section-no + :is(h2, h3) {
+  margin-block: 0;
   margin-right: auto;
+}
+/* These cards kept the space below the title on the heading itself; the head carries it now. */
+:root :is(.r11-body .sr-card, .whole-section, .r8-spending-trend) > :has(> .bp-section-no) {
+  margin-block-end: var(--space-md);
 }

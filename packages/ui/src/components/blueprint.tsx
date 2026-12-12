@@ -121,6 +121,14 @@ export interface SectionCardProps extends Omit<
   level?: 'h2' | 'h3';
 }
 
+/**
+ * Position number of a visible report section, counted by CSS in reading order. Reports show
+ * different sections per view, so a written number would go wrong. Not for collapsed details.
+ */
+export function SectionNumber() {
+  return <span className="bp-section-no bp-section-auto" aria-hidden="true" />;
+}
+
 /** One numbered section of a page: position number, title, optional link, body. */
 export function SectionCard({
   no,

@@ -9,6 +9,7 @@ import {
   RevisionTable,
   Segmented,
   type Point,
+  SectionNumber,
 } from '@budget/ui';
 import {
   dayCounts,
@@ -167,6 +168,7 @@ export function FinanzcheckReport({ report, meta }: { report: ReportEntry; meta:
         <FinancialHealthScores />
         <section className="card ov-card" aria-labelledby="r07-title">
           <div className="tbd-head">
+            <SectionNumber />
             <h2 id="r07-title" tabIndex={REDESIGN_ENABLED ? -1 : undefined}>
               R07 · Kontoprognose
             </h2>
@@ -243,6 +245,7 @@ function Body({
     <>
       <section className="card ov-card" aria-labelledby="fc-stage">
         <div className="tbd-head">
+          <SectionNumber />
           <h2 id="fc-stage" tabIndex={REDESIGN_ENABLED ? -1 : undefined}>
             Stufe {current.stage} von {STAGES.length}: {current.label}
           </h2>
@@ -349,9 +352,7 @@ function Body({
       <div className="ov-split">
         <section className="card ov-card" aria-labelledby="fc-today">
           <div className="tbd-head">
-            <span className="bp-section-no" aria-hidden="true">
-              1
-            </span>
+            <SectionNumber />
             <h2 id="fc-today" tabIndex={REDESIGN_ENABLED ? -1 : undefined}>
               Heute
             </h2>
@@ -396,9 +397,7 @@ function Body({
 
         <section className="card ov-card" aria-labelledby="fc-actions">
           <div className="tbd-head">
-            <span className="bp-section-no" aria-hidden="true">
-              2
-            </span>
+            <SectionNumber />
             <h2 id="fc-actions" tabIndex={REDESIGN_ENABLED ? -1 : undefined}>
               Maßnahmen
             </h2>
@@ -426,9 +425,7 @@ function Body({
 
       <section className="card ov-card" aria-labelledby="fc-matrix">
         <div className="tbd-head">
-          <span className="bp-section-no" aria-hidden="true">
-            3
-          </span>
+          <SectionNumber />
           <h2 id="fc-matrix" tabIndex={REDESIGN_ENABLED ? -1 : undefined}>
             {timelines.length} aktive Regeln, {matrix.days.length} Auswertungstage
           </h2>

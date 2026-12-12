@@ -1,5 +1,5 @@
 import { ReportPeriodControl } from './period-quick-select';
-import { useAmountPrivacy } from '@budget/ui';
+import { useAmountPrivacy, SectionNumber } from '@budget/ui';
 import { cents, MINUS } from '@budget/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, type ReactNode } from 'react';
@@ -193,9 +193,7 @@ function Body({
     <>
       <section className="card rf-card rf-wide" aria-labelledby="ad-title">
         <div className="tbd-head">
-          <span className="bp-section-no" aria-hidden="true">
-            1
-          </span>
+          <SectionNumber />
           <h2 id="ad-title">
             {debtOnly ? 'Schulden-Verlauf' : 'Nettovermögen'} · {text}
           </h2>
@@ -282,10 +280,10 @@ function Body({
       {debtOnly ? (
         <details className="rf-wide wealth-debt-detail">
           <summary>Alle Monatsenden und Quellkonten</summary>
-          <MonthDetails history={history} selected={selected} onSelect={onSelect} firstNo={3} />
+          <MonthDetails history={history} selected={selected} onSelect={onSelect} />
         </details>
       ) : (
-        <MonthDetails history={history} selected={selected} onSelect={onSelect} firstNo={2} />
+        <MonthDetails history={history} selected={selected} onSelect={onSelect} />
       )}
     </>
   );
@@ -295,12 +293,10 @@ function MonthDetails({
   history,
   selected,
   onSelect,
-  firstNo,
 }: {
   history: AssetsDebtsHistory;
   selected: string;
   onSelect: (month: string) => void;
-  firstNo: number;
 }) {
   useAmountPrivacy();
   const { months } = history;
@@ -309,9 +305,7 @@ function MonthDetails({
       {' '}
       <section className="card rf-card rf-wide" aria-labelledby="ad-months">
         <div className="tbd-head">
-          <span className="bp-section-no" aria-hidden="true">
-            {firstNo}
-          </span>
+          <SectionNumber />
           <h2 id="ad-months">Monatsenden</h2>
         </div>
         <ReportTable
@@ -370,20 +364,12 @@ function MonthDetails({
           </tbody>
         </ReportTable>
       </section>
-      <Breakdown history={history} month={selected} no={firstNo + 1} />
+      <Breakdown history={history} month={selected} />
     </>
   );
 }
 
-function Breakdown({
-  history,
-  month,
-  no,
-}: {
-  history: AssetsDebtsHistory;
-  month: string;
-  no: number;
-}) {
+function Breakdown({ history, month }: { history: AssetsDebtsHistory; month: string }) {
   useAmountPrivacy();
   const m = history.months.find((x) => x.month === month) ?? history.months.at(-1)!;
   const group = (title: string, rows: typeof m.assets, total: number, id: string) => (
@@ -417,9 +403,7 @@ function Breakdown({
       data-testid="ad-breakdown"
     >
       <div className="tbd-head">
-        <span className="bp-section-no" aria-hidden="true">
-          {no}
-        </span>
+        <SectionNumber />
         <h2 id="ad-breakdown">
           Konten · {longMonth(m.month)}{' '}
           {m.incomplete && (
@@ -479,9 +463,7 @@ function DebtComparison({ history }: { history: AssetsDebtsHistory }) {
   return (
     <section className="card rf-card rf-wide" aria-labelledby="debt-comparison-title">
       <div className="tbd-head">
-        <span className="bp-section-no" aria-hidden="true">
-          2
-        </span>
+        <SectionNumber />
         <h2 id="debt-comparison-title">Schulden nach Konto</h2>
       </div>
       <p className="vnote">

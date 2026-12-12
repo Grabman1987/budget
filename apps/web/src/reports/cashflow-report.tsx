@@ -2,7 +2,7 @@ import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { ReportPeriodControl } from './period-quick-select';
 import type { ReactNode } from 'react';
 import { ReportProjectScopeNote } from './report-project-scope';
-import { useAmountPrivacy, DimensionChain } from '@budget/ui';
+import { useAmountPrivacy, DimensionChain, SectionNumber } from '@budget/ui';
 import { cents, todayInVienna } from '@budget/domain';
 import { useQuery } from '@tanstack/react-query';
 import { CircleAlert, CircleCheck } from 'lucide-react';
@@ -139,9 +139,7 @@ function Body({ data }: { data: CashflowReport }) {
     <>
       <section className="card rf-card rf-wide" aria-labelledby="cf-title">
         <div className="tbd-head">
-          <span className="bp-section-no" aria-hidden="true">
-            1
-          </span>
+          <SectionNumber />
           <h2 id="cf-title">
             Nettocashflow · {periodText(data.period, `${data.windowMonths[0] as string}-01`)}
           </h2>
@@ -208,9 +206,6 @@ function Body({ data }: { data: CashflowReport }) {
       <ReportBodyDisclosure id="cashflow-months" label="Alle Monate und Kapitalerträge">
         <section className="card rf-card rf-wide" aria-labelledby="cf-months">
           <div className="tbd-head">
-            <span className="bp-section-no" aria-hidden="true">
-              2
-            </span>
             <h2 id="cf-months">Je Monat</h2>
             <span className="tbd-state">
               <span className="ink">Stand {longDay(data.asOf)}</span>
