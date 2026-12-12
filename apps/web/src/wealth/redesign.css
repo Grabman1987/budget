@@ -86,25 +86,7 @@
   border-radius: var(--radius-sheet);
   box-shadow: var(--card-shadow);
 }
-.wealth-redesign .wealth-lead h2,
-.wealth-redesign .wealth-savings-lead h2 {
-  margin: 0 0 var(--space-xs);
-  font-size: var(--fs-body);
-  font-weight: var(--fw-semibold);
-}
-.wealth-redesign .wealth-figure {
-  font-size: var(--fs-dimension);
-  font-weight: var(--fw-strong);
-  line-height: 1.05;
-  letter-spacing: -0.025em;
-  overflow-wrap: anywhere;
-}
-.wealth-redesign .wealth-month {
-  margin: var(--space-6) 0 0;
-  font-size: var(--fs-table);
-  color: var(--ink-2);
-}
-.wealth-redesign .wealth-month strong {
+.wealth-redesign .wealth-lead .bp-hero-sub strong {
   color: var(--ink);
 }
 .wealth-redesign .wealth-net-chain {
@@ -175,7 +157,7 @@
 .wealth-redesign .wealth-section-head > h2 {
   flex: 1;
 }
-.wealth-redesign .wealth-section-head > span {
+.wealth-redesign .wealth-section-head > span:not(.bp-section-no) {
   display: inline-flex;
   gap: 14px;
   flex-wrap: wrap;
@@ -482,12 +464,6 @@
   border-radius: var(--radius-sheet);
   box-shadow: var(--card-shadow);
 }
-.wealth-redesign .wealth-savings-lead h2 {
-  width: 100%;
-}
-.wealth-redesign .wealth-savings-lead .wealth-figure {
-  font-size: var(--fs-dimension);
-}
 .wealth-redesign .wealth-savings-lead > button {
   margin-left: auto;
 }
@@ -637,9 +613,6 @@
   font-size: var(--fs-label);
   margin: var(--space-6) 0 0;
 }
-.wealth-redesign .wealth-debt-live-card > h3 {
-  margin-bottom: var(--space-sm);
-}
 .wealth-redesign .wealth-debt-live-card .debt-live-inputs {
   display: flex;
   flex-direction: column;
@@ -718,12 +691,6 @@
   .wealth-redesign .wealth-lead {
     display: block;
     min-height: 0;
-  }
-  .wealth-redesign .wealth-figure {
-    font-size: var(--fs-dimension);
-  }
-  .wealth-redesign .wealth-month {
-    font-size: var(--fs-label);
   }
   .wealth-redesign .wealth-net-chain {
     margin-top: var(--space-md);
@@ -865,9 +832,6 @@
   }
   .wealth-redesign .wealth-chevron {
     min-width: 24px;
-  }
-  .wealth-redesign .wealth-savings-lead .wealth-figure {
-    font-size: var(--fs-dimension);
   }
   .wealth-redesign .wealth-savings-table thead {
     display: none;
@@ -1034,11 +998,11 @@
 .wealth-redesign .wealth-debt-live-card .field input {
   text-align: right;
 }
-.wealth-redesign .wealth-debt-chart::before {
-  content: 'Restschuld und Tilgungsplan';
-  display: block;
-  font-size: var(--fs-table);
-  font-weight: var(--fw-strong);
+.wealth-redesign .wealth-debt-chart > .wealth-section-head strong,
+.wealth-redesign .wealth-debt-live-card > .wealth-section-head h3 {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-semibold);
 }
 @media (max-width: 767px) {
   [data-budget-redesign='1'] .sheet:has(> .wealth-redesign) {

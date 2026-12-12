@@ -367,3 +367,5 @@ The project lead’s decision on 2026-11-23 uses the ordinary EUR booking workfl
 - **Ergänzung Blueprint-Kartenkopf (#1430):** live (Nutzerabnahme offen). Auf der Vermögensübersicht tragen „Als Nächstes · Vermögen“, „Investiert: Wert vs. eingezahlt“ und „Zusammensetzung nach Anlageart“ die Positionsnummern 1–3; Verweise in Auswertungen enden mit „→“; am Telefon steht der Aufgabentext vollständig in bis zu drei Zeilen statt mit „…“ abgeschnitten. Zahlen unverändert.
 
 - **Ergänzung Blueprint-Unterseiten (#1439):** live (Nutzerabnahme offen). Allokation, Sparpläne und Instrument zeigen ihre Karten mit Positionsnummer wie die Vermögensübersicht; auf Schulden ist „Strategien vergleichen“ eine ruhige Schaltfläche, damit nur eine gefüllte bleibt. Zahlen unverändert.
+
+- **Ergänzung Blueprint-Kennzahl (#1440):** live (Nutzerabnahme offen). Nettovermögen, Restschuld und die monatliche Sparplansumme nutzen dieselbe Hauptkennzahl (Titel über der Zahl, linksbündig); auf Schulden tragen „Restschuld und Tilgungsplan“, „Sondertilgung · live“ und „Schulden nach Konto“ die Positionsnummern 1–3. Zahlen unverändert.

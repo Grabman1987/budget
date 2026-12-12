@@ -168,7 +168,10 @@ export function SectionCard({
 }
 
 export interface StatHeroProps {
-  label: ReactNode;
+  /** Title above the figure; left out while there is nothing to name. */
+  label?: ReactNode;
+  /** Makes the label the heading of its section. */
+  headingId?: string;
   /** The hero figure, normally `<Amount size="hero" />`. */
   children: ReactNode;
   /** One quiet line under the figure. */
@@ -178,10 +181,15 @@ export interface StatHeroProps {
 }
 
 /** The one large figure of a page: label, figure, sub-line, optional warning. Left-aligned. */
-export function StatHero({ label, children, sub, warning }: StatHeroProps) {
+export function StatHero({ label, headingId, children, sub, warning }: StatHeroProps) {
+  const Label = headingId ? 'h2' : 'div';
   return (
     <div className="bp-hero">
-      <div className="bp-label">{label}</div>
+      {label && (
+        <Label id={headingId} className="bp-hero-label">
+          {label}
+        </Label>
+      )}
       <div className="bp-hero-figure">{children}</div>
       {sub && <div className="bp-hero-sub">{sub}</div>}
       {warning && (

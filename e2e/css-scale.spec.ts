@@ -26,14 +26,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.locator('.plan .plan-topbar')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const redesign = (await page.locator('.app').getAttribute('data-budget-redesign')) === '1';
-      // #587: Zu verteilen is the lead figure of the Plan head: T2 display (28/32, phone 24/28).
+      // #587: Zu verteilen is the lead figure of the Plan head: T2 display (28/32, phone 24/28);
+      // in the redesign the hero step (56/56, phone 40/44).
       await expect(page.getByTestId('to-be-assigned')).toHaveCSS(
         'font-size',
-        redesign ? (isMobile ? '22px' : '56px') : isMobile ? '24px' : '28px',
+        redesign ? (isMobile ? '40px' : '56px') : isMobile ? '24px' : '28px',
       );
       await expect(page.getByTestId('to-be-assigned')).toHaveCSS(
         'line-height',
-        redesign ? (isMobile ? '26px' : '56px') : isMobile ? '28px' : '32px',
+        redesign ? (isMobile ? '44px' : '56px') : isMobile ? '28px' : '32px',
       );
       await expect(
         page.locator(

@@ -308,3 +308,5 @@ Bereich: Plan (`/plan/monat`, `/plan/jahr`, `/plan/erwartet`, `/plan/sparziele`,
 - **Story:** Als Nutzer möchte ich die Abschnitte der Prognose nummeriert sehen und Rot nur dort, wo der Kontostand erstmals unter null fällt, damit ich den Handlungsbedarf sofort finde und spätere Monate ruhig lesen kann.
 - **Abnahmekriterien:** „Kontostand Budget-Konten“, „Liquidität je Konto“ und „Vorausschau je Monat“ tragen die Positionsnummern 1–3; in der Vorausschau ist je Spalte („Tiefpunkt“, „mit Puffer“) nur der erste Monat unter null rot, spätere stehen mit Minus in Tinte; die Spaltenköpfe von „Liquidität je Konto“ sind technische Etiketten wie in den anderen Tabellen; Zahlen unverändert.
 - **Status:** live (Nutzerabnahme offen) — **Verweis:** #1430
+
+- **Ergänzung Blueprint-Kennzahl (#1440):** live (Nutzerabnahme offen). In Plan › Monat steht „Zu verteilen“ auf weißer Karte mit Titel über der Zahl und am Telefon in derselben Größe wie die Hauptkennzahl anderer Seiten; in Plan › Jahr tragen „Frei, kumuliert“ und „Ereignisse“ die Positionsnummern 1 und 2. Zahlen und Bedienung unverändert.

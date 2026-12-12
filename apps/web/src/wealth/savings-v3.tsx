@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, SectionCard } from '@budget/ui';
+import { Button, SectionCard, StatHero } from '@budget/ui';
 import type { AccountRow as AccountView } from '../ledger/types';
 import type { SecurityRecord } from './portfolio-api';
 import type { SavingsPlanRecord } from './savings-api';
@@ -42,8 +42,7 @@ export function SavingsV3({
   return (
     <div className="wealth-savings-v3">
       <div className="wealth-savings-lead">
-        <h2>Monatlich gesamt</h2>
-        <div className="wealth-figure">
+        <StatHero label="Monatlich gesamt" headingId="wealth-savings-total-title">
           {totals.size
             ? [...totals]
                 .map(([currency, amount]) =>
@@ -53,7 +52,7 @@ export function SavingsV3({
                 )
                 .join(' · ')
             : '—'}
-        </div>
+        </StatHero>
         <Button
           variant="ghost"
           data-savings-plan="neu"

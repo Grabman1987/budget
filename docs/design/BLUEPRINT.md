@@ -214,6 +214,9 @@ view is a dropdown left of the period. Nothing else.
 ### 4.4 Hero
 
 `StatHero` is label, figure, sub-line, optional warning row, left-aligned at the top of the page.
+The label is a card title in sentence case (`--fs-title`), above the figure; with `headingId` it is
+the heading of its section. Heute (the figure is a link) and Plan › Monat (the figure opens the
+derivation) keep their own element in the same form.
 
 Do:
 
@@ -272,7 +275,7 @@ All live in `packages/ui/src/components/` and are shown with every state on `/de
 | Primitive         | Props (sketch)                                                               | Replaces today (AUDIT §5)                                   |
 | ----------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `PageHeader`      | `title`, `period?`, `view?`, `actions?`                                      | per-page headers, four period controls                      |
-| `StatHero`        | `label`, `amount`, `sub?`, `warning?`                                        | page heroes on Heute, Konten, Vermögen, reports             |
+| `StatHero`        | `label?`, `headingId?`, `children`, `sub?`, `warning?`                       | page heroes on Heute, Konten, Vermögen, reports             |
 | `SectionCard`     | `no`, `title`, `link?`, `titleAside?`, `density?`, `children`                                           | `PageCard`, report sections, Plan view buttons              |
 | `Amount`          | `cents`, `currency?`, `tone?`, `size?`, `signed?`                            | local formatters and colour classes                         |
 | `StatusChip`      | `state`, `children?`, `since?`                                               | pills, status boxes, coloured status text                   |

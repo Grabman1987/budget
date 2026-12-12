@@ -602,6 +602,9 @@
   padding: 0;
 }
 .plan-year-v2 .year-event-controls .year-events > summary {
+  gap: var(--space-xs);
+  padding-inline: 0;
+  white-space: nowrap;
   font-size: var(--fs-table);
   font-weight: var(--fw-strong);
   min-height: var(--touch);

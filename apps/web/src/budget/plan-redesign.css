@@ -78,6 +78,14 @@
   background: transparent;
   border-color: transparent;
 }
+.plan.plan-month-v2 .plan-lead-controls .plan-tba-label {
+  font-family: inherit;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-semibold);
+  letter-spacing: normal;
+  text-transform: none;
+}
 .plan-month-v2 .plan-lead-controls .plan-tba strong {
   font-size: var(--fs-dimension);
   line-height: var(--lh-dimension);
@@ -206,7 +214,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0 var(--space-xs);
-    padding: 0 var(--space-xs);
+    padding: 0;
     white-space: normal;
   }
   .plan.plan-month-v2 .plan-popover summary.plan-tba::before {
@@ -227,12 +235,8 @@
     flex-direction: column;
     align-items: start;
     gap: 0;
-    padding: 0 var(--space-xs);
+    padding: 0;
     white-space: normal;
-  }
-  .plan-month-v2 .plan-lead-controls .plan-tba strong {
-    font-size: var(--fs-figure);
-    line-height: var(--lh-figure);
   }
   .plan-month-v2 .plan-lead-controls .plan-hint {
     grid-column: 1 / -1;
@@ -339,10 +343,10 @@
   top: 64px;
   z-index: 20;
   box-sizing: border-box;
-  padding: var(--space-sm);
+  padding: var(--space-sm) var(--space-lg);
   border: 1px solid var(--card-border);
-  border-radius: var(--radius-md);
-  background-color: var(--ground);
+  border-radius: var(--radius-sheet);
+  background-color: var(--surface);
 }
 .plan-month-frame .plan-month-v2 .plan-grid {
   grid-template-rows: minmax(var(--plan-head-height, 0px), auto);
@@ -413,8 +417,8 @@
     display: block;
   }
   .plan-month-frame .plan-month-v2 .plan-grid > .plan-topbar-v2 {
-    padding: var(--space-sm) 0;
-    background: var(--ground);
+    padding: var(--space-sm) var(--space-md);
+    background: var(--surface);
   }
 }
 
@@ -422,7 +426,7 @@
 .plan-month-frame .plan-month-v2 .plan-grid > .plan-topbar-v2.is-compact {
   min-height: 56px;
   padding-block: var(--space-xs);
-  background-color: var(--ground);
+  background-color: var(--surface);
   pointer-events: none;
 }
 .plan-month-frame .plan-topbar-v2.is-compact :is(button, summary, .plan-popover-content) {
