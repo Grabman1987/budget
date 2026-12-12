@@ -233,9 +233,7 @@ test('"Zu verteilen" is the largest figure of the Plan head, using its display t
       display: parseFloat(
         getComputedStyle(document.documentElement).getPropertyValue(
           document.querySelector('.app')?.getAttribute('data-budget-redesign') === '1'
-            ? innerWidth < 768
-              ? '--fs-figure'
-              : '--fs-dimension'
+            ? '--fs-dimension'
             : '--fs-display',
         ),
       ),
