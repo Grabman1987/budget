@@ -1,5 +1,5 @@
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
-import { ChartValue, useIsPhone } from '@budget/ui';
+import { ChartValue, useIsPhone, SectionNumber } from '@budget/ui';
 import { ReportPeriodControl } from '../reports/period-quick-select';
 import { isReportPeriod, cents, type Period } from '@budget/domain';
 import { useAmountPrivacy, Button, DimensionChain } from '@budget/ui';
@@ -262,6 +262,7 @@ function ReportBody({
     <>
       <section className="payee-lead" aria-labelledby="payee-report-title">
         <div className="payee-section-head">
+          <SectionNumber />
           <h2 id="payee-report-title">
             {data.rows.length} Empfänger · {data.period}
           </h2>

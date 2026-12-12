@@ -1,6 +1,6 @@
 import { ReportPeriodControl } from './period-quick-select';
 import { WealthSourceAnalysis } from './wealth-source-analysis';
-import { useAmountPrivacy, DimensionChain } from '@budget/ui';
+import { useAmountPrivacy, DimensionChain, SectionNumber } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
@@ -127,6 +127,7 @@ function Body({ history }: { history: NetWorthHistory }) {
     <>
       <section className="card rf-card rf-wide" aria-labelledby="wh-title">
         <div className="tbd-head">
+          <SectionNumber />
           <h2 id="wh-title">Nettovermögen · {text}</h2>
           <span className="tbd-state">
             <span className={rising ? 'ok' : 'ink'} data-testid="wh-state">
@@ -187,6 +188,7 @@ function Body({ history }: { history: NetWorthHistory }) {
       {REDESIGN_ENABLED && <WealthMonthlyBridge period={history.period} />}
       <section className="card rf-card rf-wide" aria-labelledby="wh-structure">
         <div className="tbd-head">
+          <SectionNumber />
           <h2 id="wh-structure">Struktur</h2>
         </div>
         <div

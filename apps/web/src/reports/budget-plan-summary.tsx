@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@budget/ui';
+import { Button, SectionNumber } from '@budget/ui';
 import type { BudgetAdherenceReport } from '@budget/db';
 import { useAmountPrivacy } from '@budget/ui';
 import { eur } from '../ledger/format';
@@ -48,7 +48,10 @@ export function BudgetPlanSummary({ data }: { data: BudgetAdherenceReport }) {
   return (
     <>
       <section className="sr-card r11-budget-total" aria-labelledby="r11-budget-total">
-        <h2 id="r11-budget-total">Gesamt</h2>
+        <div className="tbd-head">
+          <SectionNumber />
+          <h2 id="r11-budget-total">Gesamt</h2>
+        </div>
         <Bullet name="Ist gegen Monatsplan" planCents={data.planCents} istCents={data.istCents} />
         <p className={data.live && data.restCents < 0 ? 'r11-current-deficit' : 'sr-note'}>
           {data.restCents < 0
@@ -58,7 +61,10 @@ export function BudgetPlanSummary({ data }: { data: BudgetAdherenceReport }) {
         </p>
       </section>
       <section className="sr-card" aria-labelledby="r11-budget-groups">
-        <h2 id="r11-budget-groups">Je Gruppe · Ist gegen Monatsplan</h2>
+        <div className="tbd-head">
+          <SectionNumber />
+          <h2 id="r11-budget-groups">Je Gruppe · Ist gegen Monatsplan</h2>
+        </div>
         {groups.length ? (
           <div className="r11-bullets">
             {shown.map((row) => (

@@ -4,7 +4,7 @@ import { payrollCalculation } from './payroll-presentation';
 import './payroll-redesign.css';
 import { ReportTable } from './report-table';
 import { cents, payrollTotals } from '@budget/domain';
-import { Button, DimensionChain, useIsPhone, useAmountPrivacy } from '@budget/ui';
+import { Button, DimensionChain, useIsPhone, useAmountPrivacy, SectionNumber } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
@@ -294,6 +294,7 @@ export function PayrollReport({
                   aria-labelledby="r9-salary-title"
                 >
                   <div className="tbd-head">
+                    <SectionNumber />
                     <h2 id="r9-salary-title">
                       {recent.length
                         ? `Netto der letzten ${recent.length} Monate inkl. Sonderzahlungen`

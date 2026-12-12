@@ -5,7 +5,7 @@ import {
   type HealthMetricId,
   type HealthReason,
 } from '@budget/domain';
-import { Button, privateAmount, useAmountPrivacy } from '@budget/ui';
+import { Button, privateAmount, useAmountPrivacy, SectionNumber } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { ErrorNote, LoadingNote } from '../ledger/states';
@@ -67,6 +67,7 @@ function CurrentFinancialHealthScores() {
   return (
     <section className="card ov-card health-assessment" aria-labelledby="health-title">
       <div className="tbd-head">
+        <SectionNumber />
         <h2 id="health-title">Financial Health Scores</h2>
         <Button
           variant="ghost"

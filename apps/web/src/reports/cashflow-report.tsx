@@ -2,7 +2,7 @@ import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { ReportPeriodControl } from './period-quick-select';
 import type { ReactNode } from 'react';
 import { ReportProjectScopeNote } from './report-project-scope';
-import { useAmountPrivacy, DimensionChain } from '@budget/ui';
+import { useAmountPrivacy, DimensionChain, SectionNumber } from '@budget/ui';
 import { cents, todayInVienna } from '@budget/domain';
 import { useQuery } from '@tanstack/react-query';
 import { CircleAlert, CircleCheck } from 'lucide-react';
@@ -139,6 +139,7 @@ function Body({ data }: { data: CashflowReport }) {
     <>
       <section className="card rf-card rf-wide" aria-labelledby="cf-title">
         <div className="tbd-head">
+          <SectionNumber />
           <h2 id="cf-title">
             Nettocashflow · {periodText(data.period, `${data.windowMonths[0] as string}-01`)}
           </h2>

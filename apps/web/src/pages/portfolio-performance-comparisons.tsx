@@ -1,7 +1,7 @@
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { BenchmarkChoices } from './portfolio-benchmark-settings';
 import { Term } from '../reports/term';
-import { useAmountPrivacy, ChartValues, Segmented } from '@budget/ui';
+import { useAmountPrivacy, ChartValues, Segmented, SectionNumber } from '@budget/ui';
 import type { PortfolioPerformanceHistory, PortfolioSummary } from '@budget/db';
 import { heatForCell, type BenchmarkGap } from '@budget/domain';
 import { useState, type CSSProperties, type ReactNode } from 'react';
@@ -38,6 +38,7 @@ export function PerformanceComparisons({
   const benchmark = (
     <section aria-labelledby="performance-benchmark-title">
       <div className="tbd-head">
+        <SectionNumber />
         <h2 id="performance-benchmark-title">
           Portfolio und <Term>Benchmark</Term>
         </h2>
@@ -162,6 +163,7 @@ export function PerformanceComparisons({
   const classes = (
     <section aria-labelledby="performance-classes-title">
       <div className="tbd-head">
+        <SectionNumber />
         <h2 id="performance-classes-title">Anlageklassen nebeneinander</h2>
       </div>
       <PerformanceChart
@@ -210,6 +212,7 @@ export function PerformanceComparisons({
   const heatmap = (
     <section aria-labelledby="performance-heatmap-title">
       <div className="tbd-head">
+        <SectionNumber />
         <h2 id="performance-heatmap-title">Monatsrenditen, Monat × Jahr</h2>
       </div>
       <ChartValues

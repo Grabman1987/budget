@@ -740,3 +740,5 @@ Status: implemented for review; CI and owner acceptance pending. Other reports i
 - **Status:** live mit Train 25 (Nutzerabnahme offen) — **Verweis:** #1381
 
 - **Ergänzung Blueprint-Positionsnummern (#1430):** live (Nutzerabnahme offen). Der Berichtskatalog und die Abschnitte der Ausgabenanalyse zeigen dieselbe Positionsnummer im Kreis wie die Karten auf Heute, Plan und Vermögen (statt bloßer Ziffer bzw. „01 · Titel“); Reihenfolge, Namen und Zahlen sind unverändert.
+
+- **Ergänzung Positionsnummern in allen Berichten (#1439):** live (Nutzerabnahme offen). Jeder sichtbare Abschnitt eines Berichts trägt seine Positionsnummer in Lesereihenfolge, passend zur gewählten Ansicht (z. B. Rendite mit oder ohne Heatmap). Aufklappbare Details, der Explorer und die Druckblätter (Monats-, Jahresreport) bleiben ohne Nummer. Titel, Reihenfolge und Zahlen sind unverändert.

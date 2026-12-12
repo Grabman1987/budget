@@ -19,6 +19,7 @@ import {
   Line,
   XTicks,
   useAmountPrivacy,
+  SectionNumber,
 } from '@budget/ui';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
@@ -246,7 +247,10 @@ function Body({ data }: { data: Data }) {
     <>
       <TransitReconciliation data={data.cashReconciliation} />
       <section className="card whole-section" aria-label="Maßkette im Zeitraum">
-        <h2>Vom Anfang zum Ende {estimated(t) ? '≈' : ''}</h2>
+        <div className="tbd-head">
+          <SectionNumber />
+          <h2>Vom Anfang zum Ende {estimated(t) ? '≈' : ''}</h2>
+        </div>
         <DimensionChain
           label="Maßkette Nettovermögen"
           precision="cent"
@@ -272,7 +276,10 @@ function Body({ data }: { data: Data }) {
         </p>
       </section>
       <section className="card whole-section" aria-label="Monatsverlauf">
-        <h2>Sparen, Markt und Nettovermögen</h2>
+        <div className="tbd-head">
+          <SectionNumber />
+          <h2>Sparen, Markt und Nettovermögen</h2>
+        </div>
         <WholeChart data={data} />
         <ul className="whole-legend">
           <li>
@@ -293,6 +300,7 @@ function Body({ data }: { data: Data }) {
       </section>
       <section className="card whole-section">
         <div className="whole-table-head">
+          <SectionNumber />
           <h2>Je Monat</h2>
           <Button variant="ghost" onClick={download}>
             CSV exportieren

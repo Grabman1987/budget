@@ -1,6 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Period } from '@budget/domain';
-import { ChartSvg, Graticule, AxisLine, BarsAroundZero, useAmountPrivacy } from '@budget/ui';
+import {
+  ChartSvg,
+  Graticule,
+  AxisLine,
+  BarsAroundZero,
+  useAmountPrivacy,
+  SectionNumber,
+} from '@budget/ui';
 import { useElementWidth } from '../charts/use-element-width';
 import { chartPoints } from '../charts/tooltip-data';
 import { eur } from '../ledger/format';
@@ -25,6 +32,7 @@ export function WealthMonthlyBridge({ period }: { period: Period }) {
   return (
     <section className="card rf-card rf-wide" aria-labelledby="wealth-monthly-title">
       <div className="tbd-head">
+        <SectionNumber />
         <h2 id="wealth-monthly-title">Veränderung je Monat</h2>
       </div>
       {query.isPending && <LoadingNote what="Monatliche Veränderung" />}

@@ -3,7 +3,7 @@ import { flowCalculation } from './flow-savings-presentation';
 import { ReportBodyDisclosure } from './report-body-disclosure';
 import { ReportViewControl } from './report-view-control';
 import './flow-savings-redesign.css';
-import { useAmountPrivacy, DimensionChain, Segmented } from '@budget/ui';
+import { useAmountPrivacy, DimensionChain, Segmented, SectionNumber } from '@budget/ui';
 import { CLASS_NAMES, cents, type FlowNode, type MoneyFlow } from '@budget/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -158,6 +158,7 @@ function FlowBody({
     <>
       <section className="mr-card mr-wide" aria-labelledby="flow-title">
         <div className="tbd-head">
+          <SectionNumber />
           <h2 id="flow-title">Geldfluss {period}</h2>
           {!REDESIGN_ENABLED && (
             <Segmented

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@budget/ui';
+import { Button, SectionNumber } from '@budget/ui';
 import type { ContractsReport } from '@budget/db';
 import { useAmountPrivacy } from '@budget/ui';
 import { rhythmText } from '../expected/expected-model';
@@ -19,7 +19,10 @@ export function ContractsSummary({ data }: { data: ContractsReport }) {
   if (!data.items.length) return null;
   return (
     <section className="sr-card r11-contract-summary" aria-labelledby="r11-contract-title">
-      <h2 id="r11-contract-title">Laufende Verträge</h2>
+      <div className="tbd-head">
+        <SectionNumber />
+        <h2 id="r11-contract-title">Laufende Verträge</h2>
+      </div>
       <table className="r11-table r11-contract-desktop">
         <caption className="sr-only">
           Verträge mit Originalbetrag je Zahlung, Jahresäquivalent in Euro und Anteil

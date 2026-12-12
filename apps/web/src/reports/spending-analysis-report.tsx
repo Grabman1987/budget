@@ -6,6 +6,7 @@ import {
   useAmountPrivacy,
   useIsPhone,
   useMediaQuery,
+  SectionNumber,
 } from '@budget/ui';
 import { cents, type SpendRow, type SpendingPeriod } from '@budget/domain';
 import type { SpendingReport } from '@budget/db';
@@ -334,9 +335,7 @@ function Body({
       {REDESIGN_ENABLED && <SpendingTrend data={data} comparisonMode={comparisonMode} />}
       <section className="sr-card sr-wide" aria-labelledby="sa-main">
         <div className="sr-head">
-          <span className="bp-section-no" aria-hidden="true">
-            1
-          </span>
+          <SectionNumber />
           <h2 id="sa-main">Konsum nach Gruppe</h2>
           <span className="sr-state">{periodName(data.period, data.months)}</span>
         </div>
@@ -550,9 +549,7 @@ function Body({
       </section>
       <section className="sr-card sr-wide" aria-labelledby="sa-moves">
         <div className="sr-head">
-          <span className="bp-section-no" aria-hidden="true">
-            2
-          </span>
+          <SectionNumber />
           <h2 id="sa-moves">Größte Veränderungen</h2>
           <span className="sr-state">
             {comparison.previousCents === null
@@ -586,9 +583,7 @@ function Body({
       </section>
       <section className="sr-card sr-wide" aria-labelledby="sa-classes">
         <div className="sr-head">
-          <span className="bp-section-no" aria-hidden="true">
-            3
-          </span>
+          <SectionNumber />
           <h2 id="sa-classes">Klassen und Zukunft</h2>
           <span className="sr-state">Zukunft {eur(data.futureCents)}</span>
         </div>
@@ -620,9 +615,7 @@ function Body({
       </section>
       <section className="sr-card sr-wide" aria-labelledby="sa-explorer">
         <div className="sr-head">
-          <span className="bp-section-no" aria-hidden="true">
-            4
-          </span>
+          <SectionNumber />
           <h2 id="sa-explorer">Auswertung</h2>
           <span className="sr-state">
             {data.months.length} Monate · {eur(data.consumptionCents)}

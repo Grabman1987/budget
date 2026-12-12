@@ -1,7 +1,14 @@
 import { cents } from '@budget/domain';
 import { chartPoints, chartPercent } from '../charts/tooltip-data';
 import { Fragment, type ReactNode } from 'react';
-import { useAmountPrivacy, ChartSvg, Graticule, LineLegend, type GraticuleLine } from '@budget/ui';
+import {
+  useAmountPrivacy,
+  ChartSvg,
+  Graticule,
+  LineLegend,
+  type GraticuleLine,
+  SectionNumber,
+} from '@budget/ui';
 import type { AllocationGroup, AllocationHistory, AllocationReport } from '@budget/db';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { TriangleAlert, CircleCheck } from 'lucide-react';
@@ -128,6 +135,7 @@ function AllocationBody({ data }: { data: AllocationReport }) {
     <>
       <section className="prep-card" aria-labelledby="alloc-title">
         <div className="tbd-head">
+          <SectionNumber />
           <h2 id="alloc-title">
             <Term>Allokation</Term> · Woraus das Portfolio besteht
           </h2>
@@ -178,6 +186,7 @@ function AllocationBody({ data }: { data: AllocationReport }) {
       </section>
       <section className="prep-card" aria-labelledby="alloc-soll-title">
         <div className="tbd-head">
+          <SectionNumber />
           <h2 id="alloc-soll-title">Soll und Ist über die Zeit</h2>
         </div>
         {data.history ? (

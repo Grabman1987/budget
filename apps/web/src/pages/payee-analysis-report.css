@@ -43,7 +43,7 @@
   font-weight: var(--fw-strong);
 }
 
-.payee-section-head > span,
+.payee-section-head > span:not(.bp-section-no),
 .payee-state,
 .payee-period {
   color: var(--ink-2);

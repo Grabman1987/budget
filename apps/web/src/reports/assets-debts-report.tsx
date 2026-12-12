@@ -1,5 +1,5 @@
 import { ReportPeriodControl } from './period-quick-select';
-import { useAmountPrivacy } from '@budget/ui';
+import { useAmountPrivacy, SectionNumber } from '@budget/ui';
 import { cents, MINUS } from '@budget/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, type ReactNode } from 'react';
@@ -193,6 +193,7 @@ function Body({
     <>
       <section className="card rf-card rf-wide" aria-labelledby="ad-title">
         <div className="tbd-head">
+          <SectionNumber />
           <h2 id="ad-title">
             {debtOnly ? 'Schulden-Verlauf' : 'Nettovermögen'} · {text}
           </h2>
@@ -304,6 +305,7 @@ function MonthDetails({
       {' '}
       <section className="card rf-card rf-wide" aria-labelledby="ad-months">
         <div className="tbd-head">
+          <SectionNumber />
           <h2 id="ad-months">Monatsenden</h2>
         </div>
         <ReportTable
@@ -401,6 +403,7 @@ function Breakdown({ history, month }: { history: AssetsDebtsHistory; month: str
       data-testid="ad-breakdown"
     >
       <div className="tbd-head">
+        <SectionNumber />
         <h2 id="ad-breakdown">
           Konten · {longMonth(m.month)}{' '}
           {m.incomplete && (
@@ -459,7 +462,10 @@ function DebtComparison({ history }: { history: AssetsDebtsHistory }) {
   );
   return (
     <section className="card rf-card rf-wide" aria-labelledby="debt-comparison-title">
-      <h2 id="debt-comparison-title">Schulden nach Konto</h2>
+      <div className="tbd-head">
+        <SectionNumber />
+        <h2 id="debt-comparison-title">Schulden nach Konto</h2>
+      </div>
       <p className="vnote">
         Tatsächliche Monatsendstände: {longDay(first.date)} bis {longDay(last.date)}. Beträge zeigen
         die Restschuld; getilgte Konten bleiben enthalten. Gezahlte Zinsen werden aus diesen Salden

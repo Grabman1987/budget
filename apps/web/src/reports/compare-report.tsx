@@ -1,4 +1,4 @@
-import { ChartValue, Button, useMediaQuery } from '@budget/ui';
+import { ChartValue, Button, useMediaQuery, SectionNumber } from '@budget/ui';
 import {
   useAmountPrivacy,
   maskMoneyText,
@@ -178,6 +178,7 @@ export function CompareReport({ report, meta }: { report: ReportEntry; meta: Pag
               <>
                 <section className="card ov-card" aria-labelledby="vg-title">
                   <div className="tbd-head">
+                    <SectionNumber />
                     <h2 id="vg-title">
                       {comparison.current.length === 0
                         ? 'Zeitraumvergleich'
@@ -299,6 +300,7 @@ function Rows({
       data-table-open={REDESIGN_ENABLED ? String(tableOpen) : undefined}
     >
       <div className="tbd-head">
+        <SectionNumber />
         <h2 id="vg-rows">
           {REDESIGN_ENABLED ? 'Differenz je Kategorie' : 'Veränderung je Kategorie'}
         </h2>

@@ -4,7 +4,7 @@ import { savingsPresentation } from './flow-savings-presentation';
 import { ReportBodyDisclosure } from './report-body-disclosure';
 import './flow-savings-redesign.css';
 import { ReportPeriodControl } from './period-quick-select';
-import { useAmountPrivacy, DimensionChain, useIsPhone } from '@budget/ui';
+import { useAmountPrivacy, DimensionChain, useIsPhone, SectionNumber } from '@budget/ui';
 import {
   cents,
   lastDayOfMonth,
@@ -179,6 +179,7 @@ function SavingsBody({
         <section className="tr-card" aria-labelledby="savings-title">
           {!REDESIGN_ENABLED && <BookRuleMetric code="R17" />}
           <div className="tbd-head">
+            <SectionNumber />
             <h2 id="savings-title">
               <Term>Sparquote</Term> · {periodName(period, window)}
             </h2>
@@ -284,6 +285,7 @@ function SavingsBody({
 
         <section className="tr-card" aria-labelledby="age-title">
           <div className="tbd-head">
+            <SectionNumber />
             <h2 id="age-title">Geldalter</h2>
             {now && (
               <span className="tbd-state">

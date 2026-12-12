@@ -250,7 +250,9 @@ function StrategyGroup({
               hint="Zusätzlich zu allen Mindestraten, ab dem ersten Modellmonat."
             />
           </div>
-          <Button type="submit">{pending ? 'Wird berechnet …' : 'Strategien vergleichen'}</Button>
+          <Button variant="ghost" type="submit">
+            {pending ? 'Wird berechnet …' : 'Strategien vergleichen'}
+          </Button>
         </fieldset>
         {error && (
           <p role="alert" className="field-error">

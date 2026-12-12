@@ -1,4 +1,4 @@
-import { useIsPhone } from '@budget/ui';
+import { useIsPhone, SectionNumber } from '@budget/ui';
 import { useElementWidth } from '../charts/use-element-width';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { ReportBodyDisclosure } from './report-body-disclosure';
@@ -111,6 +111,7 @@ function Body({ data }: { data: BankCostsReport }) {
     <>
       <section className="sr-card sr-wide" aria-labelledby="bc-main">
         <div className="sr-head">
+          <SectionNumber />
           <h2 id="bc-main">
             {REDESIGN_ENABLED ? 'Kosten je Monat' : 'Was kostet uns das Geld selbst?'}
           </h2>

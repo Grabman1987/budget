@@ -101,8 +101,9 @@ share `packages/ui` and the shell.
 | Plan | `design/blueprint-plan` | Prognose: sections 1–3 are `SectionCard`, red only on the first month below zero (D2), table heads as technical labels; 508 literals tokenised in `budget/`, `expected/` and the forecast stylesheets; before/after in `screens/plan/`. Open on Plan: Monat and Jahr heads and heroes, expanders (F11), `Button` variants |
 | Konten | `design/blueprint-konten` | overview uses the full width (D8, F8); 464 literals tokenised in `ledger/` and `contacts/`; before/after in `screens/konten/`. Open on Konten: hero as `StatHero`, review state as `StatusChip`, `Button` variants |
 | Vermögen | `design/blueprint-vermoegen` | overview sections 1–3 are `SectionCard`, links `ActionLink`, task text wraps on the phone (F12); 319 literals tokenised in `wealth/`; before/after in `screens/vermoegen/`. Open: hero as `StatHero`, Schulden and Portfolio pages (heads, several filled buttons) |
-| Reports | `design/blueprint-reports` | catalogue and spending analysis use the circled position number (F5); 1,073 literals tokenised in `reports/` and `pages/`; before/after in `screens/reports/`. Open: section cards and numbers in the other reports, period controls (F4), table heads (F10), expanders (F11) |
-| Lint rule against new literals | | open |
+| Reports | `design/blueprint-reports` | catalogue and spending analysis use the circled position number (F5); 1,073 literals tokenised in `reports/` and `pages/`; before/after in `screens/reports/`. Open: period controls (F4), table heads (F10), expanders (F11) |
+| Pass 2 | `design/blueprint-pass2` | Allokation, Sparpläne and Instrument use `SectionCard`; every visible report section carries a `SectionNumber`, counted by CSS because the sections differ per view. Sections inside a disclosure, the Explorer and the print sheets have none. Open: Schulden heads |
+| Lint rule against new literals | `design/blueprint-lint` | done, see "Literal ratchet" |
 
 Per screen: migrate the card heads and links to the primitives, run
 `node scripts/design/tokenize.mjs <css files>`, update the tests that address the old head, run

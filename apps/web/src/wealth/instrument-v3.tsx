@@ -1,4 +1,4 @@
-import { Button, privateAmount, useAmountPrivacy } from '@budget/ui';
+import { Button, SectionCard, privateAmount, useAmountPrivacy } from '@budget/ui';
 import type { RefObject } from 'react';
 import type { Period } from '@budget/domain';
 import { AppLink } from '../shell/app-link';
@@ -121,16 +121,18 @@ export function InstrumentV3({
       )}
       <div className="wealth-instrument-columns">
         <div>
-          <section
+          <SectionCard
+            no={1}
+            level="h3"
+            title="Wert und Einstand"
+            headingId="instrument-v3-value-title"
             className="wealth-sheet wealth-instrument-value"
-            aria-labelledby="instrument-v3-value-title"
-          >
-            <div className="wealth-section-head">
-              <h3 id="instrument-v3-value-title">Wert und Einstand</h3>
+            link={
               <AppLink to="/reports/prendite" search={{ zeitraum: period }}>
                 Performance → Vermögensreport
               </AppLink>
-            </div>
+            }
+          >
             <div ref={frame}>
               {snapshot && !snapshot.unavailable && snapshot.points.length > 0 && width > 100 ? (
                 <InstrumentHistoryDrawing
@@ -154,7 +156,7 @@ export function InstrumentV3({
               — Wert aller Kontobestände in EUR, ohne Kassa · gestrichelt: dokumentierter
               Stichtag-Einstand · ○ Kauf / Verkauf
             </p>
-          </section>
+          </SectionCard>
           <details className="wealth-details">
             <summary>Zeitraum, gespeicherte Kurse und Bewertungsquellen</summary>
             <PriceHistory securityId={security.id} controller={history} chartSuffix="-expanded" />
@@ -210,13 +212,18 @@ export function InstrumentV3({
           <div className="wealth-sheet">
             <TradeHistory securityId={security.id} onEdit={onTrade} disabled={saving} compact />
           </div>
-          <section className="wealth-sheet" aria-labelledby="instrument-v3-metadata">
-            <div className="wealth-section-head">
-              <h3 id="instrument-v3-metadata">Stammdaten</h3>
+          <SectionCard
+            no={2}
+            level="h3"
+            title="Stammdaten"
+            headingId="instrument-v3-metadata"
+            className="wealth-sheet"
+            link={
               <Button variant="ghost" disabled={saving} onClick={onEdit}>
                 Stammdaten bearbeiten
               </Button>
-            </div>
+            }
+          >
             <dl className="wealth-instrument-master">
               {[
                 ['ISIN', security.isin ?? '—'],
@@ -230,7 +237,7 @@ export function InstrumentV3({
                 </div>
               ))}
             </dl>
-          </section>
+          </SectionCard>
         </div>
       </div>
     </section>

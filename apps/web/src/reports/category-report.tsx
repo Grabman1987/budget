@@ -1,4 +1,4 @@
-import { ChartSvg } from '@budget/ui';
+import { ChartSvg, SectionNumber } from '@budget/ui';
 import { chartPoints } from '../charts/tooltip-data';
 import { ReportPeriodControl } from './period-quick-select';
 import { useAmountPrivacy, ClassSwatch } from '@budget/ui';
@@ -175,6 +175,7 @@ export function CategoryBody({
   return (
     <section className="tr-card" aria-labelledby="categories-title">
       <div className="tbd-head">
+        <SectionNumber />
         <h2 id="categories-title">
           {rows.length} Kategorien · {periodName(period, window)}
         </h2>

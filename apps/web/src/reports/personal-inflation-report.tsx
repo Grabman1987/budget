@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
-import { useIsPhone } from '@budget/ui';
+import { useIsPhone, SectionNumber } from '@budget/ui';
 import { useElementWidth } from '../charts/use-element-width';
 import { ReportBodyDisclosure } from './report-body-disclosure';
 import { ReportViewControl } from './report-view-control';
@@ -584,9 +584,12 @@ function InflationIndexSummary({ data }: { data: InflationReport }) {
   return (
     <>
       <section className="sr-card r11-inflation-chart" aria-labelledby="r11-index-title">
-        <h2 id="r11-index-title">
-          Preisindex · 100 = {data.baseMonth ? monthShort(data.baseMonth) : 'Basis'}
-        </h2>
+        <div className="tbd-head">
+          <SectionNumber />
+          <h2 id="r11-index-title">
+            Preisindex · 100 = {data.baseMonth ? monthShort(data.baseMonth) : 'Basis'}
+          </h2>
+        </div>
         <div ref={ref}>
           <IndexChart
             data={data}
@@ -614,7 +617,10 @@ function InflationIndexSummary({ data }: { data: InflationReport }) {
         </p>
       </section>
       <section className="sr-card r11-inflation-contrib" aria-labelledby="r11-contrib-title">
-        <h2 id="r11-contrib-title">Größte Beiträge · 12 Monate</h2>
+        <div className="tbd-head">
+          <SectionNumber />
+          <h2 id="r11-contrib-title">Größte Beiträge · 12 Monate</h2>
+        </div>
         <table className="r11-table">
           <caption className="sr-only">
             Sechs größte Beiträge zum Warenkorb, vollständige Liste im Detail
