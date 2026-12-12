@@ -325,7 +325,7 @@ test('overlapping schedules preserve both rates and missing account makes totals
   await expect(section).toContainText('Mehrere Versionen gelten gleichzeitig');
   await expect(
     section.locator(
-      (await wealthRedesign(page)) ? '.wealth-savings-lead .wealth-figure' : '.aside',
+      (await wealthRedesign(page)) ? '.wealth-savings-lead .bp-hero-figure' : '.aside',
     ),
   ).toContainText('CHF: Summe nicht verfügbar');
   await expect(row.locator('td').nth(1)).toContainText('Nicht eindeutig');
@@ -354,7 +354,7 @@ test('overlapping schedules preserve both rates and missing account makes totals
   await expect(row).toContainText('Nicht verfügbares Konto');
   await expect(
     section.locator(
-      (await wealthRedesign(page)) ? '.wealth-savings-lead .wealth-figure' : '.aside',
+      (await wealthRedesign(page)) ? '.wealth-savings-lead .bp-hero-figure' : '.aside',
     ),
   ).toContainText('Währung unbekannt: Summe nicht verfügbar');
 });

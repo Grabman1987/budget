@@ -1,5 +1,12 @@
 import { plannedEventOccurrences, planYearScenario } from '@budget/domain';
-import { Button, Switch, LineLegend, maskMoneyText, useAmountPrivacy } from '@budget/ui';
+import {
+  Button,
+  Switch,
+  LineLegend,
+  maskMoneyText,
+  useAmountPrivacy,
+  SectionNumber,
+} from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useId, useState, type ReactNode } from 'react';
@@ -189,6 +196,7 @@ export function YearPlanning({
       >
         <YearChartPanel>
           <div className="year-toolbar">
+            <SectionNumber />
             <h2 id="year-scenario-title">
               {REDESIGN_ENABLED ? 'Frei, kumuliert' : 'Geld bis Jahresende'}
             </h2>
@@ -234,6 +242,7 @@ export function YearPlanning({
           ) : (
             <details className="year-events" open={REDESIGN_ENABLED || undefined}>
               <summary>
+                <SectionNumber />
                 <ChevronDown aria-hidden="true" size={16} strokeWidth={1.75} /> {rows.length}{' '}
                 {rows.length === 1 ? 'Ereignis' : 'Ereignisse'}
                 <span className="sr-only"> ansehen und auswählen</span>

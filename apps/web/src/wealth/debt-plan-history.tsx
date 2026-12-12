@@ -12,7 +12,14 @@ import {
   type LoanSchedule,
   type LoanTermsInput,
 } from '@budget/domain';
-import { Button, Field, TextInput, maskMoneyText, useAmountPrivacy } from '@budget/ui';
+import {
+  Button,
+  Field,
+  TextInput,
+  maskMoneyText,
+  useAmountPrivacy,
+  SectionNumber,
+} from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState, type ReactNode } from 'react';
 import { request } from '../api/http';
@@ -313,7 +320,11 @@ function PlanResult({
       {REDESIGN_ENABLED ? (
         <div className="wealth-debt-live-columns">
           <div className="wealth-debt-chart">
-            {' '}
+            {/* The heading above names the section for assistive technology; this is its visible head. */}
+            <div className="wealth-section-head" aria-hidden="true">
+              <SectionNumber />
+              <strong>Restschuld und Tilgungsplan</strong>
+            </div>
             <DebtPlanChart
               basis={plan}
               history={basis.history}
@@ -325,7 +336,10 @@ function PlanResult({
             </p>
           </div>
           <aside className="wealth-sheet wealth-debt-live-card">
-            <h3>Sondertilgung · live</h3>
+            <div className="wealth-section-head">
+              <SectionNumber />
+              <h3>Sondertilgung · live</h3>
+            </div>
             {plan.missing.length > 0 && (
               <p className="vnote" role="status">
                 Für den Tilgungsplan fehlen Kreditkonditionen:{' '}

@@ -1,4 +1,4 @@
-import { useAmountPrivacy, Button, DimensionChain, maskMoneyText } from '@budget/ui';
+import { useAmountPrivacy, Button, DimensionChain, maskMoneyText, StatHero } from '@budget/ui';
 import { addDays, cents, formatDecimal, parseAmount } from '@budget/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -237,13 +237,11 @@ function DebtLead({ view, loan }: { view: DebtsView; loan?: DebtAccount | undefi
   if (REDESIGN_ENABLED)
     return (
       <section className="wealth-lead wealth-debt-lead" aria-label="Aktuelle Restschuld">
-        <div>
-          <h2 id="debts-title">Restschuld</h2>
-          <div className="wealth-figure" data-testid="debt-total">
-            {view.totalEurCents === null ? '—' : eur(view.totalEurCents)}
-          </div>
-          <p className="wealth-month">
-            {loan ? (
+        <StatHero
+          label="Restschuld"
+          headingId="debts-title"
+          sub={
+            loan ? (
               <>
                 Rate{' '}
                 {loan.installmentCents === null
@@ -256,9 +254,13 @@ function DebtLead({ view, loan }: { view: DebtsView; loan?: DebtAccount | undefi
               </>
             ) : (
               `${view.accounts.length} Konten · negative Kontowerte in EUR`
-            )}
-          </p>
-        </div>
+            )
+          }
+        >
+          <span data-testid="debt-total">
+            {view.totalEurCents === null ? '—' : eur(view.totalEurCents)}
+          </span>
+        </StatHero>
         <div className="wealth-net-chain">
           <div>
             {view.accounts.map((row) => (

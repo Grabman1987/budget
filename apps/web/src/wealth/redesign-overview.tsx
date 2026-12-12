@@ -5,6 +5,7 @@ import {
   Segmented,
   useAmountPrivacy,
   privateAmount,
+  StatHero,
 } from '@budget/ui';
 import { accountsQuery } from '../ledger/queries';
 import { freedomSumCents } from '@budget/domain';
@@ -166,20 +167,22 @@ export function WealthOverview() {
         {view && (
           <>
             <section className="wealth-lead" aria-labelledby="wealth-net-title">
-              <div>
-                <h2 id="wealth-net-title">Nettovermögen</h2>
-                <div className="wealth-figure" data-testid="wealth-net-value">
-                  {eur(view.chain.nowCents)}
-                </div>
-                <p className="wealth-month">
-                  {month}{' '}
-                  <strong>
-                    {view.chain.deltaCents == null
-                      ? '—'
-                      : `${view.chain.deltaCents > 0 ? '+ ' : ''}${eur(view.chain.deltaCents)}`}
-                  </strong>
-                </p>
-              </div>
+              <StatHero
+                label="Nettovermögen"
+                headingId="wealth-net-title"
+                sub={
+                  <>
+                    {month}{' '}
+                    <strong>
+                      {view.chain.deltaCents == null
+                        ? '—'
+                        : `${view.chain.deltaCents > 0 ? '+ ' : ''}${eur(view.chain.deltaCents)}`}
+                    </strong>
+                  </>
+                }
+              >
+                <span data-testid="wealth-net-value">{eur(view.chain.nowCents)}</span>
+              </StatHero>
               <div className="wealth-net-chain" aria-label="Zusammensetzung Nettovermögen">
                 <div>
                   <span>

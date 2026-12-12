@@ -105,7 +105,8 @@ describe('SectionCard, ActionLink, StatHero, PageHeader', () => {
         <Amount cents={cents(-19101)} tone="critical" />
       </StatHero>,
     );
-    expect(screen.getByText('Frei bis Gehalt').className).toBe('bp-label');
+    expect(screen.getByText('Frei bis Gehalt').className).toBe('bp-hero-label');
+    expect(screen.queryByRole('heading')).toBeNull();
     expect(screen.getByText('−191,01 €')).toBeTruthy();
     expect(screen.getByText('200 € umschichten')).toBeTruthy();
   });

@@ -1,6 +1,6 @@
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { cents, debtOverview, formatDecimal, lastDayOfMonth, parseAmount } from '@budget/domain';
-import { TextInput, useAmountPrivacy } from '@budget/ui';
+import { TextInput, useAmountPrivacy, SectionNumber } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { longDay, nativeCurrency } from '../ledger/format';
@@ -358,6 +358,7 @@ function Overview({ accounts, asOf }: { accounts: OverviewAccount[]; asOf: strin
         aria-label="Aktuelle Schulden nach Konto"
       >
         <div className="wealth-section-head">
+          <SectionNumber />
           <h2 id="wealth-debt-accounts-title">Schulden nach Konto</h2>
           <span className="vnote">Stand {longDay(asOf)}</span>
         </div>

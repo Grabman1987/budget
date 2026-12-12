@@ -1,5 +1,13 @@
 import { ClosedAccountDisclosure } from './closed-account-disclosure';
-import { Button, CircleNumber, cx, maskMoneyText, useAmountPrivacy, useIsPhone } from '@budget/ui';
+import {
+  Button,
+  CircleNumber,
+  cx,
+  maskMoneyText,
+  useAmountPrivacy,
+  useIsPhone,
+  StatHero,
+} from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import {
@@ -316,22 +324,23 @@ function OverviewLead({
   const value = budget ? budget.sumCents : 0;
   return (
     <section className="overview-lead" aria-labelledby="overview-lead-title">
-      <h2 id="overview-lead-title">Saldo Budget-Konten</h2>
-      <div
-        className="overview-lead-value"
-        data-testid="budget-accounts-balance"
-        aria-busy={value === null && loading}
-      >
-        {value === null
-          ? loading
-            ? 'Wird geladen …'
-            : 'Nicht verfügbar'
-          : `${budget?.sumApprox ? '≈ ' : ''}${eur(value)}`}
-        <OverviewValueSource
-          sources={budget ? overviewGroupValuationSources(budget.accounts, sourcesByRow) : []}
-          label="Saldo Budget-Konten"
-        />
-      </div>
+      <StatHero label="Saldo Budget-Konten" headingId="overview-lead-title">
+        <span
+          className="overview-lead-value"
+          data-testid="budget-accounts-balance"
+          aria-busy={value === null && loading}
+        >
+          {value === null
+            ? loading
+              ? 'Wird geladen …'
+              : 'Nicht verfügbar'
+            : `${budget?.sumApprox ? '≈ ' : ''}${eur(value)}`}
+          <OverviewValueSource
+            sources={budget ? overviewGroupValuationSources(budget.accounts, sourcesByRow) : []}
+            label="Saldo Budget-Konten"
+          />
+        </span>
+      </StatHero>
       <div className="overview-lead-links">
         <Link to="/konten/pruefen">
           {presentation.checked} von {presentation.visible.length}

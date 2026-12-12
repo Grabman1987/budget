@@ -186,7 +186,16 @@ main {
   gap: var(--space-xs);
   text-align: start;
 }
+.bp-hero-label {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+}
 .bp-hero-figure {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: var(--fs-dimension);
   line-height: var(--lh-dimension);
   font-weight: var(--fw-strong);

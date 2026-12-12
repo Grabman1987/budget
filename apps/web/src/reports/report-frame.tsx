@@ -6,6 +6,7 @@ import {
   useAmountPrivacy,
   useIsPhone,
   type DimensionChainTerm,
+  StatHero,
 } from '@budget/ui';
 import { useParams, useSearch } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
@@ -140,16 +141,19 @@ function RedesignReportFrame({
           </div>
         </div>
         <div className="redesign-report-calculation" data-testid="report-calculation">
-          <strong className="redesign-report-result" data-testid="report-frame-result">
-            {metricText(result, calculation?.signed, calculation?.pointsLabel)}
-          </strong>
-          {result && (
-            <span className="redesign-report-result-label">{maskMoneyText(result.label)}</span>
-          )}
-          {verdict?.partial && <span className="redesign-report-result-label">Teilzeitraum</span>}
-          {verdict?.estimated && (
-            <span className="redesign-report-result-label">≈ Bewertung teilweise geschätzt</span>
-          )}
+          <StatHero
+            label={result && maskMoneyText(result.label)}
+            sub={[
+              verdict?.partial && 'Teilzeitraum',
+              verdict?.estimated && '≈ Bewertung teilweise geschätzt',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          >
+            <span data-testid="report-frame-result">
+              {metricText(result, calculation?.signed, calculation?.pointsLabel)}
+            </span>
+          </StatHero>
         </div>
       </header>
       {hideVerdict ? null : statement ? (

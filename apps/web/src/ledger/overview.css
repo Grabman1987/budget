@@ -13,21 +13,11 @@
 .account-overview-577 .overview-actions {
   justify-content: flex-end;
 }
-.account-overview-577 .overview-lead h2 {
-  margin: 0;
-  font-size: var(--fs-title);
-}
 .account-overview-577 .overview-lead-value {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-sm);
-  margin-block: var(--space-xs);
-  font-size: var(--fs-dimension);
-  line-height: var(--lh-dimension);
-  font-weight: var(--fw-strong);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
 .account-overview-577 .overview-lead-links {
   font-size: var(--fs-meta);
@@ -452,18 +442,10 @@
   .account-overview-redesign .overview-lead {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'label links' 'value links';
     column-gap: var(--space-gutter);
     align-items: center;
   }
-  .account-overview-redesign .overview-lead h2 {
-    grid-area: label;
-  }
-  .account-overview-redesign .overview-lead-value {
-    grid-area: value;
-  }
   .account-overview-redesign .overview-lead-links {
-    grid-area: links;
     display: grid;
     grid-template-columns: max-content max-content;
   }
@@ -592,26 +574,13 @@
 .account-overview-redesign .overview-lead {
   min-height: 88px;
   display: grid;
-  grid-template-columns: 240px 240px minmax(0, 1fr);
-  grid-template-areas: 'label . .' 'value links .';
   align-content: start;
   align-items: end;
   column-gap: 40px;
   padding: 14px var(--space-section) var(--space-md) var(--space-lg);
   border: 1px solid var(--card-border);
 }
-.account-overview-redesign .overview-lead h2 {
-  grid-area: label;
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-}
-.account-overview-redesign .overview-lead-value {
-  grid-area: value;
-  margin-block: 0;
-  line-height: 1.05;
-}
 .account-overview-redesign .overview-lead-links {
-  grid-area: links;
   display: block;
   padding-block-end: var(--space-6);
 }
@@ -670,14 +639,6 @@
     display: block;
     padding: var(--space-6) var(--space-md) var(--space-sm);
     min-height: 0;
-  }
-  .account-overview-redesign .overview-lead h2 {
-    font-size: var(--fs-table);
-    padding-inline-end: var(--space-section);
-  }
-  .account-overview-redesign .overview-lead-value {
-    margin-block: var(--space-2) 0;
-    font-size: var(--fs-dimension);
   }
   .account-overview-redesign .overview-lead-links {
     position: relative;
@@ -765,7 +726,6 @@
 @media (min-width: 768px) and (max-width: 1100px) {
   .account-overview-redesign .overview-lead {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: 'label label' 'value links';
     column-gap: var(--space-lg);
   }
   .account-overview-redesign .overview-lead-links {
