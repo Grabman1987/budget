@@ -77,21 +77,19 @@ button {
 
 /* Type reset (BLUEPRINT 2.2, F7): elements without their own rule take a scale token instead of
    the browser default (2em, 1.5em, smaller, bold). :where() keeps the specificity at zero, so any
-   class or page rule still wins. Only for the Blueprint build. */
+   class or page rule still wins. Line height stays inherited: pages that set only a size keep a
+   line box that fits it. Only for the Blueprint build. */
 :where(:root:has([data-budget-redesign='1'])) :where(h1, h2, h3, h4, h5, h6) {
   font-weight: var(--fw-strong);
 }
 :where(:root:has([data-budget-redesign='1'])) :where(h1) {
   font-size: var(--fs-headline);
-  line-height: var(--lh-headline);
 }
 :where(:root:has([data-budget-redesign='1'])) :where(h2) {
   font-size: var(--fs-title);
-  line-height: var(--lh-title);
 }
 :where(:root:has([data-budget-redesign='1'])) :where(h3, h4, h5, h6) {
   font-size: var(--fs-body);
-  line-height: var(--lh-body);
   font-weight: var(--fw-semibold);
 }
 :where(:root:has([data-budget-redesign='1'])) :where(small) {
