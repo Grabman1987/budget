@@ -60,6 +60,10 @@
   gap: var(--space-sm);
   min-width: 0;
 }
+/* Without fields the empty slot would add one toolbar gap before the data basis or the extra control. */
+[data-budget-redesign='1'] .redesign-report-controls:empty {
+  display: none;
+}
 [data-budget-redesign='1'] .redesign-report-control {
   min-width: 0;
   max-width: 100%;
@@ -254,5 +258,18 @@
   [data-budget-redesign='1'] .report-switcher summary {
     min-width: 44px;
     justify-content: center;
+  }
+}
+
+/* One table head in every report: the label style (BLUEPRINT §2.2, F10). Print sheets keep their paper scale. */
+@media screen {
+  [data-budget-redesign='1'] .redesign-report-frame :is(thead th, th[scope='col']) {
+    font-family: var(--font-tech);
+    font-size: var(--fs-label);
+    line-height: var(--lh-label);
+    font-weight: var(--fw-medium);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--ink-3);
   }
 }

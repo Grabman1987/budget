@@ -294,7 +294,8 @@ today, F6); dark mode from the tokens, nothing extra.
   stated reason (F8); Konten becomes full width, forms keep a readable measure inside a full-width
   page.
 - The inspector column of Plan is the pattern for detail beside a table.
-- Tables: one line per row, figures right-aligned and tabular, head in the label style.
+- Tables: one line per row, figures right-aligned and tabular, head in the label style. In the
+  reports one rule in `report-frame.css` sets it for every `thead th` on screen.
 - Phone (390 px): same order of sections, inspector below the content, tables as stacked rows,
   nothing clipped at 320 px (holds today).
 - Expanders (`<details>` on 93 of 110 routes, F11): no new ones. Existing ones keep working during

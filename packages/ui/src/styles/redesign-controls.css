@@ -46,9 +46,6 @@
   width: fit-content;
   max-width: 100%;
 }
-:root:has([data-budget-redesign='1']) .seg-period button {
-  padding-inline: var(--space-xs);
-}
 :root:has([data-budget-redesign='1'])
   body
   :is(.seg.seg, .price-history-ranges[role='group']):not(.bk-kind, .seg-slide)
