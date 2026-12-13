@@ -64,7 +64,7 @@ export function NoticeArchive({ enabled }: { enabled: boolean }) {
             ))}
           </ul>
           {pending.length > 0 && !preview && (
-            <Button onClick={() => setPreview(pending.slice(0, 100))}>
+            <Button variant="secondary" onClick={() => setPreview(pending.slice(0, 100))}>
               Archivierung prüfen ({Math.min(pending.length, 100)})
             </Button>
           )}
@@ -82,7 +82,7 @@ export function NoticeArchive({ enabled }: { enabled: boolean }) {
                   </li>
                 ))}
               </ul>
-              <Button disabled={busy} onClick={() => void apply()}>
+              <Button variant="primary" disabled={busy} onClick={() => void apply()}>
                 Mitteilungen gemeinsam archivieren
               </Button>
               <Button variant="ghost" disabled={busy} onClick={() => setPreview(null)}>

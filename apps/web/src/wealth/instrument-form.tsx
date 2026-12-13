@@ -489,7 +489,11 @@ export function InstrumentForm({
             {maskMoneyText(errors.form)}
           </p>
         )}
-        <Button type="submit" disabled={busy || !classes.isSuccess || (!!security && !changed)}>
+        <Button
+          variant="primary"
+          type="submit"
+          disabled={busy || !classes.isSuccess || (!!security && !changed)}
+        >
           {busy ? 'Wird gespeichert …' : security ? 'Stammdaten speichern' : 'Instrument anlegen'}
         </Button>
       </fieldset>

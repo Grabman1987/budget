@@ -643,7 +643,7 @@ export function AssignmentEditor({
           <Button variant="ghost" disabled={busy} onClick={() => void test()}>
             Gegen Historie testen
           </Button>
-          <Button disabled={busy} type="submit">
+          <Button variant="primary" disabled={busy} type="submit">
             Regel speichern
           </Button>
           <Button variant="ghost" disabled={busy} onClick={cancel}>

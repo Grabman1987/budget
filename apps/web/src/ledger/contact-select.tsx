@@ -176,7 +176,12 @@ export function ContactSelect({
             )}
           </Field>
           <div className="kcontact-actions">
-            <Button size="sm" disabled={busy || name.trim() === ''} onClick={() => void create()}>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy || name.trim() === ''}
+              onClick={() => void create()}
+            >
               Kontakt anlegen
             </Button>
             <Button size="sm" variant="ghost" onClick={cancel}>

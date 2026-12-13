@@ -219,7 +219,7 @@ export function QueueList() {
           {heading} <span>({items.length})</span>
         </h2>
         {pending.length > 0 && (
-          <Button onClick={() => send()} disabled={sending}>
+          <Button variant="secondary" onClick={() => send()} disabled={sending}>
             {sending ? 'Wird gesendet…' : 'Erneut senden'}
           </Button>
         )}
@@ -414,7 +414,7 @@ function QueueRow({
       </div>
       <div className="queue-actions">
         {item.rejected && (
-          <Button onClick={() => send(item.id)} disabled={busy}>
+          <Button variant="secondary" onClick={() => send(item.id)} disabled={busy}>
             Erneut senden
           </Button>
         )}

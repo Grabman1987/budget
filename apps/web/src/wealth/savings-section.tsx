@@ -262,6 +262,7 @@ export function SavingsSection({
             )}
             <div className="savings-actions">
               <Button
+                variant="secondary"
                 data-savings-plan={REDESIGN_ENABLED ? undefined : 'neu'}
                 onClick={(event) => select('neu', event.currentTarget)}
               >

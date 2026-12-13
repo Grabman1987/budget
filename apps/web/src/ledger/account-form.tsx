@@ -454,7 +454,7 @@ function AccountForm({
         </p>
       )}
       <div className="panel-actions">
-        <Button type="submit" disabled={mutation.isPending}>
+        <Button variant="primary" type="submit" disabled={mutation.isPending}>
           Konto anlegen
         </Button>
         <Button

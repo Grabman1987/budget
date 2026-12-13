@@ -161,6 +161,7 @@ export function BookingDeleteConfirmation({
           </Button>
         )}
         <Button
+          variant="danger"
           disabled={
             !preview || !matches || waiting || query.isError || stale || !preview.eligibleIds.length
           }

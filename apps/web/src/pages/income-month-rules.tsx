@@ -129,7 +129,7 @@ export function IncomeMonthRulesSection() {
               </Select>
             )}
           </Field>
-          <Button type="submit" disabled={busy || !ready || !targetId}>
+          <Button variant="primary" type="submit" disabled={busy || !ready || !targetId}>
             Regel speichern
           </Button>
         </form>

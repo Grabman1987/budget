@@ -149,7 +149,7 @@ function CreateBody({
     >
       <PaymentForm draft={draft} errors={errors} creating onChange={set} />
       <div className="panel-actions">
-        <Button type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           Anlegen
         </Button>
         <Button variant="ghost" onClick={onDone}>
@@ -281,6 +281,7 @@ function ViewBody({ payment: p, onDone }: { payment: ExpectedPayment; onDone: ()
         <p>„{p.name}“ als wiederkehrende Zahlung löschen? Bestehende Buchungen bleiben erhalten.</p>
         <div className="panel-actions xp-lifecycle-actions">
           <Button
+            variant="danger"
             disabled={busy}
             onClick={async () => {
               if (deleting === null) return;
@@ -379,7 +380,7 @@ function LifecycleAction({
       </Field>
       <p className="field-hint">Die gesamte Aktion kann über „Rückgängig“ zurückgenommen werden.</p>
       <div className="panel-actions">
-        <Button type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           {pause ? 'Pause speichern' : 'Beenden bestätigen'}
         </Button>
         <Button variant="ghost" disabled={busy} onClick={onDone}>
@@ -698,7 +699,12 @@ function OccurrencesSection({ payment: p }: { payment: ExpectedPayment }) {
                 onChange={(event) => setMoving({ id, date: event.target.value })}
               />
             </label>
-            <Button size="sm" type="submit" disabled={moving.date === row.dueDate}>
+            <Button
+              variant="primary"
+              size="sm"
+              type="submit"
+              disabled={moving.date === row.dueDate}
+            >
               Speichern
             </Button>
             <Button size="sm" variant="ghost" type="button" onClick={() => setMoving(null)}>
@@ -848,6 +854,7 @@ function LinkPicker({
       )}
       <div className="panel-actions">
         <Button
+          variant="primary"
           size="sm"
           disabled={!choice}
           onClick={async () => {
@@ -917,7 +924,7 @@ function EditSection({
       >
         <PaymentForm draft={draft} errors={errors} creating={false} onChange={set} />
         <div className="panel-actions">
-          <Button type="submit" disabled={busy}>
+          <Button variant="primary" type="submit" disabled={busy}>
             Speichern
           </Button>
           <Button variant="ghost" disabled={busy} onClick={onDone}>

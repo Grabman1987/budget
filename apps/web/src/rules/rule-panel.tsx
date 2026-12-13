@@ -196,7 +196,7 @@ function RuleForm({
       })}
       {specs.length > 0 && (
         <div className="panel-actions">
-          <Button type="submit" disabled={busy || invalid || !dirty}>
+          <Button variant="primary" type="submit" disabled={busy || invalid || !dirty}>
             Speichern
           </Button>
           <Button variant="ghost" onClick={reset} disabled={atDefaults}>

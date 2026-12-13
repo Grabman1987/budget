@@ -213,7 +213,11 @@ export function PayrollReport({
         {!history && (
           <div className="rtools">
             {REDESIGN_ENABLED && (
-              <Button disabled={!data} onClick={(event) => open('neu', event.currentTarget)}>
+              <Button
+                variant="primary"
+                disabled={!data}
+                onClick={(event) => open('neu', event.currentTarget)}
+              >
                 Gehaltszettel hinzufügen
               </Button>
             )}
@@ -249,7 +253,7 @@ export function PayrollReport({
               <section className="mr-card mr-wide">
                 <div className="tbd-head">
                   <h2>Gehaltszettel-Historie</h2>
-                  <Button onClick={(event) => open('neu', event.currentTarget)}>
+                  <Button variant="primary" onClick={(event) => open('neu', event.currentTarget)}>
                     Gehaltszettel hinzufügen
                   </Button>
                 </div>
@@ -320,7 +324,11 @@ export function PayrollReport({
                   <div className="tbd-head">
                     <h2>Auszahlung {shortMonth(month)}</h2>
                     {!REDESIGN_ENABLED && (
-                      <Button size="sm" onClick={(event) => open('neu', event.currentTarget)}>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={(event) => open('neu', event.currentTarget)}
+                      >
                         Gehaltszettel hinzufügen
                       </Button>
                     )}

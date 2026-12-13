@@ -85,14 +85,14 @@ export function ContactSettingsPage() {
   const viewFilter = (
     <div className="settings-row-actions" role="group" aria-label="Kontakte anzeigen">
       <Button
-        variant={view === 'active' ? 'primary' : 'ghost'}
+        variant={view === 'active' ? 'secondary' : 'ghost'}
         aria-pressed={view === 'active'}
         onClick={() => setView('active')}
       >
         Aktiv
       </Button>
       <Button
-        variant={view === 'archived' ? 'primary' : 'ghost'}
+        variant={view === 'archived' ? 'secondary' : 'ghost'}
         aria-pressed={view === 'archived'}
         onClick={() => setView('archived')}
       >
@@ -116,7 +116,7 @@ export function ContactSettingsPage() {
         >
           <div className="settings-primary-head">
             <h2 id="contact-settings-title">Kontakte</h2>
-            <Button onClick={() => setCreating(true)}>
+            <Button variant="primary" onClick={() => setCreating(true)}>
               <Plus size={16} aria-hidden="true" />
               Neuer Kontakt
             </Button>
@@ -216,7 +216,9 @@ export function ContactSettingsPage() {
             Kontaktübersicht öffnen
           </AppLink>
           <span className="spacer" />
-          <Button onClick={() => setCreating(true)}>Neuer Kontakt</Button>
+          <Button variant="primary" onClick={() => setCreating(true)}>
+            Neuer Kontakt
+          </Button>
         </div>
         {(contacts.isPending || contacts.isFetching) && <LoadingNote what="Kontakt-Stammdaten" />}
         {contacts.isError && (

@@ -123,7 +123,11 @@ export function PayeeSettingsPage() {
                   )}
                 </Field>
                 <span className="spacer" />
-                <Button disabled={selected.length < 2} onClick={() => setMerging(selected)}>
+                <Button
+                  variant="primary"
+                  disabled={selected.length < 2}
+                  onClick={() => setMerging(selected)}
+                >
                   Ausgewählte zusammenführen ({selected.length})
                 </Button>
               </div>
@@ -256,7 +260,11 @@ function RenameForm({
         <Button variant="ghost" onClick={onClose}>
           Abbrechen
         </Button>
-        <Button type="submit" disabled={busy || !name.trim() || name.trim() === payee.name}>
+        <Button
+          variant="primary"
+          type="submit"
+          disabled={busy || !name.trim() || name.trim() === payee.name}
+        >
           Speichern
         </Button>
       </div>
@@ -369,7 +377,7 @@ function MergeForm({
         <Button variant="ghost" onClick={onClose}>
           Abbrechen
         </Button>
-        <Button type="submit" disabled={busy || !data}>
+        <Button variant="primary" type="submit" disabled={busy || !data}>
           Zusammenführen bestätigen
         </Button>
       </div>

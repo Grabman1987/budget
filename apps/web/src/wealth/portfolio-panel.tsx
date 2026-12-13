@@ -204,7 +204,7 @@ export function InstrumentPanel({
               >
                 Stammdaten bearbeiten
               </Button>
-              <Button disabled={saving} onClick={() => openTrade('neu')}>
+              <Button variant="primary" disabled={saving} onClick={() => openTrade('neu')}>
                 Handel erfassen
               </Button>
             </div>
@@ -363,6 +363,7 @@ export function InstrumentPanel({
                       : 'Ungespeicherten Kurs verwerfen?'}
                   </p>
                   <Button
+                    variant="secondary"
                     disabled={saving}
                     onClick={() => {
                       setAsking(false);
@@ -518,7 +519,7 @@ function ManualQuote({
             {maskMoneyText(error)}
           </p>
         )}
-        <Button type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           {busy ? 'Kurs wird gespeichert …' : 'Kurs speichern'}
         </Button>
       </fieldset>

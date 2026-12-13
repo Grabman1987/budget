@@ -367,7 +367,10 @@ function AccountBody({ account, bankReview }: { account: AccountRow; bankReview?
         <div className="kacct-actions">
           {REDESIGN_ENABLED && <AccountReview account={account} badgeOnPhone />}
           {!REDESIGN_ENABLED && !account.closedAt && (
-            <Button onClick={() => setPanel({ mode: 'create', accountId: account.id })}>
+            <Button
+              variant="primary"
+              onClick={() => setPanel({ mode: 'create', accountId: account.id })}
+            >
               <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
               Buchung erfassen
             </Button>

@@ -124,6 +124,7 @@ export function AssetSettingsPanel({
             Weiter bearbeiten
           </Button>
           <Button
+            variant="secondary"
             disabled={busy}
             onClick={() => {
               dirty.current = false;
@@ -570,7 +571,9 @@ export function TargetEditor({
                 <Button variant="ghost" onClick={() => setWantedTemplate(null)}>
                   Weiter bearbeiten
                 </Button>
-                <Button onClick={() => load(wantedTemplate)}>Vorlage laden</Button>
+                <Button variant="secondary" onClick={() => load(wantedTemplate)}>
+                  Vorlage laden
+                </Button>
               </div>
             )}
             <p className="vnote">
@@ -1352,7 +1355,7 @@ export function TargetEditor({
               {maskMoneyText(error)}
             </p>
           ))}
-        <Button type="submit">
+        <Button variant="primary" type="submit">
           {busy
             ? 'Speichert …'
             : archiveClassId

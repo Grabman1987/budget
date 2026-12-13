@@ -153,7 +153,7 @@ function GoalsBody({
           </span>
         )}
         <span className="spacer" />
-        <Button size="sm" onClick={() => setPanel({ mode: 'create' })}>
+        <Button variant="primary" size="sm" onClick={() => setPanel({ mode: 'create' })}>
           <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
           Neues Sparziel
         </Button>

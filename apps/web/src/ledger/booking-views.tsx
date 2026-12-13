@@ -224,6 +224,7 @@ export function BookingViews({
               )}
             </Field>
             <Button
+              variant="primary"
               type="submit"
               disabled={!ready || locked || draft.revision === undefined || !draft.name.trim()}
             >

@@ -60,7 +60,7 @@ export function RecurringSuggestionList({
                   sign: true,
                 })}
               </span>
-              <Button size="sm" disabled={busy} onClick={() => onAccept(item)}>
+              <Button variant="primary" size="sm" disabled={busy} onClick={() => onAccept(item)}>
                 Übernehmen
               </Button>
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => onDismiss(item)}>

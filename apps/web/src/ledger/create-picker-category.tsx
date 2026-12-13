@@ -44,7 +44,11 @@ export function CreatePickerCategory({
                 ? 'Kategorien konnten nicht geladen werden.'
                 : 'Kategorien werden geladen …'}
             </p>
-            {tree.isError && <Button onClick={() => void tree.refetch()}>Erneut versuchen</Button>}
+            {tree.isError && (
+              <Button variant="secondary" onClick={() => void tree.refetch()}>
+                Erneut versuchen
+              </Button>
+            )}
             <Button variant="ghost" onClick={onClose}>
               Schließen
             </Button>

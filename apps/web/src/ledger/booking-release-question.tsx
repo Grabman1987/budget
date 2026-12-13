@@ -76,7 +76,7 @@ export function BookingReleaseQuestion({
       <Button variant="ghost" onClick={onCancel}>
         Abbrechen
       </Button>
-      <Button onClick={onConfirm}>
+      <Button variant="primary" onClick={onConfirm}>
         {linkedDates ? 'Bearbeitung bestätigen' : 'Bearbeitung freigeben'}
       </Button>
     </div>

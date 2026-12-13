@@ -75,6 +75,7 @@ export function AssignmentPage() {
           <div className="settings-primary-head">
             <h2 id="assignment-title">Zuordnungsregeln</h2>
             <Button
+              variant="primary"
               onClick={() => {
                 setEditing(null);
                 setEditingId(undefined);
@@ -250,6 +251,7 @@ export function AssignmentPage() {
             gebucht. Bei 100 Regeln werden keine neuen Vorschläge gelernt.
           </p>
           <Button
+            variant="primary"
             onClick={(e) => {
               e.currentTarget.focus();
               setEditing(null);
@@ -481,7 +483,7 @@ function CleanupForm({ sourceId, initial }: { sourceId: string; initial: PayeeCl
           )}
         </Field>
       </fieldset>
-      <Button type="submit" disabled={busy}>
+      <Button variant="primary" type="submit" disabled={busy}>
         Bereinigung speichern
       </Button>
     </form>

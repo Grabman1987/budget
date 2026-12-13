@@ -335,7 +335,7 @@ export function EventPanel({
               )}
             </Field>
             <div className="event-actions">
-              <Button type="submit" disabled={busy}>
+              <Button variant="primary" type="submit" disabled={busy}>
                 {busy ? 'Wird gespeichert …' : 'Ereignis speichern'}
               </Button>
               {event && (
@@ -358,7 +358,7 @@ export function EventPanel({
               <Button disabled={busy} variant="ghost" onClick={() => setRemoving(false)}>
                 Behalten
               </Button>
-              <Button disabled={busy} onClick={() => void save('remove')}>
+              <Button variant="danger" disabled={busy} onClick={() => void save('remove')}>
                 Entfernen bestätigen
               </Button>
             </div>

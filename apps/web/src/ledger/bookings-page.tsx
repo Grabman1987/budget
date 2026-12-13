@@ -262,6 +262,7 @@ export function BookingsPage() {
       )}
       {!REDESIGN_ENABLED && (
         <Button
+          variant="primary"
           size="sm"
           disabled={pending}
           onClick={() => setPanel({ mode: 'create', accountId: search.konto })}
@@ -633,7 +634,9 @@ function FilterRow({
             >
               Zurücksetzen
             </Button>
-            <Button onClick={() => setOpen(false)}>Fertig</Button>
+            <Button variant="primary" onClick={() => setOpen(false)}>
+              Fertig
+            </Button>
           </div>
         </div>
       </BottomSheet>

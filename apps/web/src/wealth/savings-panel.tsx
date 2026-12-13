@@ -463,7 +463,11 @@ export function SavingsPanel({
                     </p>
                   )}
                   <div className="savings-actions">
-                    <Button type="submit" disabled={busy || (!creating && !changed)}>
+                    <Button
+                      variant="primary"
+                      type="submit"
+                      disabled={busy || (!creating && !changed)}
+                    >
                       {busy
                         ? 'Wird gespeichert …'
                         : ending

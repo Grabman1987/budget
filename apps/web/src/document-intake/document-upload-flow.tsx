@@ -178,7 +178,9 @@ export function UploadFlow({
                 event.currentTarget.value = '';
               }}
             />
-            <Button onClick={() => picker.current?.click()}>Datei auswählen</Button>
+            <Button variant="secondary" onClick={() => picker.current?.click()}>
+              Datei auswählen
+            </Button>
             <p className="document-upload-next">
               Mehrere Fotos oder PDFs auswählen oder ablegen, höchstens 15 MB je Datei. Jede Datei
               wird getrennt geprüft. Gespeichert wird erst nach „Weiter“ bei der jeweiligen Datei.
@@ -395,7 +397,7 @@ function UploadEntry({
         {busy && <p role="status">Dokument wird geprüft …</p>}
         {!result && !busy && !done && <p>Status: Nicht geprüft</p>}
         {error && !result && (
-          <Button disabled={busy} onClick={() => void inspect(initialFile)}>
+          <Button variant="secondary" disabled={busy} onClick={() => void inspect(initialFile)}>
             Erneut versuchen
           </Button>
         )}
@@ -404,7 +406,9 @@ function UploadEntry({
           <>
             <DocumentOutcome typeLabel={done.label} lines={done.lines} onNavigate={onNavigate} />
             <div className="document-upload-actions">
-              <Button onClick={onFinish}>Fertig</Button>
+              <Button variant="primary" onClick={onFinish}>
+                Fertig
+              </Button>
               <Button variant="ghost" onClick={reset}>
                 Weiteres Dokument
               </Button>
@@ -445,7 +449,11 @@ function UploadEntry({
                     />
                   )}
                 </Field>
-                <Button disabled={busy || !password} onClick={() => void inspect(file, password)}>
+                <Button
+                  variant="primary"
+                  disabled={busy || !password}
+                  onClick={() => void inspect(file, password)}
+                >
                   Mit Passwort prüfen
                 </Button>
               </>
@@ -501,6 +509,7 @@ function UploadEntry({
             {!tradeBlocked && <p className="document-upload-next">{NEXT[target]}</p>}
             <div className="document-upload-actions">
               <Button
+                variant="primary"
                 disabled={busy || needsAccount || tradeBlocked}
                 onClick={() => void proceed()}
               >

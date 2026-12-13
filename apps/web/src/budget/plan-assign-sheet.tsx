@@ -184,7 +184,9 @@ export function PlanAssignSheet({
           <Button variant="ghost" onClick={onDetails}>
             Details
           </Button>
-          <Button type="submit">Zuweisen</Button>
+          <Button variant="primary" type="submit">
+            Zuweisen
+          </Button>
         </div>
       </form>
     </dialog>

@@ -98,6 +98,7 @@ export function ManualValue({
       )}
       <div className="kacct-actions">
         <Button
+          variant="primary"
           type="submit"
           disabled={busy || Boolean(reason)}
           aria-describedby={reason || busy ? reasonId : undefined}

@@ -141,7 +141,7 @@ function AliasForm({ contact, onClose }: { contact: IdentityContact; onClose: ()
         <Button variant="ghost" onClick={onClose}>
           Schließen
         </Button>
-        <Button type="submit" disabled={busy || !alias.trim()}>
+        <Button variant="primary" type="submit" disabled={busy || !alias.trim()}>
           Alias hinzufügen
         </Button>
       </div>
@@ -225,7 +225,7 @@ function ArchiveForm({ contact, onClose }: { contact: IdentityContact; onClose: 
         <Button variant="ghost" onClick={onClose}>
           Abbrechen
         </Button>
-        <Button type="submit" disabled={busy}>
+        <Button variant="danger" type="submit" disabled={busy}>
           Archivieren
         </Button>
       </div>

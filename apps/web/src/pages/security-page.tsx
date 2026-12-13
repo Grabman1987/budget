@@ -268,7 +268,7 @@ export function SecurityPanel({ onLoggedOut }: SecurityPanelProps) {
                 )}
               </Field>
               <div className="settings-form-actions">
-                <Button type="submit" disabled={busy}>
+                <Button variant="primary" type="submit" disabled={busy}>
                   Passkey anlegen
                 </Button>
                 <Button
@@ -380,6 +380,7 @@ export function SecurityPanel({ onLoggedOut }: SecurityPanelProps) {
               Abbrechen
             </Button>
             <Button
+              variant="danger"
               disabled={busy}
               onClick={() => {
                 setConfirmSessions(false);
@@ -467,7 +468,7 @@ export function SecurityPanel({ onLoggedOut }: SecurityPanelProps) {
               )}
             </Field>
             <div className="auth-actions">
-              <Button type="submit" disabled={busy}>
+              <Button variant="primary" type="submit" disabled={busy}>
                 Passkey anlegen
               </Button>
               <Button variant="ghost" onClick={() => setAdding(false)}>

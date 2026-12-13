@@ -190,7 +190,7 @@ export function SettingsSourceCard({
             <span className="sr-only">Aktion</span>
             {detailAction ? (
               <Button
-                variant={state === 'unconfigured' ? 'ghost' : 'primary'}
+                variant={state === 'unconfigured' ? 'ghost' : 'secondary'}
                 onClick={() => {
                   const control = detailAction.target
                     ? Array.from(

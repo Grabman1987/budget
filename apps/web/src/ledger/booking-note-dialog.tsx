@@ -100,11 +100,11 @@ export function BookingNoteDialog({
           <Button variant="ghost" disabled={busy} onClick={onClose}>
             Abbrechen
           </Button>
-          <Button disabled={busy} onClick={() => void run(false)}>
+          <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
             Änderungen prüfen
           </Button>
           {preview && preview.changed.length > 0 && (
-            <Button disabled={busy} onClick={() => void run(true)}>
+            <Button variant="primary" disabled={busy} onClick={() => void run(true)}>
               Änderungen übernehmen
             </Button>
           )}

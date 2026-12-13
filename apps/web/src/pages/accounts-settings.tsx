@@ -111,7 +111,7 @@ export function AccountsSettings() {
       >
         <div className="settings-primary-head">
           <h2 id="accounts-settings-title">Konten</h2>
-          <Button onClick={() => setCreating(true)}>
+          <Button variant="primary" onClick={() => setCreating(true)}>
             <Plus size={16} aria-hidden="true" />
             Konto anlegen
           </Button>
@@ -339,7 +339,7 @@ function AccountArchiveDialog({
         >
           Abbrechen
         </Button>
-        <Button disabled={busy} onClick={() => void close()}>
+        <Button variant="danger" disabled={busy} onClick={() => void close()}>
           {force ? 'Trotzdem archivieren' : 'Archivieren'}
         </Button>
       </div>
@@ -929,7 +929,7 @@ function AccountEditForm({
         </p>
       )}
       <div className="panel-actions">
-        <Button type="submit" disabled={busy || stale}>
+        <Button variant="primary" type="submit" disabled={busy || stale}>
           {busy ? 'Speichert …' : 'Speichern'}
         </Button>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>
@@ -957,6 +957,7 @@ function AccountEditForm({
             Abbrechen
           </Button>
           <Button
+            variant="secondary"
             disabled={busy}
             onClick={() => {
               setConfirmClose(undefined);

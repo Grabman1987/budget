@@ -323,6 +323,7 @@ function CloseFlow({
                 </p>
                 <div className="close-actions">
                   <Button
+                    variant="primary"
                     disabled={
                       busy ||
                       !fresh ||
@@ -522,6 +523,7 @@ function CloseFlow({
             {REDESIGN_ENABLED && rows.some((row) => row.overspentCents > 0) && (
               <>
                 <Button
+                  variant="primary"
                   disabled={busy || !fresh || budget.isFetching}
                   onClick={() => {
                     setChosenStep(3);
@@ -659,6 +661,7 @@ function CloseFlow({
           </AppLink>
           {step < 5 && (
             <Button
+              variant="primary"
               disabled={busy || dirtyPlan || !fresh || status.status === 'open'}
               onClick={() => void select(data.navigation.nextByStep[step] ?? 5)}
             >
@@ -681,7 +684,7 @@ function CloseFlow({
             <Button variant="ghost" onClick={() => blocker.reset?.()}>
               Hier bleiben
             </Button>
-            <Button disabled={busy} onClick={() => blocker.proceed?.()}>
+            <Button variant="danger" disabled={busy} onClick={() => blocker.proceed?.()}>
               Entwurf verwerfen und verlassen
             </Button>
           </div>
@@ -734,7 +737,7 @@ function DeferForm({
         offen angezeigt.
       </p>
       <div className="close-actions">
-        <Button type="submit" disabled={busy || reason.trim().length === 0}>
+        <Button variant="primary" type="submit" disabled={busy || reason.trim().length === 0}>
           Grund speichern
         </Button>
         <Button variant="ghost" disabled={busy} onClick={onDone}>

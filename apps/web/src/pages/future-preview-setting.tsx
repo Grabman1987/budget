@@ -139,7 +139,11 @@ function FuturePreviewEditor() {
               />
             )}
           </Field>
-          <Button type="submit" disabled={busy || !query.data || draft === undefined || stale}>
+          <Button
+            variant="primary"
+            type="submit"
+            disabled={busy || !query.data || draft === undefined || stale}
+          >
             Speichern
           </Button>
           {REDESIGN_ENABLED && (

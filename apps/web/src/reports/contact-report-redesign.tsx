@@ -48,7 +48,12 @@ export function ContactForgivenessAction({
 }) {
   if (balance === undefined || balance <= 0) return null;
   return (
-    <Button data-r4-forgive disabled={!contactDebtAction(balance, ready)} onClick={onOpen}>
+    <Button
+      variant="primary"
+      data-r4-forgive
+      disabled={!contactDebtAction(balance, ready)}
+      onClick={onOpen}
+    >
       Kontakt ausgleichen
     </Button>
   );

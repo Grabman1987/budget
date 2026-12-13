@@ -585,7 +585,7 @@ export function StatementSettlementReview({
       )}
       {error && <p role="alert">{maskMoneyText(error)}</p>}
       {retry && (
-        <Button disabled={busy} onClick={() => void run(retry)}>
+        <Button variant="secondary" disabled={busy} onClick={() => void run(retry)}>
           Dieselbe Aktion erneut senden
         </Button>
       )}
@@ -676,6 +676,7 @@ export function StatementSettlementReview({
               Ausgleich für neue Abrechnungen aktivieren
             </label>
             <Button
+              variant="primary"
               disabled={
                 !eligibleFunding.some((a) => a.id === fundingId) ||
                 Boolean(captured.config && !captured.config.revision)
@@ -738,6 +739,7 @@ export function StatementSettlementReview({
             )}
             {!settlement && (
               <Button
+                variant="primary"
                 disabled={Boolean(legacyKey && !chosenLegacy)}
                 onClick={() => confirmSettlement()}
               >
@@ -746,6 +748,7 @@ export function StatementSettlementReview({
             )}
             {settlement && settlement.state !== 'represented' && (
               <Button
+                variant="primary"
                 disabled={Boolean(legacyKey && !chosenLegacy)}
                 onClick={() => confirmSettlement(true)}
               >
@@ -805,6 +808,7 @@ export function StatementSettlementReview({
                   </p>
 
                   <Button
+                    variant="primary"
                     onClick={() => {
                       const tuple = withSource();
                       if (tuple && settlement.revision)
@@ -838,6 +842,7 @@ export function StatementSettlementReview({
                     }}
                   />
                   <Button
+                    variant="primary"
                     disabled={!chosenTransfer}
                     onClick={() => {
                       const tuple = withSource();
@@ -1038,6 +1043,7 @@ export function StatementSettlementReview({
               </p>
             )}
             <Button
+              variant="primary"
               disabled={!evidenceResult.success || (Boolean(bonus) && !editingBonus)}
               onClick={confirmBonus}
             >
@@ -1076,6 +1082,7 @@ export function StatementSettlementReview({
                     geändert.
                   </p>
                   <Button
+                    variant="primary"
                     onClick={() => {
                       const tuple = withSource();
                       if (tuple && bonus.revision)
@@ -1115,6 +1122,7 @@ export function StatementSettlementReview({
                     }}
                   />
                   <Button
+                    variant="primary"
                     disabled={!chosenCredit}
                     onClick={() => {
                       const tuple = withSource();

@@ -286,6 +286,7 @@ function FuelReviewForm({
           </p>
           <div className="sources-actions">
             <Button
+              variant="primary"
               disabled={resolving || !selected || candidates.isError}
               onClick={() => void resolve('link')}
             >
@@ -303,6 +304,7 @@ function FuelReviewForm({
               </p>
               <p>Nur neu buchen, wenn diese Tankung noch nicht im Hauptbuch erfasst ist.</p>
               <Button
+                variant="primary"
                 disabled={resolving || candidates.isPending || candidates.isError}
                 onClick={() => void resolve('book')}
               >

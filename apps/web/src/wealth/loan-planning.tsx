@@ -578,7 +578,7 @@ function RateChangeDialog({
           )}
         </div>
         <div className="loan-editor-foot">
-          <Button disabled={busy} type="submit">
+          <Button variant="primary" disabled={busy} type="submit">
             Speichern
           </Button>
           <Button variant="ghost" disabled={busy} onClick={onClose}>
@@ -910,7 +910,7 @@ function ScenarioDialog({
           <Button variant="ghost" disabled={busy} onClick={() => void run('preview')}>
             Vorschau
           </Button>
-          <Button disabled={busy} type="submit">
+          <Button variant="primary" disabled={busy} type="submit">
             Szenario speichern
           </Button>
           <Button variant="ghost" disabled={busy} onClick={onClose}>

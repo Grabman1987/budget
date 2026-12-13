@@ -430,6 +430,7 @@ export function ReconcileFlow({
             </p>
             <div className="panel-actions">
               <Button
+                variant="primary"
                 disabled={confirm.isPending || candidateBusy || staleClose}
                 onClick={() => run({})}
               >
@@ -535,6 +536,7 @@ export function ReconcileFlow({
                       ) : (
                         <>
                           <Button
+                            variant="primary"
                             disabled={
                               candidateBusy || confirm.isPending || confirming || staleClose
                             }

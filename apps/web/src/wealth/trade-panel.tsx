@@ -182,6 +182,7 @@ export function TradePanel({
           <div className="instrument-discard" role="alert">
             <p>Ungespeicherte Handelsangaben verwerfen?</p>
             <Button
+              variant="secondary"
               disabled={busy}
               onClick={() => {
                 setAsking(false);
@@ -666,6 +667,7 @@ function TradeForm({
           </p>
         )}
         <Button
+          variant="primary"
           type="submit"
           disabled={
             busy ||

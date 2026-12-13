@@ -147,7 +147,7 @@ export function OverviewPage() {
           {ordering ? 'Fertig' : 'Reihenfolge ändern'}
         </Button>
       )}
-      <Button size="sm" onClick={() => setCreating(true)}>
+      <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
         <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
         Konto anlegen
       </Button>

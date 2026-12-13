@@ -260,13 +260,18 @@ field, red only under the amount rule.
 
   ![Header with an outlined button and a filled button](blueprint/primary-three.png)
 
-  The default becomes `secondary`; `primary` is always written out.
+  The default becomes `secondary`; `primary` is always written out. Done in
+  `design/blueprint-buttons`: `Button` defaults to `secondary` (outlined); the 200 uses without a
+  variant now name one (152 `primary`: form commits, dialog confirmations, the page's create
+  action; 29 `secondary`: retry, discard, pick a file, open the next step; 8 `danger`). Area menus
+  such as "+ Investment" on Vermögen follow D1 and are outlined. Toggle groups mark the chosen
+  item with `secondary` plus `aria-pressed`, never with a fill.
 
 - "+ Buchung" is the same outlined button in the topbar on every page (today filled on 73 routes
   and outlined on 35, F3). It is global and does not use up the page's primary.
 - `ghost`: icon buttons and row actions.
 - Destructive actions are `secondary` with red text and a confirmation, never a filled red button
-  beside a primary.
+  beside a primary. In code: `variant="danger"`.
 
 ## 5. Primitives
 
@@ -280,7 +285,7 @@ All live in `packages/ui/src/components/` and are shown with every state on `/de
 | `Amount`          | `cents`, `currency?`, `tone?`, `size?`, `signed?`                            | local formatters and colour classes                         |
 | `StatusChip`      | `state`, `children?`, `since?`                                               | pills, status boxes, coloured status text                   |
 | `ActionLink`      | `to`, `children`                                                             | links with and without arrow                                |
-| `Button`          | `variant` (required for `primary`), `size?`                                  | default-filled button                                       |
+| `Button`          | `variant` (`secondary` default, `primary`, `ghost`, `danger`, `alert`), `size?` | default-filled button                                       |
 | `ChartAnnotation` | `kind: reference \| dimension \| callout`, `label`, `value?`                 | per-chart annotation code                                   |
 
 Rules for all of them: only tokens; no `className` escape hatch for colour or size; visible focus
