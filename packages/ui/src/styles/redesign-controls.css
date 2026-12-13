@@ -106,3 +106,44 @@
     min-height: var(--control-height);
   }
 }
+
+/* ---------- Disclosure: one form for every expander row (BLUEPRINT §6, D5, F11) ----------
+   Body-table size, regular, secondary ink, the chevron of base.css on the left. Menus and view
+   switches built on <details>, and collapsible cards whose summary is the card title, keep theirs.
+   Unlayered here so lazy-loaded page styles cannot override it. */
+:root:has([data-budget-redesign='1'])
+  main
+  details:not(
+    .area-page-menu,
+    .settings-row-menu,
+    .settings-group,
+    .plan-popover,
+    .plan-v2-view,
+    .konten-menu,
+    .inspector-section,
+    .card,
+    .funding-planner
+  )
+  > summary {
+  font-size: var(--fs-table);
+  font-weight: var(--fw-regular);
+  color: var(--ink-2);
+}
+@media (hover: hover) {
+  :root:has([data-budget-redesign='1'])
+    main
+    details:not(
+      .area-page-menu,
+      .settings-row-menu,
+      .settings-group,
+      .plan-popover,
+      .plan-v2-view,
+      .konten-menu,
+      .inspector-section,
+      .card,
+      .funding-planner
+    )
+    > summary:hover {
+    color: var(--ink);
+  }
+}

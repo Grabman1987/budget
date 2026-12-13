@@ -299,7 +299,10 @@ today, F6); dark mode from the tokens, nothing extra.
 - Phone (390 px): same order of sections, inspector below the content, tables as stacked rows,
   nothing clipped at 320 px (holds today).
 - Expanders (`<details>` on 93 of 110 routes, F11): no new ones. Existing ones keep working during
-  the migration and get one form; whether they go is the owner's call per page.
+  the migration and get one form; whether they go is the owner's call per page. The form: the
+  chevron of `base.css` on the left, `--fs-table`, regular, `--ink-2` (hover `--ink`), set once
+  in `redesign-controls.css`. Menus and view switches built on `<details>` and collapsible cards
+  whose summary is the card title are not expanders and keep their own head.
 
 ## 7. Accessibility floor
 
