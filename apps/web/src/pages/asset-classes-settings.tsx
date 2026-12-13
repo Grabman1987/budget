@@ -338,7 +338,12 @@ function InlineTargets() {
     <section className="settings-targets-v2" aria-labelledby="settings-target-title">
       <div className="settings-primary-head">
         <h2 id="settings-target-title">Zielallokation und Stufen</h2>
-        <Button type="submit" form="settings-target-form" disabled={busy || !dirty}>
+        <Button
+          variant="primary"
+          type="submit"
+          form="settings-target-form"
+          disabled={busy || !dirty}
+        >
           {busy ? 'Speichert …' : 'Speichern'}
         </Button>
       </div>
@@ -667,7 +672,7 @@ function ClassEditor({
               />
             )}
           </Field>
-          <Button type="submit">
+          <Button variant="primary" type="submit">
             {busy
               ? 'Speichert …'
               : cls

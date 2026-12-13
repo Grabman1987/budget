@@ -114,6 +114,7 @@ export function BookingAssignmentReview({
     <section className="assignment-review" aria-label="Zuordnungsvorschlag">
       <AssignmentSummary rule={rule} />
       <Button
+        variant="primary"
         disabled={busy || releasing || !!rule.unavailable}
         onClick={() => (reviewedOn ? setReleasing(true) : apply(false))}
       >

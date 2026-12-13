@@ -535,7 +535,11 @@ function FundingForm({ state }: { state: FundingPlanState }) {
         </section>
       )}
       <div className="savings-actions">
-        <Button disabled={!result || busy || state.unavailable} onClick={() => void save()}>
+        <Button
+          variant="primary"
+          disabled={!result || busy || state.unavailable}
+          onClick={() => void save()}
+        >
           Anlageplan speichern
         </Button>
         {draft && (

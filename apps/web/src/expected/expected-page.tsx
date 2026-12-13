@@ -251,6 +251,7 @@ export function ExpectedPage({
                 </button>
               )}
               <Button
+                variant="primary"
                 size="sm"
                 aria-label="Wiederkehrende Zahlung"
                 onClick={() => setPanel({ mode: 'create' })}

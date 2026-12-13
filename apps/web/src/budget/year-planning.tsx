@@ -232,7 +232,7 @@ export function YearPlanning({
           <h3 id="events-title" className="sr-only">
             Ereignisse
           </h3>
-          <Button data-event="neu" onClick={() => select('neu')}>
+          <Button variant="primary" data-event="neu" onClick={() => select('neu')}>
             Ereignis planen
           </Button>
           {!rows.length ? (

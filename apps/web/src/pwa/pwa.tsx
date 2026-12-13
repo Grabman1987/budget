@@ -163,7 +163,9 @@ export function PwaShell({ children }: { children: ReactNode }) {
       {waiting && (
         <section className="pwa-update" aria-label="App aktualisieren">
           <p>Eine neue Version ist bereit. Speichere offene Eingaben vor dem Neuladen.</p>
-          <Button onClick={applyUpdate}>Jetzt neu laden</Button>
+          <Button variant="primary" onClick={applyUpdate}>
+            Jetzt neu laden
+          </Button>
           <Button variant="ghost" onClick={() => setWaiting(null)}>
             Später
           </Button>
@@ -183,7 +185,9 @@ export function PwaShell({ children }: { children: ReactNode }) {
         <main className="pwa-offline" id="main">
           <h1>Sitzung beendet</h1>
           <p>Bitte melde dich erneut an.</p>
-          <Button onClick={() => window.location.assign('/login')}>Zur Anmeldung</Button>
+          <Button variant="secondary" onClick={() => window.location.assign('/login')}>
+            Zur Anmeldung
+          </Button>
           <QueueList />
         </main>
       ) : !showLive ? (

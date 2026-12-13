@@ -260,7 +260,7 @@ export function SettingsConnections({
           ? 'failed'
           : 'waiting';
   const marketAction = (label: string) => (
-    <Button disabled={busy} aria-busy={busy} onClick={() => void refresh()}>
+    <Button variant="primary" disabled={busy} aria-busy={busy} onClick={() => void refresh()}>
       {busy ? 'Ruft ab …' : label}
     </Button>
   );

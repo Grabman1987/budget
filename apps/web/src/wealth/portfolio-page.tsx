@@ -256,7 +256,9 @@ function PortfolioBody({ register }: { register: PortfolioRegister }) {
               <Button variant="ghost" onClick={() => select('neu')}>
                 Instrument anlegen
               </Button>
-              <Button onClick={() => trade('neu', undefined)}>Handel erfassen</Button>
+              <Button variant="primary" onClick={() => trade('neu', undefined)}>
+                Handel erfassen
+              </Button>
             </div>
           </>
         )}
@@ -351,7 +353,9 @@ function PortfolioBody({ register }: { register: PortfolioRegister }) {
               <Button variant="ghost" onClick={() => select('neu')}>
                 Instrument anlegen
               </Button>
-              <Button onClick={() => trade('neu', undefined)}>Handel erfassen</Button>
+              <Button variant="primary" onClick={() => trade('neu', undefined)}>
+                Handel erfassen
+              </Button>
             </div>
 
             {REDESIGN_ENABLED && search.ansicht === 'aktivitaeten' ? (

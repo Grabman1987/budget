@@ -682,7 +682,11 @@ export function DistributeFlow({
                   <p>Keine Kategorie hat freies Guthaben.</p>
                 )}
                 {takeBack.moves.length > 1 && (
-                  <Button disabled={busy} onClick={() => void perform({ kind: 'takeAll' })}>
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => void perform({ kind: 'takeAll' })}
+                  >
                     Alle zurücknehmen · {eur(takeBack.takenCents)}
                   </Button>
                 )}
@@ -759,7 +763,11 @@ export function DistributeFlow({
                         </li>
                       ))}
                     </ul>
-                    <Button disabled={busy} onClick={() => void perform({ kind: 'fillAll' })}>
+                    <Button
+                      variant="primary"
+                      disabled={busy}
+                      onClick={() => void perform({ kind: 'fillAll' })}
+                    >
                       Alle nach Plan zuweisen · {eur(fill.totalCents)}
                     </Button>
                     {fill.leftCents > 0 && (
@@ -848,7 +856,9 @@ export function DistributeFlow({
               </>
             )}
             <div className="distribute-links">
-              <Button onClick={finish}>Zurück zum Plan</Button>
+              <Button variant="secondary" onClick={finish}>
+                Zurück zum Plan
+              </Button>
               <AppLink
                 className="btn btn-ghost"
                 to="/"
@@ -882,7 +892,7 @@ export function DistributeFlow({
           Zurück
         </Button>
         {step < 4 ? (
-          <Button disabled={busy} onClick={() => go(step + 1)}>
+          <Button variant="primary" disabled={busy} onClick={() => go(step + 1)}>
             Weiter: {STEPS[step]}
           </Button>
         ) : (

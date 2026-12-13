@@ -174,6 +174,7 @@ function BankSourceSection({
           )}
           {callback.code && callback.state && (
             <Button
+              variant="primary"
               data-source-bank-callback=""
               disabled={busy}
               onClick={() =>
@@ -206,6 +207,7 @@ function BankSourceSection({
               {callback.code ? null : institutions.length === 0 ? (
                 <div className="sources-actions">
                   <Button
+                    variant="primary"
                     data-source-bank-connect=""
                     disabled={busy}
                     onClick={() =>
@@ -268,6 +270,7 @@ function BankSourceSection({
                   {matches.length === 0 && <p role="status">Keine Bank gefunden.</p>}
                   <div className="sources-actions">
                     <Button
+                      variant="primary"
                       disabled={busy || !chosen}
                       onClick={() =>
                         void act(async () => {

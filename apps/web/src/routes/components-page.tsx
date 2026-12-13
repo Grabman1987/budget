@@ -133,13 +133,17 @@ function Basics() {
         detail={2}
       />
       <div className="dev-row">
-        <Button>Buchung</Button>
+        <Button variant="primary">Buchung</Button>
+        <Button variant="secondary">Vorlage laden</Button>
         <Button variant="ghost">Posteingang</Button>
+        <Button variant="danger">Löschen bestätigen</Button>
         <Button variant="alert">Decken</Button>
         <Button size="sm" variant="ghost">
           Klein
         </Button>
-        <Button disabled>Deaktiviert</Button>
+        <Button variant="primary" disabled>
+          Deaktiviert
+        </Button>
       </div>
       <div className="dev-row">
         <Segmented
@@ -470,7 +474,9 @@ function Overlays() {
               <AmountInput label="Saldo laut Bank" value={amount} onChange={setAmount} />
             </div>
             <div className="bk-foot">
-              <Button type="submit">Festschreiben</Button>
+              <Button variant="primary" type="submit">
+                Festschreiben
+              </Button>
             </div>
           </form>
         )}

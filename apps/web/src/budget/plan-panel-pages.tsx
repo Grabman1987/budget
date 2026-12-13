@@ -219,6 +219,7 @@ export function GoalDetailPage() {
             <div className="panel-actions goal-actions">
               {goal?.funding && goal.lifecycle?.state !== 'completed' && (
                 <Button
+                  variant="primary"
                   disabled={!!goal.funding.conflict || goal.funding.remainingCents <= 0}
                   onClick={() =>
                     void write(

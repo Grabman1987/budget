@@ -48,7 +48,7 @@ export function LoginPage({ onAuthenticated }: LoginPageProps) {
       subtitle="Mit dem Passkey dieses Geräts oder eines gekoppelten Geräts."
     >
       <div className="auth-stack">
-        <Button disabled={busy} onClick={() => void passkeyLogin()}>
+        <Button variant="primary" disabled={busy} onClick={() => void passkeyLogin()}>
           Mit Passkey anmelden
         </Button>
         {busy && !recovery && (
@@ -100,7 +100,7 @@ export function LoginPage({ onAuthenticated }: LoginPageProps) {
             )}
           </Field>
           <div className="auth-actions">
-            <Button type="submit" disabled={busy}>
+            <Button variant="primary" type="submit" disabled={busy}>
               Mit Code anmelden
             </Button>
             <button

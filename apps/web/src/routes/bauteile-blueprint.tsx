@@ -94,7 +94,7 @@ export function BlueprintShowcase() {
         actions={
           <>
             <Button variant="ghost">Exportieren</Button>
-            <Button variant="primary">Investment</Button>
+            <Button variant="secondary">Investment</Button>
           </>
         }
       />

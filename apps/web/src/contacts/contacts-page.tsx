@@ -186,7 +186,7 @@ export function ContactsPage() {
             onChange={(value) => setHistory(value === 'all')}
           />
           <span className="spacer" />
-          <Button size="sm" onClick={() => setCreating(true)}>
+          <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
             Neuer Kontakt
           </Button>
         </div>
@@ -417,6 +417,7 @@ export function NewContact({
           Abbrechen
         </Button>
         <Button
+          variant="primary"
           type="submit"
           disabled={busy || !name.trim() || (!!contact && name.trim() === contact.name)}
         >
@@ -638,7 +639,7 @@ export function ContactBody({
             {contactSignLegend(maskMoneyText(statement.contact.name))}
           </p>
           <div className="contacts-actions">
-            <Button onClick={() => setReceipt((r) => !r)}>
+            <Button variant="primary" onClick={() => setReceipt((r) => !r)}>
               {receipt ? 'Rückzahlung schließen' : 'Rückzahlung buchen'}
             </Button>
             {statement.balanceCents !== 0 && (
@@ -1145,7 +1146,7 @@ export function ContactWriteOffDialog({
           <Button variant="ghost" onClick={close} disabled={busy}>
             Abbrechen
           </Button>
-          <Button type="submit" disabled={busy || !valid}>
+          <Button variant="primary" type="submit" disabled={busy || !valid}>
             {forgivenessOnly ? 'Ausgleichen' : 'Ausgleich speichern'}
           </Button>
         </div>
@@ -1308,7 +1309,7 @@ export function ContactGiftDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Abbrechen
           </Button>
-          <Button type="submit" disabled={!valid || busy}>
+          <Button variant="primary" type="submit" disabled={!valid || busy}>
             Als Geschenk übernehmen
           </Button>
         </div>
@@ -1451,6 +1452,7 @@ function ContactAllocationDialog({
                   Zuordnung. Dabei bewegt sich kein Geld.
                 </p>
                 <Button
+                  variant="primary"
                   disabled={busy || !lockConfirmed}
                   onClick={() => {
                     setBusy(true);
@@ -1534,7 +1536,7 @@ function ContactAllocationDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Abbrechen
           </Button>
-          <Button type="submit" disabled={!canSave || !!allocationError || busy}>
+          <Button variant="primary" type="submit" disabled={!canSave || !!allocationError || busy}>
             Zuordnung speichern
           </Button>
         </div>
@@ -1774,7 +1776,7 @@ function ContactCredits({ statement }: { statement: Statement }) {
               Kontostand und Nettovermögen bleiben unverändert. Ein Geschenk wird als Einnahme ins
               Budget übernommen.
             </p>
-            <Button type="submit" disabled={!valid || busy}>
+            <Button variant="primary" type="submit" disabled={!valid || busy}>
               Entscheidung speichern
             </Button>
           </form>
@@ -2087,6 +2089,7 @@ function ReceiptForm({
         </p>
       )}
       <Button
+        variant="primary"
         type="submit"
         disabled={
           busy ||

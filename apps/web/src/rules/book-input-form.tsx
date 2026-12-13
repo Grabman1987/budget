@@ -120,7 +120,11 @@ function Inputs({ settings }: { settings: Settings }) {
         onChange={setAmount}
         error={error}
       />
-      <Button type="submit" disabled={busy || (birthMonth === settings.birthMonth && !month)}>
+      <Button
+        variant="primary"
+        type="submit"
+        disabled={busy || (birthMonth === settings.birthMonth && !month)}
+      >
         Speichern
       </Button>
       {settings.pension.length > 0 && (

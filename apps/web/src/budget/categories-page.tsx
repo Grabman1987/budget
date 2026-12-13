@@ -129,6 +129,7 @@ export function CategoriesPage() {
                 Gruppe
               </Button>
               <Button
+                variant="primary"
                 disabled={!data?.groups.length}
                 onClick={() => setPanel({ mode: 'edit', groupId: data?.groups[0]?.id ?? '' })}
               >
@@ -360,6 +361,7 @@ export function CategoriesPage() {
             Gruppe
           </Button>
           <Button
+            variant="primary"
             size="sm"
             disabled={!data?.groups.length}
             onClick={() => setPanel({ mode: 'edit', groupId: data?.groups[0]?.id ?? '' })}

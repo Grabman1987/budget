@@ -42,8 +42,12 @@ export function PanelsHarnessPage() {
         >
           Detail lang
         </AppLink>
-        <Button onClick={() => setOpen('form')}>Formulardialog</Button>
-        <Button onClick={() => setOpen('wide')}>Arbeitsdialog</Button>
+        <Button variant="secondary" onClick={() => setOpen('form')}>
+          Formulardialog
+        </Button>
+        <Button variant="secondary" onClick={() => setOpen('wide')}>
+          Arbeitsdialog
+        </Button>
       </p>
       {/* Makes the page itself scrollable, so that "the background does not scroll" is testable. */}
       <div aria-hidden="true" style={{ height: 1600 }} />
@@ -71,7 +75,9 @@ export function PanelsHarnessPage() {
               ))}
             </div>
             <div className="bk-foot">
-              <Button type="submit">Speichern</Button>
+              <Button variant="primary" type="submit">
+                Speichern
+              </Button>
             </div>
           </form>
         )}
@@ -90,7 +96,9 @@ export function PanelsHarnessPage() {
               <input className="input" type="text" />
             </label>
           ))}
-          <Button type="submit">Speichern</Button>
+          <Button variant="primary" type="submit">
+            Speichern
+          </Button>
         </form>
       </WideDialog>
     </main>

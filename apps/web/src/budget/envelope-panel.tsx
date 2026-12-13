@@ -255,6 +255,7 @@ export function EnvelopeBody({
             Aus {other === 'none' ? 'keiner verfügbaren Quelle' : name(other)}
           </p>
           <Button
+            variant="primary"
             disabled={coverBusy || other === 'none' || suggestedCoverCents <= 0}
             onClick={() => void acceptSuggestion()}
           >
@@ -287,7 +288,9 @@ export function EnvelopeBody({
         <p className="panel-sub">{moveGuard(fill, tba).message}</p>
       )}
       <div className="panel-actions">
-        <Button onClick={save}>Übernehmen</Button>
+        <Button variant="primary" onClick={save}>
+          Übernehmen
+        </Button>
         {fill > 0 && (
           <Button
             variant="ghost"

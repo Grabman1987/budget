@@ -107,7 +107,7 @@ export function SetupPage({ onDone }: SetupPageProps) {
           </p>
         )}
         <div>
-          <Button type="submit" disabled={busy}>
+          <Button variant="primary" type="submit" disabled={busy}>
             Passkey anlegen
           </Button>
         </div>

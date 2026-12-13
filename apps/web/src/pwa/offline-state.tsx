@@ -135,8 +135,12 @@ export function OfflineState({ onCapture }: { onCapture: () => void }) {
           ? 'Für diese Seite brauchst du eine Verbindung.'
           : 'Gespeicherter letzter Abruf · nur lesend. Für aktuelle Daten brauchst du eine Verbindung.'}
       </p>
-      <Button onClick={() => window.location.reload()}>Erneut verbinden</Button>
-      <Button onClick={onCapture}>Buchung erfassen</Button>
+      <Button variant="secondary" onClick={() => window.location.reload()}>
+        Erneut verbinden
+      </Button>
+      <Button variant="primary" onClick={onCapture}>
+        Buchung erfassen
+      </Button>
       <QueueList />
       {view !== null && (
         <nav aria-label="Gespeicherte Ansichten" className="offline-nav">
@@ -150,7 +154,7 @@ export function OfflineState({ onCapture }: { onCapture: () => void }) {
           ).map(([key, label]) => (
             <Button
               key={key}
-              variant={view === key ? 'primary' : 'ghost'}
+              variant={view === key ? 'secondary' : 'ghost'}
               onClick={() => setView(key)}
             >
               {label}

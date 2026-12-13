@@ -178,9 +178,15 @@ export function BookingSelectionBar({
             )}
             <fieldset className="kbulk-controls" disabled={locked}>
               <legend className="sr-only">Sammeländerung</legend>
-              <Button onClick={() => setNoteOpen(true)}>Notiz ändern</Button>
-              <Button onClick={() => setFieldOpen('date')}>Datum ändern</Button>
-              <Button onClick={() => setFieldOpen('payee')}>Empfänger ändern</Button>
+              <Button variant="secondary" onClick={() => setNoteOpen(true)}>
+                Notiz ändern
+              </Button>
+              <Button variant="secondary" onClick={() => setFieldOpen('date')}>
+                Datum ändern
+              </Button>
+              <Button variant="secondary" onClick={() => setFieldOpen('payee')}>
+                Empfänger ändern
+              </Button>
               <Select
                 className="select-sm"
                 aria-label="Kategorie für die Auswahl setzen"

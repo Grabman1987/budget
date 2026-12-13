@@ -293,7 +293,7 @@ export function StatementBookingLinks({
       {error && <p role="alert">{error}</p>}
       {note && <p role="status">{note}</p>}
       <div className="statement-actions-726">
-        <Button disabled={locked || !selected.length} onClick={() => void save()}>
+        <Button variant="primary" disabled={locked || !selected.length} onClick={() => void save()}>
           Verknüpfungen speichern
         </Button>
         <Button variant="ghost" disabled={locked || !selected.length} onClick={clear}>

@@ -112,6 +112,7 @@ export function InboxWarningSetting() {
           )}
         </Field>
         <Button
+          variant="primary"
           type="submit"
           disabled={busy || !query.data || (draft.age === undefined && draft.count === undefined)}
         >

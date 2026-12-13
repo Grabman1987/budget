@@ -223,7 +223,11 @@ function MergeForm({
         <Button variant="ghost" disabled={!targetId || busy} onClick={() => void showPreview()}>
           Vorschau anzeigen
         </Button>
-        <Button type="submit" disabled={busy || !preview?.token || preview.conflicts.length > 0}>
+        <Button
+          variant="primary"
+          type="submit"
+          disabled={busy || !preview?.token || preview.conflicts.length > 0}
+        >
           Zusammenführen bestätigen
         </Button>
       </div>

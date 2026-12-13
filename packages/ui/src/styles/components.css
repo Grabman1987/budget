@@ -86,11 +86,15 @@
 .btn-primary:hover:not(:disabled) {
   background: var(--primary-hover);
 }
+.btn-secondary,
+.btn-danger,
 .btn-ghost {
   border: 1px solid var(--rule-strong);
   color: var(--ink);
   background: transparent;
 }
+.btn-secondary:hover:not(:disabled),
+.btn-danger:hover:not(:disabled),
 .btn-ghost:hover:not(:disabled) {
   border-color: var(--line-2);
   background: var(--tint);
@@ -115,6 +119,10 @@
   )
   .btn.btn-ghost {
   border-color: transparent;
+}
+/* Destructive confirmation: outlined like secondary, red text (BLUEPRINT 4.6). */
+.btn-danger {
+  color: var(--red);
 }
 .btn-alert {
   background: var(--red);

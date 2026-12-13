@@ -634,7 +634,11 @@ function AccountStatements({
                     }}
                   />
                   <p>Eine PDF-Datei · höchstens 15 MB</p>
-                  <Button disabled={busy || !readyAccount} onClick={() => picker.current?.click()}>
+                  <Button
+                    variant="secondary"
+                    disabled={busy || !readyAccount}
+                    onClick={() => picker.current?.click()}
+                  >
                     PDF auswählen
                   </Button>
                   {file && error && (
@@ -692,6 +696,7 @@ function AccountStatements({
                   )}
                   {!current.deletedAt && current.status === 'reviewed' && (
                     <Button
+                      variant="primary"
                       disabled={busy || conflict}
                       onClick={() => {
                         if (!mayDiscard()) return;
@@ -871,6 +876,7 @@ function AccountStatements({
                     {pending ? (
                       <>
                         <Button
+                          variant="primary"
                           disabled={busy || conflict || !complete || !valid}
                           onClick={() => void act('review')}
                         >
@@ -899,11 +905,19 @@ function AccountStatements({
                         </Button>
                       </>
                     ) : current.deletedAt ? (
-                      <Button disabled={busy || conflict} onClick={() => void act('restore')}>
+                      <Button
+                        variant="secondary"
+                        disabled={busy || conflict}
+                        onClick={() => void act('restore')}
+                      >
                         Wiederherstellen
                       </Button>
                     ) : (
-                      <Button disabled={busy || conflict} onClick={() => void act('reopen')}>
+                      <Button
+                        variant="secondary"
+                        disabled={busy || conflict}
+                        onClick={() => void act('reopen')}
+                      >
                         Prüfung wieder öffnen
                       </Button>
                     )}
@@ -1308,7 +1322,7 @@ function StatementAutomationSettings({
             >
               Zuordnung hinzufügen
             </Button>
-            <Button disabled={disabled || saving} onClick={() => void save()}>
+            <Button variant="primary" disabled={disabled || saving} onClick={() => void save()}>
               Einrichtung speichern
             </Button>
             <Button

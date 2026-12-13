@@ -791,6 +791,7 @@ export function PayslipIntakeDetail({
                     )}
                   </Field>
                   <Button
+                    variant="primary"
                     disabled={
                       busy || p!.unmappedWageTypes!.some((item) => !wageMappings[item.code])
                     }
@@ -975,7 +976,11 @@ export function PayslipIntakeDetail({
             <Button variant="ghost" disabled={busy || !pending} onClick={() => void act('reject')}>
               Ablehnen
             </Button>
-            <Button disabled={busy || !canConfirm || !pending} onClick={() => void act('confirm')}>
+            <Button
+              variant="primary"
+              disabled={busy || !canConfirm || !pending}
+              onClick={() => void act('confirm')}
+            >
               Bestätigen
             </Button>
           </div>
@@ -1210,6 +1215,7 @@ function PayslipPasswordControls({
             )}
           </Field>
           <Button
+            variant="primary"
             disabled={busy || !password}
             onClick={() =>
               void run(
@@ -1392,7 +1398,7 @@ function PayslipSourceForm({
         >
           Lohnart hinzufügen
         </Button>
-        <Button type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           Zuordnung speichern
         </Button>
       </div>

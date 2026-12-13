@@ -124,6 +124,7 @@ export function useCoverAllPreview(month: string, data: BudgetMonthView | undefi
             Vorschau aktualisieren
           </Button>
           <Button
+            variant="primary"
             disabled={
               busy || preview.isFetching || preview.isError || !preview.data?.moves.length || failed
             }

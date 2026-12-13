@@ -132,7 +132,7 @@ export function useCryptoSource(compact: boolean) {
     };
     const action = (
       <Button
-        variant={state === 'unmapped' || state === 'unconfigured' ? 'ghost' : 'primary'}
+        variant={state === 'unmapped' || state === 'unconfigured' ? 'ghost' : 'secondary'}
         disabled={busy || data?.running || !data?.configured}
         aria-busy={busy || data?.running}
         onClick={() => void refresh()}
@@ -248,7 +248,9 @@ export function useCryptoSource(compact: boolean) {
       {query.isError && (
         <p role="alert">
           Datenquelle konnte nicht geladen werden.{' '}
-          <Button onClick={() => void query.refetch()}>Erneut laden</Button>
+          <Button variant="secondary" onClick={() => void query.refetch()}>
+            Erneut laden
+          </Button>
         </p>
       )}
       {query.data && !query.isError && (
@@ -276,6 +278,7 @@ export function useCryptoSource(compact: boolean) {
           </dl>
           <div className="sources-actions">
             <Button
+              variant="primary"
               disabled={busy || query.data.running || !query.data.configured}
               onClick={() => void refresh()}
             >
@@ -385,7 +388,7 @@ function MatchSection({ match, disabled }: { match: MatchCounts; disabled: boole
         bleiben unverändert. Nach neuen Zuordnungen oder Buchungen erneut ausführen.
       </p>
       <div className="sources-actions">
-        <Button disabled={busy || disabled} onClick={() => void run()}>
+        <Button variant="primary" disabled={busy || disabled} onClick={() => void run()}>
           Abgleich neu ausführen
         </Button>
         {undoable && (
@@ -444,7 +447,7 @@ function SinceForm({ saved }: { saved: string | null }) {
           />
         )}
       </Field>
-      <Button type="submit" disabled={busy || since === (saved ?? '')}>
+      <Button variant="primary" type="submit" disabled={busy || since === (saved ?? '')}>
         Startdatum speichern
       </Button>
       {message && <p role="status">{message}</p>}
@@ -570,7 +573,11 @@ function Mapping({ balance, data }: { balance: SourceBalance; data: SourceStatus
               )}
             </Field>
           )}
-          <Button type="submit" disabled={busy || !accountId || (asset && !securityId)}>
+          <Button
+            variant="primary"
+            type="submit"
+            disabled={busy || !accountId || (asset && !securityId)}
+          >
             Zuordnung speichern
           </Button>
           {accounts.length === 0 && (

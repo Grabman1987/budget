@@ -150,7 +150,7 @@ export function ExportPlaceholderPage() {
                   <small>Konten, Depots, Buchungen und Quellenverläufe · ZIP-Datei</small>
                 </div>
               </div>
-              <Button disabled={busy !== null} onClick={() => void download()}>
+              <Button variant="primary" disabled={busy !== null} onClick={() => void download()}>
                 {busy === 'csv' ? 'Export wird erstellt …' : 'ZIP-Export herunterladen'}
               </Button>
             </div>
@@ -173,7 +173,11 @@ export function ExportPlaceholderPage() {
                   </small>
                 </div>
               </div>
-              <Button disabled={busy !== null} onClick={() => void download(true)}>
+              <Button
+                variant="secondary"
+                disabled={busy !== null}
+                onClick={() => void download(true)}
+              >
                 {busy === 'backup'
                   ? 'Sicherung wird geladen …'
                   : 'Verschlüsselte Sicherung herunterladen'}
@@ -227,7 +231,7 @@ export function ExportPlaceholderPage() {
             {maskMoneyText(error)}
           </p>
         )}
-        <Button disabled={busy !== null} onClick={() => void download()}>
+        <Button variant="primary" disabled={busy !== null} onClick={() => void download()}>
           {busy === 'csv' ? 'Export wird erstellt …' : 'ZIP-Export herunterladen'}
         </Button>
       </section>

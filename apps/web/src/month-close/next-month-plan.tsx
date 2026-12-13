@@ -109,6 +109,7 @@ export function NextMonthPlan({
         Durchschnitt{all ? ' · alle' : ''}
       </Button>
       <Button
+        variant="primary"
         disabled={disabled || busy || invalid || !funded(ids) || selection(ids).length === 0}
         onClick={() => void apply(ids)}
       >

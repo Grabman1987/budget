@@ -52,7 +52,7 @@ export function PayrollBankParts({ id, parts }: { id: string; parts: BankPart[] 
             </select>
           </label>
         ))}
-        <Button type="submit" disabled={busy || !changed}>
+        <Button variant="primary" type="submit" disabled={busy || !changed}>
           Einnahmenarten speichern
         </Button>
       </form>

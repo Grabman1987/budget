@@ -1286,6 +1286,7 @@ function PlanBody({
                     <span className="dist-left">noch {eur(tba)}</span>
                     {Object.keys(sug).length > 0 && (
                       <Button
+                        variant="primary"
                         size="sm"
                         onClick={(event) => {
                           targetPreviewReturn.current = event.currentTarget;
@@ -1753,6 +1754,7 @@ function PlanBody({
             )}
             <div className="panel-actions">
               <Button
+                variant="primary"
                 disabled={applyingTargets || targetPreviewTotal <= 0}
                 onClick={applyTargetPreview}
               >
@@ -2030,6 +2032,7 @@ function PlanTopBar({
   );
   const distributeControl = (
     <Button
+      variant="primary"
       size="sm"
       disabled={Boolean(distributeBlock)}
       aria-label="Geld verteilen"

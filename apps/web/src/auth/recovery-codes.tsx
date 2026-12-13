@@ -96,7 +96,7 @@ export function RecoveryCodesGate({ codes, continueLabel, onContinue }: SavedCon
         <span>Ich habe die Codes sicher gespeichert</span>
       </label>
       <div>
-        <Button disabled={!saved} onClick={onContinue}>
+        <Button variant="primary" disabled={!saved} onClick={onContinue}>
           {continueLabel}
         </Button>
       </div>

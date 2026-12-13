@@ -1389,6 +1389,7 @@ export function CaptureForm({
 
   const saveButton = (
     <Button
+      variant="primary"
       type="submit"
       disabled={busy || saveBlocked || uploading}
       aria-describedby={
@@ -1885,6 +1886,7 @@ export function CaptureForm({
             Weiter bearbeiten
           </Button>
           <Button
+            variant="secondary"
             size="sm"
             onClick={() => {
               void (async () => {
@@ -1948,7 +1950,7 @@ export function CaptureForm({
             Weiter bearbeiten
           </Button>
           {canConfirmDelete && (
-            <Button disabled={busy} onClick={() => void remove(deletion)}>
+            <Button variant="danger" disabled={busy} onClick={() => void remove(deletion)}>
               Löschen bestätigen
             </Button>
           )}
@@ -1962,6 +1964,7 @@ export function CaptureForm({
       {formActions}
       {mobileRedesign && (
         <Button
+          variant="primary"
           className="bk-keyboard-save"
           type="submit"
           aria-label="Buchung speichern"

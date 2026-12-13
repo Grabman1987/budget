@@ -105,7 +105,7 @@ export function ProjectSettings() {
                 onChange={(event) => setName(event.target.value)}
               />
             </label>
-            <Button type="submit" disabled={busy}>
+            <Button variant="primary" type="submit" disabled={busy}>
               {editing ? 'Umbenennen' : 'Projekt anlegen'}
             </Button>
             {(editing || name) && (
@@ -199,7 +199,7 @@ export function ProjectSettings() {
               onChange={(e) => setName(e.target.value)}
             />
           </label>
-          <Button type="submit" disabled={busy}>
+          <Button variant="primary" type="submit" disabled={busy}>
             {editing ? 'Umbenennen' : 'Projekt anlegen'}
           </Button>
           {editing && (

@@ -192,7 +192,7 @@ function GroupForm({ group, onDone }: { group: GroupRow | undefined; onDone: () 
         )}
       </Field>
       <div className="panel-actions">
-        <Button type="submit" disabled={name.trim() === ''}>
+        <Button variant="primary" type="submit" disabled={name.trim() === ''}>
           Speichern
         </Button>
       </div>
@@ -567,7 +567,7 @@ function CategoryForm({
         </p>
       )}
       <div className="panel-actions">
-        <Button type="submit" disabled={name.trim() === ''}>
+        <Button variant="primary" type="submit" disabled={name.trim() === ''}>
           Speichern
         </Button>
         {c && c.kind !== 'card_payment' && (
@@ -668,7 +668,7 @@ function MergeForm({
         </p>
       )}
       <div className="panel-actions">
-        <Button type="submit" disabled={!target}>
+        <Button variant="primary" type="submit" disabled={!target}>
           Zusammenführen
         </Button>
       </div>
@@ -820,6 +820,7 @@ function SplitForm({
       )}
       <div className="panel-actions">
         <Button
+          variant="primary"
           type="submit"
           disabled={chosen.size === 0 || (into === 'new' && name.trim() === '')}
         >

@@ -115,7 +115,7 @@ export function GoalsRedesign({
               </label>
             </div>
           </details>
-          <Button size="sm" onClick={() => setPanel({ mode: 'create' })}>
+          <Button variant="primary" size="sm" onClick={() => setPanel({ mode: 'create' })}>
             <Plus size={16} aria-hidden="true" />
             Ziel
           </Button>

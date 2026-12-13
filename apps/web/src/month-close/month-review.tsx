@@ -224,7 +224,11 @@ export function MonthReview({
           </p>
         )}
         {(!data.state.closedOn || data.close.changedSinceClose || data.close.legacyMarker) && (
-          <Button disabled={busy || !fresh || !canClose || !result} onClick={() => void close()}>
+          <Button
+            variant="primary"
+            disabled={busy || !fresh || !canClose || !result}
+            onClick={() => void close()}
+          >
             {data.state.closedOn ? 'Geprüften Stand erneut speichern' : 'Monat abschließen'}
           </Button>
         )}

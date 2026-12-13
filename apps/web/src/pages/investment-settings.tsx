@@ -122,7 +122,11 @@ export function InvestmentSettingsPanel() {
             )}
             {error && <p role="alert">{maskMoneyText(error)}</p>}
             <div className="settings-form-actions">
-              <Button type="submit" disabled={busy || stale || method === query.data.costMethod}>
+              <Button
+                variant="primary"
+                type="submit"
+                disabled={busy || stale || method === query.data.costMethod}
+              >
                 {busy ? 'Speichert …' : 'Speichern'}
               </Button>
               <Button
@@ -241,7 +245,11 @@ export function InvestmentSettingsPanel() {
               {maskMoneyText(error)}
             </p>
           )}
-          <Button type="submit" disabled={busy || stale || method === query.data.costMethod}>
+          <Button
+            variant="primary"
+            type="submit"
+            disabled={busy || stale || method === query.data.costMethod}
+          >
             {busy ? 'Speichert …' : 'Speichern'}
           </Button>
           {REDESIGN_ENABLED && (

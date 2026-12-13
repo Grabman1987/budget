@@ -225,7 +225,11 @@ function StrategyPreview({
           label="Strategieportfolio · Bewertungsstand"
         />
         {candidate?.canRecord && (
-          <Button disabled={!fresh || busy || !data.config?.enabled} onClick={() => void record()}>
+          <Button
+            variant="primary"
+            disabled={!fresh || busy || !data.config?.enabled}
+            onClick={() => void record()}
+          >
             Verbindliche Monatsentscheidung speichern
           </Button>
         )}
@@ -638,7 +642,11 @@ function RebalanceConfirmation({ data, fresh }: { data: PortfolioStrategyView; f
             />{' '}
             Ich habe das Rebalancing vollständig ausgeführt und die zugehörigen Trades ausgewählt.
           </label>
-          <Button disabled={!fresh || !confirmed || !selected.length} onClick={() => void save()}>
+          <Button
+            variant="primary"
+            disabled={!fresh || !confirmed || !selected.length}
+            onClick={() => void save()}
+          >
             Ausführung bestätigen
           </Button>
         </fieldset>
@@ -995,7 +1003,11 @@ function StrategySettings({
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      <Button type="submit" disabled={busy || !fresh || revision !== data.revision}>
+      <Button
+        variant="primary"
+        type="submit"
+        disabled={busy || !fresh || revision !== data.revision}
+      >
         Einstellungen speichern
       </Button>
     </form>

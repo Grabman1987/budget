@@ -388,7 +388,7 @@ export function PayslipPanel({
           >
             Abbrechen
           </Button>
-          <Button type="submit" disabled={busy}>
+          <Button variant="primary" type="submit" disabled={busy}>
             {busy ? 'Wird gespeichert …' : 'Speichern'}
           </Button>
           {initial && (

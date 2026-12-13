@@ -386,7 +386,7 @@ function ProfileForm({ saved }: { saved: Profile }) {
       )}
       {REDESIGN_ENABLED ? (
         <div className="profile-actions">
-          <Button type="submit" disabled={busy || !dirty || stale}>
+          <Button variant="primary" type="submit" disabled={busy || !dirty || stale}>
             {busy ? 'Speichert …' : 'Speichern'}
           </Button>
           <Button
@@ -403,7 +403,7 @@ function ProfileForm({ saved }: { saved: Profile }) {
           </Button>
         </div>
       ) : (
-        <Button type="submit" disabled={busy || !dirty}>
+        <Button variant="primary" type="submit" disabled={busy || !dirty}>
           {busy ? 'Speichert …' : 'Speichern'}
         </Button>
       )}

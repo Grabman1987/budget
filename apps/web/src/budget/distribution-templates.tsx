@@ -118,6 +118,7 @@ export function DistributionTemplates({
             </p>
           )}
           <Button
+            variant="primary"
             disabled={busy || !valid || remaining === null || items.length === 0}
             onClick={() => onApply(items)}
           >

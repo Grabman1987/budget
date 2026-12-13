@@ -260,7 +260,9 @@ function GoalBody({
         </Field>
       )}
       <div className="panel-actions">
-        <Button onClick={() => void save()}>{goal ? 'Speichern' : 'Anlegen'}</Button>
+        <Button variant="primary" onClick={() => void save()}>
+          {goal ? 'Speichern' : 'Anlegen'}
+        </Button>
         {goal && (
           <Button
             variant="ghost"
