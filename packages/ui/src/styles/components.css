@@ -179,7 +179,7 @@
   margin: 0;
   font-size: var(--fs-display);
   line-height: 1;
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.02em;
 }
 .tb-title p {
@@ -389,7 +389,7 @@
 .head h3 {
   margin: 0;
   font-size: var(--fs-title);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.005em;
 }
 .head .aside {
@@ -502,7 +502,7 @@
 }
 .seg-slide button[aria-pressed='true'] {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 @media (prefers-reduced-motion: reduce) {
   .seg-slide .seg-thumb[data-animate] {
@@ -665,7 +665,7 @@
   width: 100%;
   text-align: right;
   font-size: var(--fs-display);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   letter-spacing: -0.02em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -760,7 +760,7 @@ button.ct-term:hover {
   white-space: nowrap;
 }
 .ct-val {
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   font-size: var(--fs-body);
   white-space: nowrap;
 }
@@ -770,7 +770,7 @@ button.ct-term .ct-val {
   text-underline-offset: 5px;
 }
 .ct-term.is-result .ct-val {
-  font-weight: 700;
+  font-weight: var(--fw-strong);
 }
 .ct-op {
   align-self: center;
@@ -814,7 +814,7 @@ button.ct-term .ct-val {
   background: var(--ground-2);
   border-bottom: 1px solid var(--line-2);
   vertical-align: middle;
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .grp-toggle {
   display: inline-flex;
@@ -1186,7 +1186,7 @@ dialog.sheet-bottom:not(.is-full) .overlay-inner {
 .panel-head h2 {
   margin: 0;
   font-size: var(--fs-title);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
 }
 .panel-head .icon-btn {
   margin-left: auto;
@@ -1381,7 +1381,7 @@ dialog.sheet-bottom.is-full .sheet-grip {
   white-space: nowrap;
   overflow: visible;
   color: var(--ground);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   text-decoration: underline;
   text-underline-offset: 3px;
   min-height: var(--touch);

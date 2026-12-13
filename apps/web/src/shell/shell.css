@@ -90,7 +90,7 @@
   color: var(--line);
 }
 .brand-name {
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   font-size: var(--fs-title);
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -367,7 +367,7 @@ a.btn {
 }
 .report-link {
   color: var(--ink);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   text-decoration: none;
 }
 .report-link:hover {
@@ -429,7 +429,7 @@ a.btn {
   .m-head .m-title-text {
     margin: 0;
     font-size: var(--fs-display);
-    font-weight: 650;
+    font-weight: var(--fw-strong);
     letter-spacing: -0.02em;
     white-space: nowrap;
     overflow: hidden;
@@ -603,7 +603,7 @@ a.btn {
     border: 1.5px solid currentColor;
     border-radius: var(--radius-round);
     font-size: var(--fs-table);
-    font-weight: 650;
+    font-weight: var(--fw-strong);
   }
 }
 
