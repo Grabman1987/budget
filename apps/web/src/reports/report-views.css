@@ -36,6 +36,7 @@
 }
 .report-project-select select {
   min-height: var(--touch);
+  font-size: var(--fs-body);
   max-width: 100%;
   width: 100%;
 }

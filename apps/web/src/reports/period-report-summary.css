@@ -86,10 +86,15 @@
 [data-budget-redesign='1'] .period-summary-table.report-table thead th {
   position: static;
   background: none;
-  color: inherit;
-  font: inherit;
-  letter-spacing: normal;
   white-space: normal;
+}
+/* On screen the head takes the shared report label style (report-frame.css); paper keeps the body type. */
+@media print {
+  [data-budget-redesign='1'] .period-summary-table.report-table thead th {
+    color: inherit;
+    font: inherit;
+    letter-spacing: normal;
+  }
 }
 [data-budget-redesign='1'] .period-summary-table.report-table tr > :first-child {
   text-align: left;
