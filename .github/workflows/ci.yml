@@ -118,7 +118,11 @@ jobs:
       # The encrypted-backup restore test (apps/server/src/backup) needs age; with
       # BUDGET_REQUIRE_AGE=1 it fails instead of skipping when the binary is missing.
       - name: Install age
-        run: sudo apt-get update && sudo apt-get install -y age
+        # A broken third-party apt source on the runner (packages.microsoft.com answered 403)
+        # fails `apt-get update` although the Ubuntu archive that ships age is fine.
+        run: |
+          sudo apt-get update || true
+          sudo apt-get install -y age
       - name: Unit tests, shard ${{ matrix.shard }}/2
         env:
           BUDGET_REQUIRE_AGE: '1'
@@ -354,6 +358,6 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP/litestream" litestream
           echo "LITESTREAM_BIN=$RUNNER_TEMP/litestream/litestream" >> "$GITHUB_ENV"
       - name: Ensure sqlite3 CLI
-        run: command -v sqlite3 || (sudo apt-get update && sudo apt-get install -y sqlite3)
+        run: command -v sqlite3 || ( (sudo apt-get update || true) && sudo apt-get install -y sqlite3)
       - name: Backup and restore round trip
         run: scripts/restore-test.sh

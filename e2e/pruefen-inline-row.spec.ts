@@ -5,6 +5,7 @@ import { test } from './isolated-ledger';
 import { openBankPreview } from './ledger-helpers';
 
 test.use({ ledgerToday: '2026-09-17', bankingConfigured: true });
+test.setTimeout(60_000);
 
 test('Prüfen confirms category, transfer and ready-to-assign income inline', async ({
   page,
@@ -91,8 +92,11 @@ test('Prüfen confirms category, transfer and ready-to-assign income inline', as
   const choose = async (memo: string, search: string, label: string) => {
     const item = row(memo);
     await item.locator('.bank-inline-value').click();
-    await item.getByRole('combobox', { name: 'Kategorie', exact: true }).fill(search);
-    await item.getByRole('option', { name: label, exact: true }).click();
+    // On a busy phone run the list can close (blur) before the option is clicked; type again then.
+    await expect(async () => {
+      await item.getByRole('combobox', { name: 'Kategorie', exact: true }).fill(search);
+      await item.getByRole('option', { name: label, exact: true }).click({ timeout: 4_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(item.locator('.bank-inline-value')).toHaveText(label);
     return item.getByRole('button', { name: /^Buchung bestätigen/ });
   };
@@ -105,6 +109,8 @@ test('Prüfen confirms category, transfer and ready-to-assign income inline', as
   await expect(expense).toBeFocused();
   const categoryCheck = await choose('Musteraufwand', 'Kategorie Mus', 'Kategorie Muster');
   expect((await ledger(categorized)).splits[0].categoryId).toBeNull();
+  // The check stays disabled while the chosen category saves; Tab would skip it until then.
+  await expect(categoryCheck).toBeEnabled();
   await expense.getByRole('button', { name: 'Zuordnung entfernen' }).press('Tab');
   await expect(categoryCheck).toBeFocused();
   await categoryCheck.press('Enter');

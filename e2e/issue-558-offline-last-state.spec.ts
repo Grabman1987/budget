@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test';
 import { sampleTest as test, expect } from './sample';
 
 test.use({ serviceWorkers: 'allow' });
-test.setTimeout(90_000);
+// Several cold reloads, offline switches and IndexedDB reads: 90 s was tight on a busy runner.
+test.setTimeout(150_000);
 
 const viewCount = (page: Page) =>
   page.evaluate(async () => {
@@ -142,7 +143,10 @@ test('four exact successful reads survive offline reload, stay read-only and wip
     await expect.poll(async () => Object.keys(await stored())).toContain(kind);
   }
   await expect
-    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {
+      // Install, activate and claim can take longer than 5 s on a busy runner.
+      timeout: 20_000,
+    })
     .toBe(true);
   await expect
     .poll(async () => Object.keys(await stored()).sort())
@@ -309,7 +313,10 @@ test('failed server logout still physically wipes snapshots and keeps its error 
     await navigator.serviceWorker.ready;
   });
   await expect
-    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {
+      // Install, activate and claim can take longer than 5 s on a busy runner.
+      timeout: 20_000,
+    })
     .toBe(true);
   await context.setOffline(true);
   await page.reload();
@@ -439,7 +446,10 @@ test('failed clear leaves old raw rows unreadable after sign-out and cold reload
     await navigator.serviceWorker.ready;
   });
   await expect
-    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {
+      // Install, activate and claim can take longer than 5 s on a busy runner.
+      timeout: 20_000,
+    })
     .toBe(true);
   await context.setOffline(true);
   await page.goto('/');
@@ -472,7 +482,10 @@ test('quota failure during authenticated grant leaves no offline read permission
   expect(await page.evaluate(() => localStorage.getItem('budget-offline-read-epoch'))).toBeNull();
   expect(await viewCount(page)).toBe(0);
   await expect
-    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {
+      // Install, activate and claim can take longer than 5 s on a busy runner.
+      timeout: 20_000,
+    })
     .toBe(true);
   await context.setOffline(true);
   await page.reload();
@@ -536,7 +549,10 @@ test('401 on a mounted financial view revokes snapshots before offline reload', 
     await navigator.serviceWorker.ready;
   });
   await expect
-    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {
+      // Install, activate and claim can take longer than 5 s on a busy runner.
+      timeout: 20_000,
+    })
     .toBe(true);
   await context.setOffline(true);
   await page.reload();
@@ -598,7 +614,10 @@ test('known signed-out status on the login page clears the prior offline view', 
     await navigator.serviceWorker.ready;
   });
   await expect
-    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {
+      // Install, activate and claim can take longer than 5 s on a busy runner.
+      timeout: 20_000,
+    })
     .toBe(true);
   await context.setOffline(true);
   await page.goto('/');

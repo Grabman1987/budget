@@ -127,6 +127,9 @@ async function interactions(page: Page, expectedRule: string, on: boolean) {
   await expect(toast).toBeHidden();
 
   const chart = page.locator('.chart-interactive').filter({ has: page.getByTestId('chart-lines') });
+  // The pointer still rests where Undo was; over the chart it would show the tooltip again
+  // after Escape. Park it in the corner so only the keyboard drives the tooltip.
+  await page.mouse.move(0, 0);
   await chart.focus();
   await chart.press('ArrowRight');
   const tooltip = page.locator('.chart-tooltip');
