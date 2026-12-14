@@ -710,12 +710,3 @@ a.btn {
     animation-duration: 0s;
   }
 }
-
-/* An open toast sits above the tab bar and the floating action, higher than the sheet's bottom
-   padding. While it is open the page gets the toast's height as extra room, so the last content
-   can still scroll clear of it (asset classes: "Sollquoten bearbeiten" under the undo toast). */
-@media (max-width: 767px) {
-  :root:has(.toast.is-open) [data-budget-redesign='1'].app .main {
-    padding-bottom: calc(var(--touch) + var(--space-xl));
-  }
-}

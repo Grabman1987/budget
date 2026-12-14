@@ -335,6 +335,10 @@ test('U02-U12: create, German field errors, duplicate, rename, reorder, safe/blo
   await panel.getByRole('button', { name: 'Wieder aktivieren', exact: true }).click();
   // The save closes its own panel; wait for that so it cannot close the next one.
   await expect(page.locator('dialog[open]')).toHaveCount(0);
+  // The pointer still rests where the panel's button was, over the undo toast, which holds it
+  // open; move it away so the toast closes and cannot cover the next link on a phone.
+  await page.mouse.move(0, 0);
+  await expect(page.locator('.toast.is-open')).toHaveCount(0, { timeout: 15_000 });
   await page.getByRole('link', { name: 'Sollquoten bearbeiten', exact: true }).click();
   panel = page.getByRole('dialog', { name: 'Sollquoten bearbeiten' });
   const classes = (await (await page.request.get('/api/asset-classes')).json()).assetClasses as {
