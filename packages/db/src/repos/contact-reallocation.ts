@@ -190,10 +190,14 @@ export function releaseContactCredit(
     throw new BookingInvariantError('Das gewählte Kontaktguthaben ist nicht mehr verfügbar.');
   // Keep every later modeled use fixed while the released cents await the owner's decision.
   // Otherwise FIFO would immediately move those cents into another, unchanged purchase.
-  const firstChanged = statement.movements.findIndex((m) => changed.has(m.bookingId));
+  // Start at the receipt: open outlays between it and the released use would otherwise absorb the cents.
+  const firstPinned = Math.min(
+    statement.movements.findIndex((m) => changed.has(m.bookingId)),
+    statement.movements.findIndex((m) => m.splitId === receiptSplitId),
+  );
   const laterBookings = new Set(
     statement.movements
-      .slice(firstChanged)
+      .slice(firstPinned)
       .filter((m) => m.amountCents < 0 && !m.creditSourceSplitId)
       .map((m) => m.bookingId),
   );

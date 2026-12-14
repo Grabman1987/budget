@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { eq, isNull } from 'drizzle-orm';
 import { createTestDatabase, type OpenedDatabase } from '../client';
-import { booking, bookingSplit, contact } from '../schema';
+import { appSetting, booking, bookingSplit, contact } from '../schema';
 import { seedBasics, testCtx } from './test-helpers';
 import { createBooking, deleteBooking, getBooking, updateBooking } from './bookings';
 import { createEntity } from './entities';
@@ -481,4 +481,39 @@ it('reallocates the settled portion while retaining an earlier explicit credit d
   expect(statement().creditCents).toBe(0);
   undo(opened.db, { groupId: changed.groupId }, testCtx);
   expect(statement().outlays.find((o) => o.splitId === first.id)?.remainingCents).toBe(0);
+});
+
+it('keeps released cents free when open outlays lie between the repayment and the released use (#1445)', () => {
+  const paid = receipt(1001, '2026-09-01');
+  const used = outlay('reise', 601, '2026-09-07');
+  // An explicit decision stores C's credit use (401 of 601) with its category refund.
+  chooseContactCredit(
+    opened.db,
+    'k1',
+    { receiptSplitId: paid.splitId, amountCents: 600, date: today, choice: 'free' },
+    testCtx,
+    today,
+  );
+  const openA = outlay('essen', 301, '2026-09-03');
+  const openB = outlay('essen', 201, '2026-09-04');
+  // Open outlays without any stored credit record (legacy / never decided).
+  for (const o of [openA, openB])
+    opened.db
+      .delete(appSetting)
+      .where(eq(appSetting.id, `contacts.credit.${o.bookingId}`))
+      .run();
+  const remaining = () =>
+    [openA, openB, used].map(
+      (o) => statement().outlays.find((x) => x.splitId === o.id)?.remainingCents,
+    );
+  expect(remaining()).toEqual([301, 201, 200]);
+  const result = chooseContactCredit(
+    opened.db,
+    'k1',
+    { receiptSplitId: paid.splitId, amountCents: 401, date: today, choice: 'gift' },
+    testCtx,
+    today,
+  );
+  expect(result.groupId).toBeTruthy();
+  expect(remaining()).toEqual([301, 201, 601]);
 });
