@@ -1,15 +1,6 @@
 import { TransitReconciliation } from '../wealth/transit-reconciliation';
 import { useMemo, type ReactNode } from 'react';
-import {
-  addMonths,
-  cents,
-  cashflowWindow,
-  lastDayOfMonth,
-  isCalendarRange,
-  quickReportPeriod,
-  todayInVienna,
-  type Period,
-} from '@budget/domain';
+import { cents, lastDayOfMonth, type Period } from '@budget/domain';
 import {
   Button,
   ChartSvg,
@@ -22,7 +13,6 @@ import {
   SectionNumber,
 } from '@budget/ui';
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { ChevronRight } from 'lucide-react';
 import type { WholePicture } from '@budget/db';
 import { scaleLinear } from 'd3-scale';
 import { request } from '../api/http';
@@ -35,14 +25,16 @@ import { Term } from './term';
 import type { ReportEntry } from '../nav/reports-catalog';
 import { ReportFrame as PageFrame } from './report-frame';
 import { AppLink } from '../shell/app-link';
-import { useZeitraum } from '../wealth/zeitraum';
+import { useZeitraum, ZEITRAUM_VALUES } from '../wealth/zeitraum';
 import { useElementWidth } from '../charts/use-element-width';
 import { chartPercent } from '../charts/tooltip-data';
-import { PeriodQuickSelect } from './period-quick-select';
+import { ReportPeriodControl } from './period-quick-select';
 import { monthLong } from './overview-format';
 import { VerdictLine } from './verdict-line';
 import { wholeVerdictFacts } from './verdict-facts';
 import './whole-picture-report.css';
+
+const PERIOD_OPTIONS = ZEITRAUM_VALUES.map((value) => ({ value, label: value }));
 
 type Data = WholePicture & WithValuationNotes;
 type Row = WholePicture['totals'];
@@ -102,28 +94,6 @@ export function WholePictureReport({
   const [period, setPeriod] = useZeitraum('1J');
   const query = useQuery(wholePictureQuery(period));
   const data = query.isSuccess ? query.data : undefined;
-  const selectionPeriod =
-    period === '1J' ? quickReportPeriod('12', data?.today ?? todayInVienna()) : period;
-  const navigationMonths = data
-    ? cashflowWindow(
-        period,
-        data.today,
-        isCalendarRange(selectionPeriod)
-          ? selectionPeriod.split('..')[0]!
-          : (data.rows[0]?.month ?? data.today.slice(0, 7)),
-      )
-    : [];
-  const shift = (direction: number) => {
-    if (!navigationMonths.length) return;
-    const first = addMonths(navigationMonths[0]!, direction * navigationMonths.length);
-    const last = addMonths(navigationMonths.at(-1)!, direction * navigationMonths.length);
-    setPeriod(`${first}..${last}` as Period);
-  };
-  const canNext = Boolean(
-    navigationMonths.length &&
-    addMonths(navigationMonths.at(-1)!, navigationMonths.length) <=
-      (data?.today ?? todayInVienna()).slice(0, 7),
-  );
   const verdict = useMemo(
     () =>
       data && !query.isFetching && !query.isError
@@ -176,25 +146,14 @@ export function WholePictureReport({
         {
           label: 'Zeitraum',
           value: (
-            <div className="report-period-control">
-              <Button
-                variant="ghost"
-                onClick={() => shift(-1)}
-                disabled={!navigationMonths.length}
-                aria-label="Voriger Zeitraum"
-              >
-                ‹
-              </Button>
-              <PeriodQuickSelect period={selectionPeriod} onChange={setPeriod} trend={false} />
-              <Button
-                variant="ghost"
-                onClick={() => shift(1)}
-                disabled={!canNext}
-                aria-label="Nächster Zeitraum"
-              >
-                <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
-              </Button>
-            </div>
+            <ReportPeriodControl
+              label="Zeitraum"
+              options={PERIOD_OPTIONS}
+              value={period}
+              onChange={setPeriod}
+              className="seg-period"
+              trend={false}
+            />
           ),
         },
       ]}
