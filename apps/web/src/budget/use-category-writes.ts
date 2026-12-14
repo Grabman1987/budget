@@ -38,8 +38,16 @@ export function useBudgetWrite() {
   const qc = useQueryClient();
   const toast = useToast();
   const history = planHistory(qc);
+  // A read still on its first load would otherwise absorb the invalidation: TanStack returns
+  // the running fetch, whose pre-write answer then counts as fresh (a new goal stayed missing
+  // from the list). Cancelling first drops that answer, so the invalidation reads again.
   const refresh = () =>
-    Promise.all(AFFECTED.map((queryKey) => qc.invalidateQueries({ queryKey: [...queryKey] })));
+    Promise.all(
+      AFFECTED.map(async (queryKey) => {
+        await qc.cancelQueries({ queryKey: [...queryKey] });
+        await qc.invalidateQueries({ queryKey: [...queryKey] });
+      }),
+    );
 
   const offer = (message: string, label: 'Rückgängig' | 'Wiederholen', groupId: string) => {
     const action = {

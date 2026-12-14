@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { ToastProvider } from '@budget/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { useBudgetWrite } from './use-category-writes';
@@ -24,7 +24,7 @@ it('resolves before the refreshing reads finish and keeps errors on the dialog p
     { awaitRefresh: false },
   );
   expect(done).toEqual({ groupId: 'g1' });
-  expect(reads).toHaveBeenCalled();
+  await waitFor(() => expect(reads).toHaveBeenCalled());
   const failed = await result.current(
     async () => {
       throw new Error('refused');

@@ -40,6 +40,11 @@ for (const profile of ['desktop', 'phone'] as const)
       browser,
       isolatedLedger,
     }, info) => {
+      // Each variant opens its own desktop or phone context, so the Chromium "mobile" project
+      // would only repeat the desktop run; WebKit keeps its own pass.
+      test.skip(info.project.name === 'mobile', 'The desktop project already runs these contexts');
+      // Create, edit, fund, Undo, complete, axe, screenshot and reload: more than 30 s on a busy runner.
+      test.setTimeout(90_000);
       const opened = openDatabase(isolatedLedger.databasePath);
       const accountId = randomUUID(),
         groupId = randomUUID(),

@@ -86,7 +86,8 @@ sampleTest(
   async ({ page }, info) => {
     const created = await page.request.post('/api/asset-classes', {
       headers: { Origin: SAMPLE_URL },
-      data: { name: 'Stufenreserve ' + info.project.name },
+      // Retry and repeat index keep a rerun clear of the class an earlier attempt created.
+      data: { name: `Stufenreserve ${info.project.name} ${info.retry}${info.repeatEachIndex}` },
     });
     expect(created.status()).toBe(201);
     const createdClass = await created.json();
@@ -287,8 +288,9 @@ sampleTest(
 test('U02-U12: create, German field errors, duplicate, rename, reorder, safe/blocked archive, restore and future target/band/tiers', async ({
   page,
 }, info) => {
-  const name = `Klasse ${info.project.name}`;
-  const renamed = `Reserve ${info.project.name}`;
+  // Retry and repeat index keep a rerun clear of the class an earlier attempt already created.
+  const name = `Klasse ${info.project.name} ${info.retry}${info.repeatEachIndex}`;
+  const renamed = `Reserve ${info.project.name} ${info.retry}${info.repeatEachIndex}`;
   await page.goto('/einstellungen/anlageklassen');
   await page.getByRole('link', { name: 'Anlageklasse anlegen', exact: true }).click();
   let panel = page.getByRole('dialog');
