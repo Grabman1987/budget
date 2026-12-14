@@ -447,7 +447,7 @@ export function ContactStatementPage() {
   });
   return (
     <PageFrame meta={META}>
-      <section className="contacts-page contacts-statement" aria-label="Kontaktkontoauszug">
+      <section className="contacts-page contacts-statement card" aria-label="Kontaktkontoauszug">
         <nav aria-label="Brotkrumen">
           <BackButton to="/konten/kontakte" search={context} label="Zurück zu Kontakte" />
         </nav>
@@ -455,6 +455,7 @@ export function ContactStatementPage() {
         <label className="contacts-asof">
           Stand am
           <input
+            className="input"
             type="date"
             value={stichtag ?? todayInVienna()}
             onChange={(event) => {

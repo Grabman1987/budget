@@ -691,8 +691,11 @@
 :root:has([data-budget-redesign='1']) .sheet:has(> .contacts-statement) {
   gap: var(--space-sm);
 }
+/* The statement is one white card on the grid, like every other detail page (DESIGN.md). */
 :root:has([data-budget-redesign='1']) .contacts-statement {
-  padding-block-start: 0;
+  padding: var(--space-lg) var(--space-20);
+  border: var(--stroke-hairline) solid var(--card-border);
+  border-radius: var(--radius-sheet);
 }
 @media (max-width: 600px) {
   .contacts-advance-report .advance-purpose {
@@ -762,4 +765,7 @@
 }
 :root:has([data-budget-redesign='1']) .contact-summary-line.is-balance {
   font-weight: var(--fw-semibold);
+}
+:root:has([data-budget-redesign='1']) .contacts-asof .input {
+  width: auto;
 }
