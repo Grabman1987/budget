@@ -75,6 +75,33 @@ button {
   border-radius: var(--radius-xs);
 }
 
+/* Type reset (BLUEPRINT 2.2, F7): elements without their own rule take a scale token instead of
+   the browser default (2em, 1.5em, smaller, bold). :where() keeps the specificity at zero, so any
+   class or page rule still wins. Line height stays inherited: pages that set only a size keep a
+   line box that fits it. Only for the Blueprint build. */
+:where(:root:has([data-budget-redesign='1'])) :where(h1, h2, h3, h4, h5, h6) {
+  font-weight: var(--fw-strong);
+}
+:where(:root:has([data-budget-redesign='1'])) :where(h1) {
+  font-size: var(--fs-headline);
+}
+:where(:root:has([data-budget-redesign='1'])) :where(h2) {
+  font-size: var(--fs-title);
+}
+:where(:root:has([data-budget-redesign='1'])) :where(h3, h4, h5, h6) {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+}
+:where(:root:has([data-budget-redesign='1'])) :where(small) {
+  font-size: var(--fs-meta);
+}
+:where(:root:has([data-budget-redesign='1'])) :where(strong, b) {
+  font-weight: var(--fw-strong);
+}
+:where(:root:has([data-budget-redesign='1'])) :where(th) {
+  font-weight: var(--fw-semibold);
+}
+
 /* One disclosure shape across native details; explicit SVG and avatar summaries keep their own content. */
 summary {
   list-style: none;
@@ -124,19 +151,19 @@ details:not([open]) > summary .disclosure-chevron,
 }
 .t-display {
   font-size: var(--fs-display);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   line-height: 1;
   letter-spacing: -0.02em;
 }
 .t-headline {
   font-size: var(--fs-headline);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   line-height: 1.25;
   letter-spacing: -0.01em;
 }
 .t-title {
   font-size: var(--fs-title);
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   line-height: 1.3;
   letter-spacing: -0.005em;
 }

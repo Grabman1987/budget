@@ -82,7 +82,7 @@
 .recovery-head h3 {
   margin: 0;
   font-size: var(--fs-title);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
 }
 .recovery-meta {
   color: var(--ink-2);

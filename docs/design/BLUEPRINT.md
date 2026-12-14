@@ -88,10 +88,13 @@ uppercase technical labels and chart lettering. All figures are tabular.
 
 - Every heading element gets one of these sizes. Today headings without a class fall back to the
   browser's sizes (17.55, 22.5, 30 px and others, F7); a heading reset in `base.css` fixes all of
-  them at once.
+  them at once. Done in `design/blueprint-headings`: with zero specificity, `h1` takes
+  `--fs-headline`, `h2` `--fs-title`, `h3`–`h6` `--fs-body` (600), `small` `--fs-meta`, `strong`,
+  `b` and headings `--fw-strong`, `th` `--fw-semibold`; class and page rules still win.
 - Weights: the CSS holds 12 different weights in 553 places (AUDIT §2). Four remain, as tokens:
   `--fw-regular 400`, `--fw-medium 500`, `--fw-semibold 600`, `--fw-strong 640`. 450 → 400;
-  520, 550, 560, 580 → 500 or 600 by role; 620, 650, 700 → 640.
+  520, 550, 560, 580 → 500 or 600 by role; 620, 650, 700 → 640 (done for the 21 literal 620, 650
+  and 700 weights outside the inbox).
 - The label style: `--font-tech`, `--fs-label`, uppercase, `--tracking-label` (0.06em), `--ink-3`.
   It sits above or beside a value. It is never a kicker above a heading.
 

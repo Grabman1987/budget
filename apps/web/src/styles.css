@@ -192,7 +192,7 @@
   .spike h2 {
     margin: 0 0 4px;
     font-size: var(--fs-title);
-    font-weight: 620;
+    font-weight: var(--fw-strong);
   }
 
   .spike-note {
@@ -257,7 +257,7 @@
   white-space: nowrap;
 }
 .rcat-name a {
-  font-weight: 620;
+  font-weight: var(--fw-strong);
   color: var(--ink);
   text-decoration: none;
 }

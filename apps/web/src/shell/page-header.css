@@ -25,7 +25,7 @@
   align-items: center;
   font-size: var(--fs-headline);
   line-height: var(--lh-headline);
-  font-weight: 650;
+  font-weight: var(--fw-strong);
   white-space: nowrap;
 }
 .page-header-controls {
