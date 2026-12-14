@@ -251,3 +251,15 @@ Als Nutzer will ich im Kontakt-Detail sehen, wofür ich wie viel ausgelegt habe,
   4. „In Zwischenablage kopieren“ kopiert je Zeile `* <Posten> (TT.MM.JJJJ), <Betrag>` (Händler und Notiz, Ausgelegt positiv, Zurück negativ, z. B. `1.234,56` und `-800,00`), Geschenke mit dem Zusatz „ (Geschenk)“ ohne Einfluss auf die Summe, am Ende `Summe: <Saldo>`. Der Text folgt Ansicht, Stichtag und „Erledigte zeigen“; Vormerkungen (kein Geld) fehlen.
 - **Regeln:** Reine Anzeige, keine Buchung aus dem Bericht. Summen und Export kommen aus demselben Zeilenmodell wie die Tabelle; der Stichtag nutzt den bestehenden Parameter `asOf` des Kontoauszugs. „Abschnitt kopieren“ an den Tabellen bleibt unverändert.
 - **Status:** geplant (PR offen, Durchsicht ausstehend) — **Verweis:** #1407
+
+## Guthaben-Entscheidung auffindbar, Null-Summen-Buchung, abgelehnte Offline-Änderung (#1445)
+
+Als Nutzer will ich das Guthaben aus einer Rückzahlung direkt dort ändern, wo ich es sehe, eine Umwidmung auch im Buchungsdialog erfassen und eine abgelehnte Änderung nicht übersehen.
+
+- **Ablauf:**
+  1. Eine Rückzahlung mit Guthaben („deckt … + Guthaben …“) zeigt in ihrer Zeile „Guthaben verwenden“; das öffnet den bestehenden Dialog „Kontaktguthaben verwenden“ (frei, Kategorie, Geschenk, Vorauszahlung) für genau dieses Guthaben.
+  2. Der Buchungsdialog speichert eine Buchung mit Summe 0, wenn sie in mindestens zwei Zeilen ungleich 0 aufgeteilt ist, die sich aufheben. Mit Kontakt-Anteil steht darunter: „Summe 0: Diese Buchung bindet ältere Buchungen dieses Kontakts; deren Beträge lassen sich danach nicht mehr ändern.“ Eine Summe 0 ohne Aufteilung bleibt abgelehnt.
+  3. Die Meldung „Auslage ist durch einen Ausgleich … gebunden“ nennt beide Wege: den Ausgleich rückgängig machen oder das Guthaben auf der Kontaktseite unter „Guthaben verwenden“ ändern.
+  4. „n offline gespeichert“ nennt abgelehnte Änderungen („· 1 abgelehnt“) und führt zur Liste der nicht gesendeten Änderungen, die jetzt auf jeder Seite steht, solange etwas wartet; dort lässt sich die Änderung verwerfen.
+- **Regeln:** Keine neue Geldlogik: Server und Ledger nahmen Null-Summen-Buchungen schon an, die Bindung älterer Buchungen (`assertNoLaterWriteOff`) bleibt. Entscheidung Fabian 15.12.2026: Null-Summen-Buchungen im Buchungsdialog erlauben.
+- **Status:** live (Nutzerabnahme offen) — **Verweis:** #1445

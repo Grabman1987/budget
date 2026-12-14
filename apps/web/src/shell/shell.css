@@ -634,7 +634,8 @@ a.btn {
   font-variant-numeric: tabular-nums;
   text-decoration: none;
 }
-.review-pill:hover {
+.review-pill:hover,
+.offline-chip:hover {
   background: var(--tint);
 }
 /* Prüfen is past its age or count threshold: calm warning colours from the existing tokens. */

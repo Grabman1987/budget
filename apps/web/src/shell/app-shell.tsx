@@ -157,7 +157,8 @@ export function AppShell() {
                   {headerControls}
                 </div>
               )}
-              {(page?.area === 'heute' || page?.area === 'konten') && <QueueList />}
+              {/* Every page: the offline chip links here, and a refused change needs a decision. */}
+              <QueueList />
               {REDESIGN_ENABLED && <HeuteSourceReturn />}
               {routeLoading && <div className="route-progress" aria-hidden="true" />}
               <Outlet />

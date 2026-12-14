@@ -106,8 +106,14 @@ test('targeted repayments and consumed credit choices preserve cash and support 
   await page.reload();
   const credit = sheet.getByRole('region', { name: 'Kontaktguthaben' });
   await expect(credit).toContainText('automatisch verrechnet: 10,01');
-  await credit.getByRole('button', { name: 'Guthaben ändern' }).click();
   const choice = page.getByRole('dialog', { name: 'Kontaktguthaben verwenden' });
+  // #1445: the repayment row leads straight to the same credit decision.
+  const creditRow = page.locator('tr', { hasText: '+ Guthaben' }).last();
+  await creditRow.getByRole('button', { name: 'Guthaben verwenden', exact: true }).click();
+  await expect(choice.getByLabel('Guthaben verwenden', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(choice).toBeHidden();
+  await credit.getByRole('button', { name: 'Guthaben ändern' }).click();
   await choice.getByRole('textbox', { name: 'Guthabenbetrag' }).fill('6,01');
   await choice.getByLabel('Guthaben verwenden', { exact: true }).selectOption('gift');
   await choice.getByLabel('Konto für Zuordnung').selectOption(account.id);

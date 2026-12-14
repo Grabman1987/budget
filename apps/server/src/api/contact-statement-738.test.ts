@@ -163,6 +163,7 @@ it('refuses editing an outlay bound by a cashless write-off without changing the
   });
   expect(rejected.status).toBe(422);
   expect(rejected.body.message).toContain('zuerst den Ausgleich rückgängig');
+  expect(rejected.body.message).toContain('„Guthaben verwenden“');
   expect(await read(id)).toEqual(before);
   expect(opened.sqlite.serialize().equals(bytes)).toBe(true);
 });

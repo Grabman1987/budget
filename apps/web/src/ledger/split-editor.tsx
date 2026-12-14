@@ -7,6 +7,7 @@ import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   newSplit,
   splitRemainder,
+  zeroTotalSplit,
   distributeRest,
   expandBookingLines,
   halfShareAmount,
@@ -676,6 +677,15 @@ export function SplitEditor({
           )}
         </p>
       )}
+      {multiple &&
+        zeroTotalSplit({ ...expanded, splitOn: true }) &&
+        expanded.splits.some((s) => s.type === 'contact' || s.contactId) && (
+          // #1445: the ledger treats a zero-total contact booking like a settlement.
+          <p className="khint">
+            Summe 0: Diese Buchung bindet ältere Buchungen dieses Kontakts; deren Beträge lassen
+            sich danach nicht mehr ändern.
+          </p>
+        )}
       {error && multiple && (
         <p className="field-error" role="alert">
           {maskMoneyText(error)}

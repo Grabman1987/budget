@@ -569,6 +569,9 @@ export function ContactBody({
   const [sourceOpening, setSourceOpening] = useState<ContactSourceOpening | null>(null);
   const [giftOutlay, setGiftOutlay] = useState<OpenContactOutlay | null>(null);
   const [allocationReceipt, setAllocationReceipt] = useState<string | null>(null);
+  // #1445: each click is a new request (seq), so the same row can open the credit dialog again.
+  const [creditFor, setCreditFor] = useState<{ id: string; seq: number } | null>(null);
+  const requestCredit = (id: string) => setCreditFor((r) => ({ id, seq: (r?.seq ?? 0) + 1 }));
   const sourceGeneration = useRef(0);
   const openSource = (movement: ContactMovement) =>
     setSourceOpening({ movement, generation: ++sourceGeneration.current });
@@ -673,7 +676,7 @@ export function ContactBody({
         <ContactAdvanceReport contactId={statement.contact.id} asOf={statement.asOf} />
       )}
       {ready && !!(statement.creditChoices ?? statement.credits)?.length && (
-        <ContactCredits statement={statement} />
+        <ContactCredits statement={statement} requested={creditFor} />
       )}
       {allocationReceipt && (
         <ContactAllocationDialog
@@ -755,6 +758,7 @@ export function ContactBody({
                     : {})}
                   onOpen={openSource}
                   onAllocate={setAllocationReceipt}
+                  onCredit={requestCredit}
                   onGift={reportReader ? undefined : setGiftOutlay}
                 />
               )}
@@ -768,6 +772,7 @@ export function ContactBody({
                     caption="Noch offene Auslagen aus früheren Monaten"
                     onOpen={openSource}
                     onAllocate={setAllocationReceipt}
+                    onCredit={requestCredit}
                     onGift={reportReader ? undefined : setGiftOutlay}
                   />
                 </section>
@@ -788,6 +793,7 @@ export function ContactBody({
                   opening={{ closing: closingMovement }}
                   onOpen={openSource}
                   onAllocate={setAllocationReceipt}
+                  onCredit={requestCredit}
                   onGift={reportReader ? undefined : setGiftOutlay}
                 />
               )}
@@ -805,6 +811,7 @@ export function ContactBody({
                     carry
                     onOpen={openSource}
                     onAllocate={setAllocationReceipt}
+                    onCredit={requestCredit}
                     onGift={reportReader ? undefined : setGiftOutlay}
                   />
                 </details>
@@ -1625,7 +1632,14 @@ function CreditChoiceFields({
   );
 }
 
-function ContactCredits({ statement }: { statement: Statement }) {
+function ContactCredits({
+  statement,
+  requested,
+}: {
+  statement: Statement;
+  /** #1445: a repayment row asked to decide its credit; each new `seq` opens the dialog once. */
+  requested?: { id: string; seq: number } | null;
+}) {
   const [selected, setSelected] = useState<string | null>(null);
   const [unlock, setUnlock] = useState(false);
   const [amount, setAmount] = useState('');
@@ -1656,6 +1670,20 @@ function ContactCredits({ statement }: { statement: Statement }) {
   const openChoices = choices.filter((c) => c.availableCents > 0);
   const settledChoices = choices.filter((c) => c.availableCents <= 0);
   const credit = choices.find((c) => c.receiptSplitId === selected);
+  const open = (c: (typeof choices)[number]) => {
+    setSelected(c.receiptSplitId);
+    setUnlock(false);
+    setAmount(decimal(c.availableCents));
+    setChoice(c.categoryId ? 'category' : 'free');
+    setCategoryId(c.categoryId ?? '');
+  };
+  // Adjusting state while rendering (not in an effect) when a new request arrives.
+  const [seenRequest, setSeenRequest] = useState(0);
+  if (requested && requested.seq !== seenRequest) {
+    setSeenRequest(requested.seq);
+    const choice = choices.find((c) => c.receiptSplitId === requested.id);
+    if (choice) open(choice);
+  }
   const creditRow = (c: (typeof choices)[number]) => (
     <p key={c.receiptSplitId}>
       {eur(c.remainingCents)} ·{' '}
@@ -1664,16 +1692,7 @@ function ContactCredits({ statement }: { statement: Statement }) {
         : 'Freies Kontaktguthaben'}{' '}
       {c.automaticallyUsedCents > 0 &&
         `· automatisch verrechnet: ${eur(c.automaticallyUsedCents)} `}
-      <Button
-        variant="ghost"
-        onClick={() => {
-          setSelected(c.receiptSplitId);
-          setUnlock(false);
-          setAmount(decimal(c.availableCents));
-          setChoice(c.categoryId ? 'category' : 'free');
-          setCategoryId(c.categoryId ?? '');
-        }}
-      >
+      <Button variant="ghost" onClick={() => open(c)}>
         Guthaben ändern
       </Button>
     </p>

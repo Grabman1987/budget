@@ -413,7 +413,8 @@ function assertNoLaterWriteOff(tx: Executor, bookingId: string): void {
     if (writeOff) {
       const [y, m, d] = writeOff.date.split('-');
       throw new BookingInvariantError(
-        `Auslage ist durch einen Ausgleich vom ${d}.${m}.${y} gebunden; zuerst den Ausgleich rückgängig machen.`,
+        // #1445: name the supported way; a credit decision lives on the contact page.
+        `Auslage ist durch einen Ausgleich vom ${d}.${m}.${y} gebunden; zuerst den Ausgleich rückgängig machen oder das Guthaben auf der Kontaktseite unter „Guthaben verwenden“ ändern.`,
       );
     }
   }

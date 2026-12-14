@@ -99,6 +99,7 @@ export function ContactMovementTable({
   onOpen,
   onGift,
   onAllocate,
+  onCredit,
   register = false,
   totalCents,
   creditCents,
@@ -129,6 +130,8 @@ export function ContactMovementTable({
   onOpen: (movement: ContactMovement) => void;
   onGift?: ((outlay: OpenContactOutlay) => void) | undefined;
   onAllocate?: ((receiptSplitId: string) => void) | undefined;
+  /** #1445: opens „Guthaben verwenden“ for the credit this repayment left (free, category, gift). */
+  onCredit?: ((receiptSplitId: string) => void) | undefined;
 }) {
   useAmountPrivacy();
   const [copyState, setCopyState] = useState<'idle' | 'copying' | 'copied' | 'manual'>('idle');
@@ -409,6 +412,18 @@ export function ContactMovementTable({
               <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
             </Button>
           )}
+          {repayment?.recorded &&
+            repayment.creditCents > 0 &&
+            onCredit &&
+            (statement.creditChoices ?? []).some((c) => c.receiptSplitId === movement.splitId) && (
+              <Button
+                variant="ghost"
+                className="contact-credit-use"
+                onClick={() => onCredit(movement.splitId)}
+              >
+                Guthaben verwenden
+              </Button>
+            )}
         </td>
         <td className="contact-settle c-settle">
           {outlay ? (
