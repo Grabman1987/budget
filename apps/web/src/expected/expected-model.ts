@@ -36,21 +36,30 @@ export function money(value: number, currency = 'EUR', sign = false): string {
   return `${text} ${SYMBOL[currency] ?? currency}`;
 }
 
+interface Unconfirmed {
+  proposalId?: string | null;
+  bookedUnlinked?: boolean;
+}
+
+/** A booking is known for this date and only waits for the owner's confirmation. */
+export const isUnconfirmed = (row: Unconfirmed): boolean =>
+  Boolean(row.proposalId) || row.bookedUnlinked === true;
+
 /** Only what needs action is red: a booking that deviates after the due date, or a missed one. */
 export function needsAction(
-  row: Pick<Occurrence, 'status' | 'dueDate'> & { proposalId?: string | null },
+  row: Pick<Occurrence, 'status' | 'dueDate'> & Unconfirmed,
   today: string,
 ): boolean {
   return (
     row.status === 'missed' ||
-    Boolean(row.proposalId) ||
+    (isUnconfirmed(row) && row.dueDate <= today) ||
     (row.status === 'deviating' && row.dueDate < today)
   );
 }
 
 /** The word next to a date. A booking that waits for its confirmation is neither open nor missed. */
-export const statusLabel = (status: Occurrence['status'], proposalId?: string | null): string =>
-  proposalId ? 'Zuordnung prüfen' : STATUS_LABEL[status];
+export const statusLabel = (status: Occurrence['status'], unconfirmed?: boolean): string =>
+  unconfirmed ? 'Zuordnung prüfen' : STATUS_LABEL[status];
 
 /** Monday of the week of `day` (weeks run Monday to Sunday). */
 export function weekMonday(day: string): string {

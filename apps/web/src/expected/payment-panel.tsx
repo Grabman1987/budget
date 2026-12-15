@@ -37,7 +37,14 @@ import {
   type Occurrence,
   type PaymentDetailRow,
 } from './api';
-import { cadenceText, money, needsAction, versionAmount, versionLetter } from './expected-model';
+import {
+  cadenceText,
+  money,
+  isUnconfirmed,
+  needsAction,
+  versionAmount,
+  versionLetter,
+} from './expected-model';
 import {
   changedFields,
   draftFromPayment,
@@ -571,10 +578,10 @@ function OccurrencesSection({ payment: p }: { payment: ExpectedPayment }) {
         </span>
         <StatusStamp
           status={row.status}
-          proposalId={row.proposalId}
+          unconfirmed={isUnconfirmed(row)}
           alert={needsAction(row, today)}
         />
-        {row.proposalId && <AppLink to="/konten/pruefen">Prüfen</AppLink>}
+        {isUnconfirmed(row) && <AppLink to="/konten/pruefen">Prüfen</AppLink>}
         <span className="xp-occ-actual">
           <span className="xp-sub">Ist </span>
           {row.actualComparableCents === null

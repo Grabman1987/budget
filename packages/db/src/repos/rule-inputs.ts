@@ -47,7 +47,7 @@ import {
   type SinkingFund,
   type Rhythm,
 } from '@budget/domain';
-import { and, asc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import {
   account,
   assetClass,
@@ -60,7 +60,6 @@ import {
   expectedOccurrence,
   expectedPayment,
   expectedPaymentVersion,
-  inboxItem,
   incomePause,
   INCOME_TYPES,
   institution,
@@ -70,13 +69,8 @@ import {
 } from '../schema';
 import { allocationMonth, isIncomeCategorySplit } from './allocation';
 import { scheduleVersion, schedulePayment } from './expected';
-import {
-  isRejectedPair,
-  LINK_PROPOSAL_REF,
-  parseLinkProposalId,
-  rejectedLinkPairs,
-} from './expected-auto-link';
 import { linkedOccurrenceShares } from './expected-links';
+import { unlinkedPayments } from './unlinked-payments';
 import { netWorthAsOf, netWorthValuationAsOf, type NetWorth } from './portfolio';
 import { MissingFxRateError } from './errors';
 import { fxRateOnOrBefore } from './prices';
@@ -128,8 +122,6 @@ export interface RuleFacts {
    * deliberate plan change) and `missed` (ausgefallen). See `isPlannedOccurrence`.
    */
   planMarks: Map<string, PlanMark>;
-  /** Dates (`payment|due`) with an open link proposal: probably paid, the owner confirms. */
-  proposedKeys: ReadonlySet<string>;
   plannedEvents: (typeof plannedEvent.$inferSelect)[];
   securities: Map<string, typeof security.$inferSelect>;
   classNames: Record<string, string>;
@@ -257,8 +249,7 @@ function readFacts(db: Executor, upTo: string, ledger: ReturnType<typeof budgetL
         : (o.status as 'skipped' | 'missed'),
     );
 
-  const { proposedKeys, bookedMarks } = unlinkedPayments(db);
-  for (const [key, mark] of bookedMarks) planMarks.set(key, mark);
+  for (const [key, mark] of unlinkedPayments(db)) planMarks.set(key, mark);
 
   const categoryKindById = new Map(categories.map((c) => [c.id, c.kind]));
   const cashless = cashlessContactBookingIds(db);
@@ -315,7 +306,6 @@ function readFacts(db: Executor, upTo: string, ledger: ReturnType<typeof budgetL
     versions,
     incomePauses,
     planMarks,
-    proposedKeys,
     plannedEvents: db
       .select()
       .from(plannedEvent)
@@ -358,116 +348,6 @@ function readFacts(db: Executor, upTo: string, ledger: ReturnType<typeof budgetL
     allocByMonth: new Map(),
     firstMonth,
     db,
-  };
-}
-
-/**
- * Open dates whose booking is already recorded but not linked (#1456): the cash holds the amount,
- * so the plan must not repeat it. Only a single pair with the exact amount, account and date window
- * counts, and only when nothing contradicts it: the booking is a raw bank row without any detail,
- * or the owner already sees the pair as a link proposal. This never links anything.
- */
-function unlinkedPayments(db: Executor): {
-  proposedKeys: Set<string>;
-  bookedMarks: Map<string, PlanMark>;
-} {
-  const proposals = new Set<string>();
-  const proposed = new Set<string>();
-  for (const row of db
-    .select({ id: inboxItem.id })
-    .from(inboxItem)
-    .where(and(eq(inboxItem.refType, LINK_PROPOSAL_REF), isNull(inboxItem.resolvedAt)))
-    .all()) {
-    const pair = parseLinkProposalId(row.id);
-    if (!pair) continue;
-    proposals.add(`${pair.occurrenceId}|${pair.bookingId}`);
-    proposed.add(pair.occurrenceId);
-  }
-  const open = db
-    .select({ occ: expectedOccurrence, payment: expectedPayment })
-    .from(expectedOccurrence)
-    .innerJoin(expectedPayment, eq(expectedPayment.id, expectedOccurrence.expectedPaymentId))
-    .where(
-      and(
-        isNull(expectedOccurrence.deletedAt),
-        isNull(expectedPayment.deletedAt),
-        isNull(expectedOccurrence.bookingId),
-        inArray(expectedOccurrence.status, ['expected', 'missed']),
-      ),
-    )
-    .all();
-  const proposedKeys = new Set(
-    open
-      .filter((o) => proposed.has(o.occ.id))
-      .map((o) => `${o.occ.expectedPaymentId}|${o.occ.dueDate}`),
-  );
-  const due = open.filter((o) => o.occ.status === 'expected' && o.payment.accountId !== null);
-  if (due.length === 0) return { proposedKeys, bookedMarks: new Map() };
-  const from = due.map((o) => addDays(o.occ.dueDate, -o.payment.dateWindowDays)).sort()[0]!;
-  const to = due
-    .map((o) => addDays(o.occ.dueDate, o.payment.dateWindowDays))
-    .sort()
-    .at(-1)!;
-  const unpaired = db
-    .select({
-      id: booking.id,
-      accountId: booking.accountId,
-      date: booking.date,
-      amountCents: booking.amountCents,
-      payeeId: booking.payeeId,
-      // Plain names: a one-table select would leave the outer `booking.id` unqualified.
-      detailed: sql<number>`EXISTS (SELECT 1 FROM booking_split s WHERE s.booking_id = booking.id
-        AND (s.category_id IS NOT NULL OR s.income_type_id IS NOT NULL
-          OR s.contact_id IS NOT NULL OR s.transfer_id IS NOT NULL))`,
-    })
-    .from(booking)
-    .where(
-      and(
-        isNull(booking.deletedAt),
-        isNull(booking.transferId),
-        eq(booking.currency, 'EUR'),
-        gte(booking.date, from),
-        lte(booking.date, to),
-        sql`NOT EXISTS (SELECT 1 FROM expected_occurrence o
-          WHERE o.booking_id = booking.id AND o.deleted_at IS NULL)`,
-      ),
-    )
-    .all();
-  const byAmount = new Map<string, typeof unpaired>();
-  for (const b of unpaired) {
-    const key = `${b.accountId}|${b.amountCents}`;
-    byAmount.set(key, [...(byAmount.get(key) ?? []), b]);
-  }
-  const candidates = due.flatMap(({ occ, payment }) =>
-    (byAmount.get(`${payment.accountId}|${occ.expectedAmountCents}`) ?? [])
-      .filter(
-        (b) =>
-          b.date >= addDays(occ.dueDate, -payment.dateWindowDays) &&
-          b.date <= addDays(occ.dueDate, payment.dateWindowDays) &&
-          (proposals.has(`${occ.id}|${b.id}`) || (b.payeeId === null && !b.detailed)),
-      )
-      .map((b) => ({ occ, b })),
-  );
-  // A pair the owner rejected or took apart stays two separate payments.
-  const rejected = rejectedLinkPairs(db, [...new Set(candidates.map((p) => p.occ.id))]);
-  const pairs = candidates.filter((p) => !isRejectedPair(rejected, p.occ.id, p.b.id));
-  const count = (id: (p: (typeof pairs)[number]) => string) => {
-    const seen = new Map<string, number>();
-    for (const p of pairs) seen.set(id(p), (seen.get(id(p)) ?? 0) + 1);
-    return seen;
-  };
-  const perOccurrence = count((p) => p.occ.id);
-  const perBooking = count((p) => p.b.id);
-  return {
-    proposedKeys,
-    bookedMarks: new Map(
-      pairs
-        .filter((p) => perOccurrence.get(p.occ.id) === 1 && perBooking.get(p.b.id) === 1)
-        .map(({ occ, b }) => [
-          `${occ.expectedPaymentId}|${occ.dueDate}`,
-          { settledOn: b.date, bookingId: b.id, accountId: b.accountId, cents: b.amountCents },
-        ]),
-    ),
   };
 }
 
@@ -995,14 +875,6 @@ export function forecastInputs(
       ),
   ];
   const last3 = monthsBetween(addMonths(ref, -2), ref);
-  // Payments the forecast deducts by date leave the variable rate, or they would count twice (#1456).
-  const dated = (rows: ReturnType<typeof scheduled>) => {
-    const byCategory = new Map<string, number>();
-    for (const o of rows)
-      if (o.onBudget && o.category?.kind === 'variable' && o.cents < 0)
-        byCategory.set(o.category.id, (byCategory.get(o.category.id) ?? 0) - o.cents);
-    return byCategory;
-  };
   // The plan: the monthly targets of the variable envelopes; without targets the last 3 months.
   const variable = f.categories.filter((c) => c.kind === 'variable');
   const targets = variable.map((c) => {
@@ -1010,32 +882,57 @@ export function forecastInputs(
     return { id: c.id, cents: t && t.kind === 'monthly' ? t.amountCents : 0 };
   });
   const variableBasis = targets.some((t) => t.cents > 0) ? 'targets' : 'average';
-  const plannedRate = () => {
-    const ahead = dated(scheduledItems);
-    return targets.reduce(
-      (sum, t) => sum + Math.max(0, t.cents - roundDivCents(ahead.get(t.id) ?? 0, 12)),
-      0,
-    );
-  };
+  // Payments the forecast deducts by date leave the variable rate, or they would count twice (#1456).
+  const datedAhead = scheduledItems.filter(
+    (o) => o.onBudget && o.category?.kind === 'variable' && o.cents < 0,
+  );
+  const plannedRate = () =>
+    targets.reduce((sum, t) => {
+      // One year from today without its last day: a monthly payment due today counts twelve times.
+      const year = datedAhead
+        .filter((o) => o.category!.id === t.id && o.dueDate >= asOf && o.dueDate < to)
+        .reduce((a, o) => a - o.cents, 0);
+      return sum + Math.max(0, t.cents - roundDivCents(year, 12));
+    }, 0);
   const averageRate = () => {
     const monthly = last3.map((m) => spent(f, m, (c) => c.kind === 'variable'));
-    const still = new Set(scheduledItems.map((o) => o.payment.id));
-    const paid = dated(
-      scheduled(f, `${last3[0]!}-01`, lastDayOfMonth(ref), asOf, { keepMissed: true }).filter(
-        (o) => {
-          const key = `${o.payment.id}|${o.dueDate}`;
-          return (
-            still.has(o.payment.id) &&
-            (f.planMarks.get(key) !== 'missed' || f.proposedKeys.has(key))
-          );
-        },
-      ),
-    );
-    // Never more than the category really spent: a date without a booking must not lower others.
-    for (const [id, cents] of paid) {
-      const real = last3.reduce((sum, m) => sum + spent(f, m, (c) => c.id === id), 0);
-      monthly[0]! -= Math.min(cents, Math.max(0, real));
+    // Only what was really booked for these payments, in the payment's own category.
+    const categoryOf = new Map(datedAhead.map((o) => [o.payment.id, o.category!.id]));
+    const paid = new Map<string, { categoryId: string; cents: number }>();
+    for (const [key, mark] of f.planMarks) {
+      const categoryId = categoryOf.get(key.slice(0, key.lastIndexOf('|')));
+      if (!categoryId || typeof mark !== 'object' || !mark.bookingId) continue;
+      const entry = paid.get(mark.bookingId) ?? { categoryId, cents: 0 };
+      entry.cents += Math.max(0, -(mark.cents ?? 0));
+      paid.set(mark.bookingId, entry);
     }
+    // Dates from before the links existed: the exact amount in the same category, account and window.
+    const reference = f.ledgerSplits.filter(
+      (split) => split.categoryId && last3.includes(monthOf(split.date)),
+    );
+    for (const o of scheduled(f, `${last3[0]!}-01`, lastDayOfMonth(ref), asOf)) {
+      const categoryId = categoryOf.get(o.payment.id);
+      if (!categoryId || typeof f.planMarks.get(`${o.payment.id}|${o.dueDate}`) === 'object')
+        continue;
+      const match = reference.find(
+        (split) =>
+          split.bookingId &&
+          !paid.has(split.bookingId) &&
+          split.categoryId === categoryId &&
+          split.accountId === o.payment.accountId &&
+          split.amountCents === o.cents &&
+          split.date >= addDays(o.dueDate, -o.payment.dateWindowDays) &&
+          split.date <= addDays(o.dueDate, o.payment.dateWindowDays),
+      );
+      if (match?.bookingId) paid.set(match.bookingId, { categoryId, cents: -o.cents });
+    }
+    const inCategory = new Map<string, number>();
+    for (const split of reference) {
+      if (!split.bookingId || paid.get(split.bookingId)?.categoryId !== split.categoryId) continue;
+      inCategory.set(split.bookingId, (inCategory.get(split.bookingId) ?? 0) - split.amountCents);
+    }
+    for (const [bookingId, cents] of inCategory)
+      monthly[0]! -= Math.min(Math.max(0, cents), paid.get(bookingId)!.cents);
     return Math.max(0, averageCents(monthly));
   };
   const variableMonthlyCents = variableBasis === 'targets' ? plannedRate() : averageRate();

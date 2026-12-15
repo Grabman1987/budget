@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestDatabase, type OpenedDatabase } from '../client';
 import { booking, categoryTarget, expectedOccurrence } from '../schema';
+import { accountPreview } from './account-preview';
 import { createBooking } from './bookings';
 import { accounts, categories, createEntity } from './entities';
 import {
@@ -82,6 +83,9 @@ describe('a payment whose booking is already in the cash', () => {
     expect(inputs().openOutflows).toEqual([]);
     const report = liquidityReportView(opened.db, TODAY, { horizon: '35d', levers: [] });
     expect(report.report!.startCents).toBe(70_000);
+    const preview = accountPreview(opened.db, 'giro', 'EUR', TODAY, 35);
+    expect(preview.points!.at(-1)!.balanceCents).toBe(70_000);
+    expect(upcoming(opened.db, TODAY, TODAY)[0]).toMatchObject({ bookedUnlinked: true });
     expect(heute(opened.db, { today: TODAY }).accountLiquidity).toEqual(report.accountLiquidity);
   });
 
@@ -95,6 +99,14 @@ describe('a payment whose booking is already in the cash', () => {
     book('2026-10-09', -30_000);
     // Two equally fitting rows: nothing is decided here.
     expect(start()).toBe(100_000 - 29_999 - 4 * 30_000);
+  });
+
+  it('agrees with the account preview for a payment booked before its date', () => {
+    payment('Rate', '2026-10-12', 30_000);
+    book('2026-10-09', -30_000);
+    expect(inputs().items).toEqual([]);
+    const preview = accountPreview(opened.db, 'giro', 'EUR', TODAY, 35);
+    expect(preview.points!.at(-1)!.balanceCents).toBe(70_000);
   });
 
   it('counts a future-dated raw booking once, on its own day', () => {
@@ -131,7 +143,7 @@ describe('an open link proposal', () => {
     const occurrence = opened.db.select().from(expectedOccurrence).get()!;
     const bookingId = opened.db.select().from(booking).get()!.id;
     linkOccurrence(opened.db, occurrence.id, bookingId, testCtx);
-    unlinkOccurrence(opened.db, occurrence.id, testCtx);
+    unlinkOccurrence(opened.db, occurrence.id, testCtx, TODAY);
     expect(start()).toBe(80_000);
   });
 
@@ -188,6 +200,18 @@ describe('variable spending next to dated payments', () => {
     expect(inputs().variableBasis).toBe('targets');
     opened.db.update(categoryTarget).set({ amountCents: 5_000 }).run();
     expect(inputs().variableMonthlyCents).toBe(0);
+  });
+
+  it('counts a monthly payment due today twelve times a year, not thirteen', () => {
+    payment('Kurs', TODAY, 10_000, { categoryId: 'essen', start: '2026-10-01' });
+    target(40_000);
+    expect(inputs().variableMonthlyCents).toBe(30_000);
+  });
+
+  it('does not lower the average for dates without a booking', () => {
+    for (const m of months) book(`${m}-05`, -30_000, 'essen');
+    club();
+    expect(inputs().variableMonthlyCents).toBe(30_000);
   });
 
   it('does not reduce the average by a payment that was never made', () => {

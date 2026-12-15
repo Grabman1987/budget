@@ -33,6 +33,7 @@ import { getEntity } from './entities';
 import { ConflictError, EntityNotFoundError } from './errors';
 import { listExpectedVersions, schedulePayment, scheduleVersion } from './expected';
 import { openLinkProposals } from './expected-auto-link';
+import { unlinkedPayments } from './unlinked-payments';
 import { mixedReceiptShareCents } from './expected-links';
 import { runInTransaction, type Executor } from './types';
 import {
@@ -246,6 +247,8 @@ export interface PaymentDetailRow {
   movedFrom?: string;
   /** Only with an open task under Prüfen that proposes a booking for this date (#1456). */
   proposalId?: string;
+  /** Only when the amount is already booked and the link is missing (#1456). */
+  bookedUnlinked?: true;
 }
 
 export interface PaymentDetail {
@@ -330,6 +333,7 @@ function readPaymentDetailInSnapshot(db: Executor, paymentId: string, asOf: stri
   );
 
   const proposals = openLinkProposals(db);
+  const booked = unlinkedPayments(db);
   const storedRow = ({ occurrence: row, linked }: (typeof past)[number]): PaymentDetailRow => {
     const currency = currencies.get(row.id) ?? null;
     const share = linked?.id ? mixedReceiptShareCents(db, linked.id, payment, row.id) : null;
@@ -377,6 +381,7 @@ function readPaymentDetailInSnapshot(db: Executor, paymentId: string, asOf: stri
       ...(row.bookingId === null && proposals.has(row.id)
         ? { proposalId: proposals.get(row.id)! }
         : {}),
+      ...(booked.has(`${paymentId}|${row.dueDate}`) ? { bookedUnlinked: true as const } : {}),
     };
   };
 

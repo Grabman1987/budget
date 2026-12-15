@@ -84,6 +84,7 @@ export interface PaymentDetailRow {
   movedFrom?: string;
   /** The open task under Prüfen that proposes a booking for this date. */
   proposalId?: string;
+  bookedUnlinked?: true;
 }
 
 export interface PaymentDetail {
@@ -123,6 +124,8 @@ export interface Occurrence {
   suggestion: { paymentId: string; fromMonth: string; amountCents: number } | null;
   /** The open task under Prüfen that proposes a booking for this date. */
   proposalId: string | null;
+  /** The amount is already booked on the account, only the link is missing. */
+  bookedUnlinked: boolean;
 }
 
 export interface MonthIncomeLine {

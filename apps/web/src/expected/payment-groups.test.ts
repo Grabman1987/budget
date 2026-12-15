@@ -30,6 +30,7 @@ const occ = (over: Partial<Occurrence>): Occurrence => ({
   bookedAmountCents: null,
   suggestion: null,
   proposalId: null,
+  bookedUnlinked: false,
   ...over,
 });
 
@@ -112,6 +113,7 @@ describe('paymentGroups', () => {
         occ({ name: 'Offen', dueDate: '2026-09-10', amountCents: -1_000 }),
         occ({ name: 'Ausgefallen', dueDate: '2026-09-01', status: 'missed', amountCents: -2_000 }),
         occ({ name: 'Vorschlag', dueDate: '2026-09-02', amountCents: -4_000, proposalId: 'x' }),
+        occ({ name: 'Gebucht', dueDate: '2026-09-04', amountCents: -8_000, bookedUnlinked: true }),
         occ({ name: 'Gestrichen', dueDate: '2026-09-03', status: 'skipped' }),
       ],
       TODAY,
@@ -119,7 +121,7 @@ describe('paymentGroups', () => {
     );
     expect(groups.map((g) => [g.key, g.sumCents, g.rows.map((r) => r.name)])).toEqual([
       ['overdue', -1_000, ['Offen']],
-      ['check', -6_000, ['Ausgefallen', 'Vorschlag']],
+      ['check', -14_000, ['Ausgefallen', 'Vorschlag', 'Gebucht']],
     ]);
   });
 

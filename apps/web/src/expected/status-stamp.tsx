@@ -8,18 +8,18 @@ import { statusLabel } from './expected-model';
  */
 export function StatusStamp({
   status,
-  proposalId,
+  unconfirmed = false,
   alert,
   compact = false,
 }: {
   status: OccurrenceStatus;
-  /** Set when Prüfen holds a booking for this date. */
-  proposalId?: string | null | undefined;
+  /** A booking is known and waits for its confirmation. */
+  unconfirmed?: boolean;
   alert: boolean;
   compact?: boolean;
 }) {
-  const label = statusLabel(status, proposalId);
-  const Icon = proposalId
+  const label = statusLabel(status, unconfirmed);
+  const Icon = unconfirmed
     ? TriangleAlert
     : status === 'received'
       ? Check
