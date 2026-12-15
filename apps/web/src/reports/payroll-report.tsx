@@ -493,7 +493,11 @@ export function PayrollReport({
                               )}
                             </td>
                             <td className="n">
-                              {r.bonusForYearCents === null ? 'offen' : eur(r.bonusForYearCents)}
+                              {r.bonusForYearCents !== null
+                                ? eur(r.bonusForYearCents)
+                                : r.year === data.salaryYears.at(-1)!.year
+                                  ? 'offen'
+                                  : '–'}
                             </td>
                             <td className="n">{eur(r.bonusPaidCents)}</td>
                             <td className="n">
@@ -512,7 +516,7 @@ export function PayrollReport({
                       je Kalenderjahr ohne Telearbeit, Fahrgeld und Reisespesen. Der Bonus zählt für
                       das Jahr, das in der Lohnart steht („Bonus 2025“), auch wenn er im Folgejahr
                       ausgezahlt wird; ohne Jahresangabe für das Vorjahr der Auszahlung.
-                      Veränderungen nur zwischen zwei vollständigen Jahren.
+                      Veränderungen nur zwischen zwei Jahren mit Jänner und Dezember.
                     </p>
                   </section>
                 </ReportBodyDisclosure>
@@ -523,13 +527,13 @@ export function PayrollReport({
                   {data.years.length > 0 && (
                     <>
                       <PayrollYearLines
-                        series={payoutYearSeries(data.monthlyPayouts)}
-                        label="Netto-Auszahlung je Monat, eine Linie je Kalenderjahr; fehlende Zettel bleiben Lücken."
+                        series={payoutYearSeries(data.monthlyPayouts).slice(-5)}
+                        label="Netto-Auszahlung je Monat, eine Linie je Kalenderjahr, höchstens die letzten fünf Jahre; fehlende Zettel bleiben Lücken."
                       />
                       <h3>Auf 6 Monate geglättet</h3>
                       <PayrollYearLines
-                        series={rollingYearSeries(payoutYearSeries(data.monthlyPayouts))}
-                        label="Netto-Auszahlung als Durchschnitt der letzten sechs erfassten Monate, eine Linie je Kalenderjahr."
+                        series={rollingYearSeries(payoutYearSeries(data.monthlyPayouts)).slice(-5)}
+                        label="Netto-Auszahlung als Durchschnitt der letzten sechs erfassten Monate, eine Linie je Kalenderjahr, höchstens die letzten fünf Jahre."
                       />
                     </>
                   )}

@@ -20,7 +20,10 @@ export type BonusSalaryYear = {
   withBonusCents: number | null;
   /** Net paid in the year divided by its recorded months. */
   averageNetMonthCents: number;
-  /** Changes to the prior year; only between two complete (twelve-month) years. */
+  /**
+   * Changes to the prior year; only between two closed years (January and December recorded).
+   * A month without a slip in between, such as a job change, keeps its label but still compares.
+   */
   withoutBonusChange: { cents: number; ratio: number } | null;
   withBonusChange: { cents: number; ratio: number } | null;
 };
@@ -47,6 +50,8 @@ export function bonusSalaryYears(slips: readonly CapturedPayslip[]): BonusSalary
       bonusPaid.set(paid, (bonusPaid.get(paid) ?? 0) + line.amountCents);
     }
   }
+  const recorded = new Set(slips.map((p) => p.month));
+  const closed = (year: string) => recorded.has(`${year}-01`) && recorded.has(`${year}-12`);
   const rows = years.map((year) => {
     const inYear = slips.filter((p) => p.month.startsWith(year));
     const totals = payrollTotals(inYear);
@@ -67,7 +72,10 @@ export function bonusSalaryYears(slips: readonly CapturedPayslip[]): BonusSalary
   return rows.map((row, i) => {
     const prev = rows[i - 1];
     const comparable =
-      row.months === 12 && prev?.months === 12 && prev.year === String(Number(row.year) - 1);
+      prev !== undefined &&
+      closed(row.year) &&
+      closed(prev.year) &&
+      prev.year === String(Number(row.year) - 1);
     return {
       ...row,
       withoutBonusChange: comparable ? change(row.withoutBonusCents, prev.withoutBonusCents) : null,
