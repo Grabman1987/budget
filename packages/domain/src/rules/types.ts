@@ -66,6 +66,8 @@ export interface RuleInputs {
     /** Planned variable spending per month (positive cents). */
     variableMonthlyCents: number;
     variableByMonth?: Readonly<Record<string, number>> | undefined;
+    /** Amounts spent whole on one day, on top of the rate (targets with a due date). */
+    variableByDay?: Readonly<Record<string, number>> | undefined;
     /** Unused overdraft limit (`overdraftLastResort`): shown, never part of the verdict. */
     lastResortCents: number;
     accountLiquidity?: AccountLiquidityInput;

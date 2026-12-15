@@ -25,7 +25,13 @@ import { CategoryRuleError, EntityNotFoundError, MissingFxRateError } from './er
 import { investableAmountAsOf } from './heute';
 import { listLoanRateChanges } from './loan-planning';
 import { netWorthValuationAsOf } from './portfolio';
-import { forecastInputs, loadFacts, scheduled, type RuleFacts } from './rule-inputs';
+import {
+  forecastInputs,
+  loadFacts,
+  scheduled,
+  variableOfMonth,
+  type RuleFacts,
+} from './rule-inputs';
 import { runInTransaction, type Executor } from './types';
 
 /**
@@ -319,6 +325,7 @@ export function liquidityReportView(
     events: household.filter((i) => i.kind === 'event'),
     variableMonthlyCents: inputs.variableMonthlyCents,
     variableByMonth: inputs.variableByMonth,
+    variableByDay: inputs.variableByDay,
     horizon: options.horizon,
     levers: options.levers,
   });
@@ -522,7 +529,7 @@ function variableView(
     .filter((month) => month <= monthOf(inputs.through))
     .sort();
   const view = (part: string[]): VariableView => {
-    const cents = part.map((month) => inputs.variableByMonth[month]!);
+    const cents = part.map((month) => variableOfMonth(inputs, month));
     return {
       month: part[0]!,
       monthlyCents: roundDivCents(

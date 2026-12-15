@@ -35,6 +35,7 @@ export function scenarioBaseline(db: Executor, asOf: string): Snapshot {
       currency: account.currency,
       variableMonthlyCents: forecast.variableMonthlyCents,
       variableByMonth: forecast.variableByMonth,
+      variableByDay: forecast.variableByDay,
       paymentAccount: isPaymentAccount(account, asOf),
     })),
     // Preserve the scenario schema's existing day-zero obligation convention.

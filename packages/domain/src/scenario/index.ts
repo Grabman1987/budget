@@ -2,10 +2,9 @@ import { z } from 'zod';
 import { addDays, daysBetween, lastDayOfMonth, monthOf } from '../date';
 import { simulateLoan, type LoanMeasure } from '../debt/loan-plan';
 import {
-  evenDaily,
   liquidityForecast,
   lowPoint,
-  variableIn,
+  variableDaily,
   variablePeak,
   type ForecastItem,
 } from '../forecast/liquidity';
@@ -136,6 +135,12 @@ export const snapshotSchema = z
             openingDate: date,
             currency: z.literal('EUR'),
             variableMonthlyCents: cents.refine((n) => n >= 0).optional(),
+            variableByDay: z
+              .record(
+                date,
+                cents.refine((n) => n >= 0),
+              )
+              .optional(),
             variableByMonth: z
               .record(
                 z.string().regex(/^\d{4}-\d{2}$/),
@@ -441,6 +446,7 @@ function resolvedItems(input: Snapshot): z.infer<typeof itemSchema>[] {
 const variableOf = (a: Snapshot['accounts'][number]) => ({
   variableMonthlyCents: a.variableMonthlyCents ?? 0,
   variableByMonth: a.variableByMonth,
+  variableByDay: a.variableByDay,
 });
 
 function project(input: Snapshot, horizon: Horizon, withoutExpected: boolean) {
@@ -470,7 +476,7 @@ function project(input: Snapshot, horizon: Horizon, withoutExpected: boolean) {
       startCents: a.balanceCents + dayZeroCents,
       days,
       items: accountItems satisfies ForecastItem[],
-      variablePerDay: evenDaily(variableIn(variableOf(a))),
+      variablePerDay: variableDaily(variableOf(a)),
     });
     const series = forecast.days.map((d) => ({ day: d.day, cents: d.balanceCents }));
     if (series.some((d) => !Number.isSafeInteger(d.cents)))
