@@ -442,6 +442,7 @@ vi.mock('./schema/budget', async (importOriginal) => {
   const { getTableColumns } = await import('drizzle-orm');
   const columns = { ...getTableColumns(original.expectedPayment) };
   delete (columns as Partial<typeof columns>).contactShareCents;
+  delete (columns as Partial<typeof columns>).targetAccountId;
   const expectedPayment = Object.create(original.expectedPayment);
   expectedPayment[Symbol.for('drizzle:Columns')] = columns;
   return { ...original, expectedPayment };

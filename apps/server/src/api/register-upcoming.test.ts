@@ -163,3 +163,30 @@ it('does not claim a foreign amount is native account cash', async () => {
   expect((await book()).status).toBe(422);
   expect(queryBookings(opened.db, {}).total).toBe(0);
 });
+
+it('books a planned transfer as both legs in one step and undoes it as a whole (#1456)', async () => {
+  accounts.create(
+    opened.db,
+    { id: 'b', name: 'Zweitkonto Muster', type: 'checking', role: 'budget', onBudget: true, openingDate: '2026-01-01' },
+    { actor: 'tester' },
+  );
+  updateExpectedPayment(
+    opened.db,
+    opened.db.select().from(expectedPayment).get()!.id,
+    { targetAccountId: 'b' },
+    { actor: 'tester' },
+    '2026-10-13',
+  );
+  occurrenceId = upcoming(opened.db, '2026-10-19', '2026-10-19')[0]!.occurrenceId;
+  const response = await book();
+  expect(response.status).toBe(201);
+  const result = (await response.json()) as { groupId: string; bookingId: string };
+  const sums = () =>
+    ['a', 'b'].map((accountId) =>
+      queryBookings(opened.db, { accountId }).items.map((row) => row.amountCents),
+    );
+  expect(sums()).toEqual([[-203], [203]]);
+  expect(upcoming(opened.db, '2026-10-19', '2026-10-19')[0]!.bookingId).toBe(result.bookingId);
+  undo(opened.db, result.groupId, { actor: 'tester' });
+  expect(sums()).toEqual([[], []]);
+});

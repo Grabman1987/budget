@@ -49,6 +49,8 @@ it('0062 adds an empty target account without touching payments and rolls back g
     expect(rows()).toEqual(before);
     expect(versions()).toEqual(beforeVersions);
     expect(opened.sqlite.pragma('foreign_key_check')).toEqual([]);
+    migrateDatabase(opened.db);
+    expect(rows()).toEqual(before.map((r) => ({ ...r, target_account_id: null })));
   } finally {
     opened.close();
     rmSync(root, { recursive: true, force: true });

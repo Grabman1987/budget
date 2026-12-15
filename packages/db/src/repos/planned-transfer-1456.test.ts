@@ -1,8 +1,21 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { createTestDatabase, type OpenedDatabase } from '../client';
 import { accountPreview } from './account-preview';
-import { accounts } from './entities';
-import { createExpectedPayment, updateExpectedPayment } from './expected';
+import { createBooking, createTransfer } from './bookings';
+import { accounts, categories, createEntity } from './entities';
+import { categoryTarget } from '../schema';
+import { evaluate } from '@budget/domain';
+import { scenarioBaseline } from './scenario-baseline';
+import {
+  addExpectedVersion,
+  createExpectedPayment,
+  deleteExpectedPayment,
+  linkOccurrence,
+  listExpectedPayments,
+  restoreExpectedPayment,
+  upcoming,
+  updateExpectedPayment,
+} from './expected';
 import { liquidityReportView } from './liquidity-report';
 import { netWorthAsOf } from './portfolio';
 import { forecastInputs, loadFacts } from './rule-inputs';
@@ -96,4 +109,101 @@ it('refuses a target that is no second own account of the same currency', () => 
   const { payment } = transfer('second');
   for (const patch of [{ kind: 'inflow' as const }, { accountId: null }, { accountId: 'second' }])
     expect(() => updateExpectedPayment(opened.db, payment.id, patch, testCtx, TODAY)).toThrow();
+});
+
+const book = (accountId: string, date: string, amountCents: number) =>
+  createBooking(opened.db, { accountId, date, amountCents, splits: [{ amountCents }] }, testCtx);
+const household = () =>
+  liquidityReportView(opened.db, TODAY, {
+    horizon: '35d',
+    levers: [],
+  }).accountLiquidity!.withExpectedInflows.household.days.at(-1)!.balanceCents;
+
+it('does not add a receipt that is already booked or already recorded ahead', () => {
+  transfer('second', '2026-10-12');
+  book('second', '2026-10-09', 25_000);
+  // 1.250,00 € on both accounts, only the debit is open.
+  expect(legs()).toEqual([['2026-10-12', 'giro', -25_000]]);
+  expect(household()).toBe(100_000);
+  expect([end('giro'), end('second')]).toEqual([75_000, 25_000]);
+});
+
+it('counts a receipt recorded ahead once, on its own day', () => {
+  transfer('second');
+  book('second', '2026-10-15', 25_000);
+  expect(legs()).toEqual([
+    ['2026-10-14', 'giro', -25_000],
+    ['2026-10-15', 'second', 25_000],
+  ]);
+  expect(household()).toBe(100_000);
+  expect([end('giro'), end('second')]).toEqual([75_000, 25_000]);
+});
+
+it('keeps the receipt for a debit that is recorded ahead', () => {
+  transfer('second');
+  book('giro', '2026-10-12', -25_000);
+  expect(household()).toBe(100_000);
+  expect([end('giro'), end('second')]).toEqual([75_000, 25_000]);
+});
+
+it('counts a recorded transfer pair once', () => {
+  transfer('second');
+  const pair = createTransfer(
+    opened.db,
+    { fromAccountId: 'giro', toAccountId: 'second', date: '2026-10-09', amountCents: 25_000 },
+    testCtx,
+  );
+  linkOccurrence(
+    opened.db,
+    upcoming(opened.db, '2026-10-14', '2026-10-14')[0]!.occurrenceId,
+    pair.fromBookingId,
+    testCtx,
+  );
+  expect(household()).toBe(100_000);
+  expect([end('giro'), end('second')]).toEqual([75_000, 25_000]);
+});
+
+it('leaves an overdue transfer usable in the scenario baseline', () => {
+  transfer('second', '2026-10-08');
+  const base = scenarioBaseline(opened.db, TODAY);
+  expect(base.items.map((i) => [i.day, i.accountId, i.cents])).toEqual([
+    [TODAY, 'giro', -25_000],
+    [TODAY, 'second', 25_000],
+  ]);
+  const result = evaluate(base, { through: '2026-11-10' });
+  expect(result).toBeTruthy();
+});
+
+it('is no income, no cost and no variable spending of the household', () => {
+  categories.update(opened.db, 'essen', { kind: 'variable' }, testCtx);
+  createEntity(
+    opened.db,
+    categoryTarget,
+    { id: 't', categoryId: 'essen', kind: 'monthly', amountCents: 40_000, validFrom: '2026-10' },
+    testCtx,
+  );
+  transfer('second');
+  updateExpectedPayment(opened.db, 'u', { categoryId: 'essen', endDate: null }, testCtx, TODAY);
+  expect(inputs().variableMonthlyCents).toBe(40_000);
+  const { report } = liquidityReportView(opened.db, TODAY, { horizon: '35d', levers: [] });
+  expect(report!.months.map((m) => [m.incomeCents, m.fixedCents])).toEqual(
+    report!.months.map(() => [0, 0]),
+  );
+});
+
+it('checks the target again on a new version and on restore', () => {
+  transfer('second');
+  expect(() =>
+    addExpectedVersion(
+      opened.db,
+      'u',
+      { validFrom: '2026-11-01', amountCents: 10_000, currency: 'USD' },
+      testCtx,
+      TODAY,
+    ),
+  ).toThrow(/Währung/);
+  const token = listExpectedPayments(opened.db, TODAY).find((p) => p.id === 'u')!.lifecycle;
+  deleteExpectedPayment(opened.db, 'u', testCtx, TODAY, token.reviewToken!);
+  accounts.update(opened.db, 'second', { closedAt: '2026-10-10T08:00:00.000Z' }, testCtx);
+  expect(() => restoreExpectedPayment(opened.db, 'u', testCtx, TODAY)).toThrow(/geschlossen/);
 });

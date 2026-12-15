@@ -15,7 +15,7 @@ import {
   type LiquidityHorizon,
   type LiquidityLeverId,
 } from '@budget/domain';
-import { expectedPayment, payee } from '../schema';
+import { booking, expectedPayment, payee } from '../schema';
 import { getEntity } from './entities';
 import { listBookings } from './bookings';
 import { bookedAmountIn, upcoming } from './expected';
@@ -29,7 +29,7 @@ import {
   statementLegacyKeys,
   statementOwnedBookingIds,
 } from './statement-settlement-read';
-import { unlinkedPayments } from './unlinked-payments';
+import { unlinkedPayments, unlinkedTransferCredits } from './unlinked-payments';
 
 /** Read-only matching shared by the account chart and the upcoming register. */
 export function unbookedAccountOccurrences(
@@ -93,11 +93,32 @@ function plannedReceipts(db: Executor, accountId: string, asOf: string, to: stri
     .from(expectedPayment)
     .where(and(eq(expectedPayment.targetAccountId, accountId), isNull(expectedPayment.deletedAt)))
     .all();
+  if (payments.length === 0) return [];
   const ids = new Set(payments.map((p) => p.id));
-  return [...new Set(payments.flatMap((p) => p.from ?? []))]
-    .flatMap((from) => unbookedAccountOccurrences(db, from, asOf, addDays(asOf, 1), to))
-    .filter((o) => ids.has(o.paymentId))
-    .map((o) => ({ day: o.dueDate, cents: -o.amountCents, kind: 'income' as const }));
+  const key = (o: { paymentId: string; dueDate: string }) => `${o.paymentId}|${o.dueDate}`;
+  const open = new Set(
+    [...new Set(payments.flatMap((p) => p.from ?? []))]
+      .flatMap((from) => unbookedAccountOccurrences(db, from, asOf, addDays(asOf, 1), to))
+      .map(key),
+  );
+  const credits = unlinkedTransferCredits(db),
+    unlinked = unlinkedPayments(db);
+  return upcoming(db, addDays(asOf, -31), to).flatMap((o) => {
+    // A receipt already on this account is in its bookings.
+    if (!ids.has(o.paymentId) || credits.has(key(o))) return [];
+    const debitId = o.bookingId ?? unlinked.get(key(o))?.bookingId;
+    const debit = debitId ? getEntity(db, booking, debitId) : undefined;
+    // A debit dated ahead without its other leg: the money arrives with it.
+    const day = debit
+      ? debit.date > asOf && debit.date <= to && debit.transferId === null
+        ? debit.date
+        : null
+      : open.has(key(o))
+        ? o.dueDate
+        : null;
+    if (day === null) return [];
+    return [{ day, cents: -(debit?.amountCents ?? o.amountCents), kind: 'event' as const }];
+  });
 }
 
 /** Read-only account projection: native cash, no household variable plan or automatic booking. */

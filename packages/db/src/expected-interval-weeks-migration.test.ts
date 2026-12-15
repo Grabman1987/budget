@@ -30,7 +30,12 @@ it('expected-interval-weeks migration only adds a nullable column and keeps stor
     migrateDatabase(opened.db);
     // Every old row is the same plus the new column, empty: weekly keeps meaning every week.
     expect(rows()).toEqual(
-      before.map((r) => ({ ...r, interval_weeks: null, contact_share_cents: null })),
+      before.map((r) => ({
+        ...r,
+        interval_weeks: null,
+        contact_share_cents: null,
+        target_account_id: null,
+      })),
     );
     opened.sqlite.exec("UPDATE expected_payment SET interval_weeks=2 WHERE id='w'");
     expect(

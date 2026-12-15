@@ -310,11 +310,13 @@ export function liquidityReportView(
     }),
   );
   const inputs = forecastInputs(facts, asOf, { byAccount });
+  // A planned transfer is no income and no cost of the household: its same-day legs cancel out.
+  const household = inputs.items.filter((i) => !i.internalTransfer);
   const report = liquidityReport({
     startDay: inputs.startDay,
     startCents: inputs.startCents,
-    items: inputs.items.filter((i) => i.kind !== 'event'),
-    events: inputs.items.filter((i) => i.kind === 'event'),
+    items: household.filter((i) => i.kind !== 'event'),
+    events: household.filter((i) => i.kind === 'event'),
     variableMonthlyCents: inputs.variableMonthlyCents,
     variableByMonth: inputs.variableByMonth,
     horizon: options.horizon,

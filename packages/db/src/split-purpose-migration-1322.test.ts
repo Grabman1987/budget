@@ -79,6 +79,12 @@ it('0061 adds a null purpose to existing splits without touching data and rolls 
       ),
     ).toThrow(/FOREIGN KEY/);
 
+    // Later migrations go first: the rollback never crosses an applied one.
+    const later = journal.entries.filter((e) => e.idx > added.idx).reverse();
+    for (const e of later)
+      opened.sqlite.transaction(() =>
+        opened.sqlite.exec(readFileSync(join(folder, 'rollback', e.tag + '.sql'), 'utf8')),
+      )();
     const rollback = readFileSync(join(folder, 'rollback', `${TAG}.sql`), 'utf8');
     // A recorded purpose blocks the rollback and leaves everything untouched.
     opened.sqlite.exec("UPDATE booking_split SET purpose_category_id = 'c' WHERE id = 's'");

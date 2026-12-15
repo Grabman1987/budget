@@ -211,6 +211,8 @@ export function readDraft(d: PaymentDraft, creating: boolean, original?: Payment
     errors.targetAccountId = 'Für eine Umbuchung braucht es auch ein Konto.';
   else if (targetAccountId && targetAccountId === d.accountId)
     errors.targetAccountId = 'Bitte ein anderes Konto wählen.';
+  else if (targetAccountId && d.contactId)
+    errors.targetAccountId = 'Eine Umbuchung hat keinen Kontakt.';
   const tolerance = readCents(d.tolerance);
   if (tolerance === undefined || tolerance < 0)
     errors.tolerance = 'Das lässt sich nicht als Betrag lesen.';

@@ -436,8 +436,21 @@ function checkTransferTarget(tx: Executor, payment: Payment): void {
     tx.select().from(account).where(eq(account.id, id)).get(),
   );
   if (!to || to.deletedAt !== null) throw new ConflictError('Dieses Zielkonto gibt es nicht mehr.');
-  if (from?.currency !== to.currency)
-    throw new ConflictError('Konto und Zielkonto brauchen dieselbe Währung.');
+  if (!from || from.deletedAt !== null) throw new ConflictError('Dieses Konto gibt es nicht mehr.');
+  if (to.closedAt !== null) throw new ConflictError('Das Zielkonto ist geschlossen.');
+  const versions = tx
+    .select({ currency: expectedPaymentVersion.currency })
+    .from(expectedPaymentVersion)
+    .where(
+      and(
+        eq(expectedPaymentVersion.expectedPaymentId, payment.id),
+        isNull(expectedPaymentVersion.deletedAt),
+      ),
+    )
+    .all();
+  if ([to, ...versions].some((row) => row.currency !== from.currency))
+    throw new ConflictError('Konto, Zielkonto und Betrag brauchen dieselbe Währung.');
+  if (payment.contactId !== null) throw new ConflictError('Eine Umbuchung hat keinen Kontakt.');
 }
 
 /** Create a payment with its first version and plan its occurrences. */
@@ -461,8 +474,8 @@ export function createExpectedPayment(
     );
     if (payment.rhythm === 'weekly' && !payment.startDate)
       throw new ConflictError('Wöchentliche Zahlungen brauchen ein Startdatum.');
-    checkTransferTarget(tx, payment);
     const first = insertVersion(tx, payment.id, version, grouped);
+    checkTransferTarget(tx, payment);
     replanPayment(tx, payment, today, grouped);
     return { payment, version: first, groupId: grouped.groupId };
   });
@@ -515,7 +528,7 @@ export function updateExpectedPayment(
     );
     const clean = shared.name === undefined ? shared : { ...shared, name: cleanName(shared.name) };
     const payment = updateEntity(tx, expectedPayment, id, clean, grouped);
-    if (['kind', 'accountId', 'targetAccountId'].some((key) => key in patch))
+    if (['kind', 'accountId', 'targetAccountId', 'contactId'].some((key) => key in patch))
       checkTransferTarget(tx, payment);
     if (payment.rhythm === 'weekly' && !payment.startDate)
       throw new ConflictError('Wöchentliche Zahlungen brauchen ein Startdatum.');
@@ -623,6 +636,7 @@ export function restoreExpectedPayment(
   const grouped = withGroup(ctx);
   return runInTransaction(db, (tx) => {
     const payment = restoreEntity(tx, expectedPayment, id, grouped);
+    checkTransferTarget(tx, payment);
     replanPayment(tx, payment, today, grouped);
     return { payment, groupId: grouped.groupId };
   });
@@ -643,6 +657,7 @@ export function addExpectedVersion(
   return runInTransaction(db, (tx) => {
     const payment = livePayment(tx, paymentId);
     const version = insertVersion(tx, paymentId, input, grouped);
+    checkTransferTarget(tx, payment);
     replanPayment(tx, payment, today, grouped);
     return { version, groupId: grouped.groupId };
   });

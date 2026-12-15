@@ -95,3 +95,61 @@ function readUnlinkedPayments(db: Executor): Map<string, UnlinkedPayment> {
       ]),
   );
 }
+
+/** The receipt of a planned transfer that is recorded on the target account without its debit. */
+export interface UnlinkedCredit {
+  bookingId: string;
+  date: string;
+}
+
+/**
+ * Receipts already booked on the target account of a planned transfer, by `paymentId|dueDate`
+ * (#1456): exact amount inside the date window, not part of a recorded transfer, a single pair.
+ */
+export function unlinkedTransferCredits(db: Executor): ReadonlyMap<string, UnlinkedCredit> {
+  return memoizedShared(db, 'unlinkedTransferCredits', () => {
+    const pairs = db
+      .select({
+        paymentId: expectedPayment.id,
+        dueDate: expectedOccurrence.dueDate,
+        bookingId: booking.id,
+        date: booking.date,
+      })
+      .from(expectedOccurrence)
+      .innerJoin(expectedPayment, eq(expectedPayment.id, expectedOccurrence.expectedPaymentId))
+      .innerJoin(account, eq(account.id, expectedPayment.targetAccountId))
+      .innerJoin(
+        booking,
+        and(
+          eq(booking.accountId, account.id),
+          sql`${booking.amountCents} = -${expectedOccurrence.expectedAmountCents}`,
+          isNull(booking.deletedAt),
+          isNull(booking.transferId),
+          sql`${booking.date} >= ${account.openingDate}`,
+          sql`${booking.date} BETWEEN
+            date(${expectedOccurrence.dueDate}, '-' || ${expectedPayment.dateWindowDays} || ' days') AND
+            date(${expectedOccurrence.dueDate}, '+' || ${expectedPayment.dateWindowDays} || ' days')`,
+        ),
+      )
+      .where(
+        and(
+          isNull(expectedOccurrence.deletedAt),
+          isNull(expectedPayment.deletedAt),
+          sql`NOT EXISTS (SELECT 1 FROM booking_split s WHERE s.booking_id = ${booking.id}
+            AND (s.category_id IS NOT NULL OR s.income_type_id IS NOT NULL
+              OR s.contact_id IS NOT NULL OR s.transfer_id IS NOT NULL))`,
+          sql`NOT EXISTS (SELECT 1 FROM expected_occurrence o
+            WHERE o.booking_id = ${booking.id} AND o.deleted_at IS NULL)`,
+        ),
+      )
+      .all();
+    const key = (p: (typeof pairs)[number]) => `${p.paymentId}|${p.dueDate}`;
+    const single = (same: (p: (typeof pairs)[number]) => string, value: string) =>
+      pairs.filter((p) => same(p) === value).length === 1;
+    return new Map(
+      pairs
+        .filter((p) => single(key, key(p)) && single((q) => q.bookingId, p.bookingId))
+        .map((p) => [key(p), { bookingId: p.bookingId, date: p.date }]),
+    );
+  });
+}

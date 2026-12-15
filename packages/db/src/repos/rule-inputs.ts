@@ -70,7 +70,7 @@ import {
 import { allocationMonth, isIncomeCategorySplit } from './allocation';
 import { scheduleVersion, schedulePayment } from './expected';
 import { linkedOccurrenceShares } from './expected-links';
-import { unlinkedPayments } from './unlinked-payments';
+import { unlinkedPayments, unlinkedTransferCredits } from './unlinked-payments';
 import { netWorthAsOf, netWorthValuationAsOf, type NetWorth } from './portfolio';
 import { MissingFxRateError } from './errors';
 import { fxRateOnOrBefore } from './prices';
@@ -614,19 +614,33 @@ export function forecastInputs(
     };
   };
   /** A planned transfer between two budget accounts: both legs, so the household stays neutral. */
+  const credits = unlinkedTransferCredits(f.db);
   const withTarget = (payment: PaymentRow, item: SourcedForecastItem): SourcedForecastItem[] => {
     const target = payment.targetAccountId;
     if (!target || !payment.accountId || !cashIds.has(payment.accountId) || !cashIds.has(target))
       return [item];
-    const leg = { ...item, internalTransfer: true as const, expected: false };
+    const credit = credits.get(`${payment.id}|${item.ref!.dueDate}`);
+    // The receiving account already holds the money: only the debit is still to come.
+    if (credit && credit.date <= asOf) return [item];
+    const day = credit?.date ?? item.day;
+    // Same-day legs cancel out for the household; legs on different days move its balance.
+    const internal = day === item.day ? { internalTransfer: true as const } : {};
     return [
-      leg,
+      { ...item, ...internal, expected: false },
       {
-        ...leg,
+        ...item,
+        ...internal,
+        expected: false,
         accountId: target,
+        day,
         cents: -item.cents,
-        kind: 'income',
-        source: { ...item.source, id: `${item.source.id}|target` },
+        kind: 'event',
+        source: {
+          kind: item.source.kind,
+          id: `${item.source.id}|target`,
+          dueDay: item.source.dueDay,
+          ...(credit ? { bookingId: credit.bookingId } : {}),
+        },
       },
     ];
   };
@@ -767,7 +781,10 @@ export function forecastInputs(
       if (mark.accountId === null || !cashIds.has(mark.accountId) || mark.cents === null) return [];
       const externalCents =
         mark.cents - (mark.bookingId ? (internalTransferCents.get(mark.bookingId) ?? 0) : 0);
-      return externalCents !== 0 ? [toItem(payment, o.dueDate, externalCents, cashDay)] : [];
+      if (externalCents === 0) return [];
+      const item = toItem(payment, o.dueDate, externalCents, cashDay);
+      // A future debit without its other leg yet; a recorded pair was added above.
+      return externalCents === mark.cents && !wholePair ? withTarget(payment, item) : [item];
     }
     if (
       payment.kind !== 'outflow' ||
@@ -847,9 +864,12 @@ export function forecastInputs(
   // Future cash already recorded in the ledger is a payment too. Linked expectations,
   // statement settlements and paired transfers below already represent their booking IDs.
   const representedBookingIds = new Set(
-    [...storedItems, ...linkedTransferItems, ...statementItems.map(({ item }) => item)].flatMap(
-      (item) => (item.source.bookingId ? [item.source.bookingId] : []),
-    ),
+    [
+      ...previews,
+      ...storedItems,
+      ...linkedTransferItems,
+      ...statementItems.map(({ item }) => item),
+    ].flatMap((item) => (item.source.bookingId ? [item.source.bookingId] : [])),
   );
   const futureBookings = f.db
     .select()
@@ -904,7 +924,12 @@ export function forecastInputs(
     });
   // Payments the forecast deducts by date leave the variable rate, or they would count twice (#1456).
   const datedAhead = scheduledItems.filter(
-    (o) => o.onBudget && o.category?.kind === 'variable' && o.cents < 0,
+    (o) =>
+      o.onBudget &&
+      o.category?.kind === 'variable' &&
+      o.cents < 0 &&
+      // A transfer inside the budget spends nothing.
+      !(o.payment.targetAccountId && cashIds.has(o.payment.targetAccountId)),
   );
   // One year from today without its last day: a monthly payment due today counts twelve times.
   const datedYear = (categoryId: string) =>

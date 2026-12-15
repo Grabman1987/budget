@@ -15,6 +15,7 @@ export { incomeExpenseReport } from './repos/report-tables';
 
 export { goalsReport } from './repos/goals';
 export * from './repos/account-preview';
+export { unlinkedTransferCredits } from './repos/unlinked-payments';
 
 export { databaseStamp, runInReadSnapshot } from './repos/request-memo';
 export { ensureLedgerVersionTriggers, ledgerVersion } from './repos/ledger-version';
