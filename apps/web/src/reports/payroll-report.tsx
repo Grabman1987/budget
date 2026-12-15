@@ -18,6 +18,12 @@ import { payrollQuery, type PayrollData } from './payroll-projects-api';
 import { PayrollNetComposition } from './payroll-net-composition';
 import { PayrollDevelopment } from './payroll-development';
 import { PayrollProjectChart } from './payroll-project-chart';
+import {
+  PayrollYearBars,
+  PayrollYearLines,
+  payoutYearSeries,
+  rollingYearSeries,
+} from './payroll-year-charts';
 import { PayslipPanel } from './payslip-panel';
 import { PayrollSource } from './payroll-source';
 import { PayrollBankParts } from './payroll-bank-parts';
@@ -446,6 +452,19 @@ export function PayrollReport({
               <ReportBodyDisclosure id="payroll-months" label="Auszahlung je Monat und Jahr">
                 <section className="mr-card mr-wide">
                   <h2>Auszahlung je Monat und Jahr</h2>
+                  {data.years.length > 0 && (
+                    <>
+                      <PayrollYearLines
+                        series={payoutYearSeries(data.monthlyPayouts)}
+                        label="Netto-Auszahlung je Monat, eine Linie je Kalenderjahr; fehlende Zettel bleiben Lücken."
+                      />
+                      <h3>Auf 6 Monate geglättet</h3>
+                      <PayrollYearLines
+                        series={rollingYearSeries(payoutYearSeries(data.monthlyPayouts))}
+                        label="Netto-Auszahlung als Durchschnitt der letzten sechs erfassten Monate, eine Linie je Kalenderjahr."
+                      />
+                    </>
+                  )}
                   <ReportTable
                     caption="Auszahlungen nach Kalenderjahr"
                     regionLabel="Auszahlungen nach Kalenderjahr"
@@ -490,6 +509,7 @@ export function PayrollReport({
               >
                 <section className="mr-card mr-wide">
                   <h2>Jahresgehälter</h2>
+                  {data.years.length > 0 && <PayrollYearBars years={data.years} />}
                   <ReportTable
                     caption="Jahresgehälter und Vorjahresvergleich"
                     regionLabel="Jahresgehälter und Vorjahresvergleich"

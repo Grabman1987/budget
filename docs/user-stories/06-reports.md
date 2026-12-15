@@ -746,3 +746,15 @@ Status: implemented for review; CI and owner acceptance pending. Other reports i
 - **Ergänzung Blueprint-Kennzahl (#1440):** live (Nutzerabnahme offen). Die Hauptkennzahl jedes Berichts steht links mit der Beschriftung darüber statt rechts mit der Beschriftung darunter; „Teilzeitraum“ und „Bewertung teilweise geschätzt“ stehen in der Zeile unter der Zahl. Zahlen unverändert.
 
 - **Ergänzung Blueprint-Tabellenköpfe und Zeitraum (#1441):** live (Nutzerabnahme offen). Alle Tabellenköpfe in den Berichten haben dieselbe Form: kleine technische Beschriftung in Großbuchstaben (vorher 14 verschiedene Größen, Gewichte und Schreibweisen). Die Zeitraum-Segmente `1M 3M YTD 1J 3J Alles` haben dieselbe Breite wie die übrigen Umschalter, die Pfeile daneben sind gleich groß wie beim Monatsschritt, und Datenbasis bzw. Auswahlfeld stehen bündig unter dem Titel, wenn ein Bericht keine Zeitraumsteuerung hat. Zahlen, Zeiträume und Filter unverändert.
+
+## Gehalt: Jahresverläufe wie in der Gehaltsübersicht, Telearbeit und Fahrgeld als Gehalt
+
+Als Nutzer will ich im Gehaltsbericht die Verläufe meiner Gehaltsübersicht sehen und Telearbeit, Fahrgeld und Sonderzahlungen richtig zugeordnet haben.
+
+- **Ablauf:**
+  1. „Auszahlung je Monat und Jahr“ zeigt über der Tabelle eine Linie je Kalenderjahr (Jän–Dez); das jüngste Jahr ist am kräftigsten, jede Linie trägt ihr Jahr am Ende.
+  2. Darunter „Auf 6 Monate geglättet“: der Durchschnitt der letzten sechs erfassten Monate, über die Jahresgrenze hinweg; fehlende Monate werden übersprungen.
+  3. „Jahresgehälter“ zeigt Brutto und Netto je Jahr als Balken, darüber die Veränderung des Bruttos zum Vorjahr (nur bei gleichen erfassten Monaten); unvollständige Jahre nennen die Zahl der erfassten Monate.
+  4. Telearbeit und Fahrgeld, die als Gehalt zugeordnet sind, stehen nicht mehr unter „Noch nicht zugeordnete Bezüge“; Reisespesen bleiben Erstattung.
+- **Regeln:** Reine Anzeige aus den erfassten Gehaltszetteln, keine Hochrechnung. Telearbeit und Fahrgeld zählen als Gehalt (Entscheidung 16.11.2026), Reisespesen nie.
+- **Status:** live (Nutzerabnahme offen)
