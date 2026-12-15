@@ -1,0 +1,146 @@
+/* Kosten im Verhältnis zum Gehalt. Tokens only. */
+.cost-salary-report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+}
+.cs-select {
+  padding-inline: var(--space-md);
+  background: var(--surface);
+  border-block: var(--stroke-hairline) solid var(--rule);
+}
+.cs-select summary {
+  min-height: var(--touch);
+  align-content: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.cs-select > summary,
+.cs-select details > summary {
+  color: var(--ink-2);
+}
+.cs-select fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-20);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cs-select label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--touch);
+  overflow-wrap: anywhere;
+}
+.cs-note {
+  margin: var(--space-sm) 0 0;
+  color: var(--ink-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.cs-hints {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-body);
+}
+.cs-hints li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-sm);
+}
+.cs-normal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-section);
+  margin: 0;
+}
+.cs-normal dd {
+  margin: 0;
+  font-size: var(--fs-figure);
+  line-height: var(--lh-figure);
+  font-weight: var(--fw-strong);
+  font-variant-numeric: tabular-nums;
+}
+.cs-open {
+  min-width: var(--touch);
+  min-height: var(--control-height);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cs-bookings {
+  margin-top: var(--space-lg);
+}
+.cs-bookings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+.cs-bookings-head h3 {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+}
+
+/* Charts: light salary columns; the lines differ by dash as well as by weight. */
+.cs-salary {
+  fill: var(--tint-2);
+  stroke: var(--rule-strong);
+  stroke-width: var(--stroke-hairline);
+}
+.cs-mean {
+  stroke: var(--ink-2);
+  stroke-width: var(--stroke-measure);
+  opacity: 1;
+}
+.cs-total {
+  fill: var(--line-2);
+}
+.cs-own {
+  fill: var(--line);
+}
+.cs-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.cs-year {
+  cursor: pointer;
+}
+.cs-value,
+.cs-tick {
+  fill: var(--ink-2);
+  font-family: var(--font-tech);
+  font-size: var(--fs-chart-label);
+  font-variant-numeric: tabular-nums;
+}
+.cs-value {
+  fill: var(--ink);
+}
+.cs-swatch {
+  display: inline-block;
+  width: var(--space-md);
+  height: var(--space-md);
+  border: var(--stroke-hairline) solid var(--rule-strong);
+}
+.cs-swatch.is-salary {
+  background: var(--tint-2);
+}
+.cs-swatch.is-total {
+  background: var(--line-2);
+}
+.cs-swatch.is-own {
+  background: var(--line);
+}

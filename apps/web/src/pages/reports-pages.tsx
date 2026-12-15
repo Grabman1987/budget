@@ -39,6 +39,7 @@ import { BankCostsReportPage } from '../reports/bank-costs-report';
 import { PersonalInflationReport } from '../reports/personal-inflation-report';
 import { YearReport } from '../reports/year-report';
 import { CategoryReport } from '../reports/category-report';
+import { CostSalaryReport } from '../reports/cost-salary-report';
 import { SavingsReport } from '../reports/savings-report';
 import { TotalTableReport } from '../reports/total-table-report';
 import { PortfolioDepotsReport } from './portfolio-depots-report';
@@ -167,6 +168,7 @@ export function ReportPage({
   if (report.id === 'vergleich') return <CompareReport report={report} meta={meta} />;
   if (report.id === 'jahresansicht') return <YearReport report={report} meta={meta} />;
   if (report.id === 'kategorien') return <CategoryReport report={report} meta={meta} />;
+  if (report.id === 'kosten-gehalt') return <CostSalaryReport report={report} meta={meta} />;
   if (report.id === 'sparquote') return <SavingsReport report={report} meta={meta} />;
   if (report.id === 'einnahmen-ausgaben')
     return <IncomeCashflowReport report={report} meta={meta} sources={detail} />;
