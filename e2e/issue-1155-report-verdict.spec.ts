@@ -18,6 +18,7 @@ for (const path of [
   'budgettreue',
   'abos',
   'inflation',
+  'kosten-gehalt',
 ]) {
   test(`${path}: verdict precedes collapsed calculations and report content`, async ({
     page,

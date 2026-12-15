@@ -102,6 +102,13 @@ const ORIGINAL_REPORT_GROUPS: ReadonlyArray<ReportGroup> = [
       'Monatstabelle, Säulen und Nettolinie',
       'period',
     ],
+    [
+      'kosten-gehalt',
+      'Kosten im Verhältnis zum Gehalt',
+      'Wie viel vom Gehalt geht für diese Kosten auf, und wird es mehr oder weniger?',
+      'Säulen mit Linien je Monat, Prozentsäulen je Jahr',
+      'period',
+    ],
   ]),
   group('ausgaben', 2, 'Ausgaben und Plan', [
     [

@@ -156,6 +156,14 @@ const LEGACY_HUB_REPORTS: readonly HubReport[] = [
     question: 'Wie lief das Jahr?',
     sources: ['jahresreport'],
   },
+  {
+    id: 'kosten-gehalt',
+    no: 17,
+    group: 'income',
+    name: 'Kosten im Verhältnis zum Gehalt',
+    question: 'Wie viel vom Gehalt geht für diese Kosten auf, und wird es mehr oder weniger?',
+    sources: ['kosten-gehalt'],
+  },
 ];
 
 /** Display numbers never become route or saved-view identities. Keep the old readers until cut-over. */
@@ -176,6 +184,7 @@ const redesignOrder = [
   'budgettreue',
   'abos',
   'inflation',
+  'kosten-gehalt',
 ] as const;
 const REDESIGN_HUB_REPORTS: readonly HubReport[] = redesignOrder.map((id, index) => {
   const original = LEGACY_HUB_REPORTS.find((report) => report.id === id);
