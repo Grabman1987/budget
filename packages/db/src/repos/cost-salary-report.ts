@@ -25,8 +25,8 @@ import type { Executor } from './types';
  */
 
 /** Bookings the report cannot use as they are; shown as a hint, never guessed. */
-export type CostSalaryHint = 'untyped' | 'unassigned' | 'unclear';
-export const COST_SALARY_HINTS = ['untyped', 'unassigned', 'unclear'] as const;
+export type CostSalaryHint = (typeof COST_SALARY_HINTS)[number];
+export const COST_SALARY_HINTS = ['untyped', 'unassigned', 'unclear', 'provider'] as const;
 
 interface LedgerFact extends CostSalaryFact {
   bookingId: string;
@@ -105,6 +105,8 @@ function readFacts(db: Executor, categoryIds: ReadonlySet<string>) {
   const cashless = cashlessContactBookingIds(db);
   const facts: LedgerFact[] = [];
   const hints: (LedgerFact & { hint: CostSalaryHint })[] = [];
+  const providers = new Set<string>();
+  const received: { row: LedgerFact; payeeId: string }[] = [];
   for (const s of overviewData(db).splits) {
     const base = {
       bookingId: s.bookingId,
@@ -124,14 +126,21 @@ function readFacts(db: Executor, categoryIds: ReadonlySet<string>) {
     }
     if (s.categoryId === null || !categoryIds.has(s.categoryId)) continue;
     const inflow = -s.amountCents;
-    if (fromContact(s, inflow)) facts.push({ ...base, role: 'contribution', cents: inflow });
-    else {
+    if (fromContact(s, inflow)) {
+      const row = { ...base, role: 'contribution' as const, cents: inflow };
+      facts.push(row);
+      if (inflow > 0 && s.payeeId !== null) received.push({ row, payeeId: s.payeeId });
+    } else {
       const row = { ...base, role: 'cost' as const, cents: s.amountCents };
       facts.push(row);
+      if (inflow < 0 && s.payeeId !== null) providers.add(s.payeeId);
       // Without a payee nobody can tell a provider credit from a contribution.
       if (inflow > 0 && s.payeeId === null) hints.push({ ...row, cents: inflow, hint: 'unclear' });
     }
   }
+  // A contact that is also paid from these categories may be the provider: say so, do not decide.
+  for (const { row, payeeId } of received)
+    if (providers.has(payeeId)) hints.push({ ...row, hint: 'provider' });
   return { facts, hints };
 }
 

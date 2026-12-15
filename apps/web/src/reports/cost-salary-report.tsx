@@ -88,7 +88,11 @@ export function CostSalaryReport({ report, meta }: { report: ReportEntry; meta: 
   const query = useQuery(costSalaryQuery(period, categories));
   const data = query.isError ? undefined : query.data;
   const ready = data && data.selected.length > 0 ? data : undefined;
-  const headline = ready?.years.filter((y) => y.complete).at(-1) ?? ready?.years.at(-1);
+  // The headline names the year the sentence ends with.
+  const told = ready?.statement;
+  const headline = ready?.years.find(
+    (y) => y.year === (told?.kind === 'trend' ? told.to.year : told?.at.year),
+  );
   return (
     <ReportFrame
       meta={meta}
@@ -148,11 +152,18 @@ export function CostSalaryReport({ report, meta }: { report: ReportEntry; meta: 
         aria-busy={query.isFetching}
       >
         {query.isError ? (
-          <ErrorNote
-            what="Kosten und Gehalt"
-            error={query.error}
-            onRetry={() => void query.refetch()}
-          />
+          <>
+            <ErrorNote
+              what="Kosten und Gehalt"
+              error={query.error}
+              onRetry={() => void query.refetch()}
+            />
+            {ids.length > 0 && (
+              <button type="button" className="cs-open" onClick={() => setIds([])}>
+                Auswahl leeren
+              </button>
+            )}
+          </>
         ) : !data ? (
           <LoadingNote what="Kosten und Gehalt" />
         ) : (
@@ -161,15 +172,19 @@ export function CostSalaryReport({ report, meta }: { report: ReportEntry; meta: 
             {data.unknownCategories > 0 && (
               <p className="cs-note" role="status">
                 {data.unknownCategories === 1
-                  ? 'Eine gewählte Kategorie gibt es nicht mehr.'
-                  : `${data.unknownCategories} gewählte Kategorien gibt es nicht mehr.`}{' '}
+                  ? 'Eine gewählte Kategorie steht nicht mehr zur Auswahl.'
+                  : `${data.unknownCategories} gewählte Kategorien stehen nicht mehr zur Auswahl.`}{' '}
                 <button type="button" className="cs-open" onClick={() => setIds(data.selected)}>
                   Aus der Auswahl entfernen
                 </button>
               </p>
             )}
             {ready && (
-              <Body key={`${period}|${categories}`} data={ready} query={[period, categories]} />
+              <Body
+                key={`${ready.period}|${ready.selected.join(',')}`}
+                data={ready}
+                query={[ready.period, ready.selected.join(',')]}
+              />
             )}
           </>
         )}
@@ -239,6 +254,7 @@ const HINT: Record<CostSalaryHint, string> = {
   untyped: 'Eingänge ohne Einkommensart, nicht als Gehalt gezählt:',
   unassigned: 'Beiträge von Kontakten ohne Kategorie, nicht abgezogen:',
   unclear: 'Gutschriften ohne Empfänger, als Gutschrift des Anbieters gezählt:',
+  provider: 'Eingänge von Kontakten, die hier auch Geld bekommen, als Beitrag gezählt:',
 };
 
 type Place = 'months' | 'years' | 'hints';
@@ -387,7 +403,7 @@ function Body({ data, query }: { data: CostSalaryReportData; query: [string, str
               <th scope="col" className="n">
                 Kosten in %
               </th>
-              <th scope="col" className="n">
+              <th scope="col" className="n" aria-label="Kosten zum Vorjahr">
                 zum Vorjahr
               </th>
               <th scope="col" className="n">
@@ -396,7 +412,7 @@ function Body({ data, query }: { data: CostSalaryReportData; query: [string, str
               <th scope="col" className="n">
                 Eigener in %
               </th>
-              <th scope="col" className="n">
+              <th scope="col" className="n" aria-label="Eigener Anteil zum Vorjahr">
                 zum Vorjahr
               </th>
               <th scope="col" className="n">
@@ -458,11 +474,13 @@ const ROLE: Record<CostSalaryBooking['role'], string> = {
   untyped: 'ohne Einkommensart',
   unassigned: 'Beitrag ohne Kategorie',
   unclear: 'Gutschrift',
+  provider: 'Beitrag',
 };
 const HINT_TITLE: Partial<Record<string, string>> = {
   untyped: 'Eingänge ohne Einkommensart',
   unassigned: 'Beiträge ohne Kategorie',
   unclear: 'Gutschriften ohne Empfänger',
+  provider: 'Beiträge von Kontakten, die auch Geld bekommen',
 };
 
 /** The bookings behind a month, a year or a hint, from the same facts as the figures. */

@@ -4,7 +4,9 @@ import {
   createBooking,
   createEntity,
   createTestDatabase,
+  deleteBooking,
   INCOME_TYPES,
+  overviewData,
   reallocateContactRepayment,
   schema,
   settleContact,
@@ -99,6 +101,41 @@ it('keeps contributions out of the costs and the income, provider credits reduce
     contributionCents: 40_000,
     ownCents: 50_000,
   });
+});
+
+it('hints at a contact that is also paid from the selected categories', async () => {
+  salary('2033-01-15', 300_000);
+  book('2033-01-03', [{ amountCents: -120_000, categoryId: 'miete' }], 'freund');
+  share('2033-01-20', 30_000);
+  const { body } = await get('categories=miete&period=2033-01..2033-12');
+  expect(body.hints).toEqual([{ hint: 'provider', count: 1, cents: 30_000 }]);
+  expect(body.years[0]).toMatchObject({ costCents: 120_000, ownCents: 90_000 });
+  const rows = await get('categories=miete&period=2033-01..2033-12&scope=provider', '/bookings');
+  expect(rows.body.items).toHaveLength(1);
+});
+
+it('refuses malformed input', async () => {
+  const many = Array.from({ length: 51 }, (_, i) => `c${i}`).join(',');
+  for (const query of [
+    `categories=${many}`,
+    `categories=${'x'.repeat(65)}`,
+    'period=gestern',
+    'unbekannt=1',
+  ])
+    expect((await get(query)).status, query.slice(0, 30)).toBe(400);
+});
+
+it('leaves deleted bookings out, and the own share is the net category spending', async () => {
+  salary('2033-01-15', 300_000);
+  rent('2033-01-03', 120_000);
+  share('2033-01-20', 30_000);
+  deleteBooking(opened.db, rent('2033-01-04', 50_000), ctx);
+  const { body } = await get('categories=miete&period=2033-01..2033-01');
+  expect(body.years[0]).toMatchObject({ costCents: 120_000, ownCents: 90_000 });
+  const net = overviewData(opened.db)
+    .splits.filter((s) => s.kind !== 'income' && s.categoryId === 'miete')
+    .reduce((a, s) => a + s.amountCents, 0);
+  expect(body.years[0].ownCents).toBe(net);
 });
 
 it('recognises a repaid contact share and its later correction', async () => {

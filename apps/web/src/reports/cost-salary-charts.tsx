@@ -5,7 +5,6 @@ import {
   Graticule,
   Line,
   XTicks,
-  privateAmount,
   useAmountPrivacy,
   type Point,
 } from '@budget/ui';
@@ -32,7 +31,19 @@ function runs<T>(items: readonly T[], value: (item: T, i: number) => Point | nul
     if (point) out.at(-1)!.push(point);
     else out.push([]);
   });
-  return out.filter((r) => r.length > 0);
+  // A single month between two gaps still shows: a short stroke instead of an invisible point.
+  return out.flatMap((r): Point[][] =>
+    r.length === 1
+      ? [
+          [
+            [r[0]![0] - 4, r[0]![1]],
+            [r[0]![0] + 4, r[0]![1]],
+          ],
+        ]
+      : r.length
+        ? [r]
+        : [],
+  );
 }
 
 /** Euros per month on one axis: salary columns, yearly mean as a step, costs and own share. */
@@ -216,7 +227,7 @@ export function CostSalaryYearsChart({
             <Graticule
               x1={L}
               x2={W - R}
-              lines={ticks.map((v) => ({ y: y(v), label: privateAmount(`${v / 100} %`) }))}
+              lines={ticks.map((v) => ({ y: y(v), label: shareText(v) }))}
             />
             <AxisLine x1={L} x2={W - R} y={y(0)} />
             {years.map((r, i) => (

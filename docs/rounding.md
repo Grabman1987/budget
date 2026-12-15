@@ -95,3 +95,4 @@ Literal values in `packages/domain/src/wealth/int.test.ts` (`roundDivCents` tabl
 - Negative exact ties now round away from zero (were towards +Infinity): `averageRateCents`, `changeBp`, `terCostCents`, 50/30/20 twelfths, averages per month, year change bp, planning deviation bp, FX conversion, and the pace and liquidity dividers when the numerator is negative.
 - Partial trade amounts/fees/taxes in `invest/cost.ts` used `value * (taken / requested)` in floating point; they are now exact, so a result can differ by 1 cent where the old product landed just below or above a tie.
 - Products beyond 2^53 (very large units times cost) are now exact instead of rounded to the nearest double.
+- Report "Kosten im Verhältnis zum Gehalt" (#1455): a share is rounded once, to a tenth of a percent, from the exact sums; the year-on-year change is the difference of the two shown shares, so the table adds up for the reader.

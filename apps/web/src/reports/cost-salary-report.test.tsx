@@ -136,7 +136,7 @@ describe('page', () => {
     ).toBeTruthy();
     expect(screen.getByText(/nicht gerechnet: Feb 33\./)).toBeTruthy();
     expect(
-      screen.getByText('Eine gewählte Kategorie gibt es nicht mehr.', { exact: false }),
+      screen.getByText('Eine gewählte Kategorie steht nicht mehr zur Auswahl.', { exact: false }),
     ).toBeTruthy();
     expect(screen.getByText(/Beiträge von Kontakten ohne Kategorie/)).toBeTruthy();
     const table = screen.getByTestId('cost-salary-years');
@@ -151,6 +151,24 @@ describe('page', () => {
     fireEvent.keyDown(panel, { key: 'Escape' });
     expect(screen.queryByTestId('cost-salary-bookings')).toBeNull();
     expect(document.activeElement).toBe(year);
+  });
+
+  it('never mixes the old figures with the new selection while the answer is on its way', async () => {
+    state.search = { kategorien: ['a'] };
+    state.request.mockImplementation((_m: string, path: string) =>
+      path.endsWith('categories=a') ? Promise.resolve(answer(['a'])) : new Promise(() => {}),
+    );
+    view();
+    await screen.findByText('Normaler Monat');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Freizeit', hidden: true }));
+    fireEvent.click(
+      within(screen.getByTestId('cost-salary-years')).getByRole('button', { name: '2032' }),
+    );
+    const asked = state.request.mock.calls
+      .map((c) => String(c[1]))
+      .filter((u) => u.includes('/bookings'));
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('categories=a&');
   });
 
   it('shows an error with a retry', async () => {

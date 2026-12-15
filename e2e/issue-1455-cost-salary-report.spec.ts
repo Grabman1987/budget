@@ -48,5 +48,7 @@ test('selection, period and drilldown survive a reload and stay accessible', asy
 
   // A shared link with a category that is gone answers with a hint.
   await page.goto(`${PATH}?zeitraum=Alles&kategorien=${encodeURIComponent('["gibt-es-nicht"]')}`);
-  await expect(body.getByText('Eine gewählte Kategorie gibt es nicht mehr.')).toBeVisible();
+  await expect(
+    body.getByText('Eine gewählte Kategorie steht nicht mehr zur Auswahl.'),
+  ).toBeVisible();
 });

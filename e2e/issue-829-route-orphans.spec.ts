@@ -286,8 +286,7 @@ const probes = {
   savings,
   debts: (p: Page) => id(p, 'debt-total'),
   freedom: (p: Page) => id(p, 'freedom-chart'),
-  hub: async (p: Page) =>
-    expect(p.locator('.report-hub-list > li')).toHaveCount(await HUB_REPORT_COUNT(p)),
+  hub: async (p: Page) => expect(p.locator('.report-hub-list > li')).toHaveCount(HUB_REPORT_COUNT),
   reportGroup: (p: Page) => css(p, '.report-hub-list > li > a[href="/reports/einnahmen-ausgaben"]'),
   onepager: async (p: Page) =>
     id(p, (await redesignReportsOn(p)) ? 'r5-month-saved' : 'onepager-saved'), // The real monthly reader in either presentation, never the unrelated rg-all table.
