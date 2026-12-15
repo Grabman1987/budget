@@ -140,50 +140,71 @@ export function PayrollYearLines({
   );
 }
 
-/** Gross (pale) and net (ink) per calendar year, with the gross change to the prior year. */
-export function PayrollYearBars({
-  years,
-  height = 240,
-}: {
-  years: ReadonlyArray<{
-    year: string;
-    months: number;
-    grossCents: number;
-    netCents: number;
-    changeRatio: number | null;
-  }>;
-  height?: number;
-}) {
-  useAmountPrivacy();
+const pct = (r: number) =>
+  `${r >= 0 ? '+' : '−'}${new Intl.NumberFormat('de-AT', { maximumFractionDigits: 1 }).format(Math.abs(r) * 100)} %`;
+
+type DevYear = {
+  year: string;
+  months: number;
+  withoutBonusCents: number;
+  bonusForYearCents: number | null;
+  withBonusCents: number | null;
+  averageNetMonthCents: number;
+  withoutBonusChange: { cents: number; ratio: number } | null;
+  withBonusChange: { cents: number; ratio: number } | null;
+};
+
+function useYearBand(years: readonly DevYear[], left: number) {
   const [ref, measured] = useElementWidth<HTMLDivElement>();
   const width = Math.max(260, measured);
-  const left = 64,
-    bottom = height - 40;
-  const y = scaleLinear()
-    .domain([0, Math.max(1, ...years.map((r) => r.grossCents))])
-    .nice()
-    .range([bottom, 24]);
   const band = scaleBand()
     .domain(years.map((r) => r.year))
     .range([left, width - 12])
     .paddingInner(0.3)
     .paddingOuter(0.15);
-  const bar = Math.min(28, band.bandwidth() / 2);
-  const pct = (r: number) =>
-    `${r >= 0 ? '+' : '−'}${new Intl.NumberFormat('de-AT', { maximumFractionDigits: 1 }).format(Math.abs(r) * 100)} %`;
+  const mid = (year: string) => (band(year) ?? 0) + band.bandwidth() / 2;
+  return { ref, width, band, mid };
+}
+
+/**
+ * Gross salary per year without bonus (ink) with the bonus earned in that year stacked on top
+ * (pale; paid in the following year). The label is the change without bonus.
+ */
+export function SalaryDevelopmentBars({
+  years,
+  height = 260,
+}: {
+  years: readonly DevYear[];
+  height?: number;
+}) {
+  useAmountPrivacy();
+  const left = 64,
+    bottom = height - 40;
+  const { ref, width, band, mid } = useYearBand(years, left);
+  const y = scaleLinear()
+    // Headroom for the change label above the tallest bar.
+    .domain([0, Math.max(1, ...years.map((r) => r.withBonusCents ?? r.withoutBonusCents)) * 1.08])
+    .nice()
+    .range([bottom, 24]);
+  const bar = Math.min(40, band.bandwidth());
   return (
     <div ref={ref}>
       <ChartSvg
         className="pp-chart pp-year-bars"
         width={width}
         height={height}
-        label="Jahresgehalt brutto und netto je Kalenderjahr, mit Veränderung des Bruttos zum Vorjahr bei gleichen erfassten Monaten."
+        label="Jahresgehalt brutto ohne Bonus je Kalenderjahr, darauf der Bonus für dieses Jahr (ausgezahlt im Folgejahr); darüber die Veränderung ohne Bonus zum Vorjahr."
         points={chartPoints(
           years.map((r) => r.year),
-          (i) => (band(years[i]!.year) ?? 0) + band.bandwidth() / 2,
+          (i) => mid(years[i]!.year),
           [
-            { name: 'Brutto', values: years.map((r) => r.grossCents), color: 'var(--line-2)' },
-            { name: 'Netto', values: years.map((r) => r.netCents) },
+            { name: 'Ohne Bonus', values: years.map((r) => r.withoutBonusCents) },
+            {
+              name: 'Bonus für das Jahr',
+              values: years.map((r) => r.bonusForYearCents),
+              color: 'var(--line-2)',
+            },
+            { name: 'Mit Bonus', values: years.map((r) => r.withBonusCents) },
           ],
         )}
       >
@@ -196,47 +217,218 @@ export function PayrollYearBars({
           </g>
         ))}
         {years.map((r) => {
-          const mid = (band(r.year) ?? 0) + band.bandwidth() / 2;
+          const x = mid(r.year) - bar / 2;
+          const top = r.withBonusCents ?? r.withoutBonusCents;
           return (
             <g key={r.year}>
               <rect
-                x={mid - bar}
+                x={x}
                 width={bar}
-                y={y(r.grossCents)}
-                height={Math.max(1, bottom - y(r.grossCents))}
-                className="pp-bar-gross"
-              >
-                <title>
-                  {r.year} Brutto: {eur(r.grossCents)}
-                </title>
-              </rect>
-              <rect
-                x={mid}
-                width={bar}
-                y={y(r.netCents)}
-                height={Math.max(1, bottom - y(r.netCents))}
+                y={y(r.withoutBonusCents)}
+                height={Math.max(1, bottom - y(r.withoutBonusCents))}
                 className="pp-bar-net"
               >
                 <title>
-                  {r.year} Netto: {eur(r.netCents)}
+                  {r.year} ohne Bonus: {eur(r.withoutBonusCents)}
                 </title>
               </rect>
-              {r.changeRatio !== null && (
-                <text x={mid} y={y(r.grossCents) - 6} textAnchor="middle">
-                  {pct(r.changeRatio)}
+              {r.bonusForYearCents !== null && r.bonusForYearCents > 0 && (
+                <rect
+                  x={x}
+                  width={bar}
+                  y={y(top)}
+                  height={Math.max(1, y(r.withoutBonusCents) - y(top))}
+                  className="pp-bar-gross"
+                >
+                  <title>
+                    Bonus für {r.year}: {eur(r.bonusForYearCents)}
+                  </title>
+                </rect>
+              )}
+              {r.withoutBonusChange && (
+                <text x={mid(r.year)} y={y(top) - 6} textAnchor="middle">
+                  {pct(r.withoutBonusChange.ratio)}
                 </text>
               )}
-              <text x={mid} y={height - 22} textAnchor="middle">
+              <text x={mid(r.year)} y={height - 22} textAnchor="middle">
                 {r.year}
               </text>
               {r.months < 12 && (
-                <text x={mid} y={height - 8} textAnchor="middle">
+                <text x={mid(r.year)} y={height - 8} textAnchor="middle">
                   {r.months} Mon.
                 </text>
               )}
             </g>
           );
         })}
+      </ChartSvg>
+    </div>
+  );
+}
+
+/** Year-on-year change in percent, without bonus (ink) and with bonus (pale), signed. */
+export function SalaryGrowthBars({
+  years,
+  height = 220,
+}: {
+  years: readonly DevYear[];
+  height?: number;
+}) {
+  const shown = years.filter((r) => r.withoutBonusChange || r.withBonusChange);
+  const left = 56,
+    bottom = height - 28;
+  const { ref, width, band, mid } = useYearBand(shown, left);
+  const ratios = shown.flatMap((r) =>
+    [r.withoutBonusChange?.ratio, r.withBonusChange?.ratio].filter(
+      (v): v is number => v !== undefined,
+    ),
+  );
+  const y = scaleLinear()
+    .domain([Math.min(0, ...ratios), Math.max(0.01, ...ratios)])
+    .nice()
+    .range([bottom, 16]);
+  const bar = Math.min(24, band.bandwidth() / 2);
+  const rect = (ratio: number, x: number, cls: string, title: string) => (
+    <rect
+      x={x}
+      width={bar}
+      y={Math.min(y(0), y(ratio))}
+      height={Math.max(1, Math.abs(y(ratio) - y(0)))}
+      className={cls}
+    >
+      <title>{title}</title>
+    </rect>
+  );
+  if (!shown.length) return null;
+  return (
+    <div ref={ref}>
+      <ChartSvg
+        className="pp-chart pp-year-bars"
+        width={width}
+        height={height}
+        label="Veränderung des Jahresgehalts zum Vorjahr in Prozent, ohne und mit Bonus; nur zwischen zwei vollständigen Jahren."
+        points={chartPoints(
+          shown.map((r) => r.year),
+          (i) => mid(shown[i]!.year),
+          [
+            {
+              name: 'Ohne Bonus',
+              values: shown.map((r) => r.withoutBonusChange?.ratio ?? null),
+              format: pct,
+            },
+            {
+              name: 'Mit Bonus',
+              values: shown.map((r) => r.withBonusChange?.ratio ?? null),
+              format: pct,
+              color: 'var(--line-2)',
+            },
+          ],
+        )}
+      >
+        {y.ticks(4).map((t) => (
+          <g key={t}>
+            <line x1={left} x2={width - 12} y1={y(t)} y2={y(t)} className="pp-grid" />
+            <text x={left - 8} y={y(t) + 4} textAnchor="end">
+              {pct(t)}
+            </text>
+          </g>
+        ))}
+        {shown.map((r) => (
+          <g key={r.year}>
+            {r.withoutBonusChange &&
+              rect(
+                r.withoutBonusChange.ratio,
+                mid(r.year) - bar,
+                'pp-bar-net',
+                `${r.year} ohne Bonus: ${pct(r.withoutBonusChange.ratio)}`,
+              )}
+            {r.withBonusChange &&
+              rect(
+                r.withBonusChange.ratio,
+                mid(r.year),
+                'pp-bar-gross',
+                `${r.year} mit Bonus: ${pct(r.withBonusChange.ratio)}`,
+              )}
+            <text x={mid(r.year)} y={height - 8} textAnchor="middle">
+              {r.year}
+            </text>
+          </g>
+        ))}
+      </ChartSvg>
+    </div>
+  );
+}
+
+/** Average net per recorded month of each year, with a dashed least-squares trend. */
+export function AverageNetLine({
+  years,
+  height = 220,
+}: {
+  years: readonly DevYear[];
+  height?: number;
+}) {
+  useAmountPrivacy();
+  const left = 64,
+    bottom = height - 28;
+  const { ref, width, mid } = useYearBand(years, left);
+  const values = years.map((r) => r.averageNetMonthCents);
+  const y = scaleLinear()
+    .domain([0, Math.max(1, ...values)])
+    .nice()
+    .range([bottom, 16]);
+  const n = values.length,
+    mx = (n - 1) / 2,
+    my = values.reduce((a, b) => a + b, 0) / Math.max(1, n);
+  const slope =
+    n > 1
+      ? values.reduce((a, v, i) => a + (i - mx) * (v - my), 0) /
+        values.reduce((a, _v, i) => a + (i - mx) ** 2, 0)
+      : 0;
+  const path = line<number>()
+    .x((_v, i) => mid(years[i]!.year))
+    .y((v) => y(v));
+  return (
+    <div ref={ref}>
+      <ChartSvg
+        className="pp-chart pp-years"
+        width={width}
+        height={height}
+        label="Durchschnittliche Netto-Auszahlung je erfasstem Monat und Jahr, mit gestrichelter Trendlinie."
+        points={chartPoints(
+          years.map((r) => r.year),
+          (i) => mid(years[i]!.year),
+          [{ name: 'Ø Netto je Monat', values }],
+        )}
+      >
+        {y.ticks(4).map((t) => (
+          <g key={t}>
+            <line x1={left} x2={width - 12} y1={y(t)} y2={y(t)} className="pp-grid" />
+            <text x={left - 8} y={y(t) + 4} textAnchor="end">
+              {axis(t)}
+            </text>
+          </g>
+        ))}
+        <g className="pp-year pp-year-0">
+          {n > 1 && (
+            <path
+              className="pp-trend"
+              d={path(values.map((_v, i) => my + slope * (i - mx))) ?? ''}
+            />
+          )}
+          <path d={path(values) ?? ''} />
+          {values.map((v, i) => (
+            <circle key={i} cx={mid(years[i]!.year)} cy={y(v)} r={3}>
+              <title>
+                {years[i]!.year}: {eur(v)}
+              </title>
+            </circle>
+          ))}
+        </g>
+        {years.map((r) => (
+          <text key={r.year} x={mid(r.year)} y={height - 8} textAnchor="middle">
+            {r.year}
+          </text>
+        ))}
       </ChartSvg>
     </div>
   );

@@ -19,7 +19,9 @@ import { PayrollNetComposition } from './payroll-net-composition';
 import { PayrollDevelopment } from './payroll-development';
 import { PayrollProjectChart } from './payroll-project-chart';
 import {
-  PayrollYearBars,
+  AverageNetLine,
+  SalaryDevelopmentBars,
+  SalaryGrowthBars,
   PayrollYearLines,
   payoutYearSeries,
   rollingYearSeries,
@@ -449,6 +451,72 @@ export function PayrollReport({
                   </p>
                 </section>
               </ReportBodyDisclosure>
+              {data.salaryYears.length > 0 && (
+                <ReportBodyDisclosure
+                  id="payroll-bonus-development"
+                  label="Gehaltsentwicklung mit und ohne Bonus"
+                  defaultOpen
+                >
+                  <section className="mr-card mr-wide">
+                    <h2>Gehaltsentwicklung mit und ohne Bonus</h2>
+                    <SalaryDevelopmentBars years={data.salaryYears} />
+                    <h3>Zuwachs zum Vorjahr</h3>
+                    <SalaryGrowthBars years={data.salaryYears} />
+                    <h3>Ø Netto je Monat</h3>
+                    <AverageNetLine years={data.salaryYears} />
+                    <ReportTable
+                      caption="Jahresgehalt mit und ohne Bonus"
+                      regionLabel="Jahresgehalt mit und ohne Bonus"
+                      className="rtable"
+                    >
+                      <thead>
+                        <tr>
+                          <th>Jahr</th>
+                          <th className="n">Ohne Bonus</th>
+                          <th className="n">Bonus für das Jahr</th>
+                          <th className="n">Im Jahr ausgezahlter Bonus</th>
+                          <th className="n">Mit Bonus</th>
+                          <th className="n">Ø Netto je Monat</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[...data.salaryYears].reverse().map((r) => (
+                          <tr key={r.year}>
+                            <th scope="row">
+                              {r.year}
+                              {r.months < 12 && <small>{r.months} Monate erfasst</small>}
+                            </th>
+                            <td className="n">
+                              {eur(r.withoutBonusCents)}
+                              {r.withoutBonusChange && (
+                                <small>{eur(r.withoutBonusChange.cents, { sign: true })}</small>
+                              )}
+                            </td>
+                            <td className="n">
+                              {r.bonusForYearCents === null ? 'offen' : eur(r.bonusForYearCents)}
+                            </td>
+                            <td className="n">{eur(r.bonusPaidCents)}</td>
+                            <td className="n">
+                              {r.withBonusCents === null ? '–' : eur(r.withBonusCents)}
+                              {r.withBonusChange && (
+                                <small>{eur(r.withBonusChange.cents, { sign: true })}</small>
+                              )}
+                            </td>
+                            <td className="n">{eur(r.averageNetMonthCents)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </ReportTable>
+                    <p className="vnote">
+                      Tusche: ohne Bonus · blass: Bonus für das Jahr bzw. Zuwachs mit Bonus. Brutto
+                      je Kalenderjahr ohne Telearbeit, Fahrgeld und Reisespesen. Der Bonus zählt für
+                      das Jahr, das in der Lohnart steht („Bonus 2025“), auch wenn er im Folgejahr
+                      ausgezahlt wird; ohne Jahresangabe für das Vorjahr der Auszahlung.
+                      Veränderungen nur zwischen zwei vollständigen Jahren.
+                    </p>
+                  </section>
+                </ReportBodyDisclosure>
+              )}
               <ReportBodyDisclosure id="payroll-months" label="Auszahlung je Monat und Jahr">
                 <section className="mr-card mr-wide">
                   <h2>Auszahlung je Monat und Jahr</h2>
@@ -509,7 +577,6 @@ export function PayrollReport({
               >
                 <section className="mr-card mr-wide">
                   <h2>Jahresgehälter</h2>
-                  {data.years.length > 0 && <PayrollYearBars years={data.years} />}
                   <ReportTable
                     caption="Jahresgehälter und Vorjahresvergleich"
                     regionLabel="Jahresgehälter und Vorjahresvergleich"

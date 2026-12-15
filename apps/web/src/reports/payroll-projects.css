@@ -119,6 +119,9 @@
 .pp-bar-net {
   fill: var(--line);
 }
+.pp-year .pp-trend {
+  stroke-dasharray: 4 3;
+}
 .pp-positive {
   fill: var(--plus-ink);
   stroke: var(--line);
