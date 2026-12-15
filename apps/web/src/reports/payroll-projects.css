@@ -95,6 +95,33 @@
 .pp-dot {
   fill: var(--line);
 }
+/* Year comparison: the newest year strongest, older years recede (direct year labels name them). */
+.pp-year path {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: var(--stroke-hairline);
+}
+.pp-year circle {
+  fill: var(--line);
+}
+.pp-year-1 {
+  opacity: 0.7;
+}
+.pp-year-2 {
+  opacity: 0.45;
+}
+.pp-year-3 {
+  opacity: 0.3;
+}
+.pp-bar-gross {
+  fill: var(--line-2);
+}
+.pp-bar-net {
+  fill: var(--line);
+}
+.pp-year .pp-trend {
+  stroke-dasharray: 4 3;
+}
 .pp-positive {
   fill: var(--plus-ink);
   stroke: var(--line);

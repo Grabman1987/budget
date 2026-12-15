@@ -1,6 +1,7 @@
 import {
   isCalendarRange,
   payrollReport,
+  bonusSalaryYears,
   payrollSource,
   payrollCompositionFacts,
   payrollPayoutDifference,
@@ -245,6 +246,7 @@ export function readPayroll(db: Executor, month: string, today: string) {
     .map((b) => ({ ...b, amountCents: salaryAmounts.get(b.id)! }));
   return {
     ...payrollReport(slips, month, new Map(), payrollCompositionFacts(salarySlips, rules)),
+    salaryYears: bonusSalaryYears(slips),
     sources,
     captured: slips,
     links,

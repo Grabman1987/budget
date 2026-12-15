@@ -18,6 +18,7 @@
  */
 import { addMonths, monthsBetween } from '../date';
 import { payrollTotals } from '../reports/payroll-projects';
+import { isSalaryAllowanceLabel } from '../reports/wage-label-rules';
 import { classifyWageLine, ownerRule } from './classify';
 import { changeBp } from './math';
 import {
@@ -33,7 +34,8 @@ import {
 /**
  * `unmapped`: a compensation line without component (counted in `paid.unmapped`).
  * `mapping_conflict`: a reimbursement line the owner mapped to pay; never pay (counted in
- * `paid.unmapped`, the month is not comparable).
+ * `paid.unmapped`, the month is not comparable). Salary allowances (Telearbeit, Fahrgeld) are the
+ * exception: they count as salary (owner decision 2026-11-16), so their pay mapping applies.
  * `unknown_line` / `memo_line`: lines the parser could not place or memo lines, listed with their
  * printed amount for review; they are no compensation and are not counted as such (an unknown
  * line inside the gross shows up as `paid.unreconciled`).
@@ -209,8 +211,12 @@ export function payslipComponents(
     if (component === 'none') continue;
     if (line.section === 'reimbursement') reimbursementLines += line.amountCents;
     else compensation += line.amountCents;
-    // A reimbursement line is never pay: an owner mapping to a pay component is a conflict.
-    const conflict = line.section === 'reimbursement' && component !== 'reimbursement';
+    // A reimbursement line is never pay: an owner mapping to a pay component is a conflict,
+    // except for salary allowances (Telearbeit, Fahrgeld), which count as salary (2026-11-16).
+    const conflict =
+      line.section === 'reimbursement' &&
+      component !== 'reimbursement' &&
+      !isSalaryAllowanceLabel(line.label);
     if (component === 'unmapped' || conflict) {
       paid.unmapped += line.amountCents;
       issues.add('unmapped');

@@ -1644,13 +1644,14 @@ describe('third money review of PR #1082: two layers, literal cases, invariants'
     expect(paidTotal(m!.paid)).toBe(300_000);
   });
 
-  it('sixth review major 2: a reimbursement line mapped to pay never enters development', () => {
+  it('sixth review major 2: a travel reimbursement mapped to pay never enters development', () => {
     const owner: WageComponentRule[] = [
       ...rules,
-      { employerContactId: null, wageCode: '1260', labelNorm: null, component: 'base' },
+      { employerContactId: null, wageCode: '599', labelNorm: null, component: 'base' },
     ];
+    const travel: Extra = { ...reimbursement(2_500), code: '599', label: 'Auszahlung Reisespesen' };
     const [m] = salaryMonthlySeries({
-      payslips: [slip('2030-01', 300_000, [reimbursement(2_500)])],
+      payslips: [slip('2030-01', 300_000, [travel])],
       rules: owner,
     });
     expect(m).toMatchObject({
@@ -1662,13 +1663,30 @@ describe('third money review of PR #1082: two layers, literal cases, invariants'
     expect(m!.unmapped).toEqual([
       {
         payslipId: 'p-2030-01',
-        code: '1260',
-        label: 'Telearbeit',
+        code: '599',
+        label: 'Auszahlung Reisespesen',
         amountCents: 2_500,
         reason: 'mapping_conflict',
       },
     ]);
     expect(paidTotal(m!.paid)).toBe(302_500);
+  });
+
+  it('a salary allowance (Telearbeit, Fahrgeld) mapped to pay counts as salary (owner 2026-11-16)', () => {
+    const owner: WageComponentRule[] = [
+      ...rules,
+      { employerContactId: null, wageCode: '1260', labelNorm: null, component: 'variable' },
+    ];
+    const [m] = salaryMonthlySeries({
+      payslips: [slip('2030-01', 300_000, [reimbursement(2_500)])],
+      rules: owner,
+    });
+    expect(m).toMatchObject({
+      issues: [],
+      paid: { base: 300_000, variable: 2_500, reimbursement: 0, unmapped: 0, unreconciled: 0 },
+      developmentCents: 302_500,
+    });
+    expect(m!.unmapped).toEqual([]);
   });
 
   it('a legacy 13th/14th payslip with a legacy earning line: paid only, anchored on payrollTotals', () => {

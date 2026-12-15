@@ -746,3 +746,16 @@ Status: implemented for review; CI and owner acceptance pending. Other reports i
 - **Ergänzung Blueprint-Kennzahl (#1440):** live (Nutzerabnahme offen). Die Hauptkennzahl jedes Berichts steht links mit der Beschriftung darüber statt rechts mit der Beschriftung darunter; „Teilzeitraum“ und „Bewertung teilweise geschätzt“ stehen in der Zeile unter der Zahl. Zahlen unverändert.
 
 - **Ergänzung Blueprint-Tabellenköpfe und Zeitraum (#1441):** live (Nutzerabnahme offen). Alle Tabellenköpfe in den Berichten haben dieselbe Form: kleine technische Beschriftung in Großbuchstaben (vorher 14 verschiedene Größen, Gewichte und Schreibweisen). Die Zeitraum-Segmente `1M 3M YTD 1J 3J Alles` haben dieselbe Breite wie die übrigen Umschalter, die Pfeile daneben sind gleich groß wie beim Monatsschritt, und Datenbasis bzw. Auswahlfeld stehen bündig unter dem Titel, wenn ein Bericht keine Zeitraumsteuerung hat. Zahlen, Zeiträume und Filter unverändert.
+
+## Gehalt: Entwicklung mit und ohne Bonus, Jahresverläufe
+
+Als Nutzer will ich im Gehaltsbericht sehen, wie sich mein Gehalt von Jahr zu Jahr mit und ohne Bonus entwickelt, wie viel Bonus ich für ein Jahr bekommen habe und wie sich die Monatsauszahlungen im Jahresvergleich verhalten.
+
+- **Ablauf:**
+  1. „Gehaltsentwicklung mit und ohne Bonus“ (offen): Balken je Kalenderjahr mit dem Brutto ohne Bonus, darauf der Bonus für dieses Jahr; darüber die Veränderung ohne Bonus zum Vorjahr.
+  2. „Zuwachs zum Vorjahr“: Veränderung in Prozent ohne und mit Bonus, nur zwischen zwei vollständigen Jahren.
+  3. „Ø Netto je Monat“: durchschnittliche Netto-Auszahlung je erfasstem Monat und Jahr mit gestrichelter Trendlinie.
+  4. Tabelle: ohne Bonus (mit Veränderung), Bonus für das Jahr („offen“, solange er nicht ausgezahlt ist), im Jahr ausgezahlter Bonus, mit Bonus (mit Veränderung), Ø Netto je Monat.
+  5. „Auszahlung je Monat und Jahr“ zeigt über der Tabelle eine Linie je Kalenderjahr und darunter den Durchschnitt der letzten sechs erfassten Monate.
+- **Regeln:** Ein Bonus zählt für das Jahr in seiner Bezeichnung („Mitarbeiterbonus 2024“, „Bonus 2025“), ohne Jahresangabe für das Vorjahr der Auszahlung. Telearbeit und Fahrgeld zählen als Gehalt, wenn sie so zugeordnet sind, und stehen nicht mehr unter „nicht zugeordnet“; nur der Vergleich mit und ohne Bonus rechnet brutto ohne Telearbeit, Fahrgeld und Reisespesen (wie in der Gehaltsübersicht). Reine Anzeige aus erfassten Zetteln, keine Hochrechnung.
+- **Status:** live (Nutzerabnahme offen)

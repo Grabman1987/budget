@@ -230,7 +230,12 @@ test('854 payroll: recorded cents, recent curve, complete history, selected slip
     'Sonderzahlung · Bonus',
     'Summe',
   ]);
-  await expect(page.locator('[data-r8-detail][open]')).toHaveCount(0);
+  // Only the salary development with and without bonus starts open; all other details stay closed.
+  await expect(page.locator('[data-r8-detail][open]')).toHaveCount(1);
+  await expect(page.locator('[data-r8-detail="payroll-bonus-development"]')).toHaveAttribute(
+    'open',
+    '',
+  );
   const folder = 'docs/evidence/redesign-reports-20261103-a';
   for (const view of ['main', 'history'] as const) {
     if (view === 'history') {
