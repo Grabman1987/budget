@@ -29,7 +29,14 @@ import { readQuery } from './http';
 
 /** Read-only development on the stored wage amounts and the existing price series. */
 export function readSalaryDevelopment(db: Db, throughMonth: string, today: string) {
-  const payslips = listSalaryPayslips(db, 'payout').filter((p) => p.month <= throughMonth);
+  const recorded = listSalaryPayslips(db, 'payout').filter((p) => p.month <= throughMonth);
+  // Older years can be recorded as totals without wage lines (taken over from a spreadsheet).
+  // Components start with the first slip that has wage lines; later gaps stay visible.
+  const firstRead = recorded
+    .filter((p) => p.wage)
+    .map((p) => p.month)
+    .sort()[0];
+  const payslips = firstRead ? recorded.filter((p) => p.month >= firstRead) : recorded;
   const rules = wageComponentRules(db);
   const months = salaryMonthlySeries({ payslips, rules, to: throughMonth });
   const baseLevels = baseSalaryValues(months);

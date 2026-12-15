@@ -753,9 +753,9 @@ Als Nutzer will ich im Gehaltsbericht sehen, wie sich mein Gehalt von Jahr zu Ja
 
 - **Ablauf:**
   1. „Gehaltsentwicklung mit und ohne Bonus“ (offen): Balken je Kalenderjahr mit dem Brutto ohne Bonus, darauf der Bonus für dieses Jahr; darüber die Veränderung ohne Bonus zum Vorjahr.
-  2. „Zuwachs zum Vorjahr“: Veränderung in Prozent ohne und mit Bonus, nur zwischen zwei vollständigen Jahren.
+  2. „Zuwachs zum Vorjahr“: Veränderung in Prozent ohne und mit Bonus, nur zwischen zwei Jahren, in denen Jänner und Dezember erfasst sind (ein Monat ohne Zettel dazwischen, etwa beim Jobwechsel, verhindert den Vergleich nicht).
   3. „Ø Netto je Monat“: durchschnittliche Netto-Auszahlung je erfasstem Monat und Jahr mit gestrichelter Trendlinie.
-  4. Tabelle: ohne Bonus (mit Veränderung), Bonus für das Jahr („offen“, solange er nicht ausgezahlt ist), im Jahr ausgezahlter Bonus, mit Bonus (mit Veränderung), Ø Netto je Monat.
-  5. „Auszahlung je Monat und Jahr“ zeigt über der Tabelle eine Linie je Kalenderjahr und darunter den Durchschnitt der letzten sechs erfassten Monate.
-- **Regeln:** Ein Bonus zählt für das Jahr in seiner Bezeichnung („Mitarbeiterbonus 2024“, „Bonus 2025“), ohne Jahresangabe für das Vorjahr der Auszahlung. Telearbeit und Fahrgeld zählen als Gehalt, wenn sie so zugeordnet sind, und stehen nicht mehr unter „nicht zugeordnet“; nur der Vergleich mit und ohne Bonus rechnet brutto ohne Telearbeit, Fahrgeld und Reisespesen (wie in der Gehaltsübersicht). Reine Anzeige aus erfassten Zetteln, keine Hochrechnung.
+  4. Tabelle: ohne Bonus (mit Veränderung), Bonus für das Jahr („offen“ im letzten Jahr, solange er nicht ausgezahlt ist; „–“ in Jahren ohne Bonus), im Jahr ausgezahlter Bonus, mit Bonus (mit Veränderung), Ø Netto je Monat.
+  5. „Auszahlung je Monat und Jahr“ zeigt über der Tabelle (alle Jahre) eine Linie je Kalenderjahr für höchstens die letzten fünf Jahre und darunter den Durchschnitt der letzten sechs erfassten Monate.
+- **Regeln:** Ein Bonus zählt für das Jahr in seiner Bezeichnung („Mitarbeiterbonus 2024“, „Bonus 2025“), ohne Jahresangabe für das Vorjahr der Auszahlung. Telearbeit und Fahrgeld zählen als Gehalt, wenn sie so zugeordnet sind, und stehen nicht mehr unter „nicht zugeordnet“; nur der Vergleich mit und ohne Bonus rechnet brutto ohne Telearbeit, Fahrgeld und Reisespesen (wie in der Gehaltsübersicht). Reine Anzeige aus erfassten Zetteln, keine Hochrechnung. Ältere Jahre können als Monatssummen ohne Lohnzeilen erfasst sein; die Auswertung nach Lohnarten beginnt beim ersten Zettel mit gelesenen Lohnzeilen.
 - **Status:** live (Nutzerabnahme offen)
