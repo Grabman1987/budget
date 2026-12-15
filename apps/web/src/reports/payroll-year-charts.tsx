@@ -163,7 +163,10 @@ function useYearBand(years: readonly DevYear[], left: number) {
     .paddingInner(0.3)
     .paddingOuter(0.15);
   const mid = (year: string) => (band(year) ?? 0) + band.bandwidth() / 2;
-  return { ref, width, band, mid };
+  // Many years on a phone: two-digit years, and the change only where its label fits.
+  const yearLabel = (year: string) => (band.step() < 32 ? `’${year.slice(2)}` : year);
+  const roomForChange = band.step() >= 44;
+  return { ref, width, band, mid, yearLabel, roomForChange };
 }
 
 /**
@@ -180,7 +183,7 @@ export function SalaryDevelopmentBars({
   useAmountPrivacy();
   const left = 64,
     bottom = height - 40;
-  const { ref, width, band, mid } = useYearBand(years, left);
+  const { ref, width, band, mid, yearLabel, roomForChange } = useYearBand(years, left);
   const y = scaleLinear()
     // Headroom for the change label above the tallest bar.
     .domain([0, Math.max(1, ...years.map((r) => r.withBonusCents ?? r.withoutBonusCents)) * 1.08])
@@ -245,13 +248,13 @@ export function SalaryDevelopmentBars({
                   </title>
                 </rect>
               )}
-              {r.withoutBonusChange && (
+              {roomForChange && r.withoutBonusChange && (
                 <text x={mid(r.year)} y={y(top) - 6} textAnchor="middle">
                   {pct(r.withoutBonusChange.ratio)}
                 </text>
               )}
               <text x={mid(r.year)} y={height - 22} textAnchor="middle">
-                {r.year}
+                {yearLabel(r.year)}
               </text>
               {r.months < 12 && (
                 <text x={mid(r.year)} y={height - 8} textAnchor="middle">
@@ -277,7 +280,7 @@ export function SalaryGrowthBars({
   const shown = years.filter((r) => r.withoutBonusChange || r.withBonusChange);
   const left = 56,
     bottom = height - 28;
-  const { ref, width, band, mid } = useYearBand(shown, left);
+  const { ref, width, band, mid, yearLabel } = useYearBand(shown, left);
   const ratios = shown.flatMap((r) =>
     [r.withoutBonusChange?.ratio, r.withBonusChange?.ratio].filter(
       (v): v is number => v !== undefined,
@@ -306,7 +309,7 @@ export function SalaryGrowthBars({
         className="pp-chart pp-year-bars"
         width={width}
         height={height}
-        label="Veränderung des Jahresgehalts zum Vorjahr in Prozent, ohne und mit Bonus; nur zwischen zwei vollständigen Jahren."
+        label="Veränderung des Jahresgehalts zum Vorjahr in Prozent, ohne und mit Bonus; nur zwischen zwei Jahren mit Jänner und Dezember."
         points={chartPoints(
           shown.map((r) => r.year),
           (i) => mid(shown[i]!.year),
@@ -350,7 +353,7 @@ export function SalaryGrowthBars({
                 `${r.year} mit Bonus: ${pct(r.withBonusChange.ratio)}`,
               )}
             <text x={mid(r.year)} y={height - 8} textAnchor="middle">
-              {r.year}
+              {yearLabel(r.year)}
             </text>
           </g>
         ))}
@@ -370,7 +373,7 @@ export function AverageNetLine({
   useAmountPrivacy();
   const left = 64,
     bottom = height - 28;
-  const { ref, width, mid } = useYearBand(years, left);
+  const { ref, width, mid, yearLabel } = useYearBand(years, left);
   const values = years.map((r) => r.averageNetMonthCents);
   const y = scaleLinear()
     .domain([0, Math.max(1, ...values)])
@@ -426,7 +429,7 @@ export function AverageNetLine({
         </g>
         {years.map((r) => (
           <text key={r.year} x={mid(r.year)} y={height - 8} textAnchor="middle">
-            {r.year}
+            {yearLabel(r.year)}
           </text>
         ))}
       </ChartSvg>
