@@ -6,6 +6,8 @@ import {
   liquidityForecast,
   liquidityReport,
   horizonDays,
+  monthOf,
+  roundDivCents,
   plannedEventOccurrences,
   validFuturePreviewDays,
   type ForecastItem,
@@ -167,9 +169,13 @@ export function accountPreview(
       horizon: options.horizon,
       levers: options.levers,
     });
-    const variableMonthlyCents = forecastInputs(facts, asOf, {
-      byAccount: {},
-    }).variableMonthlyCents;
+    const variable = forecastInputs(facts, asOf, { byAccount: {} });
+    const until = Object.keys(variable.variableByMonth).filter((month) => month <= monthOf(to));
+    // Targets can change by month: the note names the average of the months shown.
+    const variableMonthlyCents = roundDivCents(
+      until.reduce((sum, month) => sum + variable.variableByMonth[month]!, 0),
+      until.length,
+    );
     const unassignedEventCount = facts.plannedEvents.filter(
       (e) =>
         e.enabled &&

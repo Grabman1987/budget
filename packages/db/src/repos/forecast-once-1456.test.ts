@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { budgetLiquidityForecast } from '@budget/domain';
 import { createTestDatabase, type OpenedDatabase } from '../client';
 import { booking, categoryTarget, expectedOccurrence } from '../schema';
 import { accountPreview } from './account-preview';
@@ -190,14 +191,14 @@ describe('variable spending next to dated payments', () => {
     for (const m of months) link(m, book(`${m}-20`, -10_000, 'essen'));
     // 400,00 € average, 100,00 € of it deducted by date.
     expect(inputs().variableMonthlyCents).toBe(30_000);
-    expect(inputs().variableBasis).toBe('average');
+    expect(inputs().variableBasis['2026-10']).toBe('average');
   });
 
   it('leaves it out of a monthly target and never turns negative', () => {
     club();
     target(40_000);
     expect(inputs().variableMonthlyCents).toBe(30_000);
-    expect(inputs().variableBasis).toBe('targets');
+    expect(inputs().variableBasis['2026-10']).toBe('targets');
     opened.db.update(categoryTarget).set({ amountCents: 5_000 }).run();
     expect(inputs().variableMonthlyCents).toBe(0);
   });
@@ -219,5 +220,99 @@ describe('variable spending next to dated payments', () => {
     club();
     opened.db.update(expectedOccurrence).set({ status: 'missed' }).run();
     expect(inputs().variableMonthlyCents).toBe(30_000);
+  });
+});
+
+describe('targets by month', () => {
+  beforeEach(() => {
+    accounts.update(opened.db, 'giro', { openingBalanceCents: 10_000_000 }, testCtx);
+    categories.update(opened.db, 'essen', { kind: 'variable' }, testCtx);
+    categories.update(opened.db, 'miete', { kind: 'fixed' }, testCtx);
+    categories.update(opened.db, 'reise', { kind: 'variable' }, testCtx);
+  });
+  const target = (
+    categoryId: string,
+    validFrom: string,
+    amountCents: number,
+    cycle: { everyMonths?: number; targetDate?: string } = {},
+  ) =>
+    createEntity(
+      opened.db,
+      categoryTarget,
+      {
+        id: `${categoryId}-${validFrom}`,
+        categoryId,
+        kind: 'monthly',
+        amountCents,
+        validFrom,
+        ...cycle,
+      },
+      testCtx,
+    );
+  /** Variable spending of the complete months after the current one. */
+  const months = () =>
+    Object.fromEntries(
+      budgetLiquidityForecast(inputs(), 365)
+        .months.slice(1, -1)
+        .map((m) => [m.month, -m.variableCents]),
+    );
+
+  it('uses a target from the month it starts, and the average before', () => {
+    for (const m of ['2026-07', '2026-08', '2026-09']) book(`${m}-05`, -30_000, 'essen');
+    target('essen', '2026-12', 50_000);
+    target('essen', '2027-02', 60_000);
+    expect(months()).toMatchObject({
+      '2026-11': 30_000,
+      '2026-12': 50_000,
+      '2027-01': 50_000,
+      '2027-02': 60_000,
+      '2027-09': 60_000,
+    });
+  });
+
+  it('counts a yearly target once, in its due month', () => {
+    target('essen', '2026-10', 20_000);
+    target('reise', '2026-10', 120_000, { everyMonths: 12, targetDate: '2027-03-15' });
+    const rows = months();
+    expect(rows['2027-03']).toBe(140_000);
+    expect(Object.values(rows).filter((cents) => cents !== 20_000)).toEqual([140_000]);
+  });
+
+  it('repeats a quarterly target and spreads one without a date', () => {
+    target('reise', '2026-10', 30_000, { everyMonths: 3, targetDate: '2026-11-01' });
+    expect(Object.entries(months()).flatMap(([m, cents]) => (cents ? [m] : []))).toEqual([
+      '2026-11',
+      '2027-02',
+      '2027-05',
+      '2027-08',
+    ]);
+    opened.db.update(categoryTarget).set({ targetDate: null }).run();
+    expect(new Set(Object.values(months()))).toEqual(new Set([10_000]));
+  });
+
+  it('does not count a yearly target next to its planned payment', () => {
+    payment('Kurs', '2027-03-15', 120_000, { categoryId: 'reise' });
+    target('reise', '2026-10', 120_000, { everyMonths: 12, targetDate: '2027-03-15' });
+    expect(new Set(Object.values(months()))).toEqual(new Set([0]));
+  });
+
+  it('shows the same balances on Heute, in the report and per account', () => {
+    book('2026-09-05', -30_000, 'essen');
+    target('essen', '2026-11', 50_000);
+    const report = liquidityReportView(opened.db, TODAY, { horizon: '12m', levers: [] });
+    expect(report.variable).toMatchObject({
+      basis: 'average',
+      monthlyCents: 10_000,
+      next: { month: '2026-11', basis: 'targets', monthlyCents: 50_000, varies: false },
+    });
+    const view = heute(opened.db, { today: TODAY });
+    expect(view.accountLiquidity).toEqual(report.accountLiquidity);
+    const days = budgetLiquidityForecast(inputs(), 35).days;
+    const last = days.at(-1)!;
+    expect(report.report!.points.find((p) => p.day === last.day)!.balanceCents).toBe(
+      last.balanceCents,
+    );
+    const household = report.accountLiquidity!.withExpectedInflows.household.days;
+    expect(household.find((d) => d.day === last.day)!.balanceCents).toBe(last.balanceCents);
   });
 });

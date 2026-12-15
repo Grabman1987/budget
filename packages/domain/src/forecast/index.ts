@@ -4,6 +4,7 @@ export {
   budgetLiquidityForecast,
   accountLiquidityForecast,
   lowPoint,
+  variablePeak,
   type ForecastDay,
   type ForecastDayItem,
   type ForecastItem,

@@ -1,7 +1,14 @@
 import { z } from 'zod';
 import { addDays, daysBetween, lastDayOfMonth, monthOf } from '../date';
 import { simulateLoan, type LoanMeasure } from '../debt/loan-plan';
-import { evenDaily, liquidityForecast, lowPoint, type ForecastItem } from '../forecast/liquidity';
+import {
+  evenDaily,
+  liquidityForecast,
+  lowPoint,
+  variableIn,
+  variablePeak,
+  type ForecastItem,
+} from '../forecast/liquidity';
 import { incomePauseAmount } from '../forecast/income-pause';
 import { shareOf } from '../schedule/occurrences';
 import { plannedEventOccurrences } from '../planned-events';
@@ -127,6 +134,12 @@ export const snapshotSchema = z
             openingDate: date,
             currency: z.literal('EUR'),
             variableMonthlyCents: cents.refine((n) => n >= 0).optional(),
+            variableByMonth: z
+              .record(
+                z.string().regex(/^\d{4}-\d{2}$/),
+                cents.refine((n) => n >= 0),
+              )
+              .optional(),
             paymentAccount: z.boolean().optional(),
           })
           .strict(),
@@ -422,6 +435,11 @@ function resolvedItems(input: Snapshot): z.infer<typeof itemSchema>[] {
   return items;
 }
 
+const variableOf = (a: Snapshot['accounts'][number]) => ({
+  variableMonthlyCents: a.variableMonthlyCents ?? 0,
+  variableByMonth: a.variableByMonth,
+});
+
 function project(input: Snapshot, horizon: Horizon, withoutExpected: boolean) {
   const days = daysBetween(input.asOf, horizon.through);
   const items = resolvedItems(input).filter((i) => !(withoutExpected && i.expected && i.cents > 0));
@@ -432,7 +450,7 @@ function project(input: Snapshot, horizon: Horizon, withoutExpected: boolean) {
   for (const account of input.accounts) {
     arithmeticBudget += absolute(account.balanceCents);
     arithmeticBudget +=
-      BigInt(account.variableMonthlyCents ?? 0) * BigInt(Math.ceil(days / 28) + 1);
+      BigInt(variablePeak(variableOf(account))) * BigInt(Math.ceil(days / 28) + 1);
   }
   for (const item of items) {
     if (item.day <= horizon.through) arithmeticBudget += absolute(item.cents);
@@ -449,7 +467,7 @@ function project(input: Snapshot, horizon: Horizon, withoutExpected: boolean) {
       startCents: a.balanceCents + dayZeroCents,
       days,
       items: accountItems satisfies ForecastItem[],
-      variablePerDay: evenDaily(() => a.variableMonthlyCents ?? 0),
+      variablePerDay: evenDaily(variableIn(variableOf(a))),
     });
     const series = forecast.days.map((d) => ({ day: d.day, cents: d.balanceCents }));
     if (series.some((d) => !Number.isSafeInteger(d.cents)))
