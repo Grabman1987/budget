@@ -12,6 +12,7 @@ import {
   matchOccurrences,
   unlinkOccurrence,
   upcoming,
+  updateExpectedPayment,
 } from './expected';
 import { heute } from './heute';
 import { liquidityReportView } from './liquidity-report';
@@ -294,6 +295,59 @@ describe('targets by month', () => {
     payment('Kurs', '2027-03-15', 120_000, { categoryId: 'reise' });
     target('reise', '2026-10', 120_000, { everyMonths: 12, targetDate: '2027-03-15' });
     expect(new Set(Object.values(months()))).toEqual(new Set([0]));
+  });
+
+  const spentOn = (until: string) =>
+    budgetLiquidityForecast(inputs(), 365)
+      .days.filter((d) => d.day <= until)
+      .reduce((sum, d) => sum + d.variableCents, 0);
+
+  it('deducts a yearly target whole on its day, also this month, and not once the day passed', () => {
+    target('reise', '2026-10', 120_000, { everyMonths: 12, targetDate: '2026-10-20' });
+    expect([spentOn('2026-10-19'), spentOn('2026-10-20'), spentOn('2027-10-09')]).toEqual([
+      0, 120_000, 120_000,
+    ]);
+    opened.db.update(categoryTarget).set({ targetDate: '2026-10-05' }).run();
+    expect([spentOn('2027-10-04'), spentOn('2027-10-05')]).toEqual([0, 120_000]);
+    opened.db.update(categoryTarget).set({ targetDate: '2026-03-31', everyMonths: 11 }).run();
+    expect([spentOn('2027-02-27'), spentOn('2027-02-28')]).toEqual([0, 120_000]);
+  });
+
+  it('is not lowered by a payment that ends before the target starts', () => {
+    payment('Kurs', '2026-10-20', 12_000, { categoryId: 'essen', start: '2026-10-01' });
+    updateExpectedPayment(opened.db, 'Kurs', { endDate: '2027-01-31' }, testCtx, TODAY);
+    target('essen', '2026-12', 50_000);
+    expect(months()).toMatchObject({
+      '2026-12': 38_000,
+      '2027-01': 38_000,
+      '2027-02': 50_000,
+      '2027-09': 50_000,
+    });
+  });
+
+  it('spreads a quarterly payment and nets a single one only inside its cycle', () => {
+    createExpectedPayment(
+      opened.db,
+      {
+        id: 'q',
+        name: 'q',
+        accountId: 'giro',
+        categoryId: 'essen',
+        kind: 'outflow',
+        rhythm: 'quarterly',
+        dueDay: 15,
+        dueMonth: 11,
+        startDate: '2026-10-01',
+      },
+      { validFrom: '2026-10-01', amountCents: 30_000 },
+      testCtx,
+      TODAY,
+    );
+    target('essen', '2026-10', 40_000);
+    expect(new Set(Object.values(months()))).toEqual(new Set([30_000]));
+    payment('Kurs', '2027-02-15', 50_000, { categoryId: 'reise' });
+    target('reise', '2026-10', 120_000, { everyMonths: 12, targetDate: '2027-03-15' });
+    expect(months()).toMatchObject({ '2027-02': 30_000, '2027-03': 100_000 });
   });
 
   it('shows the same balances on Heute, in the report and per account', () => {

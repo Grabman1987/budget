@@ -573,6 +573,7 @@ export function forecastInputs(
   through: string;
   cashAccounts: FreeAccount[];
   variableByMonth: Record<string, number>;
+  variableByDay: Record<string, number>;
   /** Per month: the monthly targets in force, or the average of the last three full months. */
   variableBasis: Record<string, 'targets' | 'average'>;
   openOutflows: OpenOutflow[];
@@ -887,22 +888,69 @@ export function forecastInputs(
   const datedAhead = scheduledItems.filter(
     (o) => o.onBudget && o.category?.kind === 'variable' && o.cents < 0,
   );
-  // One year from today without its last day: a monthly payment due today counts twelve times.
-  const datedYear = (categoryId: string) =>
-    datedAhead
-      .filter((o) => o.category!.id === categoryId && o.dueDate >= asOf && o.dueDate < to)
-      .reduce((sum, o) => sum - o.cents, 0);
+  const datedPayments = [...new Set(datedAhead.map((o) => o.payment))].map((payment) => {
+    const dates = datedAhead.filter((o) => o.payment === payment);
+    return { payment, dates, categoryId: dates[0]!.category!.id };
+  });
+  /** What dated payments take from a target of `cycle` months that applies in `month`. */
+  const datedShare = (categoryId: string, month: string, cycle = 1) => {
+    let twelfths = 0;
+    for (const { payment, dates } of datedPayments.filter((p) => p.categoryId === categoryId)) {
+      const ended = payment.endDate !== null && payment.endDate <= to;
+      const [first, last] = [monthOf(dates[0]!.dueDate), monthOf(dates.at(-1)!.dueDate)];
+      if (ended && dates.length === 1) {
+        if (first <= month && first > addMonths(month, -cycle)) twelfths -= dates[0]!.cents * 12;
+        continue;
+      }
+      const every = { weekly: 1, monthly: 1, quarterly: 3, semiannual: 6, yearly: 12 }[
+        payment.rhythm
+      ];
+      // This month's date can be over already: the payment still belongs to the month.
+      const starts = addMonths(first, -every);
+      if (month < starts || (month === starts && month !== cur) || (ended && month > last))
+        continue;
+      const next = dates.find((o) => monthOf(o.dueDate) >= month) ?? dates.at(-1)!;
+      let cents = next.cents;
+      if (payment.rhythm === 'weekly') {
+        // A whole month: this one and the last one are cut off by the forecast.
+        const whole =
+          month === cur
+            ? addMonths(cur, 1)
+            : month >= monthOf(to)
+              ? addMonths(monthOf(to), -1)
+              : month;
+        cents = dates
+          .filter((o) => monthOf(o.dueDate) === (ended && whole > last ? month : whole))
+          .reduce((sum, o) => sum + o.cents, 0);
+      }
+      twelfths -= cents * cycle * (12 / every);
+    }
+    return roundDivCents(twelfths, 12);
+  };
+  const variableByDay: Record<string, number> = {};
+  /** The monthly rate; a target with a due date is spent whole on that day instead (#1456). */
   const plannedRate = (month: string, targets: ReturnType<typeof targetsIn>) =>
     targets.reduce((sum, t) => {
-      const dated = datedYear(t.id);
-      // With a due date the whole amount falls into every n-th month from there (#1456).
-      if (t.everyMonths > 1 && t.targetDate) {
-        const due = monthOf(t.targetDate);
-        if (month < due || (monthsBetween(due, month).length - 1) % t.everyMonths !== 0) return sum;
-        return sum + Math.max(0, t.amountCents - roundDivCents(dated * t.everyMonths, 12));
+      if (t.everyMonths === 1 || !t.targetDate) {
+        const share = roundDivCents(t.amountCents, t.everyMonths);
+        return sum + Math.max(0, share - datedShare(t.id, month));
       }
-      const share = Math.ceil(t.amountCents / t.everyMonths);
-      return sum + Math.max(0, share - roundDivCents(dated, 12));
+      const due = monthOf(t.targetDate);
+      if (month < due || (monthsBetween(due, month).length - 1) % t.everyMonths !== 0) return sum;
+      const end = lastDayOfMonth(month);
+      const day = [`${month}-${t.targetDate.slice(8)}`, end].sort()[0]!;
+      if (day <= asOf) return sum;
+      // Already spent this month: only the rest is still to come.
+      const paid =
+        month === cur
+          ? Math.max(
+              0,
+              spent(f, cur, (c) => c.id === t.id),
+            )
+          : 0;
+      const open = t.amountCents - paid - datedShare(t.id, month, t.everyMonths);
+      if (open > 0) variableByDay[day] = (variableByDay[day] ?? 0) + open;
+      return sum;
     }, 0);
   const averageRate = () => {
     const monthly = last3.map((m) => spent(f, m, (c) => c.kind === 'variable'));
@@ -1037,6 +1085,7 @@ export function forecastInputs(
       dayZeroItems: accountDayZeroItems,
       variableMonthlyCents,
       variableByMonth,
+      variableByDay,
     },
     accountItems: [...accountDayZeroItems, ...items],
     cashAccounts,
@@ -1052,10 +1101,20 @@ export function forecastInputs(
     items: items.filter((item) => item.source.kind !== 'booking'),
     variableMonthlyCents,
     variableByMonth,
+    variableByDay,
     variableBasis,
     lastResortCents: overdraftLastResort(cashAccounts),
   };
 }
+
+/** Planned variable spending of a month: its rate and the targets that fall due in it. */
+export const variableOfMonth = (
+  v: Pick<ReturnType<typeof forecastInputs>, 'variableByMonth' | 'variableByDay'>,
+  month: string,
+): number =>
+  Object.entries(v.variableByDay)
+    .filter(([day]) => monthOf(day) === month)
+    .reduce((sum, [, cents]) => sum + cents, v.variableByMonth[month]!);
 
 /** R16 alone needs the selected Anlagebasis, not valuations of unrelated accounts. */
 export function freedomRuleInput(
