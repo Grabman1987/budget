@@ -22,7 +22,7 @@ Die Status stammen aus `docs/FEATURES.md`, `docs/STATUS.md`, dem Code und dem Is
 | [Konten und Buchungen](user-stories/03-konten-buchungen.md) | 17 | 12 | 2 | 2 | 1 | 0 |
 | [Kontakte](user-stories/04-kontakte.md) | 7 | 2 | 5 | 0 | 0 | 0 |
 | [Vermögen und Portfolio](user-stories/05-vermoegen-portfolio.md) | 20 | 3 | 12 | 2 | 3 | 0 |
-| [Reports](user-stories/06-reports.md) | 37 | 35 | 0 | 2 | 0 | 0 |
+| [Reports](user-stories/06-reports.md) | 38 | 35 | 1 | 2 | 0 | 0 |
 | [Prüfen und Dokument-Upload](user-stories/07-pruefen-upload.md) | 13 | 6 | 1 | 6 | 0 | 0 |
 | [Monatsabschluss](user-stories/08-monatsabschluss.md) | 5 | 1 | 3 | 0 | 0 | 1 |
 | [Regelwerk und Finanz-Check](user-stories/09-regelwerk.md) | 26 | 24 | 1 | 0 | 1 | 0 |

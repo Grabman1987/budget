@@ -27,7 +27,7 @@ const T = 12;
 const B = 28;
 
 /** Months to label on the x axis so that the labels do not touch (about 52 px each). */
-function labelIndexes(count: number, width: number): Set<number> {
+export function labelIndexes(count: number, width: number): Set<number> {
   const room = Math.max(2, Math.floor((width - L - R) / 52));
   const step = Math.max(1, Math.ceil(count / room));
   const out = new Set<number>();
@@ -40,7 +40,7 @@ const monthLabel = (month: string, first = false) =>
   monthShort(month, first || month.endsWith('-01'));
 
 /** A responsive chart box: draws nothing until the width is known. */
-function ChartBox({
+export function ChartBox({
   height,
   className,
   children,
