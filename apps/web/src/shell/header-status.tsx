@@ -38,12 +38,19 @@ export function MobileStatusLine() {
   );
 }
 
-/** A separate neutral status, never part of the review count or navigation badges. */
+/**
+ * A separate neutral status, never part of the review count or navigation badges. It leads to the
+ * queue list (shown on every page while something waits), where a refused change is discarded
+ * (#1445: a refusal must not sit unnoticed behind „offline gespeichert“).
+ */
 export function OfflineStatus() {
   const { items } = useBookingQueue();
+  const rejected = items.filter((item) => item.rejected).length;
   return items.length ? (
     <div className="shell-status" role="status">
-      <span className="offline-chip">{items.length} offline gespeichert</span>
+      <a className="offline-chip" href="#booking-queue">
+        {items.length} offline gespeichert{rejected > 0 ? ` · ${rejected} abgelehnt` : ''}
+      </a>
     </div>
   ) : null;
 }

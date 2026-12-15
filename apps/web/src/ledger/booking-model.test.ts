@@ -105,6 +105,33 @@ describe('buildCreate', () => {
       },
     });
   });
+  it('accepts a zero total split into lines that cancel out (#1445)', () => {
+    const zero = (a: string, b: string) =>
+      draft({
+        amount: '0,00',
+        splitOn: true,
+        splits: [
+          newSplit({ type: 'contact', contactId: 'anna', amount: a }),
+          newSplit({ categoryId: 'gift', amount: b }),
+        ],
+      });
+    expect(buildCreate(zero('-12,00', '12,00'), null, { advanceCategoryId: 'auslagen' })).toEqual({
+      ok: true,
+      value: expect.objectContaining({
+        amountCents: 0,
+        splits: [
+          { categoryId: 'auslagen', amountCents: 1200, contactId: 'anna' },
+          { categoryId: 'gift', amountCents: -1200 },
+        ],
+      }),
+    });
+    // Lines that do not cancel out, or a bare 0 without a split, stay refused.
+    expect(buildCreate(zero('-12,00', '11,00'), null)).toMatchObject({ ok: false });
+    expect(buildCreate(draft({ amount: '0,00' }), null)).toMatchObject({
+      ok: false,
+      errors: { amount: 'Bitte einen Betrag ungleich 0 eintragen.' },
+    });
+  });
   it('computes the remainder while splitting', () => {
     expect(splitRemainder('20,00', [newSplit({ amount: '12,50' })])).toBe(750);
     expect(splitRemainder('20,00', [newSplit({ amount: '25' })])).toBe(-500);

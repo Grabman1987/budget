@@ -110,6 +110,14 @@ it('keeps three queued writes separate from the one open review item', async () 
   client.clear();
 });
 
+it('names refused writes on the offline chip and links to the queue list (#1445)', async () => {
+  queue.items = [{ id: 'a' }, { id: 'b', rejected: true }];
+  const client = await mount(0);
+  const chip = await screen.findByRole('link', { name: '2 offline gespeichert · 1 abgelehnt' });
+  expect(chip.getAttribute('href')).toBe('#booking-queue');
+  client.clear();
+});
+
 it('phone keeps open decisions linked in its active header presentation', async () => {
   const client = await mount(4, true);
   const link = await screen.findByRole('link', {

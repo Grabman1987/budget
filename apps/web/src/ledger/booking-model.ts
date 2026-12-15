@@ -326,7 +326,8 @@ export function splitRemainder(total: string, splits: ReadonlyArray<SplitDraft>)
   return (amountOf(total) ?? 0) - sum;
 }
 
-const sign = (kind: BookingKind, abs: number) => (kind === 'income' ? abs : -abs);
+// `|| 0` keeps a zero total (#1445) a plain 0 instead of -0.
+const sign = (kind: BookingKind, abs: number) => (kind === 'income' ? abs : -abs) || 0;
 
 interface Built<T> {
   ok: true;
@@ -352,6 +353,19 @@ export interface ValidateOptions {
   trackingAccountIds?: ReadonlySet<string>;
 }
 
+/**
+ * #1445: a total of 0 is a booking when it is split into at least two non-zero lines that cancel
+ * out (credit → gift, credit → category); the API and the ledger accept it.
+ */
+export function zeroTotalSplit(draft: BookingDraft): boolean {
+  return (
+    draft.kind !== 'transfer' &&
+    draft.splitOn &&
+    draft.splits.filter((s) => (lineOf(s.amount) ?? 0) !== 0).length >= 2 &&
+    draft.splits.reduce((sum, s) => sum + (lineOf(s.amount) ?? 0), 0) === 0
+  );
+}
+
 function validate(
   draft: BookingDraft,
   options: ValidateOptions = {},
@@ -362,7 +376,8 @@ function validate(
 } {
   const errors: DraftErrors = {};
   const abs = amountOf(draft.amount);
-  if (abs === undefined || abs === 0) errors.amount = 'Bitte einen Betrag ungleich 0 eintragen.';
+  if (abs === undefined || (abs === 0 && !zeroTotalSplit(draft)))
+    errors.amount = 'Bitte einen Betrag ungleich 0 eintragen.';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) errors.date = 'Bitte ein Datum wählen.';
   if (!draft.accountId) errors.account = 'Bitte ein Konto wählen.';
   if (draft.kind === 'transfer') {

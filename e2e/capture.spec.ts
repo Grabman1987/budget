@@ -344,6 +344,39 @@ test('a split with a contact share: the chain shows what is left, saving waits u
   await expect(edit.getByLabel('Kategorie 2')).toHaveValue(/Anna Muster/);
 });
 
+test('a zero total split into lines that cancel out is saved (#1445)', async ({
+  page,
+}, testInfo) => {
+  const tag = testInfo.project.name;
+  const account = `Null ${tag}${again(testInfo)}`;
+  await createAccount(page, account, 'Giro', '500');
+  await openAccount(page, account);
+
+  const panel = await openCapture(page, testInfo);
+  await panel.getByLabel('Betrag', { exact: true }).fill('0');
+  await panel.getByLabel('Empfänger').fill(`Umwidmung ${tag}`);
+  if (!(await redesignLoaded(page)) || page.viewportSize()!.width >= 768)
+    await panel.locator('.kmore > summary').click();
+  await (await categoryLineControl(panel)).click();
+  const line1 = panel.getByRole('group', { name: 'Zeile 1', exact: true });
+  const line2 = panel.getByRole('group', { name: 'Zeile 2', exact: true });
+  await line1.getByLabel('Kategorie 1').fill(`Cap E ${tag}`);
+  await line1.getByRole('option', { name: new RegExp(`^Cap E ${tag}`) }).click();
+  await line1.getByLabel('Betrag 1').fill('12');
+  await line2.getByLabel('Kategorie 2').fill('Anna Muster');
+  await line2.getByRole('option', { name: /Anna Muster/ }).click();
+  await line2.getByLabel('Betrag 2').fill('-12');
+  await expect(panel.locator('.bk-lines > .kdiff')).toContainText('Rest: 0,00');
+  // A zero-total contact booking binds older bookings of the contact; the dialog says so.
+  await expect(panel).toContainText('Summe 0: Diese Buchung bindet ältere Buchungen');
+  await panel.getByLabel('Notiz', { exact: true }).fill('Synthetische Umwidmung');
+  await captureSaveControl(panel).click();
+  await expect(panel).toBeHidden();
+  const row = page.getByRole('row', { name: new RegExp(`Umwidmung ${tag}`) });
+  await expect(row).toContainText('Aufgeteilt (2)');
+  await expect(balance(page)).toHaveText('500,00 €');
+});
+
 test('a transfer line in a split moves money to the other account', async ({ page }, testInfo) => {
   const tag = testInfo.project.name;
   const giro = `Zeile Giro ${tag}${again(testInfo)}`;
