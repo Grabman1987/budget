@@ -253,6 +253,8 @@ export const expectedPayment = sqliteTable(
     name: text('name').notNull(),
     kind: text('kind', { enum: EXPECTED_KINDS }).notNull().default('outflow'),
     accountId: text('account_id').references(() => account.id),
+    /** Only for a planned transfer: the own account that receives the money (#1456). */
+    targetAccountId: text('target_account_id').references(() => account.id),
     payeeId: text('payee_id').references(() => payee.id),
     contactId: text('contact_id').references(() => contact.id),
     categoryId: text('category_id').references(() => category.id),

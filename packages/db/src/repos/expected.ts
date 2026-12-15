@@ -425,6 +425,21 @@ function normalizeShare<
   return out;
 }
 
+/** A planned transfer leaves one own account for another one in the same currency. */
+function checkTransferTarget(tx: Executor, payment: Payment): void {
+  if (payment.targetAccountId === null) return;
+  if (payment.kind !== 'outflow' || payment.accountId === null)
+    throw new ConflictError('Ein Zielkonto braucht eine Ausgabe mit Konto.');
+  if (payment.targetAccountId === payment.accountId)
+    throw new ConflictError('Konto und Zielkonto müssen verschieden sein.');
+  const [from, to] = [payment.accountId, payment.targetAccountId].map((id) =>
+    tx.select().from(account).where(eq(account.id, id)).get(),
+  );
+  if (!to || to.deletedAt !== null) throw new ConflictError('Dieses Zielkonto gibt es nicht mehr.');
+  if (from?.currency !== to.currency)
+    throw new ConflictError('Konto und Zielkonto brauchen dieselbe Währung.');
+}
+
 /** Create a payment with its first version and plan its occurrences. */
 export function createExpectedPayment(
   db: Executor,
@@ -446,6 +461,7 @@ export function createExpectedPayment(
     );
     if (payment.rhythm === 'weekly' && !payment.startDate)
       throw new ConflictError('Wöchentliche Zahlungen brauchen ein Startdatum.');
+    checkTransferTarget(tx, payment);
     const first = insertVersion(tx, payment.id, version, grouped);
     replanPayment(tx, payment, today, grouped);
     return { payment, version: first, groupId: grouped.groupId };
@@ -499,6 +515,8 @@ export function updateExpectedPayment(
     );
     const clean = shared.name === undefined ? shared : { ...shared, name: cleanName(shared.name) };
     const payment = updateEntity(tx, expectedPayment, id, clean, grouped);
+    if (['kind', 'accountId', 'targetAccountId'].some((key) => key in patch))
+      checkTransferTarget(tx, payment);
     if (payment.rhythm === 'weekly' && !payment.startDate)
       throw new ConflictError('Wöchentliche Zahlungen brauchen ein Startdatum.');
     if (changedEnd && payment.endDate !== null) {

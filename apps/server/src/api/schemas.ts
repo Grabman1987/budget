@@ -414,6 +414,8 @@ const expectedFields = {
   name: z.string().trim().min(1).max(120),
   kind: z.enum(EXPECTED_KINDS),
   accountId: id.nullable(),
+  /** Planned transfer: the own account that receives the money. */
+  targetAccountId: id.nullable(),
   payeeId: id.nullable(),
   contactId: id.nullable(),
   categoryId: id.nullable(),

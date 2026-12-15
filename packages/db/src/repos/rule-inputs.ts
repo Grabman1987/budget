@@ -558,6 +558,8 @@ type SourcedForecastItem = ForecastItem & {
   accountId: string | null;
   source: NonNullable<Snapshot['items'][number]['source']>;
   expected: boolean;
+  /** One leg of a planned transfer between two budget accounts. */
+  internalTransfer?: true;
   linkedBookingMismatch?: boolean;
 };
 
@@ -609,6 +611,23 @@ export function forecastInputs(
       ref: { paymentId: payment.id, dueDate },
       ...(group ? { group } : {}),
     };
+  };
+  /** A planned transfer between two budget accounts: both legs, so the household stays neutral. */
+  const withTarget = (payment: PaymentRow, item: SourcedForecastItem): SourcedForecastItem[] => {
+    const target = payment.targetAccountId;
+    if (!target || !payment.accountId || !cashIds.has(payment.accountId) || !cashIds.has(target))
+      return [item];
+    const leg = { ...item, internalTransfer: true as const, expected: false };
+    return [
+      leg,
+      {
+        ...leg,
+        accountId: target,
+        cents: -item.cents,
+        kind: 'income',
+        source: { ...item.source, id: `${item.source.id}|target` },
+      },
+    ];
   };
   const categories = catById(f);
   const payments = new Map(f.payments.map((p) => [p.id, p]));
@@ -763,7 +782,7 @@ export function forecastInputs(
         o.dueDate,
         versionOn(f.versions.get(payment.id) ?? [], o.dueDate)!.currency,
       );
-    return amount === null ? [] : [toItem(payment, o.dueDate, amount)];
+    return amount === null ? [] : withTarget(payment, toItem(payment, o.dueDate, amount));
   });
   const scheduledItems = scheduled(f, asOf, to, asOf, {
     applyIncomePauses: true,
@@ -793,7 +812,7 @@ export function forecastInputs(
     const key = `${o.payment.id}|${o.dueDate}`;
     if (!o.onBudget || typeof f.planMarks.get(key) === 'object') return [];
     if (o.dueDate === asOf && (o.payment.kind === 'inflow' || byKey.has(key))) return [];
-    return [toItem(o.payment, o.dueDate, o.cents)];
+    return withTarget(o.payment, toItem(o.payment, o.dueDate, o.cents));
   });
   const statementItems: { item: SourcedForecastItem; internal: boolean }[] = statementForecastLegs(
     f.db,
@@ -949,7 +968,7 @@ export function forecastInputs(
     ...statementItems.filter(({ internal }) => !internal).map(({ item }) => item),
   ]
     .flatMap((item, index): OpenOutflow[] => {
-      if (item.cents >= 0) return [];
+      if (item.cents >= 0 || item.internalTransfer) return [];
       const key = item.ref && `${item.ref.paymentId}|${item.ref.dueDate}`;
       return [
         {

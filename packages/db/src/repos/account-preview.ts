@@ -1,3 +1,4 @@
+import { and, eq, isNull } from 'drizzle-orm';
 import {
   addDays,
   assignMatches,
@@ -83,6 +84,20 @@ export function unbookedAccountOccurrences(
   return due.filter((o) => !matches.has(o.occurrenceId));
 }
 
+/** Planned transfers of other accounts that arrive here, seen from the sending account (#1456). */
+function plannedReceipts(db: Executor, accountId: string, asOf: string, to: string) {
+  const payments = db
+    .select({ id: expectedPayment.id, from: expectedPayment.accountId })
+    .from(expectedPayment)
+    .where(and(eq(expectedPayment.targetAccountId, accountId), isNull(expectedPayment.deletedAt)))
+    .all();
+  const ids = new Set(payments.map((p) => p.id));
+  return [...new Set(payments.flatMap((p) => p.from ?? []))]
+    .flatMap((from) => unbookedAccountOccurrences(db, from, asOf, addDays(asOf, 1), to))
+    .filter((o) => ids.has(o.paymentId))
+    .map((o) => ({ day: o.dueDate, cents: -o.amountCents, kind: 'income' as const }));
+}
+
 /** Read-only account projection: native cash, no household variable plan or automatic booking. */
 export function accountPreview(
   db: Executor,
@@ -128,6 +143,7 @@ export function accountPreview(
   ];
   if (unavailableCurrencies.length) return { points: [], unavailableCurrencies };
   const items: ForecastItem[] = [
+    ...plannedReceipts(db, accountId, asOf, to),
     ...statementForecastLegs(
       db,
       addDays(asOf, 1),

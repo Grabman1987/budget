@@ -160,6 +160,14 @@ export function PaymentForm({
           'Kein Konto festgelegt',
           <AccountOptions accounts={accounts} />,
         )}
+        {!inflow &&
+          pick(
+            'targetAccountId',
+            'Zielkonto (nur bei Umbuchung)',
+            [],
+            'Keine Umbuchung',
+            <AccountOptions accounts={accounts} />,
+          )}
         {pick(
           'payeeId',
           inflow ? 'Absender' : 'Empfänger',

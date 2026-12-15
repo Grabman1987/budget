@@ -1,0 +1,1 @@
+ALTER TABLE `expected_payment` ADD `target_account_id` text REFERENCES account(id);

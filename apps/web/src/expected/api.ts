@@ -17,6 +17,7 @@ export interface ExpectedPayment {
   name: string;
   kind: ExpectedKind;
   accountId: string | null;
+  targetAccountId?: string | null;
   payeeId: string | null;
   contactId: string | null;
   categoryId: string | null;
