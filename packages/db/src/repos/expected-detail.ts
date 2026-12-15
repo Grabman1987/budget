@@ -32,6 +32,7 @@ import {
 import { getEntity } from './entities';
 import { ConflictError, EntityNotFoundError } from './errors';
 import { listExpectedVersions, schedulePayment, scheduleVersion } from './expected';
+import { openLinkProposals } from './expected-auto-link';
 import { mixedReceiptShareCents } from './expected-links';
 import { runInTransaction, type Executor } from './types';
 import {
@@ -243,6 +244,8 @@ export interface PaymentDetailRow {
     'missing_booking' | 'currency_mismatch' | 'missing_currency' | 'unsafe_difference' | null;
   /** Only for a moved occurrence (#1360): the rule's own date. */
   movedFrom?: string;
+  /** Only with an open task under Prüfen that proposes a booking for this date (#1456). */
+  proposalId?: string;
 }
 
 export interface PaymentDetail {
@@ -326,6 +329,7 @@ function readPaymentDetailInSnapshot(db: Executor, paymentId: string, asOf: stri
     [...past, ...storedFuture].map((r) => r.occurrence),
   );
 
+  const proposals = openLinkProposals(db);
   const storedRow = ({ occurrence: row, linked }: (typeof past)[number]): PaymentDetailRow => {
     const currency = currencies.get(row.id) ?? null;
     const share = linked?.id ? mixedReceiptShareCents(db, linked.id, payment, row.id) : null;
@@ -370,6 +374,9 @@ function readPaymentDetailInSnapshot(db: Executor, paymentId: string, asOf: stri
                 ? 'unsafe_difference'
                 : null,
       ...(row.plannedDueDate ? { movedFrom: row.plannedDueDate } : {}),
+      ...(row.bookingId === null && proposals.has(row.id)
+        ? { proposalId: proposals.get(row.id)! }
+        : {}),
     };
   };
 

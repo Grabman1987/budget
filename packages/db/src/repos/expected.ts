@@ -51,6 +51,7 @@ import {
   closeStaleLinkProposals,
   ensureLinkProposal,
   isRejectedPair,
+  openLinkProposals,
   previouslyLinkedBookingIds,
   rejectedBookingIds,
   rejectedOccurrenceIds,
@@ -1441,6 +1442,8 @@ export interface UpcomingRow {
   bookedAmountCents: number | null;
   /** Only for `deviating` rows: the price change the booking suggests. */
   suggestion: VersionSuggestion | null;
+  /** The open task under Prüfen that proposes a booking for this date, `null` without one. */
+  proposalId: string | null;
 }
 
 /**
@@ -1503,6 +1506,7 @@ function upcomingInSnapshot(
     db,
     rows.map((r) => r.payment.id),
   );
+  const proposals = openLinkProposals(db);
   return rows
     .filter(
       (r) =>
@@ -1568,6 +1572,7 @@ function upcomingInSnapshot(
         bookingId: r.bookingDate === null ? null : r.occ.bookingId,
         bookedAmountCents: r.bookingDate === null ? null : (share ?? r.bookingAmount),
         suggestion,
+        proposalId: r.occ.bookingId === null ? (proposals.get(r.occ.id) ?? null) : null,
       };
     });
 }

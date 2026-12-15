@@ -29,6 +29,7 @@ const occ = (over: Partial<Occurrence>): Occurrence => ({
   bookingId: null,
   bookedAmountCents: null,
   suggestion: null,
+  proposalId: null,
   ...over,
 });
 
@@ -50,16 +51,18 @@ const ROWS: Occurrence[] = [
 const sumOf = (rows: Occurrence[]) => rows.reduce((a, r) => a + r.amountCents, 0);
 
 describe('paymentGroups', () => {
-  it('builds the four groups of 35 days, empty groups omitted', () => {
+  it('builds the groups of 35 days, empty groups omitted', () => {
     const groups = paymentGroups(ROWS, TODAY, {});
     expect(groups.map((g) => [g.key, g.title, g.rows.map((r) => r.name)])).toEqual([
-      ['overdue', 'Überfällig', ['Alt offen', 'Diese Woche offen']],
+      ['overdue', 'Überfällig', ['Diese Woche offen']],
+      ['check', 'Zu prüfen', ['Alt offen']],
       ['this-week', 'Diese Woche', ['Internet', 'Heute', 'Sonntag']],
       ['next-week', 'Nächste Woche', ['Montag', 'Strom']],
       ['later', 'Später', ['Gehalt', 'Letzter Tag']],
     ]);
     expect(groups.map((g) => g.sub)).toEqual([
       'noch offen',
+      'Zuordnung, Betrag oder Ausfall',
       '14.–20.09.',
       '21.–27.09.',
       'bis 22.10.',
@@ -70,8 +73,11 @@ describe('paymentGroups', () => {
   it('shows an overdue row only in Überfällig, in whatever week it fell', () => {
     const groups = paymentGroups(ROWS, TODAY, {});
     const names = (key: string) => groups.find((g) => g.key === key)?.rows.map((r) => r.name);
-    for (const name of ['Alt offen', 'Diese Woche offen']) {
-      expect(names('overdue')).toContain(name);
+    for (const [name, key] of [
+      ['Alt offen', 'check'],
+      ['Diese Woche offen', 'overdue'],
+    ] as const) {
+      expect(names(key)).toContain(name);
       expect(groups.filter((g) => g.rows.some((r) => r.name === name))).toHaveLength(1);
     }
     // Arrived rows of this week stay visible there; older arrived rows are not shown at all.
@@ -86,7 +92,8 @@ describe('paymentGroups', () => {
       expect(g.leftOut).toBe(0);
     }
     expect(groups.map((g) => g.sumCents)).toEqual([
-      -1_234 - 2_001,
+      -2_001,
+      -1_234,
       -6_000 - 333 + 50_001,
       -10_500 - 777,
       381_200 - 1_111,
@@ -97,6 +104,23 @@ describe('paymentGroups', () => {
       ['2026-10-19', 'In 5 Wochen', '19.–25.10.', -1_111],
     ]);
     expect(later.weeks.reduce((a, w) => a + w.sumCents, 0)).toBe(later.sumCents);
+  });
+
+  it('keeps missed dates and open proposals out of the overdue sum (#1456)', () => {
+    const groups = paymentGroups(
+      [
+        occ({ name: 'Offen', dueDate: '2026-09-10', amountCents: -1_000 }),
+        occ({ name: 'Ausgefallen', dueDate: '2026-09-01', status: 'missed', amountCents: -2_000 }),
+        occ({ name: 'Vorschlag', dueDate: '2026-09-02', amountCents: -4_000, proposalId: 'x' }),
+        occ({ name: 'Gestrichen', dueDate: '2026-09-03', status: 'skipped' }),
+      ],
+      TODAY,
+      {},
+    );
+    expect(groups.map((g) => [g.key, g.sumCents, g.rows.map((r) => r.name)])).toEqual([
+      ['overdue', -1_000, ['Offen']],
+      ['check', -6_000, ['Ausgefallen', 'Vorschlag']],
+    ]);
   });
 
   it('extends to 90 days without changing the first 35 days', () => {

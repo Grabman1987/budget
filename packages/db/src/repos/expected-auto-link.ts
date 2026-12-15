@@ -276,6 +276,18 @@ export function hasOpenLinkProposal(tx: Executor, occurrenceId: string): boolean
     .get();
 }
 
+/** The open proposal task of each occurrence that has one. */
+export function openLinkProposals(tx: Executor): Map<string, string> {
+  return new Map(
+    tx
+      .select({ id: inboxItem.id, refId: inboxItem.refId })
+      .from(inboxItem)
+      .where(and(eq(inboxItem.refType, LINK_PROPOSAL_REF), isNull(inboxItem.resolvedAt)))
+      .all()
+      .flatMap((row) => (row.refId ? [[row.refId, row.id] as const] : [])),
+  );
+}
+
 /** Close the open proposals of an occurrence and of a booking (the pairing was decided). */
 export function resolveLinkProposals(
   tx: Executor,

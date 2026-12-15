@@ -406,6 +406,7 @@ owner live acceptance is pending.
   - Der Startsaldo entspricht der Summe der Budget-Konten in Konten › Übersicht.
   - Ein Ereignis (hinzufügen, abschalten, entfernen) ändert die Linie sofort und ist rückgängig machbar.
   - Der 10-%-Puffer ist als Band sichtbar.
+  - Variable Ausgaben (#1456): Die Seite nennt den Monatsbetrag und seine Grundlage (Monatsziele oder Schnitt der letzten 3 Monate). Wiederkehrende Zahlungen in variablen Kategorien, die schon mit Datum abgezogen werden, sind darin nicht noch einmal enthalten.
   - Randfall: Ohne größere Buchungen „Im Prognosezeitraum stehen keine größeren Buchungen an.“
 - **Status:** live (Stand 26.11.2026: alle verknüpften Issues erledigt; Nutzerabnahme offen) — **Verweis:** 3.1
 

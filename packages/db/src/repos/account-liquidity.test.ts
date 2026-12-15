@@ -409,7 +409,8 @@ it('loads ten account paths in a bounded statement count and performs no per-day
   expect(result.withoutExpectedInflows.accounts).toHaveLength(10);
   expect(result.withoutExpectedInflows.household.days).toHaveLength(61);
   expect(prepare.mock.calls.length).toBe(statementCount);
-  expect(statementCount).toBeLessThanOrEqual(12);
+  // Three more than before #1456: the schedule of the three averaged months, read once.
+  expect(statementCount).toBeLessThanOrEqual(15);
   expect(daysBetween(today, result.withoutExpectedInflows.household.days.at(-1)!.day)).toBe(60);
   prepare.mockRestore();
 });

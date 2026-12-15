@@ -258,8 +258,8 @@ describe('F20 planned payment becomes a booking', () => {
         linkProposal: expect.objectContaining({ occurrenceId: occurrence.id, bookingId }),
       }),
     );
-    // Without confirmation the forecast conservatively keeps the open occurrence (#1102).
-    expect(itemsOn('2026-03-25')).toEqual([expect.objectContaining({ cents: -40_000 })]);
+    // The exact amount already left the account: the open proposal is not deducted again (#1456).
+    expect(itemsOn('2026-03-25')).toEqual([]);
     expect(itemsOn('2026-04-25')).toEqual([expect.objectContaining({ cents: -40_000 })]);
   });
 });

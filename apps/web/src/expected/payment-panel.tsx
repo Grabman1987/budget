@@ -569,7 +569,12 @@ function OccurrencesSection({ payment: p }: { payment: ExpectedPayment }) {
           <span className="xp-sub">Soll </span>
           {detailMoney(row.expectedAmountCents, row.currency)}
         </span>
-        <StatusStamp status={row.status} alert={needsAction(row, today)} />
+        <StatusStamp
+          status={row.status}
+          proposalId={row.proposalId}
+          alert={needsAction(row, today)}
+        />
+        {row.proposalId && <AppLink to="/konten/pruefen">Prüfen</AppLink>}
         <span className="xp-occ-actual">
           <span className="xp-sub">Ist </span>
           {row.actualComparableCents === null

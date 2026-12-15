@@ -59,6 +59,7 @@ import { ForecastBacktestSection } from './forecast-backtest';
 import { AccountLiquidityTable } from './account-liquidity';
 import { RepayInvest } from './repay-invest';
 import { ReportTable } from './report-table';
+import { VariableBasis } from './variable-basis';
 import { PlanPageFrame } from '../budget/plan-page-frame';
 import type { PageFrameProps } from '../pages/placeholder-page';
 import type { ReactNode } from 'react';
@@ -399,6 +400,9 @@ function ForecastCard({
             {REDESIGN_ENABLED && !lowBuffer ? 'nicht verfügbar' : eur(lowBuffer?.cents ?? 0)}
           </strong>
           <small>variable Ausgaben +{LIQUIDITY_BUFFER_PERCENT} %</small>
+          <small>
+            <VariableBasis variable={view.variable} />
+          </small>
         </div>
         <div>
           <span className="tech">Ohne Ereignisse</span>

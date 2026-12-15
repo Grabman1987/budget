@@ -37,6 +37,7 @@ const occ = (over: Partial<Occurrence>): Occurrence => ({
   bookingId: null,
   bookedAmountCents: null,
   suggestion: null,
+  proposalId: null,
   ...over,
 });
 

@@ -82,6 +82,8 @@ export interface PaymentDetailRow {
     'missing_booking' | 'currency_mismatch' | 'missing_currency' | 'unsafe_difference' | null;
   /** Only for a moved occurrence (#1360): the rule's own date. */
   movedFrom?: string;
+  /** The open task under Prüfen that proposes a booking for this date. */
+  proposalId?: string;
 }
 
 export interface PaymentDetail {
@@ -119,6 +121,8 @@ export interface Occurrence {
   bookingId: string | null;
   bookedAmountCents: number | null;
   suggestion: { paymentId: string; fromMonth: string; amountCents: number } | null;
+  /** The open task under Prüfen that proposes a booking for this date. */
+  proposalId: string | null;
 }
 
 export interface MonthIncomeLine {

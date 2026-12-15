@@ -68,6 +68,8 @@ export interface LiquidityReportView {
   /** False without a budget account: there is nothing to forecast. */
   available: boolean;
   report: LiquidityReport | null;
+  /** The variable spending per month behind the curve, and where it comes from (#1456). */
+  variable?: { monthlyCents: number; basis: 'targets' | 'average' };
   events: PlannedEventView[];
   incomePauses: IncomePauseView[];
   /** Letzte Reserve (Dispo): shown next to the start balance, never counted. */
@@ -358,6 +360,7 @@ export function liquidityReportView(
     accountLiquidity,
     ...(repaymentComparison ? { repaymentComparison } : {}),
     report,
+    variable: { monthlyCents: inputs.variableMonthlyCents, basis: inputs.variableBasis },
     events,
     incomePauses: incomePausesView(db, facts, asOf, hDays, report.verdictEnd),
     lastResortCents: inputs.lastResortCents,
