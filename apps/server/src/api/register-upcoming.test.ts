@@ -5,6 +5,8 @@ import {
   createTestDatabase,
   queryBookings,
   undo,
+  expectedPayment,
+  updateExpectedPayment,
   upcoming,
   type OpenedDatabase,
 } from '@budget/db';
@@ -167,7 +169,14 @@ it('does not claim a foreign amount is native account cash', async () => {
 it('books a planned transfer as both legs in one step and undoes it as a whole (#1456)', async () => {
   accounts.create(
     opened.db,
-    { id: 'b', name: 'Zweitkonto Muster', type: 'checking', role: 'budget', onBudget: true, openingDate: '2026-01-01' },
+    {
+      id: 'b',
+      name: 'Zweitkonto Muster',
+      type: 'checking',
+      role: 'budget',
+      onBudget: true,
+      openingDate: '2026-01-01',
+    },
     { actor: 'tester' },
   );
   updateExpectedPayment(
@@ -187,6 +196,6 @@ it('books a planned transfer as both legs in one step and undoes it as a whole (
     );
   expect(sums()).toEqual([[-203], [203]]);
   expect(upcoming(opened.db, '2026-10-19', '2026-10-19')[0]!.bookingId).toBe(result.bookingId);
-  undo(opened.db, result.groupId, { actor: 'tester' });
+  undo(opened.db, { groupId: result.groupId }, { actor: 'tester' });
   expect(sums()).toEqual([[], []]);
 });
