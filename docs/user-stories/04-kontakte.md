@@ -257,7 +257,7 @@ Als Nutzer will ich im Kontakt-Detail sehen, wofür ich wie viel ausgelegt habe,
 Als Nutzer will ich das Guthaben aus einer Rückzahlung direkt dort ändern, wo ich es sehe, eine Umwidmung auch im Buchungsdialog erfassen und eine abgelehnte Änderung nicht übersehen.
 
 - **Ablauf:**
-  1. Eine Rückzahlung mit Guthaben („deckt … + Guthaben …“) zeigt in ihrer Zeile „Guthaben verwenden“; das öffnet den bestehenden Dialog „Kontaktguthaben verwenden“ (frei, Kategorie, Geschenk, Vorauszahlung) für genau dieses Guthaben.
+  1. Eine Rückzahlung mit Guthaben („deckt … + Guthaben …“) zeigt in ihrer Zeile das Symbol „Guthaben verwenden“ (neben „Zuordnung ändern“); es öffnet den bestehenden Dialog „Kontaktguthaben verwenden“ (frei, Kategorie, Geschenk, Vorauszahlung) für genau dieses Guthaben.
   2. Der Buchungsdialog speichert eine Buchung mit Summe 0, wenn sie in mindestens zwei Zeilen ungleich 0 aufgeteilt ist, die sich aufheben. Mit Kontakt-Anteil steht darunter: „Summe 0: Diese Buchung bindet ältere Buchungen dieses Kontakts; deren Beträge lassen sich danach nicht mehr ändern.“ Eine Summe 0 ohne Aufteilung bleibt abgelehnt.
   3. Die Meldung „Auslage ist durch einen Ausgleich … gebunden“ nennt beide Wege: den Ausgleich rückgängig machen oder das Guthaben auf der Kontaktseite unter „Guthaben verwenden“ ändern.
   4. „n offline gespeichert“ nennt abgelehnte Änderungen („· 1 abgelehnt“) und führt zur Liste der nicht gesendeten Änderungen, die jetzt auf jeder Seite steht, solange etwas wartet; dort lässt sich die Änderung verwerfen.
