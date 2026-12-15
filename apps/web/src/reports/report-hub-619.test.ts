@@ -14,7 +14,7 @@ import { validateReportSearch } from './report-search';
 vi.mock('../shell/redesign-flag', () => ({ REDESIGN_ENABLED: false }));
 
 beforeEach(() => sessionStorage.clear());
-it('lists the exact sixteen mapped reports in four groups without removing the old report catalog', () => {
+it('lists the exact seventeen mapped reports in four groups without removing the old report catalog', () => {
   expect(HUB_REPORTS.map((r) => r.id)).toEqual([
     'einnahmen-ausgaben',
     'ausgaben',
@@ -32,17 +32,18 @@ it('lists the exact sixteen mapped reports in four groups without removing the o
     'vergleich',
     'onepager',
     'jahresreport',
+    'kosten-gehalt',
   ]);
   expect(HUB_REPORTS.map((r) => r.no)).toEqual([
-    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
   ]);
   expect(HUB_GROUPS.map((g) => g.id)).toEqual(['income', 'wealth', 'portfolio', 'reports']);
   expect(HUB_GROUPS.map((g) => HUB_REPORTS.filter((r) => r.group === g.id).length)).toEqual([
-    8, 1, 3, 4,
+    9, 1, 3, 4,
   ]);
   // Historical positions stay stable after removing the five standalone catalog entries.
-  expect(REPORTS).toHaveLength(29);
-  expect(new Set([LIQUIDITY_FORECAST.id, ...REPORTS.map((r) => r.id)]).size).toBe(30);
+  expect(REPORTS).toHaveLength(30);
+  expect(new Set([LIQUIDITY_FORECAST.id, ...REPORTS.map((r) => r.id)]).size).toBe(31);
   expect(hubReport('prendite')?.id).toBe('pallocation');
   expect(hubReport('planungstreue')).toBeUndefined();
 });

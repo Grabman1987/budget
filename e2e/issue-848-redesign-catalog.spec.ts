@@ -1,4 +1,4 @@
-import { hubReportCount } from './report-menu';
+import { HUB_REPORT_COUNT } from './report-menu';
 import AxeBuilder from '@axe-core/playwright';
 import { sampleTest as test, expect } from './sample';
 
@@ -19,9 +19,10 @@ const identities = [
   'budgettreue',
   'abos',
   'inflation',
+  'kosten-gehalt',
 ];
 
-test('catalog preserves the sixteen ON destinations, legacy names and usable fallback readers', async ({
+test('catalog preserves the seventeen ON destinations, legacy names and usable fallback readers', async ({
   page,
 }, info) => {
   for (const theme of ['light', 'dark'] as const) {
@@ -31,7 +32,7 @@ test('catalog preserves the sixteen ON destinations, legacy names and usable fal
     await expect(page.locator('.report-hub')).toBeVisible();
     const redesign = (await page.locator('[data-budget-redesign="1"]').count()) > 0;
     await expect(page.locator('.report-hub-v2')).toHaveCount(redesign ? 1 : 0);
-    await expect(page.locator('.report-hub-list > li')).toHaveCount(await hubReportCount(page));
+    await expect(page.locator('.report-hub-list > li')).toHaveCount(HUB_REPORT_COUNT);
     if (!redesign) continue;
     expect(
       await page

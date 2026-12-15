@@ -65,6 +65,7 @@ export interface RuleInputs {
     items: ReadonlyArray<ForecastItem>;
     /** Planned variable spending per month (positive cents). */
     variableMonthlyCents: number;
+    variableByMonth?: Readonly<Record<string, number>> | undefined;
     /** Unused overdraft limit (`overdraftLastResort`): shown, never part of the verdict. */
     lastResortCents: number;
     accountLiquidity?: AccountLiquidityInput;

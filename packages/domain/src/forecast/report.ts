@@ -3,6 +3,8 @@ import {
   evenDaily,
   liquidityForecast,
   lowPoint,
+  variableIn,
+  variablePeak,
   type ForecastDay,
   type ForecastItem,
   type ForecastItemRef,
@@ -51,6 +53,8 @@ export interface LiquidityReportInput {
   events: ReadonlyArray<ForecastItem>;
   /** Planned variable spending per month, positive cents. */
   variableMonthlyCents: number;
+  /** Months whose rate differs from `variableMonthlyCents`, `YYYY-MM` (targets by month, #1456). */
+  variableByMonth?: Readonly<Record<string, number>> | undefined;
   horizon: LiquidityHorizon;
   levers: ReadonlyArray<LiquidityLeverId>;
 }
@@ -169,9 +173,12 @@ const percentOf = (cents: number, percent: number): number => mulDivRound(cents,
 
 /** What the levers change: the scheduled items and the planned variable spending. */
 function applyLevers(
-  input: Pick<LiquidityReportInput, 'startDay' | 'items' | 'variableMonthlyCents'>,
+  input: Pick<
+    LiquidityReportInput,
+    'startDay' | 'items' | 'variableMonthlyCents' | 'variableByMonth'
+  >,
   levers: ReadonlyArray<LiquidityLeverId>,
-): { items: ForecastItem[]; variableMonthlyCents: number } {
+): { items: ForecastItem[]; variable: (month: string) => number } {
   const pauseUntil = addDays(input.startDay, PAUSE_FUTURE_DAYS);
   const firstWantDay = `${addMonths(monthOf(input.startDay), 1)}-01`;
   const items = input.items.filter((i) => {
@@ -181,10 +188,11 @@ function applyLevers(
     if (levers.includes('cancel-want') && i.group === 'want' && i.day >= firstWantDay) return false;
     return true;
   });
-  const variableMonthlyCents = levers.includes('trim-variable')
-    ? input.variableMonthlyCents - percentOf(input.variableMonthlyCents, TRIM_VARIABLE_PERCENT)
-    : input.variableMonthlyCents;
-  return { items, variableMonthlyCents };
+  const planned = variableIn(input);
+  const variable = levers.includes('trim-variable')
+    ? (month: string) => planned(month) - percentOf(planned(month), TRIM_VARIABLE_PERCENT)
+    : planned;
+  return { items, variable };
 }
 
 function run(
@@ -194,15 +202,15 @@ function run(
 ): LiquidityForecast {
   const applied = applyLevers(input, levers);
   const variable = options.buffer
-    ? applied.variableMonthlyCents +
-      percentOf(applied.variableMonthlyCents, LIQUIDITY_BUFFER_PERCENT)
-    : applied.variableMonthlyCents;
+    ? (month: string) =>
+        applied.variable(month) + percentOf(applied.variable(month), LIQUIDITY_BUFFER_PERCENT)
+    : applied.variable;
   return liquidityForecast({
     startDay: input.startDay,
     startCents: input.startCents,
     days: daysBetween(input.startDay, sameDayInMonths(input.startDay, 12)),
     items: options.events ? [...applied.items, ...input.events] : applied.items,
-    variablePerDay: evenDaily(() => variable),
+    variablePerDay: evenDaily(variable),
   });
 }
 
@@ -334,7 +342,7 @@ function leverTargets(input: LiquidityReportInput): Record<LiquidityLeverId, str
   return {
     'pause-future': future.length > 0 ? uniqueLabels(future).slice(0, 4) : null,
     'cancel-want': want.length > 0 ? uniqueLabels(want).slice(0, 4) : null,
-    'trim-variable': input.variableMonthlyCents > 0 ? [] : null,
+    'trim-variable': variablePeak(input) > 0 ? [] : null,
   };
 }
 

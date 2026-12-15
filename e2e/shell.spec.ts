@@ -1,4 +1,4 @@
-import { hubReportCount } from './report-menu';
+import { HUB_REPORT_COUNT } from './report-menu';
 import { captureCloseControl } from './ledger-helpers';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { expectScreenshot } from './visual';
@@ -245,7 +245,7 @@ test.describe('routes', () => {
 
   test('the report hub has continuous report positions', async ({ page }, info) => {
     await page.goto('/reports');
-    await expect(page.locator('.report-hub-list > li')).toHaveCount(await hubReportCount(page));
+    await expect(page.locator('.report-hub-list > li')).toHaveCount(HUB_REPORT_COUNT);
     const redesign = (await page.locator('.app').getAttribute('data-budget-redesign')) === '1';
     await expect(
       page.getByRole('group', { name: 'Berichtsgruppen' }).getByRole('button'),
@@ -253,7 +253,7 @@ test.describe('routes', () => {
       redesign ? [] : ['Alle', 'Einnahmen/Ausgaben', 'Vermögen', 'Portfolio', 'Berichte'],
     );
     await expect(page.locator('.report-hub-number')).toHaveText(
-      Array.from({ length: await hubReportCount(page) }, (_, index) => String(index + 1)),
+      Array.from({ length: HUB_REPORT_COUNT }, (_, index) => String(index + 1)),
     );
     // The catalog keeps the question; chart implementation and period controls belong to reports.
     const first = page.locator('.report-hub-list > li > a').first();
@@ -640,7 +640,7 @@ sampleTest.describe('regression baselines of the shell (own screenshots)', () =>
       }
       await page.evaluate(() => document.fonts.ready);
       if (name === 'reports')
-        await expect(page.locator('.report-hub-list > li')).toHaveCount(await hubReportCount(page));
+        await expect(page.locator('.report-hub-list > li')).toHaveCount(HUB_REPORT_COUNT);
       const redesign = (await page.locator('.app').getAttribute('data-budget-redesign')) === '1';
       await expectScreenshot(page, `shell-${name}${redesign ? '-redesign' : ''}-light.png`);
     });

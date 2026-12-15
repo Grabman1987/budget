@@ -22,6 +22,7 @@ const canonical = [
   'vergleich',
   'onepager',
   'jahresreport',
+  'kosten-gehalt',
 ] as const;
 const aliases = [
   ['einnahmen', 'einnahmen-ausgaben'],
@@ -54,7 +55,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 describe('report navigation', () => {
-  it('follows the literal sixteen-report chain across groups and both endpoints without self edges', () => {
+  it('follows the literal seventeen-report chain across groups and both endpoints without self edges', () => {
     canonical.forEach((id, index) => {
       const neighbors = adjacentReports(id);
       expect({ previous: neighbors.previous?.id, next: neighbors.next?.id }).toEqual({
@@ -94,14 +95,14 @@ describe('report navigation', () => {
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
-    view.rerender(<ReportNavigation id="jahresreport" />);
+    view.rerender(<ReportNavigation id="kosten-gehalt" />);
     expect(
       (screen.getByRole('button', { name: 'Nächster Bericht' }) as HTMLButtonElement).disabled,
     ).toBe(true);
     expect(
       (
         screen.getByRole('button', {
-          name: 'Vorheriger Bericht: Monatsbericht',
+          name: 'Vorheriger Bericht: Jahresbericht',
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);

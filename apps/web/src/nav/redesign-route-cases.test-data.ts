@@ -210,6 +210,7 @@ export const currentHub16 = [
   ['vergleich', 'compare'],
   ['onepager', 'onepager'],
   ['jahresreport', 'yearReport'],
+  ['kosten-gehalt', 'costSalary'],
 ] as const;
 // Plan §8.2 stable IDs with CURRENT permitted capabilities. This is not the future R1 display-order implementation.
 export const plannedStable16 = [
@@ -229,6 +230,7 @@ export const plannedStable16 = [
   ['budgettreue', '/reports/budgettreue', 'adherence'],
   ['abos', '/reports/abos', 'contracts'],
   ['inflation', '/reports/inflation', 'inflation'],
+  ['kosten-gehalt', '/reports/kosten-gehalt', 'costSalary'],
 ] as const;
 // Pinned approved 4-route-map.md:26,148; independent existing browser references in each body entry.
 export const devPatterns = [

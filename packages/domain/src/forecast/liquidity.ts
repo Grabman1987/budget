@@ -58,6 +58,22 @@ export interface LiquidityInput {
   sweep?: LiquiditySweep;
 }
 
+/** Planned variable spending: one monthly rate, replaced in the months that name their own. */
+export interface VariableSpending {
+  variableMonthlyCents: number;
+  /** Months whose rate differs from `variableMonthlyCents`, `YYYY-MM` (targets by month, #1456). */
+  variableByMonth?: Readonly<Record<string, number>> | undefined;
+}
+
+export const variableIn =
+  (v: VariableSpending) =>
+  (month: string): number =>
+    v.variableByMonth?.[month] ?? v.variableMonthlyCents;
+
+/** The highest monthly rate of the forecast; 0 = no variable spending at all. */
+export const variablePeak = (v: VariableSpending): number =>
+  Math.max(v.variableMonthlyCents, ...Object.values(v.variableByMonth ?? {}));
+
 export interface ForecastDayItem {
   cents: number;
   kind: ForecastItemKind | 'sweep';
@@ -125,6 +141,8 @@ export interface AccountLiquidityInput {
   dayZeroItems?: ReadonlyArray<ForecastAccountItem>;
   /** An aggregate estimate remains unassigned rather than inventing an account. */
   variableMonthlyCents: number;
+  /** Months whose rate differs from `variableMonthlyCents`, `YYYY-MM` (targets by month, #1456). */
+  variableByMonth?: Readonly<Record<string, number>> | undefined;
   /** Missing rates cannot silently turn an incomplete cash path into an all-clear. */
   missingFx?: ReadonlyArray<{ paymentId: string; dueDate: string; currency: string }>;
 }
@@ -146,6 +164,7 @@ export function accountLiquidityForecast(input: AccountLiquidityInput, days: num
   );
   const cents = [
     input.variableMonthlyCents,
+    ...Object.values(input.variableByMonth ?? {}),
     ...input.accounts.flatMap((account) => [account.balanceCents, account.bufferCents ?? 0]),
     ...all.map((item) => item.cents),
   ];
@@ -155,7 +174,7 @@ export function accountLiquidityForecast(input: AccountLiquidityInput, days: num
   const arithmeticBudget =
     input.accounts.reduce((sum, account) => sum + BigInt(Math.abs(account.balanceCents)), 0n) +
     all.reduce((sum, item) => sum + BigInt(Math.abs(item.cents)), 0n) +
-    BigInt(Math.abs(input.variableMonthlyCents)) * BigInt(Math.ceil(days / 28) + 1);
+    BigInt(Math.abs(variablePeak(input))) * BigInt(Math.ceil(days / 28) + 1);
   if (arithmeticBudget > BigInt(Number.MAX_SAFE_INTEGER))
     throw new RangeError('Unsafe liquidity cent arithmetic');
   if (all.some((item) => item.accountId !== null && !ids.has(item.accountId)))
@@ -165,7 +184,7 @@ export function accountLiquidityForecast(input: AccountLiquidityInput, days: num
     const run = (
       balanceCents: number,
       legs: ReadonlyArray<ForecastAccountItem>,
-      variable: number,
+      variable: (month: string) => number,
     ) => {
       const forecast = liquidityForecast({
         startDay: input.startDay,
@@ -176,7 +195,7 @@ export function accountLiquidityForecast(input: AccountLiquidityInput, days: num
             .reduce((sum, item) => sum + item.cents, 0),
         days,
         items: legs,
-        variablePerDay: evenDaily(() => variable),
+        variablePerDay: evenDaily(variable),
       });
       if (forecast.days.some((day) => !Number.isSafeInteger(day.balanceCents)))
         throw new RangeError('Unsafe liquidity balance');
@@ -184,7 +203,7 @@ export function accountLiquidityForecast(input: AccountLiquidityInput, days: num
     };
     const accounts = input.accounts.map((account) => {
       const legs = items.filter((item) => item.accountId === account.id);
-      const forecast = run(account.balanceCents, legs, 0);
+      const forecast = run(account.balanceCents, legs, () => 0);
       const firstBelow = (limit: number) => {
         const day = forecast.days.find((day) => day.balanceCents < limit);
         return day ? { day: day.day, index: day.index, cents: day.balanceCents } : null;
@@ -215,12 +234,12 @@ export function accountLiquidityForecast(input: AccountLiquidityInput, days: num
       household: run(
         input.accounts.reduce((sum, account) => sum + account.balanceCents, 0),
         items,
-        input.variableMonthlyCents,
+        variableIn(input),
       ),
       unassigned: run(
         0,
         items.filter((item) => item.accountId === null),
-        input.variableMonthlyCents,
+        variableIn(input),
       ),
     };
   };
@@ -230,7 +249,7 @@ export function accountLiquidityForecast(input: AccountLiquidityInput, days: num
     unassignedPayments: all.filter(
       (item) => item.accountId === null && item.day <= addDays(input.startDay, days),
     ),
-    variableSpendingUnassigned: input.variableMonthlyCents > 0,
+    variableSpendingUnassigned: variablePeak(input) > 0,
     incomplete: missingFx.length > 0,
     missingFx,
   };
@@ -343,6 +362,7 @@ export function budgetLiquidityForecast(
     startCents: number;
     items: ReadonlyArray<ForecastItem>;
     variableMonthlyCents: number;
+    variableByMonth?: Readonly<Record<string, number>> | undefined;
     accountLiquidity?: AccountLiquidityInput;
   },
   days: number,
@@ -350,7 +370,7 @@ export function budgetLiquidityForecast(
   const forecast = liquidityForecast({
     ...input,
     days,
-    variablePerDay: evenDaily(() => input.variableMonthlyCents),
+    variablePerDay: evenDaily(variableIn(input)),
   });
   return {
     ...forecast,

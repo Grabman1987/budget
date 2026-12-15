@@ -574,8 +574,9 @@ export function forecastInputs(
   dayZeroItems: SourcedForecastItem[];
   through: string;
   cashAccounts: FreeAccount[];
-  /** Where the variable rate comes from: the monthly targets, or the last three full months. */
-  variableBasis: 'targets' | 'average';
+  variableByMonth: Record<string, number>;
+  /** Per month: the monthly targets in force, or the average of the last three full months. */
+  variableBasis: Record<string, 'targets' | 'average'>;
   openOutflows: OpenOutflow[];
   missingFx: { paymentId: string; dueDate: string; currency: string }[];
 } {
@@ -894,24 +895,33 @@ export function forecastInputs(
       ),
   ];
   const last3 = monthsBetween(addMonths(ref, -2), ref);
-  // The plan: the monthly targets of the variable envelopes; without targets the last 3 months.
+  // The plan: the targets in force in each month; months without targets use the last 3 months.
   const variable = f.categories.filter((c) => c.kind === 'variable');
-  const targets = variable.map((c) => {
-    const t = targetOf(f, c.id, cur);
-    return { id: c.id, cents: t && t.kind === 'monthly' ? t.amountCents : 0 };
-  });
-  const variableBasis = targets.some((t) => t.cents > 0) ? 'targets' : 'average';
+  const targetsIn = (month: string) =>
+    variable.flatMap((c) => {
+      const t = targetOf(f, c.id, month);
+      return t?.kind === 'monthly' && t.amountCents > 0 ? [{ id: c.id, ...t }] : [];
+    });
   // Payments the forecast deducts by date leave the variable rate, or they would count twice (#1456).
   const datedAhead = scheduledItems.filter(
     (o) => o.onBudget && o.category?.kind === 'variable' && o.cents < 0,
   );
-  const plannedRate = () =>
+  // One year from today without its last day: a monthly payment due today counts twelve times.
+  const datedYear = (categoryId: string) =>
+    datedAhead
+      .filter((o) => o.category!.id === categoryId && o.dueDate >= asOf && o.dueDate < to)
+      .reduce((sum, o) => sum - o.cents, 0);
+  const plannedRate = (month: string, targets: ReturnType<typeof targetsIn>) =>
     targets.reduce((sum, t) => {
-      // One year from today without its last day: a monthly payment due today counts twelve times.
-      const year = datedAhead
-        .filter((o) => o.category!.id === t.id && o.dueDate >= asOf && o.dueDate < to)
-        .reduce((a, o) => a - o.cents, 0);
-      return sum + Math.max(0, t.cents - roundDivCents(year, 12));
+      const dated = datedYear(t.id);
+      // With a due date the whole amount falls into every n-th month from there (#1456).
+      if (t.everyMonths > 1 && t.targetDate) {
+        const due = monthOf(t.targetDate);
+        if (month < due || (monthsBetween(due, month).length - 1) % t.everyMonths !== 0) return sum;
+        return sum + Math.max(0, t.amountCents - roundDivCents(dated * t.everyMonths, 12));
+      }
+      const share = Math.ceil(t.amountCents / t.everyMonths);
+      return sum + Math.max(0, share - roundDivCents(dated, 12));
     }, 0);
   const averageRate = () => {
     const monthly = last3.map((m) => spent(f, m, (c) => c.kind === 'variable'));
@@ -954,7 +964,16 @@ export function forecastInputs(
       monthly[0]! -= Math.min(Math.max(0, cents), paid.get(bookingId)!.cents);
     return Math.max(0, averageCents(monthly));
   };
-  const variableMonthlyCents = variableBasis === 'targets' ? plannedRate() : averageRate();
+  const variableBasis: Record<string, 'targets' | 'average'> = {};
+  const variableByMonth: Record<string, number> = {};
+  let average: number | undefined;
+  for (const month of monthsBetween(cur, addMonths(monthOf(to), 1))) {
+    const targets = targetsIn(month);
+    variableBasis[month] = targets.length > 0 ? 'targets' : 'average';
+    variableByMonth[month] =
+      targets.length > 0 ? plannedRate(month, targets) : (average ??= averageRate());
+  }
+  const variableMonthlyCents = variableByMonth[cur]!;
   const cashAccounts = budgetAccounts.map((a) => ({
     id: a.id,
     name: a.name,
@@ -1036,6 +1055,7 @@ export function forecastInputs(
       items,
       dayZeroItems: accountDayZeroItems,
       variableMonthlyCents,
+      variableByMonth,
     },
     accountItems: [...accountDayZeroItems, ...items],
     cashAccounts,
@@ -1050,6 +1070,7 @@ export function forecastInputs(
       forecastItems.filter((item) => item.day <= asOf).reduce((sum, item) => sum + item.cents, 0),
     items: items.filter((item) => item.source.kind !== 'booking'),
     variableMonthlyCents,
+    variableByMonth,
     variableBasis,
     lastResortCents: overdraftLastResort(cashAccounts),
   };
