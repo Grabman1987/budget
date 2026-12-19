@@ -323,3 +323,29 @@ it('confirms every pending booking up to the day in one step and names what then
   expect(await screen.findByText('3 Buchungen bestätigt.')).toBeTruthy();
   expect(sends).toEqual([]);
 });
+
+it('an ignored pending booking stays part of the difference named for confirm-all', async () => {
+  preview = {
+    ...preview,
+    statementBalanceCents: -5000,
+    bookedBalanceCents: -2000,
+    pendingCents: -3000,
+    differenceCents: -3000,
+    duplicates: [],
+    pendingMatches: [],
+    pendingBookings: [
+      { id: 'p1', date: '2026-09-20', payeeName: 'Synthetic one', amountCents: -1000 },
+      { id: 'p2', date: '2026-09-22', payeeName: 'Synthetic two', amountCents: -1500 },
+      { id: 'p3', date: '2026-09-25', payeeName: 'Synthetic three', amountCents: -500 },
+    ],
+  };
+  show(-5000);
+  expect(await screen.findByText('Danach stimmt der Saldo überein.')).toBeTruthy();
+  fireEvent.click(
+    within(screen.getByTestId('candidate-pending-p3')).getByRole('button', { name: 'Ignorieren' }),
+  );
+  expect(
+    screen.getByRole('button', { name: 'Alle 2 vorgemerkten bis 30.09.2026 bestätigen' }),
+  ).toBeTruthy();
+  expect(screen.getByText(/Danach bleibt eine Differenz von [−-]5,00/)).toBeTruthy();
+});

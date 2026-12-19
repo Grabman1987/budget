@@ -166,8 +166,11 @@ export function ReconcileFlow({
     (row) => row.kind === 'pending' && !ignored.includes(row.key),
   );
   const openPendingIds = openPending.flatMap((row) => row.bookingIds);
+  // Only what the button confirms counts: an ignored pending booking stays part of the difference.
   const withPendingDifference = data
-    ? data.statementBalanceCents - data.bookedBalanceCents - data.pendingCents
+    ? data.statementBalanceCents -
+      data.bookedBalanceCents -
+      openPending.reduce((sum, row) => sum + row.amountCents, 0)
     : 0;
   const canCorrect = !unresolvedCandidates && !candidateBusy;
   const money = (amount: number, sign = false) => nativeCurrency(amount, account.currency, sign);
@@ -522,7 +525,9 @@ export function ReconcileFlow({
                   <div className="panel-actions reconcile-confirm-all">
                     <Button
                       variant="primary"
-                      disabled={candidateBusy || confirm.isPending || confirming || staleClose}
+                      disabled={
+                        !current || candidateBusy || confirm.isPending || confirming || staleClose
+                      }
                       onClick={() => void confirmPending(openPendingIds)}
                     >
                       Alle {openPendingIds.length} vorgemerkten bis {longDay(date)} bestätigen

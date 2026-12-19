@@ -114,3 +114,9 @@ it('after one confirmed assignment the next booking of that payee arrives with i
     opened.db.select().from(schema.booking).where(isNull(schema.booking.deletedAt)).all(),
   ).toHaveLength(2);
 });
+
+it('a payee that only starts like the bank text is not written, so no alias is learned from a guess', () => {
+  const { row } = post('Vermieter Synthetik Hausverwaltung GmbH', '2026-10-20');
+  expect(row.payeeId).toBeNull();
+  expect(opened.db.select().from(schema.bankPayeeAlias).all()).toEqual([]);
+});

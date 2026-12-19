@@ -862,8 +862,17 @@ export function prefillImportedBooking(db: Executor, id: string, ctx: AuditConte
       const plain =
         only && !transfer && !actions.splits && (accountId ?? row.accountId) === row.accountId;
       const patch: BookingPatch = plain ? assignmentPatch(row.amountCents, actions) : {};
-      if (patch.payeeId === undefined && !row.payeeId && cleanup.payeeId && !transfer)
+      // Only a payee the owner taught or one named exactly like the bank text: writing a payee
+      // stores a bank alias, and a guessed prefix must not become a learned fact.
+      const sure =
+        cleanup.learned ||
+        (cleanup.payeeName !== null &&
+          bankAliasKey(cleanup.payeeName) === bankAliasKey(cleanup.cleaned));
+      if (patch.payeeId === undefined && !row.payeeId && cleanup.payeeId && !transfer && sure)
         patch.payeeId = cleanup.payeeId;
+      if (!sure) delete patch.payeeId;
+      // The bank text stays the note of an imported booking.
+      delete patch.memo;
       if (Object.keys(patch).length === 0) return false;
       updateBooking(tx, id, patch, withGroup(ctx));
       return true;
