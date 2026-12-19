@@ -687,13 +687,18 @@ export function CaptureForm({
     openRef.current = open;
   });
   const pendingAccount = useRef<{ version: number; id: string } | null>(null);
+  // Account of the booking saved with "Speichern und neu": the default while no payee names another.
+  const keptAccount = useRef('');
   useEffect(() => {
     const pending = pendingAccount.current;
     if (!pending || !open.length) return;
     pendingAccount.current = null;
     if (pending.version !== accountRequest.current || accountChosen.current) return;
     setAllowDefaultAccount(false);
-    set('accountId', open.some((account) => account.id === pending.id) ? pending.id : '');
+    set(
+      'accountId',
+      open.some((account) => account.id === pending.id) ? pending.id : keptAccount.current,
+    );
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   // A history answer that arrives before the categories are loaded waits for them.
   const pendingCategory = useRef<{ request: number; ids: string[] } | null>(null);
@@ -750,7 +755,10 @@ export function CaptureForm({
       }
       pendingAccount.current = null;
       setAllowDefaultAccount(false);
-      set('accountId', openRef.current.some((account) => account.id === last) ? last! : '');
+      set(
+        'accountId',
+        openRef.current.some((account) => account.id === last) ? last! : keptAccount.current,
+      );
     };
     // Clear automatic values together while the changed payee's history is unresolved.
     applyAccount(undefined);
@@ -996,8 +1004,9 @@ export function CaptureForm({
       categoryChosen.current = false;
       appliedByPayee.current = null;
       // The next booking keeps date and account (sync finding F14): a row of receipts from one
-      // account is entered without choosing it again.
-      accountChosen.current = !hasAccountContext && draft.accountId !== '';
+      // account is entered without choosing it again. It is kept as a default, not as the owner's
+      // choice, so the next payee's own usual account still applies.
+      keptAccount.current = hasAccountContext ? '' : draft.accountId;
       setDraft((d) => ({
         ...emptyDraft(hasAccountContext ? explicitAccountId! : d.accountId, d.date),
         kind: d.kind,

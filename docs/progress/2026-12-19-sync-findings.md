@@ -170,3 +170,28 @@ ledger with invented data.
 4. Phase 3: F5, F6, F7, F8.
 5. Phase 4: F9.
 6. Phase 6: data gaps as dry-run diffs.
+
+## Outcome (20.12.2026)
+
+The owner lifted the stops on 19.12.2026 ("implement all in order, full authority"). Decisions that
+were open at the stops were taken by the lead and are listed here.
+
+| Id  | Result                                                                                         |
+| --- | ---------------------------------------------------------------------------------------------- |
+| F1  | Fixed. Every account shows its own balance in sidebar and overview; depot cash stays with the depot ("Cash" line, part of the group sum) and is no longer added to the settlement account. |
+| F2  | Fixed. The comparison shows the balance including pending bookings and what remains after confirming them. |
+| F3  | Fixed. "Alle n vorgemerkten bis <Stichtag> bestätigen" confirms every pending booking up to the day in one step; the rest is one adjustment. |
+| F4  | Decision, no code: the adjustment keeps its system payee and is booked against "Zu verteilen" for either sign (already so). An ordinary expense still needs a category, otherwise spending would leave the plan unnoticed. |
+| F5  | Fixed for known counterparties. A new bank booking arrives with the payee its bank text is known for and, when exactly one stored or learned rule fits, with that category. It stays unchecked. Unknown bank texts still arrive empty and are learned on the first confirmation. |
+| F6  | Unchanged by decision. The own-account transfer stays a one-click proposal under Prüfen; it is not created at import, because a wrong automatic pairing changes two account balances. |
+| F7  | Partly. "Bank jetzt abrufen" is on the account page (same limits as before). Pending bank rows still do not become bookings: their identity and amount can change until they are booked. |
+| F8  | Not built. Needs a design of its own (new object, migration). |
+| F9  | Wording fixed: a contact share on an income names the debt instead of a repayment. The balance case could not be reproduced. Repayments are now settled inside the contact report (#1463). |
+| F10 | Fixed. Missing payee and note of a contact booking are shown as soon as the share exists. |
+| F11 | Fixed. Typing into a field that shows the chosen category starts a new search. |
+| F12 | Not reproduced, no change. |
+| F13 | Not reproduced, no change. |
+| F14 | Partly. "Speichern und neu" keeps date and account. The tab order was not changed: the amount-first layout is the dialog's design, and the calendar stays reachable by keyboard. |
+| D1  | Nothing to do. |
+| D2  | Needs the owner's cash count. |
+| D3  | No correction: the app is right, the old tool lacks the discount lines. |

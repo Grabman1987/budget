@@ -1554,7 +1554,8 @@ it.each([false, true])(
       await user.type(screen.getByLabelText('Empfänger'), 'Laden Bei');
       await user.click(await screen.findByRole('option', { name: 'Laden Beispiel' }));
       await waitFor(() => expect(lookup).toHaveBeenCalledTimes(1));
-      await waitFor(() => expect(account.value).toBe('wallet'));
+      // The payee's own usual account still applies without a register context.
+      await waitFor(() => expect(account.value).toBe(context ? 'wallet' : 'giro'));
       expect(screen.getByRole<HTMLInputElement>('combobox', { name: 'Kategorie' }).value).toBe(
         'Essen Muster',
       );

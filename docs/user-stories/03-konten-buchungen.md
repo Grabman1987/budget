@@ -399,3 +399,5 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
 - **Ergänzung Blueprint-Breite (#1430):** live (Nutzerabnahme offen). Die Kontenübersicht (Kennzahl, Kontentabelle, geschlossene Konten) nutzt wie alle anderen Seiten die volle Seitenbreite statt 960 px; Zahlen, Spalten und Reihenfolge sind unverändert.
 
 - **Ergänzung Blueprint-Kennzahl (#1440):** live (Nutzerabnahme offen). „Saldo Budget-Konten“ nutzt dieselbe Hauptkennzahl wie Vermögen, Schulden und Reports; Zahl, Quellenhinweis und Prüfstand unverändert.
+
+- **Ergänzung Monatsabgleich (#1465):** in Umsetzung. Jedes Konto zeigt in Seitenleiste und Übersicht seinen eigenen Saldo; Depot-Cash bleibt beim Depot. „Kontostand prüfen“ zeigt den Saldo mit Vorgemerkten und bestätigt alle Vorgemerkten bis zum Stichtag in einem Schritt, der Rest wird ein Ausgleich. Auf der Kontoseite gibt es „Bank jetzt abrufen“. Im Buchungsdialog startet Tippen im Kategoriefeld eine neue Suche, Kontakt-Buchungen nennen fehlenden Empfänger und Notiz sofort, „Speichern und neu“ behält Datum und Konto.

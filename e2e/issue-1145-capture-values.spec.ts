@@ -75,12 +75,13 @@ test('capture keeps visible categories and payee defaults consistent across cons
     await expect(amount).toHaveValue('');
     await expect(payee).toHaveValue('');
     await expect(category).toHaveValue('');
-    await expect(account).toHaveValue('');
+    // Save and new keeps the account as the next booking's default.
+    await expect(account).toHaveValue(accounts[index].id);
   }
   await payee.fill('Neuer Musterladen');
   await amount.focus();
   await expect(category).toHaveValue('');
-  await expect(account).toHaveValue('');
+  await expect(account).toHaveValue(accounts[1].id);
   for (const method of ['typed', 'clicked', 'keyboard']) {
     await account.selectOption(accounts[0].id);
     await amount.fill('10,00');

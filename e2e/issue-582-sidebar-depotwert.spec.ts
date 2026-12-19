@@ -175,7 +175,9 @@ for (const theme of ['light', 'dark'] as const) {
     // Tree group sum = overview group sum (whole euros vs cents), on every page.
     for (const group of ['budget', 'investments']) {
       const overview = cents((await overviewSum(page, group).textContent())!);
-      await expect(treeSum(page, group)).toHaveText(`${wholeEuro(overview)} €`);
+      await expect(treeSum(page, group)).toHaveText(
+        `${String(wholeEuro(overview)).replace('-', '−')} €`,
+      );
     }
     await page.goto(`/konten/${cash.id}`);
     await expect(sidebarRow(page, 'Testdepot').locator('.acct-amount')).toHaveText('25 €');

@@ -144,6 +144,15 @@
 .account-bank-observation p {
   margin: 0;
 }
+:root:has([data-budget-redesign='1']) .bank-sync-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  font-size: var(--fs-meta);
+  color: var(--ink-2);
+}
 .account-bank-observation a {
   display: inline-flex;
   align-items: center;
