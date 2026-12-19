@@ -136,5 +136,6 @@ export * from './signal-index-id';
 export * from './statement-purchase-check';
 export * from './scenario-baseline';
 export * from './contact-checklist';
+export * from './contact-settle';
 export * from './contact-advance-report';
 export * from './contact-quality';

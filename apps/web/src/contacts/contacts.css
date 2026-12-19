@@ -769,3 +769,54 @@
 :root:has([data-budget-redesign='1']) .contacts-asof .input {
   width: auto;
 }
+
+/* Ausgleich: the decisions after a payment, inside the report. */
+.contact-settle {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+.contact-settle-step {
+  display: grid;
+  gap: var(--space-sm);
+  justify-items: start;
+}
+.contact-settle-lead {
+  font-weight: var(--fw-strong);
+}
+.contact-settle-done {
+  color: var(--ink-2);
+}
+.contact-settle-scroll {
+  overflow-x: auto;
+}
+.contact-settle,
+.contact-settle-table th,
+.contact-settle-table td {
+  text-align: left;
+}
+.contact-settle-table {
+  width: 100%;
+}
+.contact-settle-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.contact-settle-table td:nth-child(2) {
+  white-space: nowrap;
+}
+.contact-settle-table td:first-child,
+.contact-settle-table th:first-child {
+  width: var(--touch);
+}
+.contact-settle-table input[type='checkbox'] {
+  width: var(--space-lg);
+  height: var(--space-lg);
+}
+.contact-settle-table tfoot th {
+  text-align: left;
+}

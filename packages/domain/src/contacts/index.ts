@@ -129,15 +129,29 @@ const money = (n: number) => {
   if (!Number.isSafeInteger(n) || n < 0) throw new ContactAllocationError('Invalid contact amount');
 };
 
-/** Oldest outlay first. Date then stable input order resolves same-day ties. */
+/**
+ * From this day a payment without chosen allocations settles the newest open outlay first (owner
+ * decision 2026-12-19): what stays open after a short payment is the oldest debt. Earlier receipts
+ * keep the oldest-first order they were replayed with.
+ */
+export const NEWEST_FIRST_FROM = '2026-12-01';
+/** The automatic order of a receipt dated `date`. */
+export const newestFirstOn = (date: string) => date >= NEWEST_FIRST_FROM;
+
+/**
+ * Oldest outlay first, or newest first with `newestFirst`. Date then stable input order resolves
+ * same-day ties.
+ */
 export function allocateContactReceipt(
   outlays: readonly OpenContactOutlay[],
   amountCents: number,
   chosen?: readonly ContactAllocation[],
-  options: { retainCredit?: boolean } = {},
+  options: { retainCredit?: boolean; newestFirst?: boolean } = {},
 ): { allocations: ContactAllocation[]; creditCents: number } {
   money(amountCents);
-  const open = [...outlays].sort((a, b) => a.date.localeCompare(b.date));
+  const open = [...outlays].sort((a, b) =>
+    options.newestFirst ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date),
+  );
   const available = open.reduce((sum, o) => sum + o.remainingCents, 0);
   money(available);
   const applied = Math.min(available, amountCents);
@@ -390,7 +404,9 @@ export function contactStatement<T extends ContactMovement>(
             }
           : prepayment
             ? allocateContactReceiptWithPrepayment(outlays, m.amountCents, prepayment)
-            : allocateContactReceipt(outlays, m.amountCents);
+            : allocateContactReceipt(outlays, m.amountCents, undefined, {
+                newestFirst: newestFirstOn(m.date),
+              });
       money(plan.creditCents);
       if (
         plan.allocations.reduce((sum, a) => sum + a.amountCents, 0) + plan.creditCents !==

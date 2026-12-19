@@ -1,4 +1,4 @@
-import { allocateContactReceipt } from '@budget/domain';
+import { allocateContactReceipt, newestFirstOn } from '@budget/domain';
 import { and, eq, isNull } from 'drizzle-orm';
 import { booking, bookingSplit, category, payee } from '../schema';
 import { getContactStatement } from './contacts';
@@ -57,7 +57,11 @@ export function previewContactRepayments(db: Executor) {
       try {
         const statement = getContactStatement(db, contactId, r.booking.date, records);
         const receipt = statement.receipts.find((s) => s.receiptSplitId === r.split.id);
-        const plan = receipt ?? allocateContactReceipt(statement.outlays, r.split.amountCents);
+        const plan =
+          receipt ??
+          allocateContactReceipt(statement.outlays, r.split.amountCents, undefined, {
+            newestFirst: newestFirstOn(r.booking.date),
+          });
         return {
           ...base,
           status: receipt?.recorded ? 'recorded-allocation' : 'needs-allocation-review',

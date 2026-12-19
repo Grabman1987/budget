@@ -263,3 +263,20 @@ Als Nutzer will ich das Guthaben aus einer Rückzahlung direkt dort ändern, wo 
   4. „n offline gespeichert“ nennt abgelehnte Änderungen („· 1 abgelehnt“) und führt zur Liste der nicht gesendeten Änderungen, die jetzt auf jeder Seite steht, solange etwas wartet; dort lässt sich die Änderung verwerfen.
 - **Regeln:** Keine neue Geldlogik: Server und Ledger nahmen Null-Summen-Buchungen schon an, die Bindung älterer Buchungen (`assertNoLaterWriteOff`) bleibt. Entscheidung Fabian 15.12.2026: Null-Summen-Buchungen im Buchungsdialog erlauben.
 - **Status:** live (Nutzerabnahme offen) — **Verweis:** #1445
+
+## Ausgleich direkt im Kontakt-Auszug (#1463)
+
+Als Nutzer will ich nach einer Zahlung eines Kontakts im Kontakt-Auszug sehen, ob alles ausgeglichen ist, und sonst dort entscheiden, was mit dem Rest geschieht, ohne eine eigene Maske zu öffnen.
+
+- **Ablauf:**
+  1. Im Kontaktdetail steht unter den Schaltflächen der Bereich „Ausgleich“. Ist nichts offen und kein Guthaben da, steht dort „Alles ausgeglichen seit der Zahlung vom <Datum>.“
+  2. Ist etwas offen, steht dort „<Name> schuldet dir <Betrag>.“ bzw. nach einer Zahlung, die nicht gereicht hat, „Nach der Zahlung vom <Datum> fehlen <Betrag>.“, darunter die offenen Auslagen (neueste zuerst) mit Datum, Empfänger und Notiz, offenem Betrag und der Summe „Gesamt offen“.
+  3. Jede offene Auslage hat einen Haken. „Auswahl schenken · <Betrag>“ übernimmt die angehakten Reste als Geschenk; sind alle angehakt, heißt die Schaltfläche „Alles erlassen · <Betrag>“. Was nicht angehakt ist, bleibt offen. Für Auslagen aus der Kategorie „Auslagen“ wählt man einmal die „Kategorie für das Geschenk“ (vorbelegt mit einer Kategorie, die „Geschenk“ im Namen trägt).
+  4. Hat der Kontakt mehr gezahlt, als offen war, steht dort „<Name> hat <Betrag> mehr gezahlt, als offen war.“ Der Betrag bleibt als Guthaben stehen und wird mit der nächsten Auslage verrechnet; „Stattdessen als Geschenk von <Name> annehmen“ übernimmt ihn als Einnahme ins Budget.
+  5. Eine eingegangene Zahlung, die noch als einfache Einnahme ohne Kategorie gebucht ist (z. B. aus dem Bankabruf) und deren Empfänger oder Bankname den Namen oder einen Zweitnamen des Kontakts trägt, wird oben angeboten: „Zahlung vom <Datum> über <Betrag> ist noch keinem Kontakt zugeordnet.“ mit „Als Rückzahlung von <Name> zuordnen“.
+- **Regeln:**
+  1. Eine Zahlung ab 01.12.2026 gleicht ohne eigene Auswahl die neueste offene Auslage zuerst aus; nach einer zu kleinen Zahlung bleibt die älteste Schuld offen. Frühere Zahlungen behalten die Reihenfolge „älteste zuerst“. Eine gespeicherte Zuordnung wird nie geändert.
+  2. Angeboten werden nur Zahlungen der letzten 92 Tage; zugeordnet wird nie ohne Klick. Betrag, Datum und Konto der Bankbuchung bleiben gleich.
+  3. Mehrere Geschenke aus dem Bereich sind eine Änderung; „Rückgängig“ nimmt alle zurück. Ein Geschenk ändert keinen Kontostand; es wird als Ausgabe in der gewählten bzw. ursprünglichen Kategorie gebucht.
+  4. Der Bereich erscheint nur zum heutigen Stand, nicht bei einem früheren „Stand am“.
+- **Status:** live (Nutzerabnahme offen) — **Verweis:** #1463

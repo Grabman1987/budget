@@ -4,6 +4,7 @@ import {
   allocateContactReceipt,
   allocateContactReceiptWithPrepayment,
   ContactAllocationError,
+  newestFirstOn,
   PREPAYMENT_MONTH,
   prepaymentStart,
   type ContactPrepayment,
@@ -723,12 +724,10 @@ export function settleContact(
             input.prepayment,
             input.allocations,
           )
-        : allocateContactReceipt(
-            before.outlays,
-            input.amountCents,
-            input.allocations,
-            input.retainCredit ? { retainCredit: true } : {},
-          );
+        : allocateContactReceipt(before.outlays, input.amountCents, input.allocations, {
+            ...(input.retainCredit ? { retainCredit: true } : {}),
+            newestFirst: newestFirstOn(input.date),
+          });
     } catch (error) {
       throw new BookingInvariantError(
         error instanceof Error ? error.message : 'Invalid contact allocation',
