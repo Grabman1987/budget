@@ -139,14 +139,15 @@ function Body({ data }: { data: NormalMonthReportData }) {
   useAmountPrivacy();
   // The element that opened the bookings gets the focus back when they close.
   const [open, setOpen] = useState<(Opened & { from: HTMLElement | null }) | null>(null);
-  const show = (o: Opened) => setOpen({ ...o, from: document.activeElement as HTMLElement | null });
+  // The clicked element itself: a button does not take the focus on a click in Safari.
+  const show = (o: Opened, from: HTMLElement | null = null) => setOpen({ ...o, from });
   const panel = (at: Place) =>
     open?.at === at && (
       <Bookings
         opened={open}
         onClose={() => {
           setOpen(null);
-          open.from?.focus();
+          if (open.from?.isConnected) open.from.focus();
         }}
       />
     );
@@ -155,8 +156,9 @@ function Body({ data }: { data: NormalMonthReportData }) {
     <button
       type="button"
       className="cs-open"
-      aria-label={`${o.title}: ${eur(o.cents)}, Buchungen zeigen`}
-      onClick={() => show(o)}
+      // The accessible name starts with the visible text (label in name).
+      aria-label={`${o.label ?? eur(o.cents)} – ${o.title}, Buchungen zeigen`}
+      onClick={(event) => show(o, event.currentTarget)}
     >
       {o.label ?? eur(o.cents)}
     </button>
@@ -169,12 +171,15 @@ function Body({ data }: { data: NormalMonthReportData }) {
     inseparable.length > 0 &&
       `Nicht trennbar (Sonderzahlung laut Gehaltszettel im Gehalt, nicht getrennt gebucht): ${inseparable
         .map((m) => monthShort(m.month))
-        .join(', ')}. Diese Monate fließen nicht in das laufende Gehalt ein.`,
+        .join(', ')}. Diese Monate fließen nicht in Durchschnitt und Median ein.`,
     data.missingMonths > 0 &&
       `Kein Gehalt gebucht: ${data.months
         .filter((m) => m.missing)
         .map((m) => monthShort(m.month))
-        .join(', ')}. Diese Monate fließen nicht in das laufende Gehalt ein.`,
+        .join(', ')}. Diese Monate fließen nicht in Durchschnitt und Median ein.`,
+    data.separableMonths > 0 &&
+      data.separableMonths < count &&
+      `Durchschnitt und Median gelten für die ${data.separableMonths} Monate mit trennbarem Gehalt; die Summen enthalten alle ${count} Monate.`,
     !data.complete &&
       `Erst ${count === 1 ? 'ein abgeschlossener Monat' : `${count} abgeschlossene Monate`}: Für das Zwölftel der periodischen Kosten braucht es zwölf.`,
   ].filter((text): text is string => Boolean(text));
@@ -611,15 +616,14 @@ function Bookings({ opened, onClose }: { opened: Opened; onClose: () => void }) 
         <LoadingNote what="Buchungen" />
       ) : query.isError ? (
         <ErrorNote what="Buchungen" error={query.error} onRetry={() => void query.refetch()} />
+      ) : sum !== opened.cents ? (
+        <p role="alert">
+          Die Buchungen stimmen nicht mit der Auswertung überein. Bitte lade den Report neu.
+        </p>
       ) : rows.length === 0 ? (
         <EmptyNote>Keine Buchungen.</EmptyNote>
       ) : (
         <>
-          {sum !== opened.cents && (
-            <p role="alert">
-              Die Buchungen stimmen nicht mit der Auswertung überein. Bitte lade den Report neu.
-            </p>
-          )}
           <ReportTable
             caption={`${opened.title}: Datum, Empfänger, Art, Kategorie oder Einkommensart und Betrag`}
             regionLabel={`${opened.title}, Buchungen, bei Bedarf horizontal verschiebbar`}

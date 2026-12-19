@@ -36,12 +36,14 @@ export function normalMonthStatement(data: NormalMonthReportData): string {
     return `Ohne periodische Kosten endet ein normaler Monat im Schnitt mit ${resultText(average.withoutPeriodicCents)}. Für das Zwölftel der periodischen Kosten braucht es zwölf abgeschlossene Monate.`;
   const first = `Ein normaler Monat endet im Schnitt mit ${resultText(average.withPeriodicCents)}.`;
   if (!balance) return `${first} ${balanceGapText(data)}`;
-  if (balance.gapCents === 0)
+  // Worded from the figure the sentence names, so a rounding cent never contradicts it.
+  if (average.withPeriodicCents >= 0)
     return balance.specialCents > 0
       ? `${first} Das laufende Gehalt deckt auch die periodischen Kosten; die Sonderzahlungen von ${eur(balance.specialCents)} bleiben ganz übrig.`
       : `${first} Das laufende Gehalt deckt auch die periodischen Kosten.`;
   if (balance.specialCents <= 0)
     return `${first} Über zwölf Monate fehlen ${eur(balance.gapCents)}; Sonderzahlungen sind keine gebucht.`;
+  if (balance.gapCents === 0) return first;
   return balance.remainingCents >= 0
     ? `${first} Sonderzahlungen gleichen das aus, davon bleiben ${shareOfSpecial(balance.remainingBp)} übrig.`
     : `${first} Die Sonderzahlungen von ${eur(balance.specialCents)} gleichen das nicht ganz aus, es fehlen ${eur(-balance.remainingCents)}.`;

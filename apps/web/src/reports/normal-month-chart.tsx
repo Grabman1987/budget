@@ -60,7 +60,7 @@ export function NormalMonthChart({
             width={W}
             height={height}
             testId="normal-month-chart"
-            label={`Laufendes Gehalt und laufende Ausgaben in Euro je Monat, ${months.length} Monate; Sonderzahlungen und periodische Kosten als Umriss darüber.${
+            label={`Laufendes Gehalt und laufende Ausgaben in Euro je Monat, ${months.length} Monate; Sonderzahlungen und periodische Kosten als Umriss darüber. Alle Werte stehen in der Tabelle „Monatswerte“ darunter.${
               last
                 ? ` Zuletzt ${monthLong(last.month)}: ${
                     last.inseparable

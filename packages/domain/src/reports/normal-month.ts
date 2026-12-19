@@ -184,9 +184,15 @@ export function normalMonthReport(input: {
   }
   const months = [...byMonth.values()];
   for (const m of months) {
+    // A payslip names a special payment, but the month has no salary booking to separate.
+    if (m.inseparable && m.inseparableCents <= 0) {
+      m.salaryCents = add(m.salaryCents, m.inseparableCents);
+      m.inseparableCents = 0;
+      m.inseparable = false;
+    }
     m.missing = !m.inseparable && m.salaryCents <= 0;
     m.resultCents =
-      m.inseparable || m.missing ? null : m.salaryCents - m.runningCents - m.debtCents;
+      m.inseparable || m.missing ? null : add(m.salaryCents, -add(m.runningCents, m.debtCents));
   }
 
   const sum = (pick: (m: NormalMonthMonth) => number) => total(months.map(pick));
@@ -200,26 +206,31 @@ export function normalMonthReport(input: {
     periodicCents: sum((m) => m.periodicCents),
     cashflowCents: 0,
   };
-  totals.cashflowCents =
-    total([totals.salaryCents, totals.inseparableCents, totals.specialCents, totals.otherCents]) -
-    total([totals.runningCents, totals.debtCents, totals.periodicCents]);
+  totals.cashflowCents = add(
+    total([totals.salaryCents, totals.inseparableCents, totals.specialCents, totals.otherCents]),
+    -total([totals.runningCents, totals.debtCents, totals.periodicCents]),
+  );
 
   const count = months.length;
   const complete = count === FULL_YEAR;
   const separable = months.filter((m) => !m.inseparable && !m.missing);
   const missingMonths = months.filter((m) => m.missing).length;
-  const salaryCents = separable.length ? roundDivCents(totals.salaryCents, separable.length) : null;
-  const runningCents = count ? roundDivCents(totals.runningCents, count) : null;
-  const debtCents = count ? roundDivCents(totals.debtCents, count) : null;
+  // One set of months for every line of the normal month: those with a separable salary. A month
+  // left out of the salary must not weigh on the expenses it is compared with.
+  const mean = (pick: (m: NormalMonthMonth) => number) =>
+    separable.length ? roundDivCents(total(separable.map(pick)), separable.length) : null;
+  const salaryCents = mean((m) => m.salaryCents);
+  const runningCents = mean((m) => m.runningCents);
+  const debtCents = mean((m) => m.debtCents);
   const periodicTwelfthCents = complete ? roundDivCents(totals.periodicCents, FULL_YEAR) : null;
   const withoutPeriodicCents =
     salaryCents === null || runningCents === null || debtCents === null
       ? null
-      : salaryCents - runningCents - debtCents;
+      : add(salaryCents, -add(runningCents, debtCents));
   const withPeriodicCents =
     withoutPeriodicCents === null || periodicTwelfthCents === null
       ? null
-      : withoutPeriodicCents - periodicTwelfthCents;
+      : add(withoutPeriodicCents, -periodicTwelfthCents);
   const medianWithout = median(separable.map((m) => m.resultCents!));
 
   let balance: NormalMonthBalance | null = null;
@@ -231,14 +242,16 @@ export function normalMonthReport(input: {
         ? ('missing' as const)
         : null;
   if (balanceMissing === null) {
-    const covered =
-      totals.salaryCents - totals.runningCents - totals.debtCents - totals.periodicCents;
+    const covered = add(
+      totals.salaryCents,
+      -total([totals.runningCents, totals.debtCents, totals.periodicCents]),
+    );
     const gapCents = Math.max(0, -covered);
     balance = {
       gapCents,
       specialCents: totals.specialCents,
       filledCents: Math.max(0, Math.min(totals.specialCents, gapCents)),
-      remainingCents: totals.specialCents - gapCents,
+      remainingCents: add(totals.specialCents, -gapCents),
       remainingBp:
         totals.specialCents > 0
           ? mulDivRound(totals.specialCents - gapCents, 10_000, totals.specialCents)
@@ -252,7 +265,7 @@ export function normalMonthReport(input: {
           .map((key) => {
             const cents = spent.get(key) ?? 0;
             const priorCents = spentBefore.get(key) ?? 0;
-            return { key, cents, priorCents, changeCents: cents - priorCents };
+            return { key, cents, priorCents, changeCents: add(cents, -priorCents) };
           })
           .filter((d) => d.changeCents > 0)
           .sort((a, b) => b.changeCents - a.changeCents || a.key.localeCompare(b.key))

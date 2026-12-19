@@ -38,7 +38,7 @@ test('the normal month answers on top, adds up and opens its bookings by keyboar
   }
 
   // Every figure opens its bookings, whose sum is the figure (no mismatch alert).
-  const running = calc.getByRole('button', { name: /^Laufende Ausgaben: / });
+  const running = calc.getByRole('button', { name: / – Laufende Ausgaben, Buchungen zeigen$/ });
   await running.focus();
   await page.keyboard.press('Enter');
   const panel = page.getByTestId('normal-month-bookings');

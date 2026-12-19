@@ -165,9 +165,57 @@ it('a booking linked to a yearly planned payment is periodic, once', async () =>
   expect(body.totals.runningCents).toBe(12 * 290_000 + 1_000);
 });
 
+it('only the planned part of a split booking is periodic; an instalment stays an instalment', async () => {
+  reference();
+  const mixed = book('2034-02-10', [
+    { amountCents: -10_000, categoryId: 'reise' },
+    { amountCents: -50_000, categoryId: 'essen' },
+  ]);
+  const instalment = spend('2034-02-12', 70_000, 'kredit');
+  for (const [id, categoryId, bookingId, day] of [
+    ['halbjahr', 'reise', mixed, 10],
+    ['quartal', 'kredit', instalment, 12],
+  ] as const) {
+    createExpectedPayment(
+      opened.db,
+      {
+        id,
+        name: id,
+        kind: 'outflow',
+        accountId: 'giro',
+        categoryId,
+        rhythm: 'yearly',
+        startDate: `2034-02-${day}`,
+        dueDay: day,
+      },
+      { validFrom: '2034-02-01', amountCents: 10_000 },
+      ctx,
+      TODAY,
+    );
+    const due = upcoming(opened.db, `2034-02-${day}`, `2034-02-${day}`).find(
+      (o) => o.paymentId === id,
+    )!;
+    linkOccurrence(opened.db, due.occurrenceId, bookingId, ctx);
+  }
+  const february = (await get()).body.months.find((m: any) => m.month === '2034-02');
+  expect(february).toMatchObject({
+    periodicCents: 10_000,
+    runningCents: 290_000 + 50_000,
+    debtCents: 70_000,
+  });
+  // Every month scope lists exactly the bookings of its figure.
+  for (const [scope, cents] of [
+    ['periodic', 10_000],
+    ['running', 340_000],
+    ['debt', 70_000],
+    ['salary', 300_000],
+  ] as const)
+    expect(sum((await get('/bookings', `scope=${scope}&month=2034-02`)).body.items)).toBe(cents);
+});
+
 it('a special payment on the payslip without a booked part makes the month inseparable', async () => {
   reference();
-  // November: delete nothing, but book a second salary that carries the special payment.
+  // October gets a second salary booking that carries the special payment.
   const combined = income('2033-10-15', 250_000);
   createEntity(
     opened.db,
@@ -228,4 +276,8 @@ it('an empty ledger and too few months are gaps, not zeros; bad input is refused
   expect((await get('/bookings', 'scope=nope')).status).toBe(400);
   expect((await get('/bookings', 'scope=salary&month=2034-13')).status).toBe(400);
   expect((await get('', 'x=1')).status).toBe(400);
+  // The twelve months before belong to the category comparison only, and only as a whole.
+  expect((await get('/bookings', 'scope=salary&prior=1')).status).toBe(400);
+  expect((await get('/bookings', 'scope=category:essen&prior=1&month=2034-01')).status).toBe(400);
+  expect((await get('/bookings', 'scope=running&month=2031-01')).status).toBe(422);
 });

@@ -133,6 +133,47 @@ describe('normalMonthReport', () => {
     expect(r.balanceMissing).toBe('missing');
   });
 
+  it('averages and median use the same months: expenses of a left-out month do not weigh in', () => {
+    const facts = [
+      ...reference(),
+      // November carries an unseparated special payment and an unusually dear month.
+      { date: '2025-11-25', role: 'running' as const, cents: 210_000, key: 'food' },
+      { date: '2025-11-26', role: 'debt' as const, cents: 60_000, key: 'loan' },
+    ];
+    const r = run(facts, { inseparableMonths: ['2025-11'] });
+    expect(r.separableMonths).toBe(11);
+    expect(r.average).toMatchObject({
+      salaryCents: 300_000,
+      runningCents: 290_000,
+      debtCents: 0,
+      withoutPeriodicCents: 10_000,
+    });
+    expect(r.median.withoutPeriodicCents).toBe(10_000);
+    // The sums still hold every month, so all lines add up to the cashflow.
+    expect(r.totals.runningCents).toBe(12 * 290_000 + 210_000);
+    expect(r.totals.debtCents).toBe(60_000);
+  });
+
+  it('a payslip special month without any salary booking is a missing month, not an inseparable one', () => {
+    const facts = reference().filter((f) => !(f.role === 'salary' && f.date.startsWith('2025-05')));
+    const r = run(facts, { inseparableMonths: ['2025-05'] });
+    const may = r.months.find((m) => m.month === '2025-05')!;
+    expect(may).toMatchObject({ inseparable: false, missing: true, inseparableCents: 0 });
+    expect(r.balanceMissing).toBe('missing');
+  });
+
+  it('a month whose salary nets to zero or less is left out of every average', () => {
+    const facts = [
+      ...reference(),
+      { date: '2025-02-20', role: 'salary' as const, cents: -300_000, key: 'income-salary' },
+    ];
+    const r = run(facts);
+    expect(r.months.find((m) => m.month === '2025-02')).toMatchObject({ missing: true });
+    expect(r.separableMonths).toBe(11);
+    expect(r.average.salaryCents).toBe(300_000);
+    expect(r.totals.salaryCents).toBe(11 * 300_000);
+  });
+
   it('fewer than twelve completed months: no twelfth, no yearly balance', () => {
     const r = normalMonthReport({
       facts: reference(),

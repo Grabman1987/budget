@@ -65,23 +65,26 @@ export interface NormalMonthBooking {
   cents: number;
 }
 
-/** Bookings linked to a planned payment that is due less often than monthly. */
-function periodicBookingIds(db: Executor): Set<string> {
-  return new Set(
-    db
-      .select({ bookingId: expectedOccurrence.bookingId })
-      .from(expectedOccurrence)
-      .innerJoin(expectedPayment, eq(expectedPayment.id, expectedOccurrence.expectedPaymentId))
-      .where(
-        and(
-          isNotNull(expectedOccurrence.bookingId),
-          isNull(expectedPayment.deletedAt),
-          inArray(expectedPayment.rhythm, [...PERIODIC_RHYTHMS]),
-        ),
-      )
-      .all()
-      .map((r) => r.bookingId!),
-  );
+/**
+ * Bookings linked to a planned payment that is due less often than monthly, each with the
+ * categories of its planned payments (`null`: the planned payment names no category).
+ */
+function periodicBookings(db: Executor): Map<string, Set<string | null>> {
+  const out = new Map<string, Set<string | null>>();
+  for (const r of db
+    .select({ bookingId: expectedOccurrence.bookingId, categoryId: expectedPayment.categoryId })
+    .from(expectedOccurrence)
+    .innerJoin(expectedPayment, eq(expectedPayment.id, expectedOccurrence.expectedPaymentId))
+    .where(
+      and(
+        isNotNull(expectedOccurrence.bookingId),
+        isNull(expectedPayment.deletedAt),
+        inArray(expectedPayment.rhythm, [...PERIODIC_RHYTHMS]),
+      ),
+    )
+    .all())
+    out.set(r.bookingId!, (out.get(r.bookingId!) ?? new Set()).add(r.categoryId));
+  return out;
 }
 
 function load(db: Executor, today: string) {
@@ -92,7 +95,17 @@ function load(db: Executor, today: string) {
   const months = completed.slice(-WINDOW);
   const priorMonths = completed.slice(0, -WINDOW).slice(-WINDOW);
   const kinds = new Map(spendCategories(db).map((c) => [c.id, c.kind]));
-  const periodic = periodicBookingIds(db);
+  const periodic = periodicBookings(db);
+  const spendSplits = new Map<string, number>();
+  for (const s of tables.splits)
+    if (s.kind === 'spend') spendSplits.set(s.bookingId, (spendSplits.get(s.bookingId) ?? 0) + 1);
+  // Only the part of a linked booking that the planned payment stands for is periodic: the split
+  // in its category, or the whole booking when it has a single split. Other splits stay running.
+  const linkedPeriodic = (bookingId: string, categoryId: string | null) => {
+    const planned = periodic.get(bookingId);
+    if (!planned) return false;
+    return (categoryId !== null && planned.has(categoryId)) || spendSplits.get(bookingId) === 1;
+  };
   const window = new Set([...months, ...priorMonths]);
   const facts: LedgerFact[] = [];
   for (const s of tables.splits) {
@@ -111,11 +124,12 @@ function load(db: Executor, today: string) {
       continue;
     }
     const kind = s.categoryId === null ? undefined : kinds.get(s.categoryId);
+    // A loan instalment stays an instalment, however rarely it is due.
     const role: NormalMonthRole =
-      kind === 'periodic' || periodic.has(s.bookingId)
-        ? 'periodic'
-        : kind === 'debt'
-          ? 'debt'
+      kind === 'debt'
+        ? 'debt'
+        : kind === 'periodic' || linkedPeriodic(s.bookingId, s.categoryId)
+          ? 'periodic'
           : 'running';
     facts.push({ ...base, role, cents: s.amountCents, key: s.categoryId ?? UNCLASSIFIED });
   }
@@ -154,15 +168,16 @@ export function normalMonthData(db: Executor, today: string): NormalMonthReportD
 /**
  * The bookings behind one line (optionally of one month), one income type (`income:<id>`) or one
  * category (`category:<id>`, optionally of the twelve months before): the same facts as the
- * figures, so their sums agree.
+ * figures, so their sums agree. `null`: the month is not one of the report's months.
  */
 export function normalMonthBookings(
   db: Executor,
   today: string,
   scope: string,
   options: { month?: string | undefined; prior?: boolean | undefined } = {},
-): NormalMonthBooking[] {
+): NormalMonthBooking[] | null {
   const d = load(db, today);
+  if (options.month !== undefined && !d.months.includes(options.month)) return null;
   const inseparable = new Set(d.result.months.filter((m) => m.inseparable).map((m) => m.month));
   const months = new Set(
     options.prior ? d.priorMonths : options.month ? [options.month] : d.months,

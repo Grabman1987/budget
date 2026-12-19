@@ -187,8 +187,9 @@ describe('page', () => {
     );
     view();
     const calc = await screen.findByTestId('normal-month-calc');
-    const open = within(calc).getByRole('button', { name: /Periodische Kosten: 3\.600,00/ });
-    open.focus();
+    const open = within(calc).getByRole('button', {
+      name: /^3\.600,00 € – Periodische Kosten, Buchungen zeigen/,
+    });
     fireEvent.click(open);
     const panel = await screen.findByTestId('normal-month-bookings');
     await waitFor(() => expect(within(panel).getByRole('link')).toBeTruthy());
@@ -205,21 +206,12 @@ describe('page', () => {
     expect(document.activeElement).toBe(open);
   });
 
-  it('warns when the bookings do not add up to the figure', async () => {
+  it('warns when the bookings do not add up to the figure, also when none come back', async () => {
     state.request.mockImplementation((_m: string, url: string) =>
       Promise.resolve(
         String(url).includes('/bookings')
           ? {
-              items: [
-                {
-                  bookingId: 'b1',
-                  date: '2032-04-01',
-                  payeeName: null,
-                  name: null,
-                  role: 'periodic',
-                  cents: 1,
-                },
-              ],
+              items: [],
             }
           : answer(),
       ),

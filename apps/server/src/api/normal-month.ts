@@ -31,20 +31,24 @@ export function normalMonthRoutes(db: Db, today: () => string): Hono {
   app.get('/bookings', (c) => {
     const q = readQuery(
       c,
-      z.strictObject({
-        scope,
-        month: z
-          .string()
-          .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-          .optional(),
-        prior: z.enum(['1']).optional(),
-      }),
+      z
+        .strictObject({
+          scope,
+          month: z
+            .string()
+            .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+            .optional(),
+          prior: z.enum(['1']).optional(),
+        })
+        // The twelve months before exist for the category comparison only, and as a whole.
+        .refine((v) => !v.prior || (v.scope.startsWith('category:') && v.month === undefined)),
     );
-    return c.json({
-      items: guarded(() =>
-        normalMonthBookings(db, today(), q.scope, { month: q.month, prior: q.prior === '1' }),
-      ),
-    });
+    const items = guarded(() =>
+      normalMonthBookings(db, today(), q.scope, { month: q.month, prior: q.prior === '1' }),
+    );
+    if (items === null)
+      throw new ApiError(422, 'outside_period', 'Dieser Monat gehört nicht zur Auswertung.');
+    return c.json({ items });
   });
   return app;
 }
