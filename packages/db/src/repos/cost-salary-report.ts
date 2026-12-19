@@ -151,6 +151,13 @@ function specialMonths(db: Executor): Set<string> {
       .splits.filter((s) => s.kind === 'income' && s.incomeTypeId === INCOME_TYPES.special.id)
       .map((s) => monthOf(s.date)),
   );
+  for (const month of payslipSpecialMonths(db)) out.add(month);
+  return out;
+}
+
+/** Payout months whose payslip is a special payment or carries one (separate or combined). */
+export function payslipSpecialMonths(db: Executor): Set<string> {
+  const out = new Set<string>();
   const payslips = listSalaryPayslips(db, 'payout');
   for (const p of payslips) if (p.kind === 'special') out.add(p.month);
   for (const m of salaryMonthlySeries({ payslips, rules: wageComponentRules(db) }))

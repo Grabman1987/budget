@@ -1,0 +1,53 @@
+/* Normaler Monat (Einnahmen und Cashflow). Tokens only; shares the classes of cost-salary-report.css. */
+.nm-result th,
+.nm-result td {
+  font-weight: var(--fw-strong);
+}
+.nm-part th {
+  padding-inline-start: var(--space-lg);
+  color: var(--ink-2);
+}
+.nm-balance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-section);
+  margin: 0;
+}
+.nm-balance dd {
+  margin: 0;
+  font-size: var(--fs-figure);
+  line-height: var(--lh-figure);
+  font-weight: var(--fw-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chart: filled columns are the running month, outlines are what comes on top of it. */
+.nm-salary {
+  fill: var(--tint-2);
+  stroke: var(--rule-strong);
+  stroke-width: var(--stroke-hairline);
+}
+.nm-running {
+  fill: var(--ink-3);
+}
+.nm-apart {
+  fill: var(--surface);
+  stroke: var(--rule-strong);
+  stroke-width: var(--stroke-measure);
+}
+.nm-periodic {
+  fill: var(--surface);
+  stroke: var(--ink-3);
+  stroke-width: var(--stroke-measure);
+}
+.cs-swatch.is-running {
+  background: var(--ink-3);
+}
+.cs-swatch.is-apart {
+  background: var(--surface);
+  border-width: var(--stroke-measure);
+}
+.cs-swatch.is-periodic {
+  background: var(--surface);
+  border: var(--stroke-measure) solid var(--ink-3);
+}

@@ -774,4 +774,19 @@ Als Nutzer will ich im Gehaltsbericht sehen, wie sich mein Gehalt von Jahr zu Ja
   5. „Normaler Monat“: der Anteil in Monaten ohne Sonderzahlung.
   6. Ein Klick auf Monat, Jahr oder Hinweis öffnet die Buchungen dahinter; Esc schließt sie.
 - **Regeln:** Gehalt sind nur gebuchte Eingänge der Arten Gehalt und Sonderzahlung, bei Aufteilungen nur der passende Teil. Beiträge von Kontakten senken nur den eigenen Anteil, Gutschriften des Anbieters die Kosten. Der Jahresanteil ist Jahressumme der Kosten durch Jahressumme des Gehalts über dieselben Monate. Monate ohne Gehalt sind eine benannte Lücke und zählen nicht. Teiljahre sind beschriftet und haben keine Veränderung zum Vorjahr. Nicht eindeutige Buchungen stehen mit Anzahl, Summe und Verweis da. Nur lesend.
-- **Status:** umgesetzt, Freigabe offen (#1455)
+- **Status:** live (Nutzerabnahme offen) · **Verweis:** 1.11 (#1455)
+
+### RP-26 – Normaler Monat (#1460)
+
+**Als** Nutzer **möchte ich** sehen, ob mein laufendes Gehalt für einen normalen Monat reicht, **damit** ich weiß, ob ich von Sonderzahlungen lebe.
+
+- **Einstieg:** Reports › „Einnahmen und Cashflow“ › „Normaler Monat“ (`/reports/einnahmen-ausgaben?darstellung=normalmonat`).
+- **Ablauf:**
+  1. Ein Satz oben nennt das Ergebnis eines normalen Monats im Schnitt und was von den Sonderzahlungen übrig bleibt.
+  2. „Rechnung“ von oben nach unten: laufendes Gehalt, minus laufende Ausgaben, minus Kreditraten, minus ein Zwölftel der periodischen Kosten, ergibt den normalen Monat; daneben Median und Summe. Darunter getrennt: Sonderzahlungen, andere Einnahmen je Art und der Cashflow aller Zeilen zusammen.
+  3. Das Diagramm zeigt die letzten 12 abgeschlossenen Monate: laufendes Gehalt und laufende Ausgaben als gefüllte Säulen, Sonderzahlungen und periodische Kosten als Umriss darüber; darunter „Monatswerte“.
+  4. „Jahresbilanz der Sonderzahlungen“: Lücke über zwölf Monate, Sonderzahlungen, davon Lücke gefüllt, was übrig bleibt (Betrag und Anteil).
+  5. „Was zur Lücke beiträgt“: die drei Kategorien mit dem größten Anstieg gegenüber ihren eigenen zwölf Monaten davor.
+  6. Ein Klick auf eine Zahl öffnet die Buchungen dahinter, deren Summe die Zahl ergibt; Esc schließt sie.
+- **Regeln:** Laufendes Gehalt ist nur die Einkommensart Gehalt. Sonderzahlungen, Geschenke, Nebeneinkünfte und Sonstiges stehen getrennt darunter; Kapitalerträge, Erstattungen und Umbuchungen zählen nicht. Enthält ein Gehaltseingang laut Gehaltszettel eine Sonderzahlung, gilt die gebuchte Aufteilung; fehlt sie, steht der Monat als „nicht trennbar“ da, fließt nicht ins laufende Gehalt ein und es gibt keine Jahresbilanz. Periodisch ist nur, was die App schon so kennt (Kategorie der Art periodisch oder Buchung an einer viertel-, halb- oder ganzjährlichen geplanten Zahlung); alles andere ist laufend; von einer aufgeteilten Buchung ist nur der Teil in der geplanten Kategorie periodisch. Kreditraten sind laufende Ausgaben mit eigener Zeile, auch wenn sie selten fällig sind. Durchschnitt und Median gelten für dieselben Monate (die mit trennbarem Gehalt); die Summen enthalten alle Monate. Nur abgeschlossene Monate; der laufende Monat ist genannt und zählt nicht. Fehlende Daten sind eine benannte Lücke. Nur lesend.
+- **Status:** umgesetzt, Freigabe offen (#1460)

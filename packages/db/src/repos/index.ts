@@ -81,6 +81,7 @@ export * from './portfolio-allocation-report';
 export * from './portfolio-costs';
 export * from './spending-report';
 export * from './cost-salary-report';
+export * from './normal-month-report';
 export * from './budget-adherence';
 export * from './contracts-report';
 export * from './bank-costs-report';
