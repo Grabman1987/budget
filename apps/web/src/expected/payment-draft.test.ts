@@ -91,11 +91,21 @@ describe('interval in weeks', () => {
     expect(monthly.errors).toEqual({});
     expect(monthly.fields).toMatchObject({ rhythm: 'monthly', intervalWeeks: null });
   });
+  it('reads a target account for a transfer only, and never the same account (#1456)', () => {
+    const draft = { ...base, accountId: 'a', targetAccountId: 'b' };
+    expect(readDraft({ ...draft, kind: 'outflow' }, true).fields?.targetAccountId).toBe('b');
+    expect(readDraft({ ...draft, kind: 'inflow' }, true).fields?.targetAccountId).toBeNull();
+    for (const accountId of ['', 'b'])
+      expect(
+        readDraft({ ...draft, kind: 'outflow', accountId }, true).errors.targetAccountId,
+      ).toBeTruthy();
+  });
   it('loads a stored interval into the draft and patches only a change', () => {
     const stored = {
       ...weekly,
       rhythm: 'weekly',
       accountId: 'a',
+      targetAccountId: null,
       payeeId: null,
       contactId: null,
       categoryId: null,

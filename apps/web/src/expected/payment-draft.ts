@@ -8,6 +8,8 @@ export interface PaymentDraft {
   name: string;
   kind: ExpectedKind;
   accountId: string;
+  /** Planned transfer: the own account that receives the money. */
+  targetAccountId: string;
   payeeId: string;
   contactId: string;
   categoryId: string;
@@ -36,6 +38,7 @@ export const emptyDraft = (today: string): PaymentDraft => ({
   name: '',
   kind: 'outflow',
   accountId: '',
+  targetAccountId: '',
   payeeId: '',
   contactId: '',
   categoryId: '',
@@ -79,6 +82,7 @@ export function draftFromPayment(p: ExpectedPayment): PaymentDraft {
     name: p.name,
     kind: p.kind,
     accountId: p.accountId ?? '',
+    targetAccountId: p.targetAccountId ?? '',
     payeeId: p.payeeId ?? '',
     contactId: p.contactId ?? '',
     categoryId: p.categoryId ?? '',
@@ -202,6 +206,13 @@ export function readDraft(d: PaymentDraft, creating: boolean, original?: Payment
     else shareCents = amount.cents;
   }
   if (shareCents && !d.contactId) errors.contactId = 'Für einen Anteil braucht es einen Kontakt.';
+  const targetAccountId = d.kind === 'outflow' ? d.targetAccountId || null : null;
+  if (targetAccountId && !d.accountId)
+    errors.targetAccountId = 'Für eine Umbuchung braucht es auch ein Konto.';
+  else if (targetAccountId && targetAccountId === d.accountId)
+    errors.targetAccountId = 'Bitte ein anderes Konto wählen.';
+  else if (targetAccountId && d.contactId)
+    errors.targetAccountId = 'Eine Umbuchung hat keinen Kontakt.';
   const tolerance = readCents(d.tolerance);
   if (tolerance === undefined || tolerance < 0)
     errors.tolerance = 'Das lässt sich nicht als Betrag lesen.';
@@ -250,6 +261,7 @@ export function readDraft(d: PaymentDraft, creating: boolean, original?: Payment
     name,
     kind: d.kind,
     accountId: d.accountId || null,
+    targetAccountId,
     payeeId: d.payeeId || null,
     contactId: d.contactId || null,
     categoryId: inflow ? null : d.categoryId || null,

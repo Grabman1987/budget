@@ -55,6 +55,7 @@ export function scenarioBaseline(db: Executor, asOf: string): Snapshot {
             cents: item.cents,
             kind: item.kind,
             expected: item.expected,
+            internalTransfer: item.internalTransfer,
             paymentId: item.ref?.paymentId,
             source: item.source,
           },

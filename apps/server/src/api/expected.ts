@@ -7,6 +7,7 @@ import {
   incomeReceiptCandidates,
   account,
   createBooking,
+  createTransfer,
   ensureAdvanceCategory,
   expectedOccurrence,
   expectedPayment,
@@ -30,6 +31,7 @@ import {
   unskipOccurrence,
   moveOccurrence,
   unbookedAccountOccurrences,
+  unlinkedTransferCredits,
   occurrenceHorizon,
   updateExpectedPayment,
   upcoming,
@@ -194,6 +196,34 @@ export function expectedRoutes(db: Db, today: () => string): Hono {
         .from(expectedPayment)
         .where(eq(expectedPayment.id, occurrence.paymentId))
         .get()!;
+      if (payment.targetAccountId) {
+        if (unlinkedTransferCredits(tx).has(`${payment.id}|${row.dueDate}`))
+          throw new ApiError(
+            409,
+            'occurrence_unavailable',
+            'Der Zugang ist auf dem Zielkonto schon gebucht. Verbinde ihn dort mit dem Abgang.',
+          );
+        // Both legs at once: a transfer is no spending (#1456).
+        const onBudget = (id: string) =>
+          tx.select({ on: account.onBudget }).from(account).where(eq(account.id, id)).get()?.on;
+        const moved = createTransfer(
+          tx,
+          {
+            fromAccountId: acct.id,
+            toAccountId: payment.targetAccountId,
+            date,
+            amountCents: -occurrence.amountCents,
+            categoryId:
+              acct.onBudget === onBudget(payment.targetAccountId) ? null : occurrence.categoryId,
+            payeeId: occurrence.payeeId,
+            memo: payment.note ?? occurrence.name,
+            status: 'confirmed',
+          },
+          ctx,
+        );
+        linkOccurrence(tx, occurrence.occurrenceId, moved.fromBookingId, ctx);
+        return { bookingId: moved.fromBookingId, groupId: ctx.groupId };
+      }
       const contactShare = occurrence.contactId ? occurrence.contactShareCents : 0;
       const splits = [
         ...(contactShare

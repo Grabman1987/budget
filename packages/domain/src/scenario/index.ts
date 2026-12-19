@@ -70,6 +70,8 @@ const itemSchema = z
     cents,
     kind: z.enum(['income', 'fixed', 'event']),
     expected: z.boolean(),
+    /** One leg of a planned transfer between two budget accounts. */
+    internalTransfer: z.literal(true).optional(),
     paymentId: id.optional(),
     source: z
       .object({
@@ -212,7 +214,8 @@ function validate(input: Snapshot): void {
       i.day === input.asOf &&
       !i.expected &&
       ((i.kind === 'fixed' && i.cents < 0 && i.source?.kind === 'expectedOccurrence') ||
-        (i.kind === 'event' && i.cents !== 0 && i.source?.kind === 'cardPayment')) &&
+        (i.kind === 'event' && i.cents !== 0 && i.source?.kind === 'cardPayment') ||
+        (i.internalTransfer && i.source?.kind === 'expectedOccurrence')) &&
       i.source.bookingId === undefined &&
       i.source.dueDay <= input.asOf;
     if ((i.day <= input.asOf && !dayZeroObligation) || i.day > input.through)

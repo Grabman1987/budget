@@ -1,3 +1,4 @@
+import { and, eq, isNull } from 'drizzle-orm';
 import {
   addDays,
   assignMatches,
@@ -14,7 +15,7 @@ import {
   type LiquidityHorizon,
   type LiquidityLeverId,
 } from '@budget/domain';
-import { expectedPayment, payee } from '../schema';
+import { booking, expectedPayment, payee } from '../schema';
 import { getEntity } from './entities';
 import { listBookings } from './bookings';
 import { bookedAmountIn, upcoming } from './expected';
@@ -34,7 +35,7 @@ import {
   statementLegacyKeys,
   statementOwnedBookingIds,
 } from './statement-settlement-read';
-import { unlinkedPayments } from './unlinked-payments';
+import { unlinkedPayments, unlinkedTransferCredits } from './unlinked-payments';
 
 /** Read-only matching shared by the account chart and the upcoming register. */
 export function unbookedAccountOccurrences(
@@ -91,6 +92,41 @@ export function unbookedAccountOccurrences(
   return due.filter((o) => !matches.has(o.occurrenceId));
 }
 
+/** Planned transfers of other accounts that arrive here, seen from the sending account (#1456). */
+function plannedReceipts(db: Executor, accountId: string, asOf: string, to: string) {
+  const payments = db
+    .select({ id: expectedPayment.id, from: expectedPayment.accountId })
+    .from(expectedPayment)
+    .where(and(eq(expectedPayment.targetAccountId, accountId), isNull(expectedPayment.deletedAt)))
+    .all();
+  if (payments.length === 0) return [];
+  const ids = new Set(payments.map((p) => p.id));
+  const key = (o: { paymentId: string; dueDate: string }) => `${o.paymentId}|${o.dueDate}`;
+  const open = new Set(
+    [...new Set(payments.flatMap((p) => p.from ?? []))]
+      .flatMap((from) => unbookedAccountOccurrences(db, from, asOf, addDays(asOf, 1), to))
+      .map(key),
+  );
+  const credits = unlinkedTransferCredits(db),
+    unlinked = unlinkedPayments(db);
+  return upcoming(db, addDays(asOf, -31), to).flatMap((o) => {
+    // A receipt already on this account is in its bookings.
+    if (!ids.has(o.paymentId) || credits.has(key(o))) return [];
+    const debitId = o.bookingId ?? unlinked.get(key(o))?.bookingId;
+    const debit = debitId ? getEntity(db, booking, debitId) : undefined;
+    // A debit dated ahead without its other leg: the money arrives with it.
+    const day = debit
+      ? debit.date > asOf && debit.date <= to && debit.transferId === null
+        ? debit.date
+        : null
+      : open.has(key(o))
+        ? o.dueDate
+        : null;
+    if (day === null) return [];
+    return [{ day, cents: -(debit?.amountCents ?? o.amountCents), kind: 'event' as const }];
+  });
+}
+
 /** Read-only account projection: native cash, no household variable plan or automatic booking. */
 export function accountPreview(
   db: Executor,
@@ -136,6 +172,7 @@ export function accountPreview(
   ];
   if (unavailableCurrencies.length) return { points: [], unavailableCurrencies };
   const items: ForecastItem[] = [
+    ...plannedReceipts(db, accountId, asOf, to),
     ...statementForecastLegs(
       db,
       addDays(asOf, 1),

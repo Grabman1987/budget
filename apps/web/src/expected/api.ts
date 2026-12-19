@@ -17,6 +17,7 @@ export interface ExpectedPayment {
   name: string;
   kind: ExpectedKind;
   accountId: string | null;
+  targetAccountId?: string | null;
   payeeId: string | null;
   contactId: string | null;
   categoryId: string | null;
@@ -162,6 +163,8 @@ export interface PaymentFields {
   name: string;
   kind: ExpectedKind;
   accountId: string | null;
+  /** Planned transfer: the own account that receives the money. */
+  targetAccountId: string | null;
   payeeId: string | null;
   contactId: string | null;
   categoryId: string | null;
