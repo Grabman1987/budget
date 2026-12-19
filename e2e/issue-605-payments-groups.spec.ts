@@ -10,7 +10,7 @@ import { sampleTest as test, expect } from './sample';
 test.describe.configure({ timeout: 90_000 });
 
 const TODAY_MD = '09-17';
-const GROUP_ORDER = ['overdue', 'this-week', 'next-week', 'later'];
+const GROUP_ORDER = ['overdue', 'check', 'this-week', 'next-week', 'later'];
 /** 35 days after 17.09.2026, as month-day. */
 const LAST_35_MD = '10-22';
 
@@ -76,9 +76,7 @@ async function rowsOf(page: Page): Promise<Shown[]> {
 const headSum = async (head: Locator) =>
   centsOf((await head.locator('td.col-num').innerText()) ?? '');
 
-test('four groups in order, each sum equals the sum of its shown rows in cents', async ({
-  page,
-}) => {
+test('groups in order, each sum equals the sum of its shown rows in cents', async ({ page }) => {
   await open(page);
   const groups = await page
     .locator('table.xp-next tbody[data-group]')
@@ -107,15 +105,14 @@ test('four groups in order, each sum equals the sum of its shown rows in cents',
   expect(weekTotal).toBe(await headSum(page.getByTestId('group-later')));
 });
 
-test('an overdue row appears only in Überfällig; nothing else is dated before today', async ({
-  page,
-}) => {
+test('past rows appear only in Überfällig or Zu prüfen (#1456)', async ({ page }) => {
   await open(page);
   const rows = await rowsOf(page);
-  const overdue = rows.filter((r) => r.group === 'overdue');
+  const isPast = (r: Shown) => r.group === 'overdue' || r.group === 'check';
+  const overdue = rows.filter(isPast);
   for (const r of overdue) expect(r.md < TODAY_MD, `${r.name} ${r.md} is before today`).toBe(true);
   // An open booking-less row of the past (deviating / missed) never sits in another group.
-  for (const r of rows.filter((r) => r.group !== 'overdue' && r.alert))
+  for (const r of rows.filter((r) => !isPast(r) && r.alert))
     expect(r.md >= TODAY_MD, `${r.name} ${r.md} is not overdue`).toBe(true);
   // Each occurrence is listed once.
   const keys = rows.map((r) => `${r.name}|${r.md}`);
@@ -129,11 +126,11 @@ test('the 35-day list ends on 22.10.; 90 days extends it without changing the fi
   await expectPaymentHorizon(page, '35 Tage');
   const short = await rowsOf(page);
   expect(short.length).toBeGreaterThan(3);
-  for (const r of short.filter((r) => r.group !== 'overdue'))
+  for (const r of short.filter((r) => r.group !== 'overdue' && r.group !== 'check'))
     expect(r.md <= LAST_35_MD, `${r.name} ${r.md} within 35 days`).toBe(true);
   const sums = async () =>
     Promise.all(
-      ['overdue', 'this-week', 'next-week'].map(async (k) => {
+      ['overdue', 'check', 'this-week', 'next-week'].map(async (k) => {
         const head = page.getByTestId(`group-${k}`);
         return (await head.count()) ? headSum(head) : null;
       }),
@@ -145,7 +142,7 @@ test('the 35-day list ends on 22.10.; 90 days extends it without changing the fi
   const long = await rowsOf(page);
   expect(long.length).toBeGreaterThan(short.length);
   // The first 35 days are the same rows in the same order.
-  const inShort = (r: Shown) => r.group === 'overdue' || r.md <= LAST_35_MD;
+  const inShort = (r: Shown) => r.group === 'overdue' || r.group === 'check' || r.md <= LAST_35_MD;
   expect(long.filter(inShort)).toEqual(short);
   expect(await sums()).toEqual(firstSums);
   // The day before the 36th is not cut: every extra row is later than 22.10.

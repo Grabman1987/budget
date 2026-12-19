@@ -51,6 +51,7 @@ import {
   closeStaleLinkProposals,
   ensureLinkProposal,
   isRejectedPair,
+  openLinkProposals,
   previouslyLinkedBookingIds,
   rejectedBookingIds,
   rejectedOccurrenceIds,
@@ -60,6 +61,7 @@ import {
   RESOLUTION_LINKED,
   RESOLUTION_MISSED,
 } from './expected-auto-link';
+import { unlinkedPayments } from './unlinked-payments';
 import {
   bookedAmountIn,
   expectedLinkPatches,
@@ -1441,6 +1443,10 @@ export interface UpcomingRow {
   bookedAmountCents: number | null;
   /** Only for `deviating` rows: the price change the booking suggests. */
   suggestion: VersionSuggestion | null;
+  /** The open task under Prüfen that proposes a booking for this date, `null` without one. */
+  proposalId: string | null;
+  /** The amount is already booked on the account, only the link is missing (#1456). */
+  bookedUnlinked: boolean;
 }
 
 /**
@@ -1503,6 +1509,8 @@ function upcomingInSnapshot(
     db,
     rows.map((r) => r.payment.id),
   );
+  const proposals = openLinkProposals(db);
+  const booked = unlinkedPayments(db);
   return rows
     .filter(
       (r) =>
@@ -1568,6 +1576,8 @@ function upcomingInSnapshot(
         bookingId: r.bookingDate === null ? null : r.occ.bookingId,
         bookedAmountCents: r.bookingDate === null ? null : (share ?? r.bookingAmount),
         suggestion,
+        proposalId: r.occ.bookingId === null ? (proposals.get(r.occ.id) ?? null) : null,
+        bookedUnlinked: booked.has(`${r.payment.id}|${r.occ.dueDate}`),
       };
     });
 }

@@ -1,4 +1,4 @@
-import { snapshotSchema, type Snapshot } from '@budget/domain';
+import { snapshotSchema, variablePeak, type Snapshot } from '@budget/domain';
 import { isLiquidityAccount, isPaymentAccount } from './liquidity-account';
 import { forecastBudgetValues, forecastInputs, loadFacts } from './rule-inputs';
 import type { Executor } from './types';
@@ -19,7 +19,7 @@ export function scenarioBaseline(db: Executor, asOf: string): Snapshot {
     throw new RangeError(
       `Missing ${missingFx.currency} forecast rate for ${missingFx.paymentId} on ${missingFx.dueDate}`,
     );
-  if (forecast.variableMonthlyCents > 0 && accounts.length > 1)
+  if (variablePeak(forecast) > 0 && accounts.length > 1)
     throw new RangeError('Forecast variable spending has no per-account allocation');
 
   return snapshotSchema.parse({
@@ -34,6 +34,8 @@ export function scenarioBaseline(db: Executor, asOf: string): Snapshot {
       openingDate: account.openingDate,
       currency: account.currency,
       variableMonthlyCents: forecast.variableMonthlyCents,
+      variableByMonth: forecast.variableByMonth,
+      variableByDay: forecast.variableByDay,
       paymentAccount: isPaymentAccount(account, asOf),
     })),
     // Preserve the scenario schema's existing day-zero obligation convention.

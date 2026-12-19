@@ -36,10 +36,30 @@ export function money(value: number, currency = 'EUR', sign = false): string {
   return `${text} ${SYMBOL[currency] ?? currency}`;
 }
 
-/** Only what needs action is red: a booking that deviates after the due date, or a missed one. */
-export function needsAction(row: Pick<Occurrence, 'status' | 'dueDate'>, today: string): boolean {
-  return row.status === 'missed' || (row.status === 'deviating' && row.dueDate < today);
+interface Unconfirmed {
+  proposalId?: string | null;
+  bookedUnlinked?: boolean;
 }
+
+/** A booking is known for this date and only waits for the owner's confirmation. */
+export const isUnconfirmed = (row: Unconfirmed): boolean =>
+  Boolean(row.proposalId) || row.bookedUnlinked === true;
+
+/** Only what needs action is red: a booking that deviates after the due date, or a missed one. */
+export function needsAction(
+  row: Pick<Occurrence, 'status' | 'dueDate'> & Unconfirmed,
+  today: string,
+): boolean {
+  return (
+    row.status === 'missed' ||
+    (isUnconfirmed(row) && row.dueDate <= today) ||
+    (row.status === 'deviating' && row.dueDate < today)
+  );
+}
+
+/** The word next to a date. A booking that waits for its confirmation is neither open nor missed. */
+export const statusLabel = (status: Occurrence['status'], unconfirmed?: boolean): string =>
+  unconfirmed ? 'Zuordnung prüfen' : STATUS_LABEL[status];
 
 /** Monday of the week of `day` (weeks run Monday to Sunday). */
 export function weekMonday(day: string): string {
@@ -113,7 +133,7 @@ export function weekGroups(
 export const HORIZONS = [35, 90] as const;
 export type Horizon = (typeof HORIZONS)[number];
 
-export type PaymentGroupKey = 'overdue' | 'this-week' | 'next-week' | 'later';
+export type PaymentGroupKey = 'overdue' | 'check' | 'this-week' | 'next-week' | 'later';
 
 export interface PaymentWeek {
   key: string;
@@ -137,13 +157,10 @@ export interface PaymentGroup {
   weeks: PaymentWeek[];
 }
 
-/** Still waiting for its booking: neither arrived nor dropped. */
-const isOpen = (row: Pick<Occurrence, 'status'>) =>
-  row.status !== 'received' && row.status !== 'skipped';
-
 /**
- * The four groups of the payments list: Überfällig (earlier than today and still open, whatever
- * the week) · Diese Woche · Nächste Woche · Später (weekly sections), each with the sum of its shown
+ * The groups of the payments list: Überfällig (earlier than today, no booking known, whatever the
+ * week) · Zu prüfen (earlier, but not owed any more as planned: a booking waits for confirmation,
+ * the amount differs, or the date was missed; never part of the overdue sum, #1456) · Diese Woche · Nächste Woche · Später (weekly sections), each with the sum of its shown
  * rows. Rows beyond `today + horizonDays` are left out; earlier ones that arrived or were dropped
  * show only in the current week. Empty groups are omitted.
  */
@@ -157,6 +174,7 @@ export function paymentGroups(
   const last = addDays(today, horizonDays);
   const heads: Record<PaymentGroupKey, { title: string; sub: string }> = {
     overdue: { title: 'Überfällig', sub: 'noch offen' },
+    check: { title: 'Zu prüfen', sub: 'Zuordnung, Betrag oder Ausfall' },
     'this-week': { title: 'Diese Woche', sub: weekRange(thisWeek) },
     'next-week': { title: 'Nächste Woche', sub: weekRange(addDays(thisWeek, 7)) },
     later: { title: 'Später', sub: `bis ${shortDay(last)}` },
@@ -178,7 +196,8 @@ export function paymentGroups(
     if (row.dueDate > last) continue;
     const monday = weekMonday(row.dueDate);
     let key: PaymentGroupKey;
-    if (row.dueDate < today && isOpen(row)) key = 'overdue';
+    if (row.dueDate < today && needsAction(row, today)) key = 'check';
+    else if (row.dueDate < today && row.status === 'expected') key = 'overdue';
     else if (monday < thisWeek) continue;
     else if (monday === thisWeek) key = 'this-week';
     else if (monday === addDays(thisWeek, 7)) key = 'next-week';
@@ -210,7 +229,7 @@ export function paymentGroups(
     }
     groups.set(key, group);
   }
-  return (['overdue', 'this-week', 'next-week', 'later'] as const).flatMap(
+  return (['overdue', 'check', 'this-week', 'next-week', 'later'] as const).flatMap(
     (key) => groups.get(key) ?? [],
   );
 }

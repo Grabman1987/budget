@@ -6,6 +6,8 @@ import {
   liquidityForecast,
   liquidityReport,
   horizonDays,
+  monthOf,
+  roundDivCents,
   plannedEventOccurrences,
   validFuturePreviewDays,
   type ForecastItem,
@@ -19,13 +21,20 @@ import { bookedAmountIn, upcoming } from './expected';
 import { fxRateOnOrBefore } from './prices';
 import { balanceSeries } from './ledger-queries';
 import type { Executor } from './types';
-import { forecastInputs, isPlannedOccurrence, loadFacts, scheduled } from './rule-inputs';
+import {
+  forecastInputs,
+  isPlannedOccurrence,
+  loadFacts,
+  scheduled,
+  variableOfMonth,
+} from './rule-inputs';
 import { CategoryRuleError } from './errors';
 import {
   statementForecastLegs,
   statementLegacyKeys,
   statementOwnedBookingIds,
 } from './statement-settlement-read';
+import { unlinkedPayments } from './unlinked-payments';
 
 /** Read-only matching shared by the account chart and the upcoming register. */
 export function unbookedAccountOccurrences(
@@ -37,12 +46,15 @@ export function unbookedAccountOccurrences(
 ) {
   const rows = listBookings(db, { accountId, to });
   const replaced = statementLegacyKeys(db),
-    owned = statementOwnedBookingIds(db);
+    owned = statementOwnedBookingIds(db),
+    booked = unlinkedPayments(db);
   const due = upcoming(db, from, to).filter(
     (o) =>
       o.accountId === accountId &&
       o.status === 'expected' &&
       !o.bookingId &&
+      // The same rule as the household forecast: the amount is already on the account (#1456).
+      !booked.has(o.paymentId + '|' + o.dueDate) &&
       !replaced.has(o.paymentId + '|' + o.dueDate),
   );
   // Match unlinked pending captures as well. The real matching worker is never run by a chart read.
@@ -163,9 +175,13 @@ export function accountPreview(
       horizon: options.horizon,
       levers: options.levers,
     });
-    const variableMonthlyCents = forecastInputs(facts, asOf, {
-      byAccount: {},
-    }).variableMonthlyCents;
+    const variable = forecastInputs(facts, asOf, { byAccount: {} });
+    const until = Object.keys(variable.variableByMonth).filter((month) => month <= monthOf(to));
+    // Targets can change by month: the note names the average of the months shown.
+    const variableMonthlyCents = roundDivCents(
+      until.reduce((sum, month) => sum + variableOfMonth(variable, month), 0),
+      until.length,
+    );
     const unassignedEventCount = facts.plannedEvents.filter(
       (e) =>
         e.enabled &&

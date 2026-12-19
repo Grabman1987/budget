@@ -9,6 +9,7 @@ import type { LiquidityReportView } from './liquidity-api';
 import { LiquidityChart } from './liquidity-chart';
 import { upcomingEvents } from './liquidity-selection';
 import { ReportTable } from './report-table';
+import { VariableBasis } from './variable-basis';
 
 /** The same T2 points and movements, arranged as the Plan design's lead/chart/table. */
 export function ForecastRedesign({
@@ -164,7 +165,8 @@ export function ForecastRedesign({
         )}
       </div>
       <p className="plan-v2-source">
-        Stand {longDay(view.asOf)} · Budget-Konten · Tagesendstände
+        Stand {longDay(view.asOf)} · Budget-Konten · Tagesendstände ·{' '}
+        <VariableBasis variable={view.variable} />
         {phone && (
           <>
             {' '}

@@ -1,8 +1,9 @@
 import { addDays, addMonths, daysBetween, lastDayOfMonth, monthOf } from '../date';
 import {
-  evenDaily,
   liquidityForecast,
   lowPoint,
+  variableDaily,
+  variablePeak,
   type ForecastDay,
   type ForecastItem,
   type ForecastItemRef,
@@ -51,6 +52,10 @@ export interface LiquidityReportInput {
   events: ReadonlyArray<ForecastItem>;
   /** Planned variable spending per month, positive cents. */
   variableMonthlyCents: number;
+  /** Months whose rate differs from `variableMonthlyCents`, `YYYY-MM` (targets by month, #1456). */
+  variableByMonth?: Readonly<Record<string, number>> | undefined;
+  /** Amounts spent whole on one day, on top of the rate (targets with a due date). */
+  variableByDay?: Readonly<Record<string, number>> | undefined;
   horizon: LiquidityHorizon;
   levers: ReadonlyArray<LiquidityLeverId>;
 }
@@ -167,24 +172,20 @@ export function horizonDays(horizon: LiquidityHorizon, startDay: string): number
 
 const percentOf = (cents: number, percent: number): number => mulDivRound(cents, percent, 100);
 
-/** What the levers change: the scheduled items and the planned variable spending. */
+/** The scheduled items the levers leave. */
 function applyLevers(
-  input: Pick<LiquidityReportInput, 'startDay' | 'items' | 'variableMonthlyCents'>,
+  input: Pick<LiquidityReportInput, 'startDay' | 'items'>,
   levers: ReadonlyArray<LiquidityLeverId>,
-): { items: ForecastItem[]; variableMonthlyCents: number } {
+): ForecastItem[] {
   const pauseUntil = addDays(input.startDay, PAUSE_FUTURE_DAYS);
   const firstWantDay = `${addMonths(monthOf(input.startDay), 1)}-01`;
-  const items = input.items.filter((i) => {
+  return input.items.filter((i) => {
     if (i.cents >= 0) return true;
     if (levers.includes('pause-future') && i.group === 'future' && i.day <= pauseUntil)
       return false;
     if (levers.includes('cancel-want') && i.group === 'want' && i.day >= firstWantDay) return false;
     return true;
   });
-  const variableMonthlyCents = levers.includes('trim-variable')
-    ? input.variableMonthlyCents - percentOf(input.variableMonthlyCents, TRIM_VARIABLE_PERCENT)
-    : input.variableMonthlyCents;
-  return { items, variableMonthlyCents };
 }
 
 function run(
@@ -192,17 +193,17 @@ function run(
   levers: ReadonlyArray<LiquidityLeverId>,
   options: { events: boolean; buffer: boolean },
 ): LiquidityForecast {
-  const applied = applyLevers(input, levers);
-  const variable = options.buffer
-    ? applied.variableMonthlyCents +
-      percentOf(applied.variableMonthlyCents, LIQUIDITY_BUFFER_PERCENT)
-    : applied.variableMonthlyCents;
+  const items = applyLevers(input, levers);
+  const trim = (cents: number) =>
+    levers.includes('trim-variable') ? cents - percentOf(cents, TRIM_VARIABLE_PERCENT) : cents;
+  const buffer = (cents: number) =>
+    options.buffer ? cents + percentOf(cents, LIQUIDITY_BUFFER_PERCENT) : cents;
   return liquidityForecast({
     startDay: input.startDay,
     startCents: input.startCents,
     days: daysBetween(input.startDay, sameDayInMonths(input.startDay, 12)),
-    items: options.events ? [...applied.items, ...input.events] : applied.items,
-    variablePerDay: evenDaily(() => variable),
+    items: options.events ? [...items, ...input.events] : items,
+    variablePerDay: variableDaily(input, (cents) => buffer(trim(cents))),
   });
 }
 
@@ -334,7 +335,7 @@ function leverTargets(input: LiquidityReportInput): Record<LiquidityLeverId, str
   return {
     'pause-future': future.length > 0 ? uniqueLabels(future).slice(0, 4) : null,
     'cancel-want': want.length > 0 ? uniqueLabels(want).slice(0, 4) : null,
-    'trim-variable': input.variableMonthlyCents > 0 ? [] : null,
+    'trim-variable': variablePeak(input) > 0 ? [] : null,
   };
 }
 

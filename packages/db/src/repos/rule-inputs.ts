@@ -70,6 +70,7 @@ import {
 import { allocationMonth, isIncomeCategorySplit } from './allocation';
 import { scheduleVersion, schedulePayment } from './expected';
 import { linkedOccurrenceShares } from './expected-links';
+import { unlinkedPayments } from './unlinked-payments';
 import { netWorthAsOf, netWorthValuationAsOf, type NetWorth } from './portfolio';
 import { MissingFxRateError } from './errors';
 import { fxRateOnOrBefore } from './prices';
@@ -247,6 +248,8 @@ function readFacts(db: Executor, upTo: string, ledger: ReturnType<typeof budgetL
           }
         : (o.status as 'skipped' | 'missed'),
     );
+
+  for (const [key, mark] of unlinkedPayments(db)) planMarks.set(key, mark);
 
   const categoryKindById = new Map(categories.map((c) => [c.id, c.kind]));
   const cashless = cashlessContactBookingIds(db);
@@ -569,6 +572,10 @@ export function forecastInputs(
   dayZeroItems: SourcedForecastItem[];
   through: string;
   cashAccounts: FreeAccount[];
+  variableByMonth: Record<string, number>;
+  variableByDay: Record<string, number>;
+  /** Per month: the monthly targets in force, or the average of the last three full months. */
+  variableBasis: Record<string, 'targets' | 'average'>;
   openOutflows: OpenOutflow[];
   missingFx: { paymentId: string; dueDate: string; currency: string }[];
 } {
@@ -870,17 +877,132 @@ export function forecastInputs(
       ),
   ];
   const last3 = monthsBetween(addMonths(ref, -2), ref);
-  // The plan: the monthly targets of the variable envelopes; without targets the last 3 months.
-  const planned = f.categories
-    .filter((c) => c.kind === 'variable')
-    .reduce((sum, c) => {
-      const t = targetOf(f, c.id, cur);
-      return sum + (t && t.kind === 'monthly' ? t.amountCents : 0);
+  // The plan: the targets in force in each month; months without targets use the last 3 months.
+  const variable = f.categories.filter((c) => c.kind === 'variable');
+  const targetsIn = (month: string) =>
+    variable.flatMap((c) => {
+      const t = targetOf(f, c.id, month);
+      return t?.kind === 'monthly' && t.amountCents > 0 ? [{ id: c.id, ...t }] : [];
+    });
+  // Payments the forecast deducts by date leave the variable rate, or they would count twice (#1456).
+  const datedAhead = scheduledItems.filter(
+    (o) => o.onBudget && o.category?.kind === 'variable' && o.cents < 0,
+  );
+  const datedPayments = [...new Set(datedAhead.map((o) => o.payment))].map((payment) => {
+    const dates = datedAhead.filter((o) => o.payment === payment);
+    return { payment, dates, categoryId: dates[0]!.category!.id };
+  });
+  /** What dated payments take from a target of `cycle` months that applies in `month`. */
+  const datedShare = (categoryId: string, month: string, cycle = 1) => {
+    let twelfths = 0;
+    for (const { payment, dates } of datedPayments.filter((p) => p.categoryId === categoryId)) {
+      const ended = payment.endDate !== null && payment.endDate <= to;
+      const [first, last] = [monthOf(dates[0]!.dueDate), monthOf(dates.at(-1)!.dueDate)];
+      if (ended && dates.length === 1) {
+        if (first <= month && first > addMonths(month, -cycle)) twelfths -= dates[0]!.cents * 12;
+        continue;
+      }
+      const every = { weekly: 1, monthly: 1, quarterly: 3, semiannual: 6, yearly: 12 }[
+        payment.rhythm
+      ];
+      // This month's date can be over already: the payment still belongs to the month.
+      const starts = addMonths(first, -every);
+      if (month < starts || (month === starts && month !== cur) || (ended && month > last))
+        continue;
+      const next = dates.find((o) => monthOf(o.dueDate) >= month) ?? dates.at(-1)!;
+      let cents = next.cents;
+      if (payment.rhythm === 'weekly') {
+        // A whole month: this one and the last one are cut off by the forecast.
+        const whole =
+          month === cur
+            ? addMonths(cur, 1)
+            : month >= monthOf(to)
+              ? addMonths(monthOf(to), -1)
+              : month;
+        cents = dates
+          .filter((o) => monthOf(o.dueDate) === (ended && whole > last ? month : whole))
+          .reduce((sum, o) => sum + o.cents, 0);
+      }
+      twelfths -= cents * cycle * (12 / every);
+    }
+    return roundDivCents(twelfths, 12);
+  };
+  const variableByDay: Record<string, number> = {};
+  /** The monthly rate; a target with a due date is spent whole on that day instead (#1456). */
+  const plannedRate = (month: string, targets: ReturnType<typeof targetsIn>) =>
+    targets.reduce((sum, t) => {
+      if (t.everyMonths === 1 || !t.targetDate) {
+        const share = roundDivCents(t.amountCents, t.everyMonths);
+        return sum + Math.max(0, share - datedShare(t.id, month));
+      }
+      const due = monthOf(t.targetDate);
+      if (month < due || (monthsBetween(due, month).length - 1) % t.everyMonths !== 0) return sum;
+      const end = lastDayOfMonth(month);
+      const day = [`${month}-${t.targetDate.slice(8)}`, end].sort()[0]!;
+      if (day <= asOf) return sum;
+      // Already spent this month: only the rest is still to come.
+      const paid =
+        month === cur
+          ? Math.max(
+              0,
+              spent(f, cur, (c) => c.id === t.id),
+            )
+          : 0;
+      const open = t.amountCents - paid - datedShare(t.id, month, t.everyMonths);
+      if (open > 0) variableByDay[day] = (variableByDay[day] ?? 0) + open;
+      return sum;
     }, 0);
-  const variableMonthlyCents =
-    planned > 0
-      ? planned
-      : Math.max(0, averageCents(last3.map((m) => spent(f, m, (c) => c.kind === 'variable'))));
+  const averageRate = () => {
+    const monthly = last3.map((m) => spent(f, m, (c) => c.kind === 'variable'));
+    // Only what was really booked for these payments, in the payment's own category.
+    const categoryOf = new Map(datedAhead.map((o) => [o.payment.id, o.category!.id]));
+    const paid = new Map<string, { categoryId: string; cents: number }>();
+    for (const [key, mark] of f.planMarks) {
+      const categoryId = categoryOf.get(key.slice(0, key.lastIndexOf('|')));
+      if (!categoryId || typeof mark !== 'object' || !mark.bookingId) continue;
+      const entry = paid.get(mark.bookingId) ?? { categoryId, cents: 0 };
+      entry.cents += Math.max(0, -(mark.cents ?? 0));
+      paid.set(mark.bookingId, entry);
+    }
+    // Dates from before the links existed: the exact amount in the same category, account and window.
+    const reference = f.ledgerSplits.filter(
+      (split) => split.categoryId && last3.includes(monthOf(split.date)),
+    );
+    for (const o of scheduled(f, `${last3[0]!}-01`, lastDayOfMonth(ref), asOf)) {
+      const categoryId = categoryOf.get(o.payment.id);
+      if (!categoryId || typeof f.planMarks.get(`${o.payment.id}|${o.dueDate}`) === 'object')
+        continue;
+      const match = reference.find(
+        (split) =>
+          split.bookingId &&
+          !paid.has(split.bookingId) &&
+          split.categoryId === categoryId &&
+          split.accountId === o.payment.accountId &&
+          split.amountCents === o.cents &&
+          split.date >= addDays(o.dueDate, -o.payment.dateWindowDays) &&
+          split.date <= addDays(o.dueDate, o.payment.dateWindowDays),
+      );
+      if (match?.bookingId) paid.set(match.bookingId, { categoryId, cents: -o.cents });
+    }
+    const inCategory = new Map<string, number>();
+    for (const split of reference) {
+      if (!split.bookingId || paid.get(split.bookingId)?.categoryId !== split.categoryId) continue;
+      inCategory.set(split.bookingId, (inCategory.get(split.bookingId) ?? 0) - split.amountCents);
+    }
+    for (const [bookingId, cents] of inCategory)
+      monthly[0]! -= Math.min(Math.max(0, cents), paid.get(bookingId)!.cents);
+    return Math.max(0, averageCents(monthly));
+  };
+  const variableBasis: Record<string, 'targets' | 'average'> = {};
+  const variableByMonth: Record<string, number> = {};
+  let average: number | undefined;
+  for (const month of monthsBetween(cur, addMonths(monthOf(to), 1))) {
+    const targets = targetsIn(month);
+    variableBasis[month] = targets.length > 0 ? 'targets' : 'average';
+    variableByMonth[month] =
+      targets.length > 0 ? plannedRate(month, targets) : (average ??= averageRate());
+  }
+  const variableMonthlyCents = variableByMonth[cur]!;
   const cashAccounts = budgetAccounts.map((a) => ({
     id: a.id,
     name: a.name,
@@ -962,6 +1084,8 @@ export function forecastInputs(
       items,
       dayZeroItems: accountDayZeroItems,
       variableMonthlyCents,
+      variableByMonth,
+      variableByDay,
     },
     accountItems: [...accountDayZeroItems, ...items],
     cashAccounts,
@@ -976,9 +1100,21 @@ export function forecastInputs(
       forecastItems.filter((item) => item.day <= asOf).reduce((sum, item) => sum + item.cents, 0),
     items: items.filter((item) => item.source.kind !== 'booking'),
     variableMonthlyCents,
+    variableByMonth,
+    variableByDay,
+    variableBasis,
     lastResortCents: overdraftLastResort(cashAccounts),
   };
 }
+
+/** Planned variable spending of a month: its rate and the targets that fall due in it. */
+export const variableOfMonth = (
+  v: Pick<ReturnType<typeof forecastInputs>, 'variableByMonth' | 'variableByDay'>,
+  month: string,
+): number =>
+  Object.entries(v.variableByDay)
+    .filter(([day]) => monthOf(day) === month)
+    .reduce((sum, [, cents]) => sum + cents, v.variableByMonth[month]!);
 
 /** R16 alone needs the selected Anlagebasis, not valuations of unrelated accounts. */
 export function freedomRuleInput(

@@ -47,6 +47,7 @@ import {
   contractGroups,
   isContract,
   money,
+  isUnconfirmed,
   needsAction,
   paymentGroups,
   HORIZONS,
@@ -774,7 +775,12 @@ function Rows({
                 <span className="sr-only"> {longDay(o.dueDate)}</span>
               </td>
               <td className="col-state">
-                <StatusStamp status={o.status} alert={alert} compact />
+                <StatusStamp
+                  status={o.status}
+                  unconfirmed={isUnconfirmed(o)}
+                  alert={alert}
+                  compact
+                />
               </td>
               <td className="col-action">
                 <button
@@ -827,7 +833,7 @@ function Rows({
               )}
             </td>
             <td className="col-state">
-              <StatusStamp status={o.status} alert={alert} />
+              <StatusStamp status={o.status} unconfirmed={isUnconfirmed(o)} alert={alert} />
             </td>
           </tr>
         );

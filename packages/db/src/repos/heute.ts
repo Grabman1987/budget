@@ -325,11 +325,14 @@ export function occurrencesBetween(
         dueDate: o.dueDate,
         // `scheduled` leaves skipped (gestrichen) occurrences out, so a stored row never is one.
         status:
-          row && row.status !== 'skipped'
-            ? row.status
-            : o.dueDate >= today
-              ? 'expected'
-              : 'received',
+          typeof f.planMarks.get(`${o.payment.id}|${o.dueDate}`) === 'object' && !row?.bookingId
+            ? // Already booked, the link is missing: neither open nor missed (#1456).
+              'received'
+            : row && row.status !== 'skipped'
+              ? row.status
+              : o.dueDate >= today
+                ? 'expected'
+                : 'received',
         amountCents: o.cents,
         accountId: o.payment.accountId,
         accountName: o.payment.accountId ? (accounts.get(o.payment.accountId) ?? null) : null,

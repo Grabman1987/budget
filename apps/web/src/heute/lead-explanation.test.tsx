@@ -88,6 +88,8 @@ it.each(['occurrence', 'payment|2026-09-20'])(
         bookingId: null,
         bookedAmountCents: null,
         suggestion: null,
+        proposalId: null,
+        bookedUnlinked: false,
       },
     ]);
     const view = render(

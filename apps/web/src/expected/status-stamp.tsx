@@ -1,6 +1,6 @@
 import { Ban, Check, Clock, TriangleAlert, X } from 'lucide-react';
 import type { OccurrenceStatus } from './api';
-import { STATUS_LABEL } from './expected-model';
+import { statusLabel } from './expected-model';
 
 /**
  * The status as a stamp: symbol and word, red only when the owner has to act. "Gestrichen" is a
@@ -8,15 +8,20 @@ import { STATUS_LABEL } from './expected-model';
  */
 export function StatusStamp({
   status,
+  unconfirmed = false,
   alert,
   compact = false,
 }: {
   status: OccurrenceStatus;
+  /** A booking is known and waits for its confirmation. */
+  unconfirmed?: boolean;
   alert: boolean;
   compact?: boolean;
 }) {
-  const Icon =
-    status === 'received'
+  const label = statusLabel(status, unconfirmed);
+  const Icon = unconfirmed
+    ? TriangleAlert
+    : status === 'received'
       ? Check
       : status === 'expected'
         ? Clock
@@ -28,10 +33,10 @@ export function StatusStamp({
   return (
     <span
       className={alert ? 'xp-status is-alert' : 'xp-status'}
-      title={compact ? STATUS_LABEL[status] : undefined}
+      title={compact ? label : undefined}
     >
       <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
-      {compact ? <span className="sr-only">{STATUS_LABEL[status]}</span> : STATUS_LABEL[status]}
+      {compact ? <span className="sr-only">{label}</span> : label}
     </span>
   );
 }

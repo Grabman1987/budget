@@ -9,6 +9,7 @@ import {
   monthOf,
   PriceUnavailableError,
   plannedEventOccurrences,
+  roundDivCents,
   versionOn,
   type EventRecurrence,
   type LiquidityHorizon,
@@ -24,7 +25,13 @@ import { CategoryRuleError, EntityNotFoundError, MissingFxRateError } from './er
 import { investableAmountAsOf } from './heute';
 import { listLoanRateChanges } from './loan-planning';
 import { netWorthValuationAsOf } from './portfolio';
-import { forecastInputs, loadFacts, scheduled, type RuleFacts } from './rule-inputs';
+import {
+  forecastInputs,
+  loadFacts,
+  scheduled,
+  variableOfMonth,
+  type RuleFacts,
+} from './rule-inputs';
 import { runInTransaction, type Executor } from './types';
 
 /**
@@ -68,6 +75,8 @@ export interface LiquidityReportView {
   /** False without a budget account: there is nothing to forecast. */
   available: boolean;
   report: LiquidityReport | null;
+  /** The variable spending per month behind the curve, and where it comes from (#1456). */
+  variable?: VariableView & { next?: VariableView };
   events: PlannedEventView[];
   incomePauses: IncomePauseView[];
   /** Letzte Reserve (Dispo): shown next to the start balance, never counted. */
@@ -313,6 +322,8 @@ export function liquidityReportView(
     items: inputs.items.filter((i) => i.kind !== 'event'),
     events: inputs.items.filter((i) => i.kind === 'event'),
     variableMonthlyCents: inputs.variableMonthlyCents,
+    variableByMonth: inputs.variableByMonth,
+    variableByDay: inputs.variableByDay,
     horizon: options.horizon,
     levers: options.levers,
   });
@@ -358,6 +369,7 @@ export function liquidityReportView(
     accountLiquidity,
     ...(repaymentComparison ? { repaymentComparison } : {}),
     report,
+    variable: variableView(inputs),
     events,
     incomePauses: incomePausesView(db, facts, asOf, hDays, report.verdictEnd),
     lastResortCents: inputs.lastResortCents,
@@ -497,3 +509,45 @@ export function restorePlannedEvent(
 
 /** Kept for the type of rows the API sends back after a write. */
 export type PlannedEventRow = EventRow;
+
+export interface VariableView {
+  /** `YYYY-MM` from which this basis applies. */
+  month: string;
+  /** Average of the months with this basis; `varies` when they differ. */
+  monthlyCents: number;
+  varies: boolean;
+  basis: 'targets' | 'average';
+}
+
+/** The basis of the variable spending now and, when it changes, the next one (#1456). */
+function variableView(
+  inputs: ReturnType<typeof forecastInputs>,
+): VariableView & { next?: VariableView } {
+  const months = Object.keys(inputs.variableByMonth)
+    .filter((month) => month <= monthOf(inputs.through))
+    .sort();
+  const view = (part: string[]): VariableView => {
+    const cents = part.map((month) => variableOfMonth(inputs, month));
+    return {
+      month: part[0]!,
+      monthlyCents: roundDivCents(
+        cents.reduce((a, b) => a + b, 0),
+        cents.length,
+      ),
+      varies: cents.some((c) => c !== cents[0]),
+      basis: inputs.variableBasis[part[0]!]!,
+    };
+  };
+  /** Length of the first run of months with one basis. */
+  const run = (part: string[]) => {
+    const change = part.findIndex(
+      (m) => inputs.variableBasis[m] !== inputs.variableBasis[part[0]!],
+    );
+    return change < 0 ? part.length : change;
+  };
+  const rest = months.slice(run(months));
+  return {
+    ...view(months.slice(0, run(months))),
+    ...(rest.length > 0 ? { next: view(rest.slice(0, run(rest))) } : {}),
+  };
+}
