@@ -1137,7 +1137,8 @@ it('clears carried defaults for a new payee after save-and-new and preserves new
     await user.type(payee, 'Neuer Musterladen');
     await user.tab();
     await waitFor(() => expect(category().value).toBe(''));
-    expect(account.value).toBe('');
+    // Save and new keeps the account of the saved booking (sync finding F14).
+    expect(account.value).toBe('giro');
     await user.selectOptions(account, 'wallet');
     await user.click(category());
     await user.click(screen.getByRole('option', { name: 'Freizeit Muster' }));
@@ -1529,7 +1530,7 @@ it('holds Save back while an upload runs and ignores a result from the previous 
 });
 
 it.each([false, true])(
-  'starts empty and applies the next payee history while respecting register context (context: %s)',
+  'keeps the account and applies the next payee category after save-and-new (context: %s)',
   async (context) => {
     const lookup = vi.spyOn(ledgerApi, 'fetchBookings').mockResolvedValue(payeeHistory);
     try {
@@ -1543,7 +1544,8 @@ it.each([false, true])(
       await user.type(screen.getByLabelText('Betrag', { exact: true }), '10,00');
       await user.click(screen.getByRole('button', { name: 'Speichern und neu' }));
       await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
-      expect(account.value).toBe(context ? 'wallet' : '');
+      // The account of the saved booking stays, with or without a register context (F14).
+      expect(account.value).toBe('wallet');
       expect(screen.getByLabelText<HTMLInputElement>('Empfänger').value).toBe('');
       expect(screen.getByRole<HTMLInputElement>('combobox', { name: 'Kategorie' }).value).toBe('');
       await waitFor(() =>
@@ -1552,7 +1554,7 @@ it.each([false, true])(
       await user.type(screen.getByLabelText('Empfänger'), 'Laden Bei');
       await user.click(await screen.findByRole('option', { name: 'Laden Beispiel' }));
       await waitFor(() => expect(lookup).toHaveBeenCalledTimes(1));
-      await waitFor(() => expect(account.value).toBe(context ? 'wallet' : 'giro'));
+      await waitFor(() => expect(account.value).toBe('wallet'));
       expect(screen.getByRole<HTMLInputElement>('combobox', { name: 'Kategorie' }).value).toBe(
         'Essen Muster',
       );
@@ -1622,7 +1624,7 @@ it('ignores both defaults from a history response belonging to the saved form', 
       splits: [{ categoryId: 'other', amountCents: -1000 }],
     });
     await act(async () => resolve(payeeHistory));
-    expect(account.value).toBe('');
+    expect(account.value).toBe('wallet');
     expect(screen.getByRole<HTMLInputElement>('combobox', { name: 'Kategorie' }).value).toBe('');
     expect(create).toHaveBeenCalledTimes(1);
   } finally {

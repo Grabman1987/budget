@@ -31,6 +31,19 @@ export const categoryOptions = (
  * with the month's Available right-aligned on every option (as in YNAB). `leading` options
  * (Zu verteilen, Alle Kategorien, ohne Kategorie) come first, without a group heading.
  */
+/**
+ * What the owner means by typing into a field that shows the chosen category: a new search, never
+ * the old name plus the new letters. The text is selected on focus, but a click into the focused
+ * field drops that selection and the next key would be appended (sync finding F11). Only text
+ * added at one end counts as typed over; deleting or editing inside the name stays an edit.
+ */
+export function typedOver(shownName: string | null, text: string): string {
+  if (!shownName || text.length <= shownName.length) return text;
+  if (text.startsWith(shownName)) return text.slice(shownName.length);
+  if (text.endsWith(shownName)) return text.slice(0, text.length - shownName.length);
+  return text;
+}
+
 export function CategoryCombobox({
   label,
   categories,
@@ -124,7 +137,7 @@ export function CategoryCombobox({
         }
         {...(showsAvailable ? { hintHeading: 'Verfügbar' } : {})}
         onChange={(text) => {
-          setTyping(text);
+          setTyping(typedOver(typing === null ? selectedName : null, text));
           onSearchChange?.();
         }}
         onFocusChange={(focused) => {

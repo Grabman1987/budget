@@ -213,7 +213,7 @@ async function openActions(user = userEvent.setup()) {
   if (summary && !(summary.parentElement as HTMLDetailsElement).open) await user.click(summary);
 }
 
-it('shows a loading balance while linked depot positions are pending, then the real balance', async () => {
+it('keeps the balance known while depot positions are pending: the depot cash stays with the depot', async () => {
   opened.db
     .insert(schema.account)
     .values({
@@ -236,14 +236,12 @@ it('shows a loading balance while linked depot positions are pending, then the r
   });
   await screen.findByTestId('budget-accounts-balance');
   await waitFor(() =>
-    expect(screen.getByTestId('budget-accounts-balance').textContent).toBe('Wird geladen …'),
-  );
-  expect(screen.getByTestId('budget-accounts-balance').getAttribute('aria-busy')).toBe('true');
-  await act(async () => release());
-  await waitFor(() =>
-    expect(screen.getByTestId('budget-accounts-balance').textContent).toBe('125,00 €'),
+    expect(screen.getByTestId('budget-accounts-balance').textContent).toBe('120,00 €'),
   );
   expect(screen.getByTestId('budget-accounts-balance').getAttribute('aria-busy')).toBe('false');
+  await act(async () => release());
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(screen.getByTestId('budget-accounts-balance').textContent).toBe('120,00 €');
 });
 
 it.each([false, true])(

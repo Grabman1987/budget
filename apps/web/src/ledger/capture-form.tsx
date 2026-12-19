@@ -541,6 +541,12 @@ export function CaptureForm({
           ? payeeContactId
           : ''
       : '';
+  // What a contact booking still lacks, shown as soon as the share exists and not only on save
+  // (sync finding F10). The checklist receipt is exempt, as on save.
+  const contactHints: DraftErrors =
+    !editing && !queued && checklistContactId !== ''
+      ? {}
+      : contactEntryErrors(draft, draft.payee.trim() !== '');
   // #1336: an existing inflow whose payee is linked to a contact can be re-split; locked bookings
   // follow the ordinary edit rules, settled ones (repayment splits) are refused by the server.
   const resplitContactId =
@@ -989,8 +995,11 @@ export function CaptureForm({
       categoryRequest.current++;
       categoryChosen.current = false;
       appliedByPayee.current = null;
+      // The next booking keeps date and account (sync finding F14): a row of receipts from one
+      // account is entered without choosing it again.
+      accountChosen.current = !hasAccountContext && draft.accountId !== '';
       setDraft((d) => ({
-        ...emptyDraft(hasAccountContext ? explicitAccountId! : '', d.date),
+        ...emptyDraft(hasAccountContext ? explicitAccountId! : d.accountId, d.date),
         kind: d.kind,
       }));
       setErrors({});
@@ -1644,7 +1653,7 @@ export function CaptureForm({
                   )}
                   <Combobox
                     label={draft.kind === 'income' ? 'Von (Zahler)' : 'Empfänger'}
-                    error={errors.payee}
+                    error={errors.payee ?? contactHints.payee}
                     value={draft.payee}
                     placeholder={mobileRedesign ? 'Empfänger wählen' : 'Suchen oder neu anlegen'}
                     captureOverlay={mobileRedesign}
@@ -1798,7 +1807,7 @@ export function CaptureForm({
               </div>
             )}
             <div className="bk-col-memo">
-              <Field label="Notiz" error={errors.memo}>
+              <Field label="Notiz" error={errors.memo ?? contactHints.memo}>
                 {({ id }) => (
                   <textarea
                     ref={noteRef}

@@ -276,9 +276,10 @@ async function checkOverview(page: Page, info: TestInfo, label: string) {
   const unknown = accountRow(page, 'Layout unpriced crypto');
   const large = accountRow(page, 'Layout large estimate');
   await expect(partial.getByTestId('account-value')).toHaveText('≈ 24,68 €');
-  // 12345 - 2468 gross - 99 fee - 500 checking booking - 123 linked depot cash = 9155.
+  // The settlement account shows its own balance, 12345 - 500 checking booking = 11845; the
+  // linked depot's cash stays with the depot.
   await expect(accountRow(page, 'Layout clearing').getByTestId('account-value')).toHaveText(
-    '91,55 €',
+    '118,45 €',
   );
   await expect(unknown.getByTestId('account-value')).toHaveText('Nicht verfügbar');
   for (const row of [partial, unknown, large])

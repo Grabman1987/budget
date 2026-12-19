@@ -46,7 +46,7 @@ const overviewFigure = (page: Page, group: string) =>
   );
 
 // Same ledger as the depot template: own depot cash -26,90 (buy 24,68, fee 0,99, booking 1,23)
-// and positions worth 24,68, so cash plus positions would read -2,22 and show "−2 €".
+// and positions worth 24,68, the depot cash stays on the depot as a Cash line (Depotwert 24,68, group sum -2,22).
 async function seed(request: APIRequestContext, origin: string, link = true) {
   const cash = (
     await post(request, origin, '/accounts', {
@@ -101,7 +101,7 @@ async function seed(request: APIRequestContext, origin: string, link = true) {
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`depot value in tree, overview and depot page; its cash on the Verrechnungskonto (${theme})`, async ({
+  test(`depot value in tree, overview and depot page; its cash as a Cash line on the depot (${theme})`, async ({
     page,
     request,
     isolatedLedger,
@@ -125,11 +125,12 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(depotAmount).toHaveText('25 €');
       await expect(depotAmount).not.toHaveClass(/is-neg/);
       expect(wholeEuro(pageCents)).toBe(25);
-      await expect(page.getByTestId('acct-cash')).toHaveCount(0);
-      // 118,45 settlement cash - 26,90 depot cash = 91,55.
-      await expect(sidebarRow(page, 'Testverrechnung').locator('.acct-amount')).toHaveText('92 €');
-      await expect(treeSum(page, 'budget')).toHaveText('92 €');
-      await expect(treeSum(page, 'investments')).toHaveText('25 €');
+      // The depot cash -26,90 stays with the depot as a Cash line, not on the Verrechnungskonto.
+      await expect(page.getByTestId('acct-cash')).toHaveText('Cash −27 €');
+      await expect(sidebarRow(page, 'Testverrechnung').locator('.acct-amount')).toHaveText('118 €');
+      await expect(treeSum(page, 'budget')).toHaveText('118 €');
+      // Investments sum keeps the depot cash: 24,68 - 26,90 = -2,22.
+      await expect(treeSum(page, 'investments')).toHaveText('−2 €');
     } else {
       await expect(page.locator('.acct-tree')).toBeHidden();
     }
@@ -141,16 +142,18 @@ for (const theme of ['light', 'dark'] as const) {
       cents((await overviewRow(page, 'Testdepot').getByTestId('account-value').textContent())!),
     ).toBe(pageCents);
     await expect(overviewRow(page, 'Testverrechnung').getByTestId('account-value')).toHaveText(
-      '91,55 €',
+      '118,45 €',
     );
-    await page.getByRole('button', { name: 'Details zu Testverrechnung', exact: true }).click();
+    await page.getByRole('button', { name: 'Details zu Testdepot', exact: true }).click();
     await expect(
       page
         .locator('.overview-detail-facts > div')
-        .filter({ has: page.getByText('Davon zugeordnetes Depot-Cash', { exact: true }) })
+        .filter({
+          has: page.getByText('Zusätzliches Cash im Depot (in Gruppensumme)', { exact: true }),
+        })
         .locator('dd'),
     ).toContainText('−26,90 €');
-    await expect.poll(() => overviewFigure(page, 'investments')).toBe('24,68 €');
+    await expect.poll(() => overviewFigure(page, 'investments')).toBe('−2,22 €');
     const groupMarker = overviewSum(page, 'investments')
       .locator('..')
       .getByRole('button', { name: 'Bewertungsgrundlage · Investments', exact: true });
@@ -160,7 +163,7 @@ for (const theme of ['light', 'dark'] as const) {
       page.locator(`[id="${await groupMarker.getAttribute('aria-describedby')}"]`),
     ).toContainText('Brutto-Ausführung');
     await page.keyboard.press('Escape');
-    await expect.poll(() => overviewFigure(page, 'budget')).toBe('91,55 €');
+    await expect.poll(() => overviewFigure(page, 'budget')).toBe('118,45 €');
     await gotoWealthAnalysis(page, '/vermoegen/nettovermoegen');
     await expect(page.getByTestId('nw-figure')).toContainText('116,23');
     await page.goto('/konten');

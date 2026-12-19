@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { AccountTree } from './account-tree';
 
 // Seed example: depot cash -26,90 plus positions 24,68 is -2,22 (the depot page shows 24,68);
-// the Verrechnungskonto holds 118,45, so the platform is worth 116,23 together.
+// the Verrechnungskonto holds 118,45 and always shows exactly that (the depot cash stays on the depot).
 const base = { closedAt: null as string | null, missingFxCurrencies: [], onBudget: false };
 let linked = true;
 const accountList = () => [
@@ -84,21 +84,19 @@ const loaded = (...extra: ReturnType<typeof position>[]) => ({
   positions: [position('depot', 2468, 'known'), position('coin', 150_000, 'known'), ...extra],
 });
 
-it('shows the Depotwert on depots and the depot cash on the linked Verrechnungskonto', () => {
+it('shows the Depotwert and the Cash line on the depot, the Verrechnungskonto stays plain', () => {
   positions = loaded();
   const { container } = render(<AccountTree />);
-  expect(amounts(container, 'investments')).toEqual({ sum: '1.525 €', rows: ['25 €', '1.500 €'] });
-  // 118,45 - 26,90 = 91,55, shown rounded as 92 €.
-  expect(amounts(container, 'budget')).toEqual({ sum: '92 €', rows: ['92 €'] });
-  expect(container.querySelectorAll('#acct-tree-investments .is-neg')).toHaveLength(0);
-  expect(container.querySelector('[data-testid="acct-cash"]')).toBeNull();
+  // 24,68 + 1.500 - 26,90 = 1.497,78 in the group sum.
+  expect(amounts(container, 'investments')).toEqual({ sum: '1.498 €', rows: ['25 €', '1.500 €'] });
+  expect(container.querySelector('[data-testid="acct-cash"]')?.textContent).toBe('Cash −27 €');
+  expect(amounts(container, 'budget')).toEqual({ sum: '118 €', rows: ['118 €'] });
 });
 
-it('without a Verrechnungskonto the depot cash stays under the depot row and in the sums', () => {
+it('shows the same figures without a linked Verrechnungskonto', () => {
   linked = false;
   positions = loaded();
   const { container } = render(<AccountTree />);
-  // 24,68 + 1.500 - 26,90 = 1.497,78.
   expect(amounts(container, 'investments')).toEqual({ sum: '1.498 €', rows: ['25 €', '1.500 €'] });
   expect(container.querySelector('[data-testid="acct-cash"]')?.textContent).toBe('Cash −27 €');
   expect(amounts(container, 'budget')).toEqual({ sum: '118 €', rows: ['118 €'] });
@@ -108,13 +106,13 @@ it('marks a partly priced depot and its group sum with ≈', () => {
   positions = loaded(position('depot', null, 'missing_price'));
   const { container } = render(<AccountTree />);
   expect(amounts(container, 'investments')).toEqual({
-    sum: '≈ 1.525 €',
+    sum: '≈ 1.498 €',
     rows: ['≈ 25 €', '1.500 €'],
   });
 });
 
-it('shows a dash instead of cash plus positions while the positions are not loaded', () => {
+it('shows a dash on depots while the positions are not loaded, the Verrechnungskonto stays known', () => {
   const { container } = render(<AccountTree />);
   expect(amounts(container, 'investments')).toEqual({ sum: '–', rows: ['–', '–'] });
-  expect(amounts(container, 'budget')).toEqual({ sum: '–', rows: ['–'] });
+  expect(amounts(container, 'budget')).toEqual({ sum: '118 €', rows: ['118 €'] });
 });

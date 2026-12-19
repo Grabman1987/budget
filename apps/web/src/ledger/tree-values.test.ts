@@ -44,33 +44,34 @@ const depot = row('depot', 'brokerage', -222, { referenceAccountId: 'cash' });
 const positions = view([held('depot', 2468)]);
 
 describe('treeValues', () => {
-  it('shows the Depotwert on the depot and adds its cash to the linked Verrechnungskonto', () => {
+  it('shows the Depotwert on the depot with its cash line and leaves the Verrechnungskonto plain', () => {
     const values = treeValues([depot, settlement], positions);
     expect(values.get('depot')).toEqual({
       cents: 2468,
       approx: false,
-      sumCents: 2468,
+      sumCents: -222,
       includedCashCents: null,
-      cashCents: null,
+      cashCents: -2690,
     });
-    // 118,45 - 26,90 = 91,55; together 24,68 + 91,55 = 116,23 = 118,45 - 2,22 (unchanged).
+    // The settlement account reads as on its own page: its own 118,45, no depot cash.
     expect(values.get('cash')).toEqual({
-      cents: 9155,
+      cents: 11845,
       approx: false,
-      sumCents: 9155,
-      includedCashCents: -2690,
+      sumCents: 11845,
+      includedCashCents: null,
       cashCents: null,
     });
   });
 
-  it('keeps the depot cash with the depot when it has no open Verrechnungskonto', () => {
+  it('keeps the depot cash with the depot with or without a (open) Verrechnungskonto', () => {
     const cases: [AccountRow, AccountRow][] = [
+      [depot, settlement],
       [row('depot', 'brokerage', -222), settlement],
       [row('depot', 'brokerage', -222, { referenceAccountId: 'gone' }), settlement],
       [depot, { ...settlement, closedAt: '2026-09-01' }],
     ];
-    for (const [unlinked, cash] of cases) {
-      const values = treeValues([unlinked, cash], positions);
+    for (const [linked, cash] of cases) {
+      const values = treeValues([linked, cash], positions);
       expect(values.get('depot')).toEqual({
         cents: 2468,
         approx: false,
@@ -82,15 +83,16 @@ describe('treeValues', () => {
     }
   });
 
-  it('collects the cash of several depots on one Verrechnungskonto', () => {
+  it('keeps the cash of several depots with each depot, not on the shared Verrechnungskonto', () => {
     const second = row('second', 'crypto', 500, { referenceAccountId: 'cash' });
     const values = treeValues(
       [depot, second, settlement],
       view([held('depot', 2468)], [held('second', 700)]),
     );
-    // 118,45 - 26,90 (first depot) - 2,00 (second: 5,00 - 7,00) = 89,55.
-    expect(values.get('cash')?.cents).toBe(8955);
-    expect(values.get('second')?.cents).toBe(700);
+    expect(values.get('cash')?.cents).toBe(11845);
+    expect(values.get('depot')).toMatchObject({ cents: 2468, cashCents: -2690 });
+    // 5,00 total - 7,00 held = -2,00 cash.
+    expect(values.get('second')).toMatchObject({ cents: 700, sumCents: 500, cashCents: -200 });
   });
 
   it('adds up the positions of one depot across securities and ignores other accounts', () => {
@@ -99,7 +101,7 @@ describe('treeValues', () => {
       view([held('depot', 2000), held('other', 999_999)], [held('depot', 468)]),
     );
     expect(values.get('depot')?.cents).toBe(2468);
-    expect(values.get('cash')?.cents).toBe(9155);
+    expect(values.get('cash')?.cents).toBe(11845);
   });
 
   it('marks a partly priced or estimated depot with ≈ and keeps the known sum', () => {
@@ -112,18 +114,19 @@ describe('treeValues', () => {
     expect(estimated.get('depot')).toMatchObject({ cents: 2468, approx: true });
   });
 
-  it('marks a depot with a missing rate ≈ and leaves its sums and Verrechnungskonto unknown', () => {
+  it('marks a depot with a missing rate ≈ and leaves only its sums unknown', () => {
     const noRate = row('depot', 'brokerage', null, { referenceAccountId: 'cash' });
     const values = treeValues(
       [noRate, settlement],
       view([held('depot', 2468)], [held('depot', null, 'missing_fx')]),
     );
     expect(values.get('depot')).toMatchObject({ cents: 2468, approx: true, sumCents: null });
-    expect(values.get('cash')).toMatchObject({ cents: null, sumCents: null });
+    // The Verrechnungskonto is never unknown because of a depot.
+    expect(values.get('cash')).toMatchObject({ cents: 11845, sumCents: 11845 });
   });
 
-  it('keeps the Verrechnungskonto known when no position of the depot has a price', () => {
-    // Nothing is valued: the depot's 5,00 are all cash; 118,45 + 5,00 = 123,45 on the platform row.
+  it('keeps the Verrechnungskonto plain when no position of the depot has a price', () => {
+    // Nothing is valued: the depot's 5,00 are all cash and stay on the depot.
     const cashOnly = row('depot', 'brokerage', 500, { referenceAccountId: 'cash' });
     const values = treeValues([cashOnly, settlement], view([held('depot', null, 'missing_price')]));
     expect(values.get('depot')).toEqual({
@@ -131,12 +134,14 @@ describe('treeValues', () => {
       approx: true,
       sumCents: null,
       includedCashCents: null,
-      cashCents: null,
+      cashCents: 500,
     });
-    expect(values.get('cash')).toMatchObject({
-      cents: 12345,
-      sumCents: 12345,
-      includedCashCents: 500,
+    expect(values.get('cash')).toEqual({
+      cents: 11845,
+      approx: false,
+      sumCents: 11845,
+      includedCashCents: null,
+      cashCents: null,
     });
   });
 
@@ -151,10 +156,10 @@ describe('treeValues', () => {
     });
   });
 
-  it('is unknown while the positions are not loaded, never cash plus positions', () => {
+  it('is unknown for the depot only while the positions are not loaded, never cash plus positions', () => {
     const values = treeValues([depot, settlement, row('other', 'savings', 5)], undefined);
-    expect(values.get('depot')?.cents).toBeNull();
-    expect(values.get('cash')?.cents).toBeNull();
+    expect(values.get('depot')).toMatchObject({ cents: null, sumCents: null, cashCents: null });
+    expect(values.get('cash')).toMatchObject({ cents: 11845, sumCents: 11845 });
     expect(values.get('other')?.cents).toBe(5);
   });
 
@@ -221,17 +226,17 @@ describe('sumTreeValues', () => {
 
 describe('overviewModel with tree figures', () => {
   const accounts = [settlement, depot];
-  it('regroups the platform without changing the net worth', () => {
+  it('keeps the depot cash in the Investments sum and the net worth unchanged', () => {
     const model = overviewModel(accounts, treeValues(accounts, positions));
     expect(model.groups.map((g) => [g.group.id, g.sumCents])).toEqual([
-      ['budget', 9155],
-      ['investments', 2468],
+      ['budget', 11845],
+      ['investments', -222],
     ]);
-    // 118,45 + (-2,22) = 116,23 = 91,55 + 24,68.
+    // 118,45 + (-2,22) = 116,23.
     expect(model.netWorthCents).toBe(11623);
     expect(model.groups.reduce((sum, g) => sum + (g.sumCents ?? 0), 0)).toBe(11623);
   });
-  it('keeps the depot cash in the Investments sum without a Verrechnungskonto', () => {
+  it('keeps the same sums without a Verrechnungskonto link', () => {
     const loose = [settlement, row('depot', 'brokerage', -222)];
     const model = overviewModel(loose, treeValues(loose, positions));
     expect(model.groups.map((g) => [g.group.id, g.sumCents])).toEqual([
@@ -243,8 +248,8 @@ describe('overviewModel with tree figures', () => {
     const partly = view([held('depot', 2468)], [held('depot', null, 'missing_price')]);
     const model = overviewModel(accounts, treeValues(accounts, partly));
     expect(model.groups.map((g) => [g.group.id, g.sumCents, g.sumApprox])).toEqual([
-      ['budget', 9155, false],
-      ['investments', 2468, true],
+      ['budget', 11845, false],
+      ['investments', -222, true],
     ]);
   });
   it('without tree figures keeps the shared EUR value per account', () => {
