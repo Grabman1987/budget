@@ -22,7 +22,7 @@ Die Status stammen aus `docs/FEATURES.md`, `docs/STATUS.md`, dem Code und dem Is
 | [Konten und Buchungen](user-stories/03-konten-buchungen.md) | 17 | 12 | 2 | 2 | 1 | 0 |
 | [Kontakte](user-stories/04-kontakte.md) | 7 | 2 | 5 | 0 | 0 | 0 |
 | [Vermögen und Portfolio](user-stories/05-vermoegen-portfolio.md) | 20 | 3 | 12 | 2 | 3 | 0 |
-| [Reports](user-stories/06-reports.md) | 38 | 35 | 1 | 2 | 0 | 0 |
+| [Reports](user-stories/06-reports.md) | 39 | 36 | 1 | 2 | 0 | 0 |
 | [Prüfen und Dokument-Upload](user-stories/07-pruefen-upload.md) | 13 | 6 | 1 | 6 | 0 | 0 |
 | [Monatsabschluss](user-stories/08-monatsabschluss.md) | 5 | 1 | 3 | 0 | 0 | 1 |
 | [Regelwerk und Finanz-Check](user-stories/09-regelwerk.md) | 26 | 24 | 1 | 0 | 1 | 0 |
@@ -392,3 +392,7 @@ Auf Heute öffnet ein Tipp auf eine Zeile in „Letzte Buchungen“ genau diese 
 ## Prüfen: Alter und Summe offener Buchungen (#1320)
 
 Prüfen zeigt neben der Anzahl, wie alt die offenen Buchungen ohne Kategorie sind und wie viel Geld daran hängt. Ab einer Buchung, die älter ist als die eingestellte Zahl an Tagen (Standard 7), oder ab mehr offenen Einträgen als eingestellt (Standard 10) wird der Zähler im Kopf und auf Heute zur ruhigen Warnung, etwa „8 Buchungen älter als 7 Tage · −1.234,56 € ohne Kategorie“. Beide Schwellen ändere ich unter Einstellungen › Profil › Prüfen · Warnung. Im laufenden Plan-Monat steht unter „Zu verteilen“ „Enthält −1.234,56 € ohne Kategorie“ mit Link nach Prüfen, solange dieser Betrag nicht 0 ist.
+
+## Reports: Normaler Monat (#1460)
+
+In „Einnahmen und Cashflow“ zeigt die Darstellung „Normaler Monat“, ob das laufende Gehalt die laufenden Ausgaben und ein Zwölftel der periodischen Kosten deckt und was von den Sonderzahlungen übrig bleibt. See [RP-26](user-stories/06-reports.md#rp-26--normaler-monat-1460).

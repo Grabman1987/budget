@@ -64,6 +64,7 @@ import { monthReportRoutes } from './reports-month';
 import { overviewReportRoutes } from './overview-reports';
 import { spendingReportRoutes } from './spending-reports';
 import { costSalaryRoutes } from './cost-salary';
+import { normalMonthRoutes } from './normal-month';
 import { reportTableRoutes } from './report-tables';
 import { payeeReportRoutes } from './payee-report';
 import { portfolioStrategyRoutes, type StrategyEvidenceProvider } from './portfolio-strategy';
@@ -233,6 +234,7 @@ export function createLedgerApi({
   api.route('/reports/month', monthReportRoutes(db, today));
   api.route('/reports/spending', spendingReportRoutes(db, today));
   api.route('/reports/cost-salary', costSalaryRoutes(db, today));
+  api.route('/reports/normal-month', normalMonthRoutes(db, today));
   api.route('/lookups', lookupRoutes(db));
   api.route('/undo', undoRoutes(db));
   api.route('/', marketRoutes(db, today, market));

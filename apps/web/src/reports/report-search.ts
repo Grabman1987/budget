@@ -66,6 +66,7 @@ export const validateReportSearch = (search: Record<string, unknown>) => ({
     'overview',
     'cashflow',
     'projekte',
+    'normalmonat',
     'rendite',
     'verteilung',
     'einzahlungen',
@@ -98,6 +99,7 @@ export const validateReportSearch = (search: Record<string, unknown>) => ({
         | 'overview'
         | 'cashflow'
         | 'projekte'
+        | 'normalmonat'
         | 'rendite'
         | 'verteilung'
         | 'einzahlungen'

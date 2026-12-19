@@ -13,6 +13,7 @@ import { IncomeReport } from './income-report';
 import { IncomeExpenseReport } from './income-expense-report';
 import { ProjectsReport } from './projects-report';
 import { CashflowReportPage } from './cashflow-report';
+import { NormalMonthReport } from './normal-month-report';
 import './report-views.css';
 import { ReportViewControl } from './report-view-control';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
@@ -21,6 +22,7 @@ const INCOME_VIEWS = [
   { value: 'income', label: 'Einnahmen' },
   { value: 'overview', label: 'Einnahmen und Ausgaben' },
   { value: 'cashflow', label: 'Cashflow' },
+  { value: 'normalmonat', label: 'Normaler Monat' },
   { value: 'projekte', label: 'Projekt-Ergebnisse' },
 ] as const;
 const projectsQuery = queryOptions({
@@ -49,6 +51,7 @@ export function IncomeCashflowReport({
   const projects = useQuery({ ...projectsQuery, enabled: !sources });
   const view =
     search.darstellung === 'projekte' ||
+    search.darstellung === 'normalmonat' ||
     (!REDESIGN_ENABLED && (search.darstellung === 'income' || search.darstellung === 'cashflow'))
       ? search.darstellung
       : 'overview';
@@ -180,7 +183,14 @@ export function IncomeCashflowReport({
     );
   return (
     <>
-      {view === 'projekte' ? (
+      {view === 'normalmonat' ? (
+        <NormalMonthReport
+          report={heading}
+          meta={meta}
+          // The project filter does not apply here; only the legacy view switch is kept.
+          viewControl={REDESIGN_ENABLED ? undefined : controls}
+        />
+      ) : view === 'projekte' ? (
         <ProjectsReport
           report={{ ...findReport('projekte')!, name: heading.name }}
           meta={meta}
