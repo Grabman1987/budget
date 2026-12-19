@@ -233,6 +233,21 @@
   border: 0;
   align-items: center;
 }
+/* The optional purpose of an advance share takes its own line under contact and amount, so the
+   row keeps its three columns and nothing is pushed out of the dialog. */
+.bkform-redesign .bk-contact-line .bk-share-purpose {
+  grid-column: 1 / -1;
+  order: 1;
+  min-width: 0;
+}
+.bkform-redesign .bk-contact-line .bk-share-credit {
+  order: 2;
+}
+.bkform-redesign .bk-contact-line .bk-share > .btn {
+  width: 44px;
+  min-width: 44px;
+  padding-inline: 0;
+}
 .bkform-redesign .bk-contact-line .bk-share-heading {
   display: none;
 }

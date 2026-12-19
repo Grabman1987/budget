@@ -366,10 +366,13 @@ export function SplitEditor({
                       });
                     }}
                   />
-                  {share.categoryId &&
-                    purposePicker(`Zweck ${label}`, share.purposeCategoryId, (id) =>
-                      shareChange(share.key, { purposeCategoryId: id }),
-                    )}
+                  {share.categoryId && (
+                    <div className="bk-share-purpose">
+                      {purposePicker(`Zweck ${label}`, share.purposeCategoryId, (id) =>
+                        shareChange(share.key, { purposeCategoryId: id }),
+                      )}
+                    </div>
+                  )}
                   <div className="bk-share-value">
                     <AmountInput
                       currency="EUR"

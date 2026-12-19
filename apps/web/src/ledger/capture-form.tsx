@@ -1628,7 +1628,11 @@ export function CaptureForm({
                       </span>
                     </span>
                   )}
-                  {!isTransfer && !mobileRedesign && statusControl()}
+                  {/* Transfers keep the status next to the amount too; only the cash pair
+                      with its two labelled states stays in the form body. */}
+                  {!mobileRedesign &&
+                    !(isTransfer && manualPair && cashAccount && bankAccount) &&
+                    statusControl()}
                 </div>
               ) : (
                 amountField
@@ -1762,9 +1766,9 @@ export function CaptureForm({
                           {({ id, describedBy }) => statusControl(id, describedBy)}
                         </Field>
                       </div>
-                    ) : (
+                    ) : !REDESIGN_ENABLED || mobileRedesign ? (
                       statusControl()
-                    ))}
+                    ) : null)}
                   {(!REDESIGN_ENABLED || mobileRedesign || isTransfer) && dateAndRepeat}
                   {mobileRedesign && !isTransfer && (
                     <div className="bk-mobile-status">
