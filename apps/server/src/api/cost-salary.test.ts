@@ -153,8 +153,9 @@ it('recognises a repaid contact share and its later correction', async () => {
       ctx,
       { contactModel: true },
     );
-  outlay('2033-01-03', 'miete');
-  const other = outlay('2033-01-04', 'essen');
+  // A repayment settles the newest open outlay first (#1463), here the rent share.
+  const other = outlay('2033-01-03', 'essen');
+  outlay('2033-01-04', 'miete');
   const receipt = settleContact(
     opened.db,
     'k1',
