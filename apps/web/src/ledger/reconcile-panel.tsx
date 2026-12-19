@@ -160,6 +160,15 @@ export function ReconcileFlow({
   const ignored = review.scope === candidateScope ? review.ignored : [];
   const candidateBusy = writes.remove.isPending || writes.bulk.isPending;
   const unresolvedCandidates = candidates.some((row) => !ignored.includes(row.key));
+  // Like a bank statement check elsewhere: everything the bank shows up to the day is confirmed in
+  // one step; what then remains is the one real difference.
+  const openPending = candidates.filter(
+    (row) => row.kind === 'pending' && !ignored.includes(row.key),
+  );
+  const openPendingIds = openPending.flatMap((row) => row.bookingIds);
+  const withPendingDifference = data
+    ? data.statementBalanceCents - data.bookedBalanceCents - data.pendingCents
+    : 0;
   const canCorrect = !unresolvedCandidates && !candidateBusy;
   const money = (amount: number, sign = false) => nativeCurrency(amount, account.currency, sign);
   const finding = data ? findingOf(data) : null;
@@ -281,7 +290,8 @@ export function ReconcileFlow({
     <div className="kform kreconcile">
       <p className="text-muted">
         Vergleicht den gebuchten App-Saldo mit dem Saldo laut Bank. Stimmt beides überein, werden
-        die bestätigten Buchungen als geprüft festgeschrieben. Vorgemerkte Buchungen zählen nicht.
+        die bestätigten Buchungen als geprüft festgeschrieben. Vorgemerkte Buchungen zählen erst,
+        wenn du sie bestätigst – einzeln oder alle bis zum Stichtag in einem Schritt.
       </p>
       {!closeContext && <p className="kmeta">Stichtag: heute, {longDay(date)}.</p>}
       {bank && bank.amountCents !== null && bankDate === date && (
@@ -385,6 +395,12 @@ export function ReconcileFlow({
               {valuedCurrency(data.pendingCents, account.currency, data.valuations?.pending, true)}
             </dd>
           </div>
+          {data.pendingCents !== 0 && (
+            <div>
+              <dt>App-Saldo mit Vorgemerkten</dt>
+              <dd>{money(data.bookedBalanceCents + data.pendingCents)}</dd>
+            </div>
+          )}
           <div>
             <dt>Saldo laut Bank</dt>
             <dd>
@@ -502,6 +518,22 @@ export function ReconcileFlow({
                   Prüfe unbestätigte und möglicherweise doppelte Buchungen. Erst nach deiner Auswahl
                   wird ein verbleibender Unterschied als Ausgleich angeboten.
                 </p>
+                {openPending.length > 1 && (
+                  <div className="panel-actions reconcile-confirm-all">
+                    <Button
+                      variant="primary"
+                      disabled={candidateBusy || confirm.isPending || confirming || staleClose}
+                      onClick={() => void confirmPending(openPendingIds)}
+                    >
+                      Alle {openPendingIds.length} vorgemerkten bis {longDay(date)} bestätigen
+                    </Button>
+                    <span>
+                      {withPendingDifference === 0
+                        ? 'Danach stimmt der Saldo überein.'
+                        : `Danach bleibt eine Differenz von ${money(withPendingDifference, true)}.`}
+                    </span>
+                  </div>
+                )}
                 {candidates.map((row, index) => (
                   <section
                     className="kform"
