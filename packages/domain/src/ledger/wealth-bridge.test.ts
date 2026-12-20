@@ -28,6 +28,7 @@ it('explains the same 2400 euros in both views (#1471)', () => {
   expect([result.loans, result.short, result.assets].map((r) => r.cents)).toEqual([
     400000, -100000, -60000,
   ]);
+  expect(result.hasDifference).toBe(false);
   expect(result.warning).toBe(true);
   for (const row of Object.values(result))
     if (typeof row !== 'boolean')
@@ -58,4 +59,15 @@ it('keeps refinancing neutral and splits an overdraft at zero', () => {
     result.assets.cents,
     result.saved.cents,
   ]).toEqual([0, 500, -400, -100, 0]);
+});
+
+it('flags the signed residual when a correction has no matching account', () => {
+  const result = wealthBridge(
+    [{ id: 'cash', type: 'checking', start: 100, end: 100 }],
+    [{ accountId: 'other', bookingId: 'extra', kind: 'manual', cents: 1 }],
+    [],
+  );
+  expect(result.hasDifference).toBe(true);
+  expect(result.difference.cents).toBe(-1);
+  expect(result.difference.sources).toMatchObject([{ bookingId: 'extra', cents: -1 }]);
 });

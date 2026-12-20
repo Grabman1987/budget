@@ -26,6 +26,7 @@ export interface BridgeSource {
     | 'valuation'
     | 'start'
     | 'end'
+    | 'difference'
     | 'flow';
 }
 
@@ -41,7 +42,7 @@ export function bridgeSavings(data: OverviewData, from: string, to: string) {
   );
   const saved = new Map<string, number>();
   for (const s of data.splits) {
-    if (s.date <= from || s.date > to) continue;
+    if (s.debtTransfer || s.date <= from || s.date > to) continue;
     const amount =
       s.kind === 'income'
         ? householdIncomeCents(s.amountCents, s.incomeTypeId, s.incomeGroup)
@@ -88,6 +89,7 @@ export function wealthBridge(
     if (a.start) start.push({ accountId: a.id, kind: 'start', cents: a.start });
     if (a.end) end.push({ accountId: a.id, kind: 'end', cents: a.end });
     const changes = byAccount.get(a.id) ?? [];
+    byAccount.delete(a.id);
     const valuation = sumValuationCents([a.end, -a.start, -row(changes).cents]);
     if (valuation) changes.push({ accountId: a.id, kind: 'valuation', cents: valuation });
     let balance = a.start;
@@ -134,6 +136,11 @@ export function wealthBridge(
   const corrections = row(
     movements.filter((s) => s.kind === 'manual' || s.kind === 'reconciliation'),
   );
+  // Capital and corrections include all movements. Reverse any outside the
+  // account balances in the difference, retaining the original booking link.
+  for (const source of [...capital.sources, ...corrections.sources]) {
+    if (source.accountId && byAccount.has(source.accountId)) difference.push(reverse(source));
+  }
   // Cancel classified parts of each booking, leaving only its unexplained splits.
   // Keep matched repayment/refinancing pairs out of unrelated residual drill-downs.
   const transfers = new Map<string, number>();
@@ -152,30 +159,34 @@ export function wealthBridge(
     const cents = sumValuationCents([unmatched.get(s.bookingId)?.cents ?? 0, s.cents]);
     unmatched.set(s.bookingId, { ...s, cents });
   }
-  const result = {
-    start: row(start),
-    end: row(end),
+  const residualSources = [...other, ...unmatched.values()].filter((s) => s.cents);
+  const startRow = row(start);
+  const endRow = row(end);
+  const marketRow = row(market);
+  const remainder = sumValuationCents([
+    endRow.cents,
+    -startRow.cents,
+    -saved.cents,
+    -capital.cents,
+    -corrections.cents,
+    -marketRow.cents,
+    -row(residualSources).cents,
+  ]);
+  if (remainder) residualSources.push({ kind: 'difference', cents: remainder });
+  const differenceRow = row(residualSources);
+  return {
+    start: startRow,
+    end: endRow,
     delta,
     saved,
     capital,
     corrections,
-    market: row(market),
-    difference: row([...other, ...unmatched.values()].filter((s) => s.cents)),
+    market: marketRow,
+    difference: differenceRow,
+    hasDifference: differenceRow.cents !== 0,
     loans: loanRow,
     short: shortRow,
     assets: row(assets),
     warning: loanRow.cents > 0 && shortRow.cents < 0,
   };
-  if (
-    sumValuationCents([result.start.cents, delta.cents]) !== result.end.cents ||
-    sumValuationCents([
-      saved.cents,
-      capital.cents,
-      corrections.cents,
-      result.market.cents,
-      result.difference.cents,
-    ]) !== delta.cents
-  )
-    throw new Error('Wealth bridge does not reconcile');
-  return result;
 }

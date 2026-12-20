@@ -13,7 +13,7 @@ const labels = {
   market: 'Marktergebnis',
   capital: 'Kapitalerträge',
   corrections: 'Korrekturen',
-  difference: 'Nicht zugeordnete Differenz',
+  difference: 'Differenz',
   end: 'Endstand',
   delta: 'Veränderung',
   loans: 'Langfristige Kredite',
@@ -32,6 +32,7 @@ const kinds: Record<BridgeSource['kind'], string> = {
   opening: 'Eröffnungssaldo',
   trade: 'Wertpapiergeschäft',
   flow: 'Externer Anlagefluss',
+  difference: 'Nicht zugeordnete Differenz',
   start: 'Anfangsstand',
   end: 'Endstand',
 };
@@ -44,6 +45,7 @@ export function BridgeTable({
   children: ReactNode;
 }) {
   const { rows } = bridge;
+  const estimate = bridge.estimated && <p className="vnote">Bewertung teilweise geschätzt.</p>;
   const [selected, select] = useState<Key | null>(null);
   const amount = (key: Key) => (
     <button
@@ -81,6 +83,7 @@ export function BridgeTable({
         saved={amount('saved')}
         market={amount('market')}
       />
+      {estimate}
       {rows.warning && (
         <p role="status">
           Die Kreditschuld ist gesunken, gleichzeitig sind die kurzfristigen Schulden gestiegen.
@@ -89,8 +92,7 @@ export function BridgeTable({
       {children}
       <h3>Was hat das Nettovermögen verändert?</h3>
       <p className="vnote">
-        Vom Stand am {longDay(bridge.from)} bis {longDay(bridge.to)}.{' '}
-        {bridge.estimated && '≈ Bewertung teilweise geschätzt.'}
+        Vom Stand am {longDay(bridge.from)} bis {longDay(bridge.to)}.
       </p>
       <ReportTable
         className="rf-table"
@@ -111,7 +113,7 @@ export function BridgeTable({
           'market',
           'capital',
           'corrections',
-          ...(rows.difference.cents ? ['difference' as const] : []),
+          ...(rows.hasDifference ? ['difference' as const] : []),
           'end',
         ])}
         {group('Nach Konten', ['loans', 'short', 'assets', 'delta'])}
@@ -126,6 +128,7 @@ export function BridgeTable({
           <p>
             Summe der Beiträge <Amount cents={cents(rows[selected].cents)} />
           </p>
+          {estimate}
           {rows[selected].sources.length === 0 ? (
             <p>Keine Beiträge im Zeitraum.</p>
           ) : (
