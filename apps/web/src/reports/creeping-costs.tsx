@@ -42,9 +42,18 @@ export function CreepingCostsSection() {
       <ReportQuery query={query} what="Schleichende Kosten">
         {(data) => (
           <>
-            <ComparisonView data={data.year} recent={false} />
-            <h3>Zieht gerade an</h3>
-            <ComparisonView data={data.recent} recent />
+            {data.recent.missing.length ? (
+              <p role="status">
+                Für den Jahresvergleich und „Zieht gerade an“ fehlen Buchungsdaten für{' '}
+                {missingPeriods(data.year.missing)}.
+              </p>
+            ) : (
+              <>
+                <ComparisonView data={data.year} recent={false} />
+                <h3>Zieht gerade an</h3>
+                <ComparisonView data={data.recent} recent />
+              </>
+            )}
             <p className="sr-note">
               Der laufende Monat {monthLong(data.currentMonth)} bleibt außer Betracht. Beide
               Vergleiche sind unabhängig vom gewählten Zeitraum.
@@ -56,13 +65,27 @@ export function CreepingCostsSection() {
   );
 }
 
+function missingPeriods(months: string[]) {
+  const ranges: { from: string; to: string }[] = [];
+  for (const month of months) {
+    const last = ranges.at(-1);
+    if (last && addMonths(last.to, 1) === month) last.to = month;
+    else ranges.push({ from: month, to: month });
+  }
+  return ranges
+    .map(({ from, to }) =>
+      from === to ? monthShort(from) : monthShort(from) + ' bis ' + monthShort(to),
+    )
+    .join(', ');
+}
+
 function ComparisonView({ data, recent }: { data: Comparison; recent: boolean }) {
   const [opened, setOpened] = useState<{ name: string; figure: Figure } | null>(null);
   const { income, rows, missing, from, start, end } = data;
   if (!income)
     return (
       <p role="status">
-        Kein Vergleich möglich. Buchungsdaten fehlen für {missing.map(monthShort).join(', ')}.
+        Kein Vergleich möglich. Buchungsdaten fehlen für {missingPeriods(missing)}.
       </p>
     );
   const faster = rows.filter((row) => row.faster).map((row) => maskMoneyText(row.name));
