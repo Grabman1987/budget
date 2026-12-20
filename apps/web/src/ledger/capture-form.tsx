@@ -1125,9 +1125,11 @@ export function CaptureForm({
       formRef.current?.querySelector<HTMLElement>('.kmore > summary')?.focus();
       return;
     }
-    // F14: on the desktop, Tab follows the entry path Betrag → Empfänger → Datum → Kategorie →
-    // Notiz. Status, calendar, repeat, account and "add line" lie between these fields; they stay
-    // reachable with Shift+Tab and the pointer, and the date can be typed in its text field.
+    // F14 (#1477): on the desktop, Tab follows the entry path Datum → Empfänger → Kategorie →
+    // Notiz → Betrag. The dialog still opens in the amount, so one Tab starts the path at the date
+    // and an amount typed first is not asked for again after the note. Status, calendar, repeat,
+    // account and "add line" lie between these fields; they stay reachable with Shift+Tab and the
+    // pointer, and the date can be typed in its text field.
     if (
       e.key === 'Tab' &&
       !e.shiftKey &&
@@ -1138,24 +1140,36 @@ export function CaptureForm({
       REDESIGN_ENABLED &&
       !mobileRedesign &&
       !isTransfer &&
-      e.target instanceof HTMLInputElement
+      (e.target instanceof HTMLInputElement || e.target === noteRef.current)
     ) {
       const form = formRef.current;
-      const target = e.target;
+      const target = e.target as HTMLInputElement | HTMLTextAreaElement;
       const lineInputs = Array.from(
         form?.querySelectorAll<HTMLInputElement>('.bk-col-lines input') ?? [],
       ).filter((el) => !el.disabled && !['checkbox', 'radio', 'hidden', 'file'].includes(el.type));
+      const payeeInput = form?.querySelector<HTMLInputElement>('.bk-payee input');
+      const amountInput = form?.querySelector<HTMLInputElement>('.bk-amount-primary .amount-input');
+      // An unmatched search offers "create" as the next stop: keep it.
+      const offersCreate = !!target.closest('.combo')?.querySelector('.combo-action[tabindex="0"]');
       const next =
-        target.closest('.bk-amount-primary') && !target.closest('.amount-ops')
-          ? form?.querySelector<HTMLInputElement>('.bk-payee input')
-          : target === dateRef.current
-            ? lineInputs[0]
-            : lineInputs.length > 0 &&
-                target === lineInputs[lineInputs.length - 1] &&
-                // An unmatched search offers "create" as the next stop: keep it.
-                !target.closest('.combo')?.querySelector('.combo-action[tabindex="0"]')
-              ? noteRef.current
-              : null;
+        target === noteRef.current
+          ? amountInput && amountInput.value.trim() === ''
+            ? amountInput
+            : null
+          : target.closest('.bk-amount-primary') && !target.closest('.amount-ops')
+            ? // With a payee the amount is the last field of the path: on to saving.
+              payeeInput?.value.trim()
+              ? form?.querySelector<HTMLButtonElement>('button[type="submit"]')
+              : dateRef.current
+            : target === dateRef.current
+              ? payeeInput
+              : target === payeeInput && !offersCreate
+                ? lineInputs[0]
+                : lineInputs.length > 0 &&
+                    target === lineInputs[lineInputs.length - 1] &&
+                    !offersCreate
+                  ? noteRef.current
+                  : null;
       if (next && !next.disabled) {
         e.preventDefault();
         next.focus();

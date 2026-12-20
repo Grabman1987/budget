@@ -7,7 +7,7 @@ import {
   todayInVienna,
   type MatchBooking,
 } from '@budget/domain';
-import { and, desc, eq, inArray, isNull, lte, gte, notLike, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, lte, gte, notLike, or, sql } from 'drizzle-orm';
 import {
   account,
   auditLog,
@@ -239,7 +239,37 @@ function invoiceTargets(db: Executor, row: MatchBooking) {
         ? (db.select().from(payee).where(eq(payee.id, b.payeeId)).get()?.name ?? null)
         : null,
       refundCents: row.amountCents - b.amountCents,
+      bookedRefundCents: bookedRefunds(db, b, row.date),
     }));
+}
+
+/**
+ * Inflows from the invoice's payee since the invoice, booked as bookings of their own (#1477).
+ * Settling adds the difference as a refund line, so such a booking would count the refund twice;
+ * the owner is told before settling. Nothing is netted here.
+ */
+function bookedRefunds(
+  db: Executor,
+  invoice: { id: string; payeeId: string | null; date: string; currency: string },
+  until: string,
+): number {
+  if (!invoice.payeeId) return 0;
+  return db
+    .select({ cents: booking.amountCents })
+    .from(booking)
+    .where(
+      and(
+        isNull(booking.deletedAt),
+        eq(booking.payeeId, invoice.payeeId),
+        eq(booking.currency, invoice.currency),
+        isNull(booking.transferId),
+        gt(booking.amountCents, 0),
+        gte(booking.date, invoice.date),
+        lte(booking.date, addDays(until, 5)),
+      ),
+    )
+    .all()
+    .reduce((sum, r) => sum + r.cents, 0);
 }
 
 /** A classified inflow may be a refund; keep it out of booked funding suggestions. */

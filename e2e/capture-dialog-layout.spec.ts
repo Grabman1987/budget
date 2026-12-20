@@ -320,15 +320,24 @@ for (const scenario of ['category', 'outlay', 'percent', 'amount', 'several'] as
         await expect(amount).toBeFocused();
       }
       await amount.press('Tab');
-      // F14: on the desktop the status button is no stop of the forward entry path.
       const payeeField = dialog.getByLabel('Empfänger', { exact: true });
-      await expect(payeeField).toBeFocused();
-      await payeeField.press('Tab');
-      if (mobileRedesign) {
+      if (!mobileRedesign && (await redesignLoaded(page))) {
+        // F14 (#1477): the desktop entry path is Datum → Empfänger → Kategorie; the status button
+        // is no stop of it.
+        const dateField = dialog.getByLabel('Datum', { exact: true });
+        await expect(dateField).toBeFocused();
+        await dateField.press('Tab');
+        await expect(payeeField).toBeFocused();
+        await payeeField.press('Tab');
         await expect(category).toBeFocused();
-      } else if (await redesignLoaded(page)) {
-        await expect(dialog.getByLabel('Datum', { exact: true })).toBeFocused();
-      } else await expect(accountField).toBeFocused();
+        // The category list opened with the focus; leave it before the layout checks.
+        await amount.focus();
+      } else {
+        await expect(payeeField).toBeFocused();
+        await payeeField.press('Tab');
+        if (mobileRedesign) await expect(category).toBeFocused();
+        else await expect(accountField).toBeFocused();
+      }
     }
     if (mobile) {
       const boxes = await Promise.all(

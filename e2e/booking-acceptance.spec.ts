@@ -262,11 +262,12 @@ test('keyboard reaches labelled controls, traps focus, cancels and returns to op
       }
       await expect(dialog.getByLabel('Wiederholen')).toBeFocused();
     } else {
-      // F14: on the desktop Tab follows the entry path Betrag → Empfänger → Datum → Kategorie →
-      // Notiz. The controls between these fields stay reachable backwards.
+      // F14 (#1477): on the desktop Tab follows the entry path Datum → Empfänger → Kategorie →
+      // Notiz → Betrag; the dialog opens in the amount. The controls between these fields stay
+      // reachable backwards.
       for (const target of [
-        dialog.getByLabel('Empfänger', { exact: true }),
         dialog.getByLabel('Datum', { exact: true }),
+        dialog.getByLabel('Empfänger', { exact: true }),
         dialog.getByLabel('Kategorie', { exact: true }),
         dialog.getByLabel('Notiz'),
       ]) {
