@@ -4,6 +4,7 @@ import { AccountStatementIntake } from '../statement-intake/statement-review-726
 import { InboxWorkflow } from '../inbox/inbox-page';
 import { BankBalance } from './bank-balance';
 import { BankBalanceHead } from './bank-balance-head';
+import { BankSyncNow } from './bank-sync-now';
 import { useAmountPrivacy, Button, Segmented, Select, Field, cx } from '@budget/ui';
 import {
   addMonths,
@@ -411,6 +412,7 @@ function AccountBody({ account, bankReview }: { account: AccountRow; bankReview?
             </p>
           )}
           {REDESIGN_ENABLED && <BankBalanceHead account={account} />}
+          {!account.closedAt && <BankSyncNow accountId={account.id} />}
         </div>
         {!REDESIGN_ENABLED && (
           <div className="fig kacct-pending">

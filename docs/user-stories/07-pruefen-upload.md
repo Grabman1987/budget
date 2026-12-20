@@ -381,3 +381,5 @@ using the [acceptance procedure](../acceptance-tolerances.md#5-document-recognit
   2. Im Kategorie-Editor einer Bankzeile gibt es neben der Auswahl „Übernehmen“ (bestätigt die vorgeschlagene Kategorie) und „Abbrechen“ (zurück zur normalen Zeile).
   3. Der gelernte Vorschlag („wie zuletzt bei …“) auf einer in Prüfen bestätigten Buchung zeigt zuerst „Diese Buchung wurde am … in Prüfen bestätigt.“ mit „Bearbeitung freigeben“. Ein gelernter Vorschlag ersetzt nie eine vorhandene Kategorie durch „keine“, und eine nicht auflösbare Kategorie erscheint nie als „Ohne Kategorie“.
 - **Status:** geplant (PR offen, Durchsicht ausstehend) — **Verweis:** #1408
+
+- **Ergänzung Bankimport mit Empfänger (#1465):** in Umsetzung. Eine neue Bankbuchung kommt mit dem Empfänger an, den die App für den Banktext kennt, und mit der Kategorie, wenn genau eine Regel passt. Sie bleibt ungeprüft; Umbuchungen zwischen eigenen Konten bleiben ein Vorschlag.

@@ -18,6 +18,9 @@ import {
   getContactRepaymentAllocation,
   reallocateContactRepayment,
   adoptContactRepayment,
+  assignContactReceipt,
+  giftContactOutlays,
+  unassignedContactReceipts,
   waiveContactOutlay,
   listContactStatements,
   schema,
@@ -104,6 +107,40 @@ export function contactRoutes(db: Db, today: () => string): Hono {
   app.get('/:id', (c) => {
     const q = readQuery(c, query);
     return c.json(getContactStatement(db, c.req.param('id'), q.asOf ?? today()));
+  });
+  /** Payments that look like the contact's but are not booked as a repayment (read-only). */
+  app.get('/:id/unassigned-receipts', (c) =>
+    c.json({ items: unassignedContactReceipts(db, c.req.param('id'), today()) }),
+  );
+  /** Book one of those payments as the contact's repayment. */
+  app.post('/:id/unassigned-receipts/:bookingId/assign', (c) =>
+    c.json(
+      assignContactReceipt(db, c.req.param('id'), c.req.param('bookingId'), audit(), today()),
+      201,
+    ),
+  );
+  /** Take the open rest of several outlays over as a gift in one undoable change. */
+  app.post('/:id/outlays/gifts', async (c) => {
+    const input = await readBody(
+      c,
+      z
+        .object({
+          items: z
+            .array(
+              z
+                .object({
+                  outlaySplitId: z.string().min(1).max(100),
+                  amountCents: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+                })
+                .strict(),
+            )
+            .min(1)
+            .max(200),
+          categoryId: z.string().min(1).max(100).optional(),
+        })
+        .strict(),
+    );
+    return c.json(giftContactOutlays(db, c.req.param('id'), defined(input), audit(), today()), 201);
   });
   app.get('/:id/credit-availability', (c) => {
     const { asOf } = readQuery(c, z.object({ asOf: day }));

@@ -13,6 +13,7 @@ import {
   readAssignmentCandidate,
   bookingIncomeDefault,
   importBooking,
+  prefillImportedBooking,
   linkBankReference,
   matchOccurrences,
   unlinkedBankTargets,
@@ -268,7 +269,10 @@ export class BankSync {
           },
           ctx,
         );
-        if (result.created) created++;
+        if (result.created) {
+          created++;
+          prefillImportedBooking(tx, result.id, ctx);
+        }
         // The unchecked booking is itself the open task (inbox booking row with confirm / merge).
         resolve(row.id, 'Als ungeprüfte Buchung angelegt, bitte prüfen: ' + result.id);
       }

@@ -432,7 +432,10 @@ export function SplitEditor({
                     ? 'Kontakt und gültigen Anteil wählen. Anteile dürfen den Zeilenbetrag nicht überschreiten.'
                     : allCovered
                       ? `Kategorie trägt ${eur(carriedOf())}. Der Kontaktanteil ist mit Guthaben beglichen.`
-                      : `Kategorie trägt ${eur(carriedOf())} bis zur Rückzahlung`}
+                      : draft.kind === 'income'
+                        ? // A share of an income is money owed to the contact, not a repayment (F9).
+                          'Der Anteil gehört dem Kontakt: Du schuldest ihn. Hat der Kontakt dir Geld zurückgezahlt, wähle stattdessen als Kategorie „Rückzahlung von Kontakt“.'
+                        : `Kategorie trägt ${eur(carriedOf())} bis zur Rückzahlung`}
                 </p>
                 <Button
                   variant="ghost"

@@ -673,12 +673,6 @@ function OverviewAccount({
                   <dd>{eur(shown.cashCents)}</dd>
                 </div>
               )}
-              {shown?.includedCashCents != null && (
-                <div>
-                  <dt>Davon zugeordnetes Depot-Cash</dt>
-                  <dd>{eur(shown.includedCashCents)}</dd>
-                </div>
-              )}
               {value === null && (
                 <div>
                   <dt>Bewertung</dt>

@@ -45,6 +45,7 @@ import { BackButton } from '../shell/back-button';
 import { contactBalanceLine, contactBalanceWords, contactSignLegend } from './contact-balance';
 import { ContactActionsMenu } from './contact-menu';
 import { ContactOpenSince } from './contact-open-since';
+import { ContactSettle } from './contact-settle';
 import { ContactAdvanceReport } from './contact-advance-report';
 import { allocationReasonText, settledSplitIds } from './contact-statement-rows';
 import { exportItems } from './contact-export';
@@ -561,6 +562,7 @@ export function ContactBody({
     // Only on mount / contact change; `focusHeading` is read as of that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statement.contact.id, reportReader]);
+  const settleWrite = useContactWrite();
   const [receipt, setReceipt] = useState(false);
   const [writeOff, setWriteOff] = useState(false);
   const [info, setInfo] = useState(false);
@@ -671,6 +673,9 @@ export function ContactBody({
             </p>
           )}
         </>
+      )}
+      {ready && !reportReader && statement.asOf === todayInVienna() && (
+        <ContactSettle statement={statement} write={settleWrite} />
       )}
       {ready && !reportReader && (
         <ContactAdvanceReport contactId={statement.contact.id} asOf={statement.asOf} />

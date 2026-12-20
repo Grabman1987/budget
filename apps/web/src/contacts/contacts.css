@@ -769,3 +769,67 @@
 :root:has([data-budget-redesign='1']) .contacts-asof .input {
   width: auto;
 }
+
+/* Ausgleich: the decisions after a payment, inside the report. */
+.contact-ausgleich {
+  display: grid;
+  /* A long booking text must wrap inside the card, never widen the page. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+.contact-ausgleich-table td {
+  overflow-wrap: anywhere;
+}
+/* Long labels wrap on a phone instead of widening the page. */
+.contact-ausgleich .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+.contact-ausgleich-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+  justify-items: start;
+}
+.contact-ausgleich-lead {
+  font-weight: var(--fw-strong);
+}
+.contact-ausgleich-done {
+  color: var(--ink-2);
+}
+.contact-ausgleich-scroll {
+  overflow-x: auto;
+}
+.contact-ausgleich,
+.contact-ausgleich-table th,
+.contact-ausgleich-table td {
+  text-align: left;
+}
+.contact-ausgleich-table {
+  width: 100%;
+}
+.contact-ausgleich-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.contact-ausgleich-table td:nth-child(2) {
+  white-space: nowrap;
+}
+.contact-ausgleich-table td:first-child,
+.contact-ausgleich-table th:first-child {
+  width: var(--touch);
+}
+.contact-ausgleich-table input[type='checkbox'] {
+  width: var(--space-lg);
+  height: var(--space-lg);
+}
+.contact-ausgleich-table tfoot th {
+  text-align: left;
+}
