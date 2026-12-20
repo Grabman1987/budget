@@ -20,7 +20,11 @@ import { accountsQuery, lookupsQuery, payeesQuery } from '../ledger/queries';
 import { bankTransferTargets, CounterpartPicker, useBankTransfer } from '../ledger/bank-transfer';
 import type { BookingPatch } from '../ledger/api';
 import type { InboxBooking } from './api';
-import { bankBookingMatchesQuery, type PreparedBankSuggestion } from './bank-candidate';
+import {
+  bankBookingMatchesQuery,
+  invoiceSettlementLabel,
+  type PreparedBankSuggestion,
+} from './bank-candidate';
 
 /** The row's current payee/category choice, handed to the full booking form. */
 export type BookingPrefill = {
@@ -128,14 +132,25 @@ export function BankBookingRow({
   const matchesAvailable = item.status === 'pending' && !matches.isError && !matches.isFetching;
   const mergeMatches = matchesAvailable ? (matches.data?.merge ?? []) : [];
   const transferMatches = matchesAvailable ? (matches.data?.transfers ?? []) : [];
-  const links = (['merge', 'transfer'] as const).flatMap((action) =>
-    (action === 'merge' ? mergeMatches : transferMatches).map((match) => ({
-      action,
+  const links = [
+    ...(['merge', 'transfer'] as const).flatMap((action) =>
+      (action === 'merge' ? mergeMatches : transferMatches).map((match) => ({
+        action,
+        invoice: false,
+        bookingId: match.id,
+        id: `${action}:${match.id}`,
+        label: `${action === 'merge' ? 'Mit Buchung zusammenführen' : 'Umbuchung verbinden'}: ${match.accountName} · ${shortDay(match.date)}`,
+      })),
+    ),
+    // F8: an own pending invoice the bank paid later, less what was refunded. Never preselected.
+    ...(matchesAvailable ? (matches.data?.invoices ?? []) : []).map((match) => ({
+      action: 'merge' as const,
+      invoice: true,
       bookingId: match.id,
-      id: `${action}:${match.id}`,
-      label: `${action === 'merge' ? 'Mit Buchung zusammenführen' : 'Umbuchung verbinden'}: ${match.accountName} · ${shortDay(match.date)}`,
+      id: `merge:${match.id}`,
+      label: invoiceSettlementLabel(match),
     })),
-  );
+  ];
   const ruleOptions =
     rules.data?.reviewedOn || item.status === 'reconciled'
       ? []
@@ -155,7 +170,8 @@ export function BankBookingRow({
       ? ruleOptions[0]
       : undefined;
   const manualCategory = payeeChanged ? chosenPayee?.defaultCategoryId : suggestion?.categoryId;
-  const defaultLink = links.length === 1 ? links[0] : undefined;
+  const sureLinks = links.filter((option) => !option.invoice);
+  const defaultLink = sureLinks.length === 1 ? sureLinks[0] : undefined;
   const proposedAssignment = transfer
     ? 'rule:' + transfer.ruleId
     : (defaultLink?.id ?? (defaultRule ? 'rule:' + defaultRule.id : undefined));
@@ -191,8 +207,9 @@ export function BankBookingRow({
         : !payeeChanged && draft.assignment === undefined
           ? (suggestion?.basis ?? undefined)
           : undefined));
-  const mergeId = link?.action === 'merge' ? link.bookingId : undefined;
-  const mergeLabel = link?.action === 'merge' ? link.label : undefined;
+  // An invoice settlement is the owner's single decision; it never joins a prepared bulk step.
+  const mergeId = link?.action === 'merge' && !link.invoice ? link.bookingId : undefined;
+  const mergeLabel = mergeId ? link?.label : undefined;
   useEffect(() => {
     const prepared: PreparedBankSuggestion | undefined =
       mergeId && mergeLabel
@@ -249,9 +266,11 @@ export function BankBookingRow({
                 { bookingId: link.bookingId },
               ),
             () =>
-              link.action === 'merge'
-                ? 'Mit eigener Buchung zusammengeführt.'
-                : 'Als Umbuchung verbunden.',
+              link.invoice
+                ? 'Rechnung beglichen.'
+                : link.action === 'merge'
+                  ? 'Mit eigener Buchung zusammengeführt.'
+                  : 'Als Umbuchung verbunden.',
           );
         } else {
           const selectedRule = card ?? rule!;

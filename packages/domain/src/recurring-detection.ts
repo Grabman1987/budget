@@ -61,6 +61,27 @@ export interface OwnAccountRef {
 const compactIban = (s: string) => s.toUpperCase().replace(/[\s.-]/gu, '');
 
 /**
+ * The one other own account whose complete IBAN stands in the bank text. A partly known IBAN or a
+ * name is a hint only and never counts here: this is the evidence for an automatic transfer.
+ */
+export function ownAccountByFullIban(
+  text: string,
+  selfAccountId: string,
+  accounts: readonly OwnAccountRef[],
+): string | null {
+  const compact = compactIban(text);
+  const hits = accounts.filter(
+    (a) =>
+      a.id !== selfAccountId &&
+      (a.ibans ?? []).some((iban) => {
+        const full = compactIban(iban);
+        return full.length >= 15 && compact.includes(full);
+      }),
+  );
+  return hits.length === 1 ? hits[0]!.id : null;
+}
+
+/**
  * Own-account transfer proposal for a bank line: the counterparty text contains the IBAN of
  * exactly one other own account, or equals that account's name.
  * Ambiguity gives no proposal. Never applies anything.

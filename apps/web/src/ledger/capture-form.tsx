@@ -1125,6 +1125,44 @@ export function CaptureForm({
       formRef.current?.querySelector<HTMLElement>('.kmore > summary')?.focus();
       return;
     }
+    // F14: on the desktop, Tab follows the entry path Betrag → Empfänger → Datum → Kategorie →
+    // Notiz. Status, calendar, repeat, account and "add line" lie between these fields; they stay
+    // reachable with Shift+Tab and the pointer, and the date can be typed in its text field.
+    if (
+      e.key === 'Tab' &&
+      !e.shiftKey &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.defaultPrevented &&
+      REDESIGN_ENABLED &&
+      !mobileRedesign &&
+      !isTransfer &&
+      e.target instanceof HTMLInputElement
+    ) {
+      const form = formRef.current;
+      const target = e.target;
+      const lineInputs = Array.from(
+        form?.querySelectorAll<HTMLInputElement>('.bk-col-lines input') ?? [],
+      ).filter((el) => !el.disabled && !['checkbox', 'radio', 'hidden', 'file'].includes(el.type));
+      const next =
+        target.closest('.bk-amount-primary') && !target.closest('.amount-ops')
+          ? form?.querySelector<HTMLInputElement>('.bk-payee input')
+          : target === dateRef.current
+            ? lineInputs[0]
+            : lineInputs.length > 0 &&
+                target === lineInputs[lineInputs.length - 1] &&
+                // An unmatched search offers "create" as the next stop: keep it.
+                !target.closest('.combo')?.querySelector('.combo-action[tabindex="0"]')
+              ? noteRef.current
+              : null;
+      if (next && !next.disabled) {
+        e.preventDefault();
+        next.focus();
+        if (next instanceof HTMLInputElement) next.select();
+        return;
+      }
+    }
     if (e.key !== 'Enter' || e.altKey) return;
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();

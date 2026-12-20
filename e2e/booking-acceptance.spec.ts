@@ -242,43 +242,58 @@ test('keyboard reaches labelled controls, traps focus, cancels and returns to op
   await amount.fill('12,34');
   if (await redesignLoaded(page)) {
     const phone = page.viewportSize()!.width < 768;
-    const targets = [
-      ...(!phone ? [dialog.getByRole('button', { name: 'Vorgemerkt', exact: true })] : []),
-      dialog.getByLabel('Empfänger', { exact: true }),
-      ...(phone
-        ? [
-            dialog.getByLabel('Kategorie', { exact: true }),
-            dialog.getByLabel('Vorschläge und Verfügbarkeit', { exact: true }),
-            await categoryLineControl(dialog),
-            dialog.getByLabel('Bezahlt von'),
-          ]
-        : []),
-      dialog.getByLabel('Datum', { exact: true }),
-      dialog.getByLabel('Datum im Kalender'),
-    ];
-    for (const target of targets) {
-      await page.keyboard.press('Tab');
-      await expect(target).toBeFocused();
+    if (phone) {
+      for (const target of [
+        dialog.getByLabel('Empfänger', { exact: true }),
+        dialog.getByLabel('Kategorie', { exact: true }),
+        dialog.getByLabel('Vorschläge und Verfügbarkeit', { exact: true }),
+        await categoryLineControl(dialog),
+        dialog.getByLabel('Bezahlt von'),
+        dialog.getByLabel('Datum', { exact: true }),
+        dialog.getByLabel('Datum im Kalender'),
+      ]) {
+        await page.keyboard.press('Tab');
+        await expect(target).toBeFocused();
+      }
+      const calendar = dialog.getByLabel('Datum im Kalender');
+      for (let step = 0; step < 4; step++) {
+        await page.keyboard.press('Tab');
+        if (!(await calendar.evaluate((node) => document.activeElement === node))) break;
+      }
+      await expect(dialog.getByLabel('Wiederholen')).toBeFocused();
+    } else {
+      // F14: on the desktop Tab follows the entry path Betrag → Empfänger → Datum → Kategorie →
+      // Notiz. The controls between these fields stay reachable backwards.
+      for (const target of [
+        dialog.getByLabel('Empfänger', { exact: true }),
+        dialog.getByLabel('Datum', { exact: true }),
+        dialog.getByLabel('Kategorie', { exact: true }),
+        dialog.getByLabel('Notiz'),
+      ]) {
+        await page.keyboard.press('Tab');
+        await expect(target).toBeFocused();
+      }
+      for (const target of [
+        await categoryLineControl(dialog),
+        dialog.getByLabel('Kategorie', { exact: true }),
+        dialog.getByLabel('Bezahlt von'),
+        dialog.getByLabel('Wiederholen'),
+      ]) {
+        await page.keyboard.press('Shift+Tab');
+        await expect(target).toBeFocused();
+      }
+      await dialog.getByLabel('Empfänger', { exact: true }).focus();
+      await page.keyboard.press('Shift+Tab');
+      await expect(dialog.getByRole('button', { name: 'Vorgemerkt', exact: true })).toBeFocused();
+      await dialog.getByLabel('Kategorie', { exact: true }).focus();
     }
-    const calendar = dialog.getByLabel('Datum im Kalender');
-    for (let step = 0; step < 4; step++) {
-      await page.keyboard.press('Tab');
-      if (!(await calendar.evaluate((node) => document.activeElement === node))) break;
-    }
-    await expect(dialog.getByLabel('Wiederholen')).toBeFocused();
     // Mehr is rendered only when it has entries (none on the phone sample without projects).
     const moreStop =
       (await dialog.locator('.kmore > summary').count()) > 0
         ? [dialog.locator('.kmore > summary')]
         : [];
     for (const target of [
-      ...(phone
-        ? [dialog.getByRole('button', { name: 'Vorgemerkt', exact: true })]
-        : [
-            dialog.getByLabel('Bezahlt von'),
-            dialog.getByLabel('Kategorie', { exact: true }),
-            await categoryLineControl(dialog),
-          ]),
+      ...(phone ? [dialog.getByRole('button', { name: 'Vorgemerkt', exact: true })] : []),
       dialog.getByLabel('Notiz'),
       await contactShareControl(dialog),
       // Verwerfen leads the footer; Speichern is rightmost (#1324).

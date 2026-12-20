@@ -195,3 +195,15 @@ were open at the stops were taken by the lead and are listed here.
 | D1  | Nothing to do. |
 | D2  | Needs the owner's cash count. |
 | D3  | No correction: the app is right, the old tool lacks the discount lines. |
+
+## Part 2 (20.12.2026, #1467)
+
+The owner asked to finish the remaining findings without further stops.
+
+| Id  | Result |
+| --- | ------ |
+| F6  | Built, narrowly. A new bank booking whose text carries the complete IBAN of exactly one other own account arrives as a transfer (`linkImportedOwnTransfer`). Neutral transfers only, and not while the other account holds an unlinked opposite booking on another day. A partly known IBAN or an account name stays a proposal. The other account's later bank line ties to the created leg through the existing matcher. |
+| F7  | Not built, with evidence. On the owner's copy the provider delivered one pending row among more than five hundred bank lines in six months: there is nothing to import. A manually entered pending booking is already tied to the later bank line (same amount, four days). |
+| F8  | Built without a new object and without a migration. The invoice is the owner's pending booking; refunds are lines of it. An unchecked bank booking that is smaller offers "Rechnung begleichen": the difference becomes a refund line, the invoice takes amount, date and bank reference, the bank copy is removed (`invoiceTargets`, `mergeBankBooking`). Never preselected, never in a bulk step, one undo. |
+| F14 | Built for the desktop. Tab follows Betrag → Empfänger → Datum → Kategorie → Notiz; the controls in between stay reachable with Shift+Tab. The visual layout is unchanged. |
+| F12, F13 | Still not reproduced; no speculative change. |
