@@ -5,6 +5,7 @@ import { Landmark, NotebookPen, Receipt, FileText, CircleHelp } from 'lucide-rea
 import { AppLink } from '../shell/app-link';
 import { eur } from '../ledger/format';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import type { PlanTaskState } from './plan-task-state';
 
 export function TaskSourceSummary({
@@ -77,6 +78,7 @@ export function TaskSourceSummary({
           }[source];
           // Redesign (#1345): nothing open means nothing to click, a plain muted row.
           const empty = REDESIGN_ENABLED && count === 0 && selected !== source;
+          if (ASTRA_PREVIEW && empty) return null;
           const detailContent = selected === source ? renderDetail?.(source) : null;
           return (
             <Fragment key={source}>
@@ -87,7 +89,7 @@ export function TaskSourceSummary({
                       <Icon size={18} aria-hidden="true" />
                       <span>
                         <strong>{label}</strong>
-                        <small>{detail}</small>
+                        {(!ASTRA_PREVIEW || planOpen) && <small>{detail}</small>}
                       </span>
                     </span>
                   ) : (
