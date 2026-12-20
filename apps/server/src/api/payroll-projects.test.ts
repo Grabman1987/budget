@@ -727,7 +727,8 @@ it('compares tagged investment transfers across all dates while keeping period t
   setPortfolioBenchmark(db, securityId, ctx);
   db.insert(schema.price)
     .values([
-      { securityId, date: '2026-01-05', priceMicro: 100000000, source: 'manual' },
+      // The last close stands for up to five days: the payment of 05.01. uses the close of 02.01.
+      { securityId, date: '2026-01-02', priceMicro: 100000000, source: 'manual' },
       { securityId, date: '2026-10-02', priceMicro: 110000000, source: 'manual' },
     ])
     .run();

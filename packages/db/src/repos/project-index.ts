@@ -76,7 +76,20 @@ export function projectInvestments(db: Executor, today: string, rows: Row[], fac
       .from(price)
       .where(and(eq(price.securityId, selected.securityId), lte(price.date, today)))
       .all()) {
-      if (p.currency === 'EUR') quotes.set(p.date, p.priceMicro);
+      if (p.currency === 'EUR' && Number.isSafeInteger(p.priceMicro))
+        quotes.set(p.date, p.priceMicro);
+    }
+    // Weekends and holidays have no close: the last close stands for up to five days, so a
+    // payment on a Saturday or a look at the report on a Sunday still compares. Older than that
+    // stays a gap.
+    for (const date of [...quotes.keys()].sort()) {
+      const day = new Date(date + 'T00:00:00Z');
+      for (let i = 1; i <= 5; i++) {
+        day.setUTCDate(day.getUTCDate() + 1);
+        const next = day.toISOString().slice(0, 10);
+        if (quotes.has(next) || next > today) break;
+        quotes.set(next, quotes.get(date)!);
+      }
     }
   }
   const worth = netWorthValuationAsOf(db, today, { estimate: false });
