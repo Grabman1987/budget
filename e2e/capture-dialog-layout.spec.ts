@@ -175,6 +175,9 @@ test('capture rows, native calendar and dropdowns keep the draft on desktop and 
   // Leave learned payee suggestions before interacting below the phone overlay.
   await receiver.press('Tab');
   await expect(receiver).not.toBeFocused();
+  // F14 (#1477): on the desktop this Tab lands in the category field and opens its list; leave it
+  // for the audit below.
+  if (page.viewportSize()!.width >= 768) await dialog.getByLabel('Notiz', { exact: true }).focus();
   // The flag is retired in the capture dialog on every viewport.
   await expect(dialog.getByRole('button', { name: /^Markierung/ })).toHaveCount(0);
   await expect(dialog.getByLabel('Markierung', { exact: true })).toHaveCount(0);
