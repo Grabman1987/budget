@@ -49,18 +49,15 @@ export function overviewData(db: Executor): OverviewData {
   return memoizedShared(db, 'overviewData', () => readOverviewData(db));
 }
 
-export function readOverviewData(
-  db: Executor,
-  excludeTransfersTo?: ReadonlySet<string>,
-): OverviewData {
+function readOverviewData(db: Executor): OverviewData {
   assertEurBudgetAccounts(db);
-  const onBudget = new Map(
+  const accounts = new Map(
     db
-      .select({ id: account.id, onBudget: account.onBudget })
+      .select({ id: account.id, onBudget: account.onBudget, type: account.type })
       .from(account)
       .where(isNull(account.deletedAt))
       .all()
-      .map((a) => [a.id, a.onBudget]),
+      .map((a) => [a.id, a]),
   );
   const cats = db
     .select({
@@ -127,15 +124,15 @@ export function readOverviewData(
   const splits: OverviewSplit[] = [];
   const cashless = cashlessContactBookingIds(db);
   for (const r of rows) {
-    if (onBudget.get(r.accountId) !== true || r.payeeSystem !== null || r.date < r.openingDate)
+    if (!accounts.get(r.accountId)?.onBudget || r.payeeSystem !== null || r.date < r.openingDate)
       continue;
     const transferId = r.splitTransferId ?? r.bookingTransferId;
     const partner =
       transferId === null
         ? null
         : (legs.get(transferId)?.find((l) => l.bookingId !== r.bookingId)?.accountId ?? null);
-    if (partner !== null && (onBudget.get(partner) === true || excludeTransfersTo?.has(partner)))
-      continue;
+    const counterparty = partner === null ? undefined : accounts.get(partner);
+    if (counterparty?.onBudget) continue;
     const base = {
       bookingId: r.bookingId,
       date: r.date,
@@ -159,6 +156,9 @@ export function readOverviewData(
           kind: 'spend',
           amountCents: -r.amountCents,
           categoryId: cat.id,
+          ...(counterparty?.type === 'loan' || counterparty?.type === 'credit_card'
+            ? { debtTransfer: true }
+            : {}),
           incomeTypeId: null,
           incomeGroup: null,
         });

@@ -8,8 +8,16 @@ import {
   type Period,
 } from '@budget/domain';
 import { and, eq, gt, isNull, lte, asc } from 'drizzle-orm';
-import { bridgeSavings, wealthBridge, fxOn, toEurCents, type BridgeSource } from '@budget/domain';
-import { readOverviewData } from './report-ledger';
+import {
+  ExchangeRateUnavailableError,
+  bridgeSavings,
+  wealthBridge,
+  fxOn,
+  toEurCents,
+  type BridgeSource,
+} from '@budget/domain';
+import { MissingFxRateError } from './errors';
+import { overviewData } from './report-ledger';
 import { portfolioFlows, rateTable } from './portfolio';
 import { account, booking, bookingSplit, payee, trade, INCOME_TYPES } from '../schema';
 import { earliestAccountDate, netWorthAsOf } from './portfolio';
@@ -80,7 +88,16 @@ function historyRange(db: Executor, today: string, period: Period) {
 export function assetsDebtsBridge(db: Executor, today: string, period: Period) {
   const range = historyRange(db, today, period);
   if (!range) return null;
-  const { from, to } = range;
+  try {
+    return readBridge(db, range);
+  } catch (error) {
+    if (error instanceof MissingFxRateError || error instanceof ExchangeRateUnavailableError)
+      return null;
+    throw error;
+  }
+}
+
+function readBridge(db: Executor, { from, to }: { from: string; to: string }) {
   const start = netWorthAsOf(db, from),
     end = netWorthAsOf(db, to);
   const incomplete = [...start.incomplete, ...end.incomplete];
@@ -99,10 +116,7 @@ export function assetsDebtsBridge(db: Executor, today: string, period: Period) {
     .where(isNull(account.deletedAt))
     .all();
   const investments = accounts.filter((a) => a.role === 'investment').map((a) => a.id);
-  const debts = new Set(
-    accounts.filter((a) => a.type === 'loan' || a.type === 'credit_card').map((a) => a.id),
-  );
-  const savings = bridgeSavings(readOverviewData(db, debts), from, to);
+  const savings = bridgeSavings(overviewData(db), from, to);
   const rates = rateTable(db, to);
   const rows = db
     .select({

@@ -54,11 +54,10 @@ it('shows a cent, debt warning and estimates, and opens the linked account adjus
   );
   expect(screen.getByRole('status').textContent).toContain('kurzfristigen Schulden gestiegen');
   expect(screen.getByText(/teilweise geschätzt/)).toBeTruthy();
-  expect(screen.getByRole('button', { name: /Nicht zugeordnete Differenz/ }).textContent).toContain(
-    '0,01',
-  );
+  expect(screen.getByRole('button', { name: /Differenz/ }).textContent).toContain('0,01');
   fireEvent.click(screen.getByRole('button', { name: /Korrekturen/ }));
   const dialog = within(screen.getByRole('dialog', { name: 'Korrekturen' }));
+  expect(dialog.getByText(/teilweise geschätzt/)).toBeTruthy();
   expect(dialog.getByRole('link', { name: /Kontoabgleich/ }).getAttribute('href')).toBe(
     '/konten/buchungen?buchung=correction',
   );
