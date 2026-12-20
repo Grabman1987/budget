@@ -132,8 +132,9 @@ export function projectRoutes(db: Db, today: () => string) {
       c,
       z.object({ period: reportPeriodSchema.default('1J') }),
     );
-    const period = checkedReportPeriod(rawPeriod, today());
-    return c.json(readProjects(db, period, today()));
+    const asOf = today();
+    const period = checkedReportPeriod(rawPeriod, asOf);
+    return c.json(readProjects(db, period, asOf));
   });
   app.post('/', async (c) => {
     const input = await readBody(c, z.strictObject({ name })),

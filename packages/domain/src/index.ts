@@ -87,3 +87,4 @@ export * from './statement-purchase-check';
 export * from './scenario';
 export * from './inbox-warning';
 export * from './matching';
+export * from './reports/project-index';
