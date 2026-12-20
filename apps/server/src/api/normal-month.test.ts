@@ -281,3 +281,29 @@ it('an empty ledger and too few months are gaps, not zeros; bad input is refused
   expect((await get('/bookings', 'scope=category:essen&prior=1&month=2034-01')).status).toBe(400);
   expect((await get('/bookings', 'scope=running&month=2031-01')).status).toBe(422);
 });
+
+it('averages six linked payments every two months as half a payment per month', async () => {
+  reference();
+  createExpectedPayment(
+    opened.db,
+    {
+      name: 'Beitrag',
+      accountId: 'giro',
+      categoryId: 'reise',
+      intervalMonths: 2,
+      startDate: '2033-03-05',
+      dueDay: 5,
+    },
+    { validFrom: '2033-03-01', amountCents: 10000 },
+    ctx,
+    '2033-03-01',
+  );
+  const dates = upcoming(opened.db, '2033-03-01', '2034-02-28');
+  expect(dates).toHaveLength(6);
+  for (const o of dates)
+    linkOccurrence(opened.db, o.occurrenceId, spend(o.dueDate, 10000, 'reise'), ctx);
+  expect((await get()).body.average).toMatchObject({
+    periodicTwelfthCents: 35000,
+    runningCents: 290000,
+  });
+});

@@ -1,6 +1,13 @@
 import { addDays, monthOf } from '../date';
-import { dayDistance, dueDates, weekInterval, type Rhythm, type ScheduleRule } from './due-dates';
-import { roundDivCents } from '../wealth/int';
+import {
+  dayDistance,
+  dueDates,
+  monthInterval,
+  weekInterval,
+  type Rhythm,
+  type ScheduleRule,
+} from './due-dates';
+import { mulDivRound, roundDivCents } from '../wealth/int';
 
 /**
  * `missed` (ausgefallen) is a warning: it should have come. `skipped` (gestrichen) is a deliberate
@@ -102,10 +109,13 @@ export const yearlyEquivalent = (
   rhythm: Rhythm,
   amountCents: number,
   intervalWeeks?: number | null,
+  intervalMonths?: number | null,
 ): number =>
   rhythm === 'weekly'
     ? roundDiv(amountCents * 52, weekInterval(intervalWeeks))
-    : amountCents * PER_YEAR[rhythm];
+    : rhythm === 'monthly'
+      ? mulDivRound(amountCents, 12, monthInterval(intervalMonths))
+      : amountCents * PER_YEAR[rhythm];
 
 /**
  * Monthly equivalent: the yearly one over 12, rounded to whole cents half away from zero. Weekly
@@ -115,8 +125,10 @@ export function monthlyEquivalent(
   rhythm: Rhythm,
   amountCents: number,
   intervalWeeks?: number | null,
+  intervalMonths?: number | null,
 ): number {
   if (rhythm === 'weekly') return roundDiv(amountCents * 52, 12 * weekInterval(intervalWeeks));
+  if (rhythm === 'monthly') return roundDiv(amountCents, monthInterval(intervalMonths));
   return roundDiv(yearlyEquivalent(rhythm, amountCents), 12);
 }
 

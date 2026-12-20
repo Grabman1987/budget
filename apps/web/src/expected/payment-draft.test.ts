@@ -120,6 +120,7 @@ describe('interval in weeks', () => {
       startDate: '2026-09-18',
       endDate: null,
       intervalWeeks: 2,
+      intervalMonths: null,
       name: 'Strom',
       kind: 'outflow',
       note: null,
@@ -200,4 +201,13 @@ describe('date presets', () => {
       matchingDatePreset({ rhythm: 'weekly', dueDay: '15', dateShift: 'before' }),
     ).toBeUndefined();
   });
+});
+
+it('reads, validates and clears the monthly interval', () => {
+  expect(readDraft(base, true).fields?.intervalMonths).toBeNull();
+  const draft = { ...base, intervalMonths: '2', startDate: '2026-09-25' };
+  expect(readDraft(draft, true).fields?.intervalMonths).toBe(2);
+  expect(readDraft({ ...draft, rhythm: 'weekly' }, true).fields?.intervalMonths).toBeNull();
+  for (const intervalMonths of ['0', '12', '2.5', ''])
+    expect(readDraft({ ...base, intervalMonths }, true).errors.intervalMonths).toBeTruthy();
 });

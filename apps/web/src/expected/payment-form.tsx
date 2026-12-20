@@ -237,6 +237,8 @@ export function PaymentForm({
           {pick('rhythm', 'Rhythmus', RHYTHMS)}
           {text('dueDay', 'Fälligkeitstag', { inputMode: 'numeric' })}
         </div>
+        {draft.rhythm === 'monthly' &&
+          text('intervalMonths', 'Alle … Monate', { inputMode: 'numeric', placeholder: '1' })}
         {draft.rhythm === 'weekly' &&
           text('intervalWeeks', 'Alle … Wochen', { inputMode: 'numeric', placeholder: '1' })}
         {draft.rhythm === 'weekly' && (

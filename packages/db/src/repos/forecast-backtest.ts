@@ -31,6 +31,7 @@ import {
 } from '../schema';
 import { tableMeta, type Snapshot } from './audit';
 import { schedulePayment, scheduleVersion } from './expected';
+import { readPaymentLifecycles } from './expected-lifecycle-invariants';
 import { runInTransaction, type Executor } from './types';
 
 const historyTables = [
@@ -296,7 +297,13 @@ export function forecastBacktest(db: Executor, today: string, count = 6) {
       );
       const items: Item[] = [];
       const incompleteIds = new Set<string>();
-      for (const payment of atCutoff(expectedPayment, payments, revisions, cutoff)) {
+      const historicalPayments = atCutoff(expectedPayment, payments, revisions, cutoff);
+      const phases = readPaymentLifecycles(
+        tx,
+        historicalPayments.filter((p) => p.intervalMonths && !p.startDate).map((p) => p.id),
+        cutoff,
+      );
+      for (const payment of historicalPayments) {
         const accountId = payment.accountId;
         if (accountId === null || !ids.has(accountId)) continue;
         const ownVersions = historicalVersions.filter(
@@ -305,7 +312,7 @@ export function forecastBacktest(db: Executor, today: string, count = 6) {
         const ownPauses = historicalPauses
           .filter((row) => row.expectedPaymentId === payment.id)
           .map(({ fromDate, throughDate }) => ({ fromDate, throughDate }));
-        const schedule = { ...schedulePayment(payment), pauses: ownPauses };
+        const schedule = { ...schedulePayment(payment, phases.get(payment.id)), pauses: ownPauses };
         const due = new Map(
           occurrences(schedule, ownVersions.map(scheduleVersion), start, end).map((row) => [
             row.dueDate,

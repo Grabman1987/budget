@@ -511,6 +511,7 @@ function unitAmount(f: RuleFacts, p: PaymentRow, day: string): number {
     {
       rhythm: p.rhythm as Rhythm,
       intervalWeeks: p.intervalWeeks,
+      intervalMonths: p.intervalMonths,
       startDate: p.startDate,
       endDate: p.endDate,
     },
@@ -524,9 +525,9 @@ function unitAmount(f: RuleFacts, p: PaymentRow, day: string): number {
 }
 
 const monthlyAmount = (f: RuleFacts, p: PaymentRow, day: string): number =>
-  monthlyEquivalent(p.rhythm as Rhythm, unitAmount(f, p, day), p.intervalWeeks);
+  monthlyEquivalent(p.rhythm as Rhythm, unitAmount(f, p, day), p.intervalWeeks, p.intervalMonths);
 const yearlyAmount = (f: RuleFacts, p: PaymentRow, day: string): number =>
-  yearlyEquivalent(p.rhythm as Rhythm, unitAmount(f, p, day), p.intervalWeeks);
+  yearlyEquivalent(p.rhythm as Rhythm, unitAmount(f, p, day), p.intervalWeeks, p.intervalMonths);
 
 // ---- the inputs ----
 
@@ -946,9 +947,13 @@ export function forecastInputs(
         if (first <= month && first > addMonths(month, -cycle)) twelfths -= dates[0]!.cents * 12;
         continue;
       }
-      const every = { weekly: 1, monthly: 1, quarterly: 3, semiannual: 6, yearly: 12 }[
-        payment.rhythm
-      ];
+      const every = {
+        weekly: 1,
+        monthly: payment.intervalMonths ?? 1,
+        quarterly: 3,
+        semiannual: 6,
+        yearly: 12,
+      }[payment.rhythm];
       // This month's date can be over already: the payment still belongs to the month.
       const starts = addMonths(first, -every);
       if (month < starts || (month === starts && month !== cur) || (ended && month > last))
@@ -967,7 +972,9 @@ export function forecastInputs(
           .filter((o) => monthOf(o.dueDate) === (ended && whole > last ? month : whole))
           .reduce((sum, o) => sum + o.cents, 0);
       }
-      twelfths -= cents * cycle * (12 / every);
+      twelfths -= payment.intervalMonths
+        ? monthlyEquivalent('monthly', cents, null, payment.intervalMonths) * cycle * 12
+        : cents * cycle * (12 / every);
     }
     return roundDivCents(twelfths, 12);
   };

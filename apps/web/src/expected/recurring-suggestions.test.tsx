@@ -16,6 +16,7 @@ const item: RecurringSuggestion = {
   incomeTypeId: null,
   rhythm: 'monthly',
   intervalWeeks: null,
+  intervalMonths: null,
   dueDay: 14,
   dueMonth: null,
   startDate: null,

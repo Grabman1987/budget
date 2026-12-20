@@ -26,6 +26,7 @@ export interface PaymentDraft {
   endDate: string;
   /** Weekly rhythm: weeks between two due dates (1-52). */
   intervalWeeks: string;
+  intervalMonths: string;
   note: string;
   // First version (creating only).
   amount: string;
@@ -53,6 +54,7 @@ export const emptyDraft = (today: string): PaymentDraft => ({
   startDate: '',
   endDate: '',
   intervalWeeks: '1',
+  intervalMonths: '1',
   note: '',
   amount: '',
   amountMax: '',
@@ -97,6 +99,7 @@ export function draftFromPayment(p: ExpectedPayment): PaymentDraft {
     startDate: p.startDate ?? '',
     endDate: p.endDate ?? '',
     intervalWeeks: String(p.intervalWeeks ?? 1),
+    intervalMonths: String(p.intervalMonths ?? 1),
     note: p.note ?? '',
     amount: '',
     amountMax: '',
@@ -218,6 +221,12 @@ export function readDraft(d: PaymentDraft, creating: boolean, original?: Payment
     errors.tolerance = 'Das lässt sich nicht als Betrag lesen.';
   const windowDays = Number(d.windowDays);
   if (!/^\d{1,2}$/.test(d.windowDays) || windowDays > 31) errors.windowDays = 'Null bis 31 Tage.';
+  const intervalMonths = Number(d.intervalMonths);
+  if (
+    d.rhythm === 'monthly' &&
+    (!/^\d{1,2}$/.test(d.intervalMonths.trim()) || intervalMonths < 1 || intervalMonths > 11)
+  )
+    errors.intervalMonths = 'Eine Zahl von 1 bis 11.';
   const intervalWeeks = Number(d.intervalWeeks);
   if (
     d.rhythm === 'weekly' &&
@@ -277,6 +286,7 @@ export function readDraft(d: PaymentDraft, creating: boolean, original?: Payment
     startDate: d.startDate || null,
     endDate: d.endDate || null,
     intervalWeeks: d.rhythm === 'weekly' && intervalWeeks > 1 ? intervalWeeks : null,
+    intervalMonths: d.rhythm === 'monthly' && intervalMonths > 1 ? intervalMonths : null,
     note: d.note.trim() || null,
   };
   return { fields, ...(version ? { version } : {}), errors };

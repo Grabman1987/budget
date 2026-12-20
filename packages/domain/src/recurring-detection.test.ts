@@ -186,3 +186,9 @@ describe('detectRecurrence', () => {
     ).toBeNull();
   });
 });
+
+it('anchors a two-monthly suggestion on the last debit', () => {
+  expect(
+    detectRecurrence(ev(['2026-08-05', '2026-10-05', '2026-12-05'], -1200), '2026-12-20'),
+  ).toMatchObject({ rhythm: 'monthly', intervalMonths: 2, startDate: '2026-12-05' });
+});

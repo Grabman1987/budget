@@ -218,3 +218,24 @@ describe('shiftToBusinessDay', () => {
     expect(shiftToBusinessDay('2026-09-30', 'before')).toBe('2026-09-30');
   });
 });
+
+it('counts months across years, clamping day 31 independently each time', () => {
+  const base = rule({ startDate: '2026-12-01', dueDay: 31, intervalMonths: 2 });
+  expect(dueDates(base, '2026-12-01', '2027-04-30')).toEqual([
+    '2026-12-31',
+    '2027-02-28',
+    '2027-04-30',
+  ]);
+  expect(dueDates({ ...base, intervalMonths: 3 }, '2026-12-01', '2027-06-30')).toEqual([
+    '2026-12-31',
+    '2027-03-31',
+    '2027-06-30',
+  ]);
+  expect(dueDates({ ...base, intervalMonths: 5 }, '2027-01-01', '2027-11-30')).toEqual([
+    '2027-05-31',
+    '2027-10-31',
+  ]);
+  expect(dueDates({ ...base, dateShift: 'after' }, '2027-02-01', '2027-03-31')).toEqual([
+    '2027-03-01',
+  ]);
+});

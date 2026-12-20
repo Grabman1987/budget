@@ -28,6 +28,7 @@ import {
   markOccurrenceMissed,
   matchOccurrences,
   monthIncome,
+  moveOccurrence,
   refreshOccurrences,
   restoreExpectedPayment,
   skipOccurrence,
@@ -1295,4 +1296,79 @@ describe('skipping one occurrence (gestrichen)', () => {
     expect(monthIncome(db, '2026-04')).toMatchObject({ expectedCents: 0, byPayment: [] });
     expect(monthIncome(db, '2026-05').expectedCents).toBe(300_000);
   });
+});
+
+it('replans only future open rows on interval and price edits and preserves their identities', () => {
+  const p = rent({ intervalMonths: 2 });
+  const before = occurrencesOf(p.id);
+  expect(before.slice(0, 3).map((o) => o.dueDate)).toEqual([
+    '2026-03-01',
+    '2026-05-01',
+    '2026-07-01',
+  ]);
+  const linked = before[1]!;
+  linkOccurrence(db, linked.id, book(linked.dueDate, -40000), ctx);
+  updateExpectedPayment(db, p.id, { intervalMonths: 3 }, ctx, TODAY);
+  addExpectedVersion(db, p.id, { validFrom: '2026-06-01', amountCents: 45000 }, ctx, TODAY);
+  refreshOccurrences(db, TODAY, ctx);
+  const rows = occurrencesOf(p.id);
+  expect(rows.map((o) => o.dueDate)).toEqual([
+    '2026-03-01',
+    '2026-04-01',
+    '2026-05-01',
+    '2026-07-01',
+    '2026-10-01',
+    '2027-01-01',
+  ]);
+  expect(rows[0]).toEqual(before[0]);
+  expect(rows[2]).toMatchObject({ id: linked.id, status: 'received' });
+  expect(rows[3]).toMatchObject({ id: before[2]!.id, expectedAmountCents: -45000 });
+});
+it('anchors an undated edit on the first existing occurrence', () => {
+  const p = rent({ startDate: null });
+  updateExpectedPayment(db, p.id, { intervalMonths: 5 }, ctx, TODAY);
+  expect(occurrencesOf(p.id).map((o) => o.dueDate)).toEqual([
+    '2026-02-01',
+    '2026-03-01',
+    '2026-07-01',
+    '2026-12-01',
+  ]);
+});
+
+it('keeps the creation month phase when a holiday shifts the first date across years', () => {
+  opened.sqlite.function('strftime', { varargs: true }, () => '2027-01-01T00:00:00.000Z');
+  const p = createExpectedPayment(
+    db,
+    { name: 'Muster', intervalMonths: 2, dueDay: 1, dateShift: 'before' },
+    { validFrom: '2026-12-01', amountCents: 1001 },
+    ctx,
+    '2027-01-01',
+  ).payment;
+  const rows = occurrencesOf(p.id);
+  expect(rows.slice(0, 2).map((o) => o.dueDate)).toEqual(['2026-12-31', '2027-03-01']);
+  refreshOccurrences(db, '2027-01-01');
+  expect(occurrencesOf(p.id)).toEqual(rows);
+  expect(listExpectedPayments(db, '2027-01-01')[0]?.monthlyEquivalentCents).toBe(-501);
+});
+
+it('preserves a moved date when an interval changes, until the payment is deleted', () => {
+  const p = rent({ intervalMonths: 2 });
+  const may = occurrencesOf(p.id)[1]!;
+  moveOccurrence(db, may.id, '2026-04-01', ctx, TODAY);
+  updateExpectedPayment(db, p.id, { intervalMonths: 3 }, ctx, TODAY);
+  refreshOccurrences(db, TODAY);
+  expect(occurrencesOf(p.id).filter((o) => o.dueDate === '2026-04-01')).toMatchObject([
+    { id: may.id, plannedDueDate: '2026-05-01' },
+  ]);
+  deleteExpectedPayment(db, p.id, ctx, TODAY, reviewToken(p.id));
+  expect(occurrencesOf(p.id).map((o) => o.dueDate)).toEqual(['2026-03-01']);
+});
+
+it('uses the first existing date when the explicit start is removed', () => {
+  opened.sqlite.function('strftime', { varargs: true }, () => '2026-04-01T00:00:00.000Z');
+  const p = rent({ intervalMonths: 2 });
+  const before = occurrencesOf(p.id);
+  updateExpectedPayment(db, p.id, { startDate: null }, ctx, TODAY);
+  refreshOccurrences(db, TODAY);
+  expect(occurrencesOf(p.id)).toEqual(before);
 });

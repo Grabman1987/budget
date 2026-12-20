@@ -38,14 +38,6 @@ const contractsQuery = queryOptions({
   queryFn: () => request<ContractsReport>('GET', '/api/reports/spending/contracts'),
 });
 
-const RHYTHM = {
-  monthly: 'monatlich',
-  quarterly: 'vierteljährlich',
-  semiannual: 'halbjährlich',
-  weekly: 'wöchentlich',
-  yearly: 'jährlich',
-} as const;
-
 const rate = new Intl.NumberFormat('de-AT', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
 const rateText = (micro: number | null, currency: string) =>
   micro === null ? '–' : `${privateAmount(rate.format(micro / 1_000_000))} €/${currency}`;
@@ -278,9 +270,7 @@ function Body({ data }: { data: ContractsReport }) {
                             <span>{i.name}</span>
                           </span>
                           <small>
-                            {i.rhythm === 'weekly'
-                              ? rhythmText('weekly', i.intervalWeeks)
-                              : RHYTHM[i.rhythm]}
+                            {rhythmText(i.rhythm, i.intervalWeeks, i.intervalMonths)}
                             {data.derivedContracts.includes(i.id)
                               ? ' ? aus Buchungen abgeleitet'
                               : ''}
