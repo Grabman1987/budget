@@ -44,6 +44,7 @@ export interface OverviewIncomeType {
 }
 
 export interface OverviewSplit {
+  splitId?: string;
   bookingId: string;
   /** `YYYY-MM-DD` */
   date: string;

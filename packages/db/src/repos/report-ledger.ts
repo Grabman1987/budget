@@ -89,6 +89,7 @@ function readOverviewData(db: Executor): OverviewData {
   const rows = db
     .select({
       bookingId: booking.id,
+      splitId: bookingSplit.id,
       accountId: booking.accountId,
       date: booking.date,
       bookingTransferId: booking.transferId,
@@ -134,6 +135,7 @@ function readOverviewData(db: Executor): OverviewData {
     if (partner !== null && onBudget.get(partner) === true) continue;
     const base = {
       bookingId: r.bookingId,
+      splitId: r.splitId,
       date: r.date,
       payeeId: r.payeeId,
       payeeName: r.payeeName,

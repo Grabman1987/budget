@@ -1,3 +1,4 @@
+import { CompareRaise } from './compare-raise';
 import { ChartValue, Button, useMediaQuery, SectionNumber } from '@budget/ui';
 import {
   useAmountPrivacy,
@@ -131,6 +132,7 @@ export function CompareReport({ report, meta }: { report: ReportEntry; meta: Pag
             onRetry={() => void query.refetch()}
           />
         )}
+        <CompareRaise />
         {data && comparison && (
           <>
             {REDESIGN_ENABLED && comparison.current.length > 0 ? (
