@@ -1,5 +1,6 @@
+import { bridgeKeys } from '@budget/domain';
 import { checkedReportPeriod, reportPeriodSchema } from './report-period';
-import { assetsDebtsBridge, assetsDebtsHistory, type Db } from '@budget/db';
+import { assetsDebtsBridgeRow, assetsDebtsBridge, assetsDebtsHistory, type Db } from '@budget/db';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { readQuery } from './http';
@@ -19,7 +20,13 @@ export function assetsDebtsHistoryRoutes(db: Db, today: () => string): Hono {
   );
   app.get('/bridge', (c) => {
     const day = today();
-    return c.json(assetsDebtsBridge(db, day, checkedReportPeriod(readQuery(c, query).period, day)));
+    const params = readQuery(c, query.extend({ row: z.enum(bridgeKeys).optional() }));
+    const period = checkedReportPeriod(params.period, day);
+    return c.json(
+      params.row
+        ? assetsDebtsBridgeRow(db, day, period, params.row)
+        : assetsDebtsBridge(db, day, period),
+    );
   });
   return app;
 }

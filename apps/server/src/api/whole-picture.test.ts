@@ -1,4 +1,4 @@
-import type { AssetsDebtsBridge } from '@budget/db';
+import type { AssetsDebtsBridge, AssetsDebtsBridgeRow } from '@budget/db';
 import { createTestDatabase, type WholePicture, type OnePager, type Heute } from '@budget/db';
 import { Hono } from 'hono';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -195,12 +195,22 @@ it('separates depot income, loan principal and account corrections on the exact 
     'assets-debts-history/bridge?period=2026-01..2026-02',
   );
   expect(rows.saved.cents).toBe(29600);
-  expect(rows.saved.sources.find((s) => s.bookingId === 'mixed')?.cents).toBe(-400);
+  const url = 'assets-debts-history/bridge?period=2026-01..2026-02';
+  expect(JSON.stringify(rows)).not.toContain('sources');
+  const saved = await read<AssetsDebtsBridgeRow>(url + '&row=saved');
+  expect(saved.names).toEqual({ cash: 'Budget A' });
+  expect(saved.sources).toHaveLength(rows.saved.count);
+  expect((await app.request('/api/' + url + '&row=warning')).status).toBe(400);
+  expect(saved.sources.find((s) => s.bookingId === 'mixed')?.cents).toBe(-400);
   expect(rows.market.cents).toBe(-1000);
-  expect(rows.capital.cents).toBe(1500);
+  expect(rows.capital.cents).toBe(500);
+  expect(rows.otherIncome.cents).toBe(3000);
+  expect(rows.consumption.cents).toBe(-1000);
   expect(rows.corrections.cents).toBe(-101);
-  expect(rows.corrections.sources[0]?.kind).toBe('reconciliation');
-  expect(rows.difference.cents).toBe(950);
+  expect((await read<AssetsDebtsBridgeRow>(url + '&row=corrections')).sources[0]?.kind).toBe(
+    'reconciliation',
+  );
+  expect(rows.difference.cents).toBe(-50);
   expect(rows.loans.cents).toBe(9000);
   expect(rows.delta.cents).toBe(30949);
 });
@@ -216,11 +226,14 @@ it('keeps new depot balances and deposits out of market gains and retains their 
     'assets-debts-history/bridge?period=2026-01..2026-02',
   );
   expect(rows.market.cents).toBe(-1000);
-  expect(rows.difference.sources).toEqual(
+  const { sources } = await read<AssetsDebtsBridgeRow>(
+    'assets-debts-history/bridge?period=2026-01..2026-02&row=difference',
+  );
+  expect(sources).toEqual(
     expect.arrayContaining([
       expect.objectContaining({ kind: 'opening', cents: 1234 }),
       expect.objectContaining({ bookingId: 'plain', cents: 222 }),
     ]),
   );
-  expect(rows.difference.sources.some((s) => s.kind === 'transfer')).toBe(false);
+  expect(sources.some((s) => s.kind === 'transfer')).toBe(false);
 });

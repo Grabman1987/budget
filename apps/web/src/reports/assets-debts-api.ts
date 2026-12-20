@@ -1,6 +1,6 @@
-import type { AssetsDebtsBridge } from '@budget/db';
+import type { AssetsDebtsBridge, AssetsDebtsBridgeRow } from '@budget/db';
 import type { AssetsDebtsHistory as AssetsDebtsHistoryData } from '@budget/db';
-import type { Period } from '@budget/domain';
+import type { Period, BridgeKey } from '@budget/domain';
 import { queryOptions } from '@tanstack/react-query';
 import { request } from '../api/http';
 import type { WithValuationNotes } from '../ledger/valuation-hint';
@@ -22,4 +22,15 @@ export const assetsDebtsBridgeQuery = (period: Period) =>
     retry: false,
     queryFn: () =>
       request<AssetsDebtsBridge | null>('GET', `/api/assets-debts-history/bridge?period=${period}`),
+  });
+
+export const assetsDebtsBridgeRowQuery = (period: Period, row: BridgeKey) =>
+  queryOptions({
+    queryKey: [...WEALTH_KEY, 'assets-debts-bridge', period, row],
+    retry: false,
+    queryFn: () =>
+      request<AssetsDebtsBridgeRow | null>(
+        'GET',
+        `/api/assets-debts-history/bridge?period=${period}&row=${row}`,
+      ),
   });

@@ -176,7 +176,7 @@ export function WealthPeriodBridge({
       </>
     );
   return (
-    <BridgeTable key={history.period} bridge={bridge}>
+    <BridgeTable period={history.period} key={history.period} bridge={bridge}>
       {children}
     </BridgeTable>
   );
