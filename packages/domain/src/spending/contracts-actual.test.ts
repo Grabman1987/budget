@@ -26,7 +26,7 @@ const payments = [9000, 9000, 12000].map((amountCents, i) => ({
   kind: 'spend' as const,
   amountCents,
 }));
-function compare(rows = payments, sources = [plan]) {
+function compare(rows: Parameters<typeof contractActuals>[2] = payments, sources = [plan]) {
   return contractActuals(
     contractsOverview('2026-02-14', sources, () => null),
     sources,
@@ -44,10 +44,70 @@ it('compares 20 per month with 90, 90 and 120 across a year boundary', () => {
     paid: 30000,
   });
 });
+const history = Array.from({ length: 9 }, (_, i) => ({
+  ...payments[0]!,
+  bookingId: 'history' + i,
+  date: '2025-' + String(i + 2).padStart(2, '0') + '-01',
+  payeeId: 'other',
+}));
+const annual: ContractSource = {
+  ...plan,
+  rhythm: 'yearly',
+  versions: [{ ...plan.versions[0]!, amountCents: 120000 }],
+};
+it.each(['2025-02-01', '2026-01-31'])(
+  'averages a yearly bill on %s over twelve closed months',
+  (date) => {
+    const bill = { ...payments[0]!, date, amountCents: 120000 };
+    const ledger = [...history, ...payments.map((p) => ({ ...p, payeeId: 'other' })), bill];
+    expect(compare(ledger, [annual]).rows[0]).toMatchObject({
+      months: 12,
+      planned: 10000,
+      actual: 10000,
+      difference: 0,
+    });
+    expect(
+      compare(
+        ledger.filter((p) => p.date !== '2025-03-01'),
+        [annual],
+      ).rows[0]?.actual,
+    ).toBeNull();
+  },
+);
+it('nets a credit against three payments and retains the signed booking', () => {
+  const refund = { ...payments[0]!, bookingId: 'refund', amountCents: -5000 };
+  const result = compare([...payments.map((p) => ({ ...p, amountCents: 5000 })), refund]);
+  expect(result.rows[0]).toMatchObject({ paid: 10000, actual: 3333 });
+  expect(result.total.bookings).toContainEqual(refund);
+});
+it('links uncategorised and other-category payments only to their payee row', () => {
+  const other = [null, 'other'].map((categoryId, i) => ({
+    ...payments[0]!,
+    bookingId: 'other' + i,
+    categoryId,
+    amountCents: 500,
+  }));
+  const result = compare([...payments, ...other]);
+  expect(result.rows[0]?.unclear).toMatchObject({ paid: 1000, bookings: other });
+  expect(result.total.paid).toBe(30000);
+  expect(result.unclear.bookings).toEqual([]);
+});
+it('combines different windows before rounding the total', () => {
+  const result = compare(
+    [
+      ...history,
+      ...payments,
+      { ...history[0]!, payeeId: 'annual', amountCents: 120000, bookingId: 'bill' },
+    ],
+    [plan, { ...annual, id: 'b', payeeId: 'annual' }],
+  );
+  expect(result.total.actual).toBe(20000);
+});
 it('counts each matching split once, including extras, and groups annual and monthly plans', () => {
   const extra = { ...payments[0]!, bookingId: 'extra', amountCents: 300 };
   const result = compare(
     [
+      ...history,
       ...payments,
       extra,
       { ...extra, categoryId: 'other' },
@@ -65,7 +125,7 @@ it('counts each matching split once, including extras, and groups annual and mon
     ],
   );
   expect(result.rows).toHaveLength(1);
-  expect(result.rows[0]).toMatchObject({ planned: 3000, actual: 10100, difference: 7100 });
+  expect(result.rows[0]).toMatchObject({ planned: 3000, actual: 2500, difference: -500 });
   expect(result.candidates).toHaveLength(0);
 });
 it('requires consecutive months, one booking per month and a contract category', () => {

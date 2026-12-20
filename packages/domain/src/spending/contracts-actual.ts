@@ -12,15 +12,19 @@ function amounts(
   items: ContractItem[],
   bookings: Payment[],
   complete: boolean,
+  months: 3 | 12,
   boundMonthly?: number,
+  threeMonthPortion = 0,
 ) {
   const planned =
     items.length && items.every((i) => i.monthlyCents !== null)
       ? (boundMonthly ?? items.reduce((sum, i) => sum + i.monthlyCents!, 0))
       : null;
   const paid = bookings.reduce((sum, b) => sum + b.amountCents, 0);
-  const actual = complete ? roundDivCents(paid, 3) : null;
+  // For a mixed total, scale the three-month portion to a year before rounding once.
+  const actual = complete ? roundDivCents(paid + 3 * threeMonthPortion, months) : null;
   return {
+    months,
     ids: items.map((i) => i.id),
     bookings,
     paid,
@@ -30,7 +34,7 @@ function amounts(
   };
 }
 
-/** Cash dates and positive expense splits from the EUR report ledger. A month without
+/** Cash dates and signed expense splits from the EUR report ledger. A month without
  * any ledger activity is unknown. A covered month can have no debit (e.g. annual billing). */
 export function contractActuals(
   overview: ContractsOverview,
@@ -38,10 +42,11 @@ export function contractActuals(
   splits: readonly Payment[],
   eligible: ReadonlySet<string>,
 ) {
-  const months = [-3, -2, -1].map((n) => addMonths(monthOf(overview.asOf), n));
-  const window = splits.filter((s) => months.includes(monthOf(s.date)));
+  const year = Array.from({ length: 12 }, (_, i) => addMonths(monthOf(overview.asOf), i - 12));
+  const months = year.slice(-3);
+  const window = splits.filter((s) => year.includes(monthOf(s.date)));
   const covered = new Set(window.map((s) => monthOf(s.date)));
-  const missing = months.filter((m) => !covered.has(m));
+  const recent = (s: Payment) => months.includes(monthOf(s.date));
   const payees = new Map(sources.map((s) => [s.id, s.payeeId]));
   const groups = new Map<string | ContractItem, ContractItem[]>();
   const uncertainCats = new Set<string | null>();
@@ -56,8 +61,10 @@ export function contractActuals(
   }
   const categories = new Set(overview.items.map((i) => i.categoryId));
   for (const s of window) {
-    if (s.kind !== 'spend' || s.amountCents <= 0) continue;
-    if (!s.categoryId || !s.payeeId) {
+    if (s.kind !== 'spend' || !s.amountCents) continue;
+    const contracted = s.payeeId && groups.has(s.payeeId);
+    if (!contracted && (!recent(s) || s.amountCents < 0)) continue;
+    if ((!s.categoryId && !contracted) || !s.payeeId) {
       if (!s.categoryId || categories.has(s.categoryId) || eligible.has(s.categoryId))
         unclear.push(s);
       continue;
@@ -69,11 +76,26 @@ export function contractActuals(
   const rows = Array.from(groups, ([id, items]) => {
     const cats = new Set(items.map((i) => i.categoryId));
     const linked = typeof id === 'string' && !cats.has(null);
-    const bookings = linked ? (byPayee.get(id) ?? []).filter((s) => cats.has(s.categoryId)) : [];
+    // Shared payees need one window for the union of their categories.
+    const months = items.some((i) => i.rhythm !== 'monthly' && i.rhythm !== 'weekly') ? 12 : 3;
+    const list = typeof id === 'string' ? (byPayee.get(id) ?? []) : [];
+    const bookings: Payment[] = [];
+    const unmatched: Payment[] = [];
+    for (const s of list) {
+      if (months === 3 && !recent(s)) continue;
+      if (linked && cats.has(s.categoryId)) bookings.push(s);
+      else unmatched.push(s);
+    }
     return {
+      unclear: amounts([], unmatched, false, months),
       name: items.map((i) => i.name).join(' + '),
       linked,
-      ...amounts(items, bookings, linked && !missing.length),
+      ...amounts(
+        items,
+        bookings,
+        linked && year.slice(-months).every((m) => covered.has(m)),
+        months,
+      ),
     };
   }).sort(
     (a, b) =>
@@ -97,20 +119,27 @@ export function contractActuals(
       new Set(list.map((s) => monthOf(s.date))).size !== 3
     )
       continue;
-    candidates.push({ id, name: list[0]!.payeeName, ...amounts([], list, true) });
+    candidates.push({ id, name: list[0]!.payeeName, ...amounts([], list, true, 3) });
   }
+  const totalMonths = rows.some((r) => r.months === 12) ? 12 : 3;
+  const threeMonthPaid = rows.reduce((sum, r) => sum + (r.months === 3 ? r.paid : 0), 0);
+  const missing = year.slice(-totalMonths).filter((m) => !covered.has(m));
   const total = amounts(
     overview.items,
     rows.flatMap((r) => r.bookings),
     rows.length > 0 && rows.every((r) => r.actual !== null),
+    totalMonths,
     overview.boundMonthlyCents,
+    totalMonths === 12 ? threeMonthPaid : 0,
   );
   return {
     months,
+    year,
+    threeMonthPaid,
     missing,
     rows,
     total,
     candidates,
-    unclear: amounts([], unclear, !missing.length),
+    unclear: amounts([], unclear, false, 3),
   };
 }
