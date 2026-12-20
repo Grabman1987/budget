@@ -8,3 +8,4 @@ export * from './inflation';
 
 export * from './inflation-basket';
 export * from './contracts-actual';
+export * from './creeping-costs';

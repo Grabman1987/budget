@@ -90,6 +90,24 @@ function periodicBookings(db: Executor): Map<string, Set<string | null>> {
   return out;
 }
 
+/** Shared with the recent spending comparison. Keep unrelated splits in running costs. */
+export function linkedPeriodicPayment(
+  db: Executor,
+  splits: readonly { kind: string; bookingId: string }[],
+) {
+  const periodic = periodicBookings(db);
+  const spendSplits = new Map<string, number>();
+  for (const s of splits)
+    if (s.kind === 'spend') spendSplits.set(s.bookingId, (spendSplits.get(s.bookingId) ?? 0) + 1);
+  // Only the part of a linked booking that the planned payment stands for is periodic: the split
+  // in its category, or the whole booking when it has a single split. Other splits stay running.
+  return (bookingId: string, categoryId: string | null) => {
+    const planned = periodic.get(bookingId);
+    if (!planned) return false;
+    return (categoryId !== null && planned.has(categoryId)) || spendSplits.get(bookingId) === 1;
+  };
+}
+
 function load(db: Executor, today: string) {
   const tables = incomeExpenseReport(db, today);
   const last = tables.lastFullMonth;
@@ -98,17 +116,7 @@ function load(db: Executor, today: string) {
   const months = completed.slice(-WINDOW);
   const priorMonths = completed.slice(0, -WINDOW).slice(-WINDOW);
   const kinds = new Map(spendCategories(db).map((c) => [c.id, c.kind]));
-  const periodic = periodicBookings(db);
-  const spendSplits = new Map<string, number>();
-  for (const s of tables.splits)
-    if (s.kind === 'spend') spendSplits.set(s.bookingId, (spendSplits.get(s.bookingId) ?? 0) + 1);
-  // Only the part of a linked booking that the planned payment stands for is periodic: the split
-  // in its category, or the whole booking when it has a single split. Other splits stay running.
-  const linkedPeriodic = (bookingId: string, categoryId: string | null) => {
-    const planned = periodic.get(bookingId);
-    if (!planned) return false;
-    return (categoryId !== null && planned.has(categoryId)) || spendSplits.get(bookingId) === 1;
-  };
+  const linkedPeriodic = linkedPeriodicPayment(db, tables.splits);
   const window = new Set([...months, ...priorMonths]);
   const facts: LedgerFact[] = [];
   for (const s of tables.splits) {
