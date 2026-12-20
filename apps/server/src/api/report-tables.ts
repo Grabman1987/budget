@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { readQuery } from './http';
 
 const monthsQuery = z.object({
+  savings: z.enum(['0', '1']).default('0'),
   /** `1` adds the month-end net worth (Gesamttabelle); it is the one expensive part. */
   netWorth: z.enum(['0', '1']).default('0'),
 });
@@ -16,8 +17,14 @@ const monthsQuery = z.object({
 export function reportTableRoutes(db: Db, today: () => string): Hono {
   const app = new Hono();
   app.get('/months', (c) => {
-    const { netWorth } = readQuery(c, monthsQuery);
-    return c.json(reportTables(db, { today: today(), withNetWorth: netWorth === '1' }));
+    const { netWorth, savings } = readQuery(c, monthsQuery);
+    return c.json(
+      reportTables(db, {
+        today: today(),
+        withSavings: savings === '1',
+        withNetWorth: netWorth === '1',
+      }),
+    );
   });
   app.get('/income-expense', (c) => {
     const { projectId } = readQuery(

@@ -45,3 +45,4 @@ export {
 } from './tables';
 
 export * from './income-expense';
+export * from './savings-principal';

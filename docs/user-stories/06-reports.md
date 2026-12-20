@@ -790,3 +790,11 @@ Als Nutzer will ich im Gehaltsbericht sehen, wie sich mein Gehalt von Jahr zu Ja
   6. Ein Klick auf eine Zahl öffnet die Buchungen dahinter, deren Summe die Zahl ergibt; Esc schließt sie.
 - **Regeln:** Laufendes Gehalt ist nur die Einkommensart Gehalt. Sonderzahlungen, Geschenke, Nebeneinkünfte und Sonstiges stehen getrennt darunter; Kapitalerträge, Erstattungen und Umbuchungen zählen nicht. Enthält ein Gehaltseingang laut Gehaltszettel eine Sonderzahlung, gilt die gebuchte Aufteilung; fehlt sie, steht der Monat als „nicht trennbar“ da, fließt nicht ins laufende Gehalt ein und es gibt keine Jahresbilanz. Periodisch ist nur, was die App schon so kennt (Kategorie der Art periodisch oder Buchung an einer viertel-, halb- oder ganzjährlichen geplanten Zahlung); alles andere ist laufend; von einer aufgeteilten Buchung ist nur der Teil in der geplanten Kategorie periodisch. Kreditraten sind laufende Ausgaben mit eigener Zeile, auch wenn sie selten fällig sind. Durchschnitt und Median gelten für dieselben Monate (die mit trennbarem Gehalt); die Summen enthalten alle Monate. Nur abgeschlossene Monate; der laufende Monat ist genannt und zählt nicht. Fehlende Daten sind eine benannte Lücke. Nur lesend.
 - **Status:** umgesetzt, Freigabe offen (#1460)
+
+### RP-27 – Sparquote mit und ohne Tilgung (#1469)
+
+**Als** Nutzer **möchte ich** sehen, ob meine Ausgaben auch ohne Schuldentilgung über den Einnahmen liegen, **damit** ich Konsum und Schuldenabbau unterscheiden kann.
+
+- Unter „Reports › Sparquote und Geldalter“ vergleiche ich die bisherige Quote mit der Quote inklusive Schuldentilgung für denselben Zeitraum. Das Ziel R01 bleibt unverändert.
+- Ich öffne die Rechnung und prüfe die Buchungen zu Konsum, Zinsen und Gebühren sowie Tilgung. Nur der belegte Abbau von Schulden zählt als Ersparnis. Eine Umschuldung allein erhöht die Quote nicht.
+- Fehlt die Aufteilung, sehe ich „nicht ermittelbar“, die ungeklärten Raten und einen Link zu den Kreditkonditionen.
