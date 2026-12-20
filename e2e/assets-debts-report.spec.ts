@@ -56,7 +56,19 @@ test('header, chart and month table agree with the API, which agrees with Nettov
   await expect(page.getByTestId('ad-assets')).toHaveText(eur(end.assetsCents));
   await expect(page.getByTestId('ad-debts')).toHaveText(eur(end.debtsCents));
   await expect(page.getByTestId('ad-change')).toHaveText(eur(data.change.deltaCents));
-  await expect(page.getByTestId('ad-change-rate')).toContainText('%');
+  await expect(page.getByTestId('ad-change-rate')).toContainText(
+    data.change.startCents > 0 ? '%' : 'Anfangsvermögen nicht positiv',
+  );
+  const bridge = page.getByRole('table', {
+    name: 'Veränderung des Nettovermögens in zwei Sichten',
+  });
+  await expect(bridge.getByRole('button', { name: /Anfangsstand/ })).toContainText(
+    eur(data.change.startCents),
+  );
+  await expect(bridge.getByRole('button', { name: /Endstand/ })).toContainText(eur(end.netCents));
+  await bridge.getByRole('button', { name: /Langfristige Kredite/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Langfristige Kredite' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('assets-debts-chart')).toBeVisible();
   await expect(page.getByTestId('assets-debts-chart').locator('.bar-neg-outline')).toHaveCount(
     data.months.filter((month) => month.debtsCents < 0).length,

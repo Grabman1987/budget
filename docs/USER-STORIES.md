@@ -400,3 +400,6 @@ In „Einnahmen und Cashflow“ zeigt die Darstellung „Normaler Monat“, ob d
 ## Reports: Sparquote mit und ohne Tilgung (#1469)
 
 See [RP-27](user-stories/06-reports.md#rp-27--sparquote-mit-und-ohne-tilgung-1469).
+## Reports: Net worth change (#1471)
+
+[Warum hat sich mein Nettovermögen verändert?](user-stories/1471-net-worth-bridge.md)
