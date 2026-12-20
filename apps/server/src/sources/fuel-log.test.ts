@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
   createTestDatabase,
   createBooking,
+  createTransfer,
+  getBooking,
   deleteBooking,
   updateBooking,
   schema,
@@ -122,4 +124,52 @@ it('guards confirmation and keeps the row key when an owner edits the imported b
   ]);
   expect(review(review().token).groupId).toBeNull();
   expect(live()).toHaveLength(4);
+});
+
+it('skips credits, transfers and split expenses and prefers a previous fuel import', () => {
+  expense('2025-02-01', -1000, 'giro', 'reise');
+  createBooking(
+    opened.db,
+    {
+      accountId: 'giro',
+      date: '2025-02-02',
+      amountCents: -200,
+      splits: [
+        { categoryId: 'essen', amountCents: -100 },
+        { categoryId: 'miete', amountCents: -100 },
+      ],
+    },
+    ctx,
+  );
+  createTransfer(
+    opened.db,
+    { fromAccountId: 'giro', toAccountId: 'spar', date: '2025-02-03', amountCents: 300 },
+    ctx,
+  );
+  expense('2025-02-04', 500);
+  review(review().token);
+  expense('2025-03-15', -1000);
+  const next = csv.replace('01.03.2025', '20.03.2025');
+  reviewFuelLog(opened.db, 'giro', next, reviewFuelLog(opened.db, 'giro', next).token);
+  const imports = live().filter((b) => b.importKey);
+  expect(imports).toHaveLength(5);
+  for (const b of imports)
+    expect(getBooking(opened.db, b.id)).toMatchObject({
+      payeeId: 'p1',
+      splits: [{ categoryId: 'reise' }],
+    });
+});
+
+it('keeps distinct same-day occurrences across corrected exports and booking edits', () => {
+  const line = '01.03.2025;100;40,25;70,00;EUR;Diesel;Probe';
+  const twice = csv.split('\n')[0] + '\n' + line + '\n' + line;
+  const run = (data: string, token?: string) => reviewFuelLog(opened.db, 'giro', data, token);
+  run(twice, run(twice).token);
+  expect(live()).toHaveLength(2);
+  updateBooking(opened.db, live()[0]!.id, { date: '2025-02-01' }, ctx);
+  const corrected = twice.replaceAll('100;40,25', '110;41');
+  const preview = run(corrected);
+  expect(preview.rows.map((r) => r.verdict)).toEqual(['booked', 'booked']);
+  expect(new Set(preview.rows.flatMap((r) => r.matches.map((b) => b.id))).size).toBe(2);
+  expect(run(corrected, preview.token).groupId).toBeNull();
 });

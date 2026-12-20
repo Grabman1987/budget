@@ -146,6 +146,22 @@ describe('bank matching, transfer linking and reconciliation', () => {
     expect(opened.db.select().from(booking).all()).toHaveLength(2);
     expect(() => mergeBankCandidate(opened.db, bankId, locked, ctx, now)).toThrow();
   });
+  it('offers and merges a pending fuel import', () => {
+    const id = manual();
+    opened.db
+      .update(booking)
+      .set({ importKey: 'fuel-log:example' })
+      .where(eq(booking.id, id))
+      .run();
+    const bankId = candidate();
+    expect(candidateMatches(opened.db, bankId).merge.map((b) => b.id)).toEqual([id]);
+    mergeBankCandidate(opened.db, bankId, id, ctx, now);
+    expect(getBooking(opened.db, id)).toMatchObject({
+      source: 'bank',
+      status: 'confirmed',
+      importKey: 'bank-sync:' + bankId,
+    });
+  });
   it('merges without a duplicate, keeps exact splits and memo, and supports undo/redo', () => {
     const id = manual();
     const before = getBooking(opened.db, id)!;

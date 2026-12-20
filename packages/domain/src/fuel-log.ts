@@ -139,14 +139,17 @@ export function matchFuelLog(rows: Refuel[], bookings: FuelMatch[]): FuelReview[
     list.push(b);
     days.set(b.date, list);
   }
+  const used = new Set<string>();
   return rows.map((row) => {
     const matches = [row.date, addDays(row.date, -1), addDays(row.date, 1)]
       .flatMap((day) => days.get(day) ?? [])
       .filter(
         (b) =>
+          !used.has(b.id) &&
           b.amountCents >= row.amountCents &&
           BigInt(b.amountCents) * 100n <= BigInt(row.amountCents) * 97n,
       );
+    if (matches.length === 1) used.add(matches[0]!.id);
     return {
       ...row,
       matches,
