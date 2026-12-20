@@ -127,7 +127,12 @@ function originalBankProof(
     staged.undoOfId ||
     staged.actor !== 'bank-sync' ||
     !staged.groupId ||
-    !originalSnapshot(getTableColumns(bankSyncCandidate), candidate, staged.after)
+    !originalSnapshot(
+      getTableColumns(bankSyncCandidate),
+      candidate,
+      // Pre-0064 snapshots have no IBAN column. Only a null value can match that absence.
+      staged.after && { counterparty_iban: null, ...staged.after },
+    )
   )
     return;
   // A later provider change leaves the retained candidate intact and opens a separate warning.

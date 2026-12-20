@@ -3,6 +3,7 @@ import { appSetting } from '../schema';
 import { insertTracked, updateTracked, type AuditContext } from './audit';
 import type { Executor } from './types';
 
+export const proposalKey = (id: string) => 'bank-proposal:' + id;
 export const BOOKING_REVIEW_PREFIX = 'ledger.booking-review.';
 export const BOOKING_OVERRIDE_PREFIX = 'ledger.reconciled-override.';
 

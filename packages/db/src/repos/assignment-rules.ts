@@ -24,6 +24,7 @@ import {
   bankAliasKey,
   stableAliasKey,
   addDays,
+  addMonths,
   todayInVienna,
   bankAssignmentText,
   cleanBankPayee,
@@ -67,7 +68,7 @@ import {
   type BookingPatch,
   type SplitInput,
 } from './bookings';
-import { BOOKING_REVIEW_PREFIX, bookingReviewedOn } from './booking-review';
+import { BOOKING_REVIEW_PREFIX, bookingReviewedOn, proposalKey } from './booking-review';
 import { SETTLEMENT_DEBIT_WINDOW_DAYS } from './statement-settlement';
 import { runInTransaction, type Executor } from './types';
 
@@ -735,10 +736,13 @@ function cardSettlementSuggestion(
   };
 }
 
-const proposalKey = (id: string) => 'bank-proposal:' + id;
-
-function bankPartyKey(rawPayee: string | null, rawText: string | null) {
+function bankPartyKey(
+  providerIban: string | null,
+  rawPayee: string | null,
+  rawText: string | null,
+) {
   const iban =
+    providerIban ??
     (rawText ?? '').toUpperCase().match(IBAN_SHAPE)?.[0] ??
     rawPayee?.toUpperCase().match(IBAN_SHAPE)?.[0];
   if (iban) return 'iban:' + iban.replaceAll(' ', '');
@@ -749,16 +753,19 @@ function bankPartyKey(rawPayee: string | null, rawText: string | null) {
 
 /** Walk the account/date index backwards in bounded pages, checking review receipts by primary
  * key. Stop at the second match even if it is unclassified or contradicts the newest one. */
-function recentAssignment(db: Executor, row: ClassifiedBooking) {
-  const key = bankPartyKey(row.bankRawPayee, row.bankRawText);
+function recentAssignment(db: Executor, row: ClassifiedBooking, iban: string | null) {
+  const key = bankPartyKey(iban, row.bankRawPayee, row.bankRawText);
   if (!key || !row.amountCents || row.source !== 'bank') return null;
   let latest: ReturnType<typeof bookingClassification> = null;
   let cursor: { date: string; position: number } | undefined;
-  for (;;) {
+  const pageSize = 128;
+  const since = addMonths(row.date.slice(0, 7), -24) + row.date.slice(7);
+  for (let scanned = 0; scanned < 512; scanned += pageSize) {
     const page: {
       id: string;
       date: string;
       position: number;
+      iban: string | null;
       rawPayee: string | null;
       rawText: string | null;
     }[] = db
@@ -766,14 +773,24 @@ function recentAssignment(db: Executor, row: ClassifiedBooking) {
         id: booking.id,
         date: booking.date,
         position: sql<number>`booking.rowid`,
+        iban: bankSyncCandidate.counterpartyIban,
         rawPayee: booking.bankRawPayee,
         rawText: booking.bankRawText,
       })
       .from(booking)
       .innerJoin(appSetting, eq(appSetting.id, sql`${BOOKING_REVIEW_PREFIX} || ${booking.id}`))
+      .leftJoin(
+        bankSyncCandidate,
+        and(
+          eq(bankSyncCandidate.accountId, booking.accountId),
+          sql`${booking.importKey} LIKE 'bank-sync:%'`,
+          eq(bankSyncCandidate.dedupeKey, sql`substr(${booking.importKey}, 11)`),
+        ),
+      )
       .where(
         and(
           eq(booking.accountId, row.accountId),
+          gte(booking.date, since),
           eq(booking.currency, row.currency),
           eq(booking.source, 'bank'),
           isNull(booking.deletedAt),
@@ -785,10 +802,10 @@ function recentAssignment(db: Executor, row: ClassifiedBooking) {
         ),
       )
       .orderBy(desc(booking.date), sql`booking.rowid DESC`)
-      .limit(128)
+      .limit(pageSize)
       .all();
     for (const previous of page) {
-      if (bankPartyKey(previous.rawPayee, previous.rawText) !== key) continue;
+      if (bankPartyKey(previous.iban, previous.rawPayee, previous.rawText) !== key) continue;
       const decision = bookingClassification(db, getBooking(db, previous.id)!);
       if (!decision) return null;
       const { transferAccountId, payeeId, categoryId } = decision.actions;
@@ -803,9 +820,10 @@ function recentAssignment(db: Executor, row: ClassifiedBooking) {
           : null;
       latest = decision;
     }
-    if (page.length < 128) return null;
+    if (page.length < pageSize) return null;
     cursor = page.at(-1);
   }
+  return null;
 }
 
 /** Only an indexed snapshot lookup on review. Never promote an import hint to a reusable rule. */
@@ -995,7 +1013,12 @@ export function applyBookingAssignment(
  * is confirmed, and a transfer is never created here, because a wrong pairing would change two
  * account balances without the owner. Never blocks the import.
  */
-export function prefillImportedBooking(db: Executor, id: string, ctx: AuditContext): boolean {
+export function prefillImportedBooking(
+  db: Executor,
+  id: string,
+  ctx: AuditContext,
+  iban: string | null = null,
+): boolean {
   try {
     return runInTransaction(db, (tx) => {
       const row = uncheckedInboxBooking(tx, id);
@@ -1009,7 +1032,7 @@ export function prefillImportedBooking(db: Executor, id: string, ctx: AuditConte
         return stored && !ownerOwnsRule(tx, stored);
       });
       if (generic) {
-        const actions = recentAssignment(tx, row);
+        const actions = recentAssignment(tx, row, iban);
         if (actions) {
           insertTracked(
             tx,
@@ -1054,14 +1077,20 @@ export function prefillImportedBooking(db: Executor, id: string, ctx: AuditConte
  * pair needs the owner's review, which may join differently dated legs. The booking stays
  * unchecked, so the transfer is visible under Prüfen and undone in one step. Never throws.
  */
-export function linkImportedOwnTransfer(db: Executor, id: string, ctx: AuditContext): boolean {
+export function linkImportedOwnTransfer(
+  db: Executor,
+  id: string,
+  ctx: AuditContext,
+  iban: string | null = null,
+): boolean {
   try {
     return runInTransaction(db, (tx) => {
       const row = uncheckedInboxBooking(tx, id);
       if (row.source !== 'bank' || row.payeeId || row.splits.some((s) => s.categoryId))
         return false;
       const targetId = ownAccountByFullIban(
-        bankAssignmentText(row.bankRawPayee, row.bankRawText ?? row.memo ?? ''),
+        (iban ? iban + ' · ' : '') +
+          bankAssignmentText(row.bankRawPayee, row.bankRawText ?? row.memo ?? ''),
         row.accountId,
         ownAccountRefs(tx, row.currency),
       );
