@@ -20,6 +20,7 @@ import {
   type OpenedDatabase,
 } from '@budget/db';
 import {
+  addMonths,
   allocation,
   fixedCostRatio,
   overviewMonthlyFigures,
@@ -73,6 +74,40 @@ describe('2.1 Ausgabenanalyse on a small ledger', () => {
       { actor: 'test' },
     );
   }
+
+  it('keeps only the matching signed splits of closed months in the cost drill-down', async () => {
+    for (let i = 0; i < 24; i++) spend(addMonths('2024-09', i) + '-01', 'essen', 100);
+    const splitId = createBooking(
+      opened.db,
+      {
+        accountId: 'giro',
+        date: '2026-08-03',
+        amountCents: -35000,
+        splits: [
+          { categoryId: 'reise', amountCents: -20000 },
+          { categoryId: 'sparplan', amountCents: -15000 },
+        ],
+      },
+      { actor: 'test' },
+    );
+    spend('2026-08-04', 'reise', -2000);
+    spend('2026-09-01', 'reise', 9000);
+    const { status, body } = await get(app, '/reports/spending/analysis/creeping-costs');
+    expect(status).toBe(200);
+    expect(body.year.rows).toMatchObject([
+      {
+        id: 'reise',
+        changeCents: 18000,
+        payees: [
+          {
+            name: null,
+            bookings: [{ bookingId: splitId, contribution: 20000 }, { contribution: -2000 }],
+          },
+        ],
+      },
+    ]);
+    expect(body.recent.rows).toMatchObject([{ id: 'reise', changeCents: 6000 }]);
+  });
 
   it('compares with the same days of the previous year when asked', async () => {
     spend('2026-08-10', 'essen', 20_000);

@@ -29,6 +29,7 @@ import './table-print.css';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { ReportBodyDisclosure } from './report-body-disclosure';
 import { SpendingTrend } from './spending-trend';
+import { CreepingCostsSection } from './creeping-costs';
 import './income-spending-redesign.css';
 
 type SpendingComparison = 'vorperiode' | 'vorjahr';
@@ -581,6 +582,7 @@ function Body({
           </ul>
         )}
       </section>
+      <CreepingCostsSection />
       <section className="sr-card sr-wide" aria-labelledby="sa-classes">
         <div className="sr-head">
           <SectionNumber />

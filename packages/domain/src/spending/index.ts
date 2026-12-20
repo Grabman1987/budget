@@ -7,3 +7,4 @@ export * from './costs';
 export * from './inflation';
 
 export * from './inflation-basket';
+export * from './creeping-costs';
