@@ -1,4 +1,5 @@
 import { addMonths, monthOf } from '../date';
+import type { SavingsBooking } from '../report-tables/savings-principal';
 import { comparePlan } from './compare';
 import type { OverviewCategory } from './figures';
 
@@ -9,8 +10,7 @@ export interface RaiseBooking {
   householdCents: number;
   categoryId: string | null;
   transfer: 'investment' | 'debt' | null;
-  debtId?: string;
-  loanInterest?: boolean;
+  installment?: Pick<SavingsBooking, 'principalCents' | 'costCents'> | undefined;
 }
 type Category = Pick<OverviewCategory, 'id' | 'name' | 'class'> & { kind: string };
 type Source = Pick<RaiseBooking, 'bookingId' | 'date' | 'amountCents'> & { previous: boolean };
@@ -20,7 +20,7 @@ function line(id: string, name: string) {
 export type RaiseLine = ReturnType<typeof line>;
 
 export function raiseMonths(ref: string, bookings: RaiseBooking[]) {
-  const known = new Set(bookings.filter((b) => !b.loanInterest).map((b) => monthOf(b.date)));
+  const known = new Set(bookings.map((b) => monthOf(b.date)));
   const plan = comparePlan('r12', ref);
   const previous: string[] = [],
     current: string[] = [],
@@ -49,18 +49,7 @@ export function raiseSplit(ref: string, bookings: RaiseBooking[], categories: Ca
   const residual = line('residual', 'nicht zugeordnet');
   const byId = new Map(categories.map((c) => [c.id, c]));
   const changes = new Map<string, RaiseLine>();
-  // Explicit charges posted on the loan reduce principal only against the same
-  // loan's payments that month. They never move budget cash a second time.
-  const paid = new Map<string, number>();
-  const loanMonth = (b: RaiseBooking) => JSON.stringify([b.debtId, monthOf(b.date)]);
-  for (const b of bookings)
-    if (b.transfer === 'debt' && b.amountCents < 0) {
-      const key = loanMonth(b);
-      paid.set(key, (paid.get(key) ?? 0) - b.amountCents);
-    }
-  // Net refunds before capping interest at the paid amount, independent of SQL order.
-  const refunds = (b: RaiseBooking) => b.loanInterest && b.amountCents > 0;
-  for (const b of [...bookings.filter(refunds), ...bookings.filter((b) => !refunds(b))]) {
+  for (const b of bookings) {
     const month = monthOf(b.date);
     const prior = previous.includes(month);
     if (!prior && !current.includes(month)) continue;
@@ -70,30 +59,39 @@ export function raiseSplit(ref: string, bookings: RaiseBooking[], categories: Ca
       row.deltaCents += amountCents;
       row.sources.push({ bookingId: b.bookingId, date: b.date, previous: prior, amountCents });
     };
-    if (b.loanInterest) {
-      const key = loanMonth(b);
-      const payment = paid.get(key) ?? 0;
-      const offset = payment > 0 ? Math.min(payment, -b.amountCents) : 0;
-      add(principal, -offset);
-      add(residual, b.amountCents + offset);
-      paid.set(key, payment - offset);
-    } else add(balance, b.amountCents);
+    add(balance, b.amountCents);
     if (b.householdCents) {
       add(income, b.householdCents);
       continue;
     }
     const category = b.categoryId === null ? undefined : byId.get(b.categoryId);
     const out = -b.amountCents;
-    if (b.transfer === 'investment') add(investment, out);
-    else if (b.transfer === 'debt') add(b.amountCents < 0 ? principal : residual, out);
-    else if (category?.kind === 'invest') add(investment, out);
-    else if (category?.kind === 'debt') add(principal, out);
-    else if (category && (b.loanInterest || category.class !== 'future')) {
-      add(consumption, out);
+    if (b.transfer === 'investment' || (!b.transfer && category?.kind === 'invest')) {
+      add(investment, out);
+      continue;
+    }
+    let spent = out;
+    if (b.transfer === 'debt' || category?.kind === 'debt') {
+      const { principalCents, costCents } = b.installment ?? {};
+      if (out <= 0 || principalCents == null || costCents == null) {
+        if (out > 0) residual.name = 'nicht zugeordnet (Kreditrate nicht aufteilbar)';
+        add(residual, out);
+        continue;
+      }
+      add(principal, principalCents);
+      // Refinancing can offset some of the scheduled principal.
+      add(residual, out - principalCents - costCents);
+      spent = costCents;
+    } else if (!category || category.class === 'future') {
+      add(residual, out);
+      continue;
+    }
+    add(consumption, spent);
+    if (category && spent) {
       const row = changes.get(category.id) ?? line(category.id, category.name);
-      add(row, out);
+      add(row, spent);
       changes.set(category.id, row);
-    } else add(residual, out);
+    }
   }
   const parts = [consumption, principal, investment, balance];
   if (residual.sources.length) parts.push(residual);

@@ -14,6 +14,7 @@ function period(
     amountCents,
     categoryId: i === 1 ? 'food' : null,
     householdCents: i === 0 ? income : 0,
+    installment: i === 2 ? { principalCents: principal, costCents: 0 } : undefined,
     transfer: i === 2 ? 'debt' : i === 3 ? 'investment' : null,
   }));
 }
@@ -77,4 +78,21 @@ it('limits each direction independently and keeps interest in consumption', () =
   expect(result.increases.map((r) => r.deltaCents)).toEqual([7, 6, 5, 4, 3]);
   expect(result.decreases.map((r) => r.deltaCents)).toEqual([-6, -5, -4, -3, -2]);
   expect(result.increases[0]?.name).toBe('Zinsen');
+});
+
+it('leaves a debt category without a matched schedule in the labelled remainder', () => {
+  const result = raiseSplit(
+    '2025-12',
+    [
+      ...before,
+      ...after,
+      { ...after[1]!, bookingId: 'unmatched', amountCents: -50000, categoryId: 'rate' },
+    ],
+    [...categories, { id: 'rate', name: 'Kreditrate', class: 'need', kind: 'debt' }],
+  );
+  expect(result.parts.map((row) => row.deltaCents)).toEqual([250000, 50000, 0, 50000, 50000]);
+  expect(result.parts[4]).toMatchObject({
+    name: 'nicht zugeordnet (Kreditrate nicht aufteilbar)',
+    sources: [{ bookingId: 'unmatched', amountCents: 50000 }],
+  });
 });
