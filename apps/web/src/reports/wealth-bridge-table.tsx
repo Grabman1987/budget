@@ -1,6 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
+import { assetsDebtsBridgeRowQuery } from './assets-debts-api';
+import { ErrorNote, LoadingNote } from '../ledger/states';
 import { useState, type ReactNode } from 'react';
 import { Amount, WideDialog } from '@budget/ui';
-import { cents, type BridgeSource } from '@budget/domain';
+import { cents, type BridgeSource, type BridgeKey as Key, type Period } from '@budget/domain';
 import type { AssetsDebtsBridge } from '@budget/db';
 import { AppLink } from '../shell/app-link';
 import { longDay } from '../ledger/format';
@@ -12,6 +15,13 @@ const labels = {
   saved: 'Erspartes',
   market: 'Marktergebnis',
   capital: 'Kapitalerträge',
+  refinancing: 'Umschuldung und Kreditaufnahme',
+  contacts: 'Auslagen für Kontakte',
+  otherIncome: 'Erstattungen und sonstige Einnahmen',
+  consumption: 'Konsum außerhalb des Sparbetrags',
+  future: 'Buchungen für die Zukunft',
+  transfers: 'Saldo der Umbuchungen',
+  manual: 'Manuelle Saldoänderungen',
   corrections: 'Korrekturen',
   difference: 'Differenz',
   end: 'Endstand',
@@ -20,9 +30,12 @@ const labels = {
   short: 'Kurzfristige Schulden',
   assets: 'Vermögenswerte',
 };
-type Key = keyof typeof labels;
 const kinds: Record<BridgeSource['kind'], string> = {
   saved: 'Haushalt',
+  contact: 'Kontaktanteil',
+  otherIncome: 'Erstattung oder sonstige Einnahme',
+  consumption: 'Konsum',
+  future: 'Zukunft',
   capital: 'Kapitalertrag',
   manual: 'Manuelle Korrektur',
   reconciliation: 'Kontoabgleich',
@@ -38,9 +51,11 @@ const kinds: Record<BridgeSource['kind'], string> = {
 };
 
 export function BridgeTable({
+  period,
   bridge,
   children,
 }: {
+  period: Period;
   bridge: AssetsDebtsBridge;
   children: ReactNode;
 }) {
@@ -61,21 +76,25 @@ export function BridgeTable({
       />
     </button>
   );
-  const group = (title: string, keys: Key[]) => (
-    <tbody>
-      <tr className="rf-grp">
-        <th scope="rowgroup" colSpan={2}>
-          {title}
-        </th>
-      </tr>
-      {keys.map((key) => (
-        <tr key={key} className={key === 'delta' || key === 'end' ? 'is-total' : undefined}>
-          <th scope="row">{labels[key]}</th>
-          <td className="n">{amount(key)}</td>
+  const group = (title: string, keys: Key[]) => {
+    const visible = keys.filter((key) => rows[key].cents || rows[key].count);
+    if (!visible.length) return null;
+    return (
+      <tbody>
+        <tr className="rf-grp">
+          <th scope="rowgroup" colSpan={2}>
+            {title}
+          </th>
         </tr>
-      ))}
-    </tbody>
-  );
+        {visible.map((key) => (
+          <tr key={key} className={key === 'delta' || key === 'end' ? 'is-total' : undefined}>
+            <th scope="row">{labels[key]}</th>
+            <td className="n">{amount(key)}</td>
+          </tr>
+        ))}
+      </tbody>
+    );
+  };
   return (
     <>
       <WealthChangeAnswer
@@ -112,16 +131,24 @@ export function BridgeTable({
           'saved',
           'market',
           'capital',
+          'refinancing',
+          'contacts',
+          'otherIncome',
+          'consumption',
+          'future',
+          'transfers',
+          'manual',
           'corrections',
-          ...(rows.hasDifference ? ['difference' as const] : []),
+          'difference',
           'end',
         ])}
         {group('Nach Konten', ['loans', 'short', 'assets', 'delta'])}
       </ReportTable>
       <p className="vnote">
-        Erspartes sind Haushaltseinnahmen abzüglich Konsum ohne Tilgung. Kapitalerträge sind aus dem
-        Marktergebnis herausgerechnet. Tilgung und Umschuldung verschieben Beträge zwischen Konten.
-        Ein Plus bei Schulden bedeutet weniger Schulden.
+        Erspartes sind Haushaltseinnahmen abzüglich Konsum ohne Tilgung. Kapitalerträge im Depot
+        sind aus dem Marktergebnis herausgerechnet. Der Saldo der Umbuchungen zeigt die Beträge,
+        deren Gegenbuchung außerhalb des Zeitraums liegt oder schon im Ersparten steckt. Ein Plus
+        bei Schulden bedeutet weniger Schulden.
       </p>
       {selected && (
         <WideDialog open title={labels[selected]} onClose={() => select(null)}>
@@ -129,57 +156,79 @@ export function BridgeTable({
             Summe der Beiträge <Amount cents={cents(rows[selected].cents)} />
           </p>
           {estimate}
-          {rows[selected].sources.length === 0 ? (
-            <p>Keine Beiträge im Zeitraum.</p>
-          ) : (
-            <ReportTable
-              className="rf-table"
-              caption="Buchungen und Bewertungen"
-              regionLabel="Buchungen und Bewertungen"
-            >
-              <thead>
-                <tr>
-                  <th scope="col">Quelle</th>
-                  <th scope="col" className="n">
-                    Beitrag
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows[selected].sources.map((s, i) => {
-                  const text = [
-                    s.date && longDay(s.date),
-                    s.accountId && bridge.names[s.accountId],
-                    kinds[s.kind],
-                  ]
-                    .filter(Boolean)
-                    .join(' · ');
-                  return (
-                    <tr key={i}>
-                      <th scope="row">
-                        {s.bookingId ? (
-                          <AppLink to="/konten/buchungen" search={{ buchung: s.bookingId }}>
-                            {text}
-                          </AppLink>
-                        ) : s.accountId ? (
-                          <AppLink to={`/konten/${encodeURIComponent(s.accountId)}`}>
-                            {text}
-                          </AppLink>
-                        ) : (
-                          text
-                        )}
-                      </th>
-                      <td className="n">
-                        <Amount cents={cents(s.cents)} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </ReportTable>
-          )}
+          <BridgeSources period={period} selected={selected} bridge={bridge} />
         </WideDialog>
       )}
     </>
+  );
+}
+
+function BridgeSources({
+  period,
+  selected,
+  bridge,
+}: {
+  period: Period;
+  selected: Key;
+  bridge: AssetsDebtsBridge;
+}) {
+  const query = useQuery(assetsDebtsBridgeRowQuery(period, selected));
+  if (query.isPending) return <LoadingNote what="Beiträge" />;
+  if (query.isError)
+    return <ErrorNote what="Beiträge" error={query.error} onRetry={() => void query.refetch()} />;
+  const detail = query.data;
+  if (
+    !detail ||
+    detail.from !== bridge.from ||
+    detail.to !== bridge.to ||
+    detail.cents !== bridge.rows[selected].cents ||
+    detail.count !== bridge.rows[selected].count
+  )
+    return <p>Die Beiträge stimmen nicht mit der Übersicht überein. Bitte neu laden.</p>;
+  if (!detail.count) return <p>Keine Beiträge im Zeitraum.</p>;
+  return (
+    <ReportTable
+      className="rf-table"
+      caption="Buchungen und Bewertungen"
+      regionLabel="Buchungen und Bewertungen"
+    >
+      <thead>
+        <tr>
+          <th scope="col">Quelle</th>
+          <th scope="col" className="n">
+            Beitrag
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {detail.sources.map((s, i) => {
+          const text = [
+            s.date && longDay(s.date),
+            s.accountId && detail.names[s.accountId],
+            kinds[s.kind],
+          ]
+            .filter(Boolean)
+            .join(' · ');
+          return (
+            <tr key={i}>
+              <th scope="row">
+                {s.bookingId ? (
+                  <AppLink to="/konten/buchungen" search={{ buchung: s.bookingId }}>
+                    {text}
+                  </AppLink>
+                ) : s.accountId ? (
+                  <AppLink to={`/konten/${encodeURIComponent(s.accountId)}`}>{text}</AppLink>
+                ) : (
+                  text
+                )}
+              </th>
+              <td className="n">
+                <Amount cents={cents(s.cents)} />
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </ReportTable>
   );
 }

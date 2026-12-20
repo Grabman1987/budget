@@ -11,6 +11,12 @@ import { accountBalances } from './queries';
 import { cashValuer } from './cash-valuation';
 import type { Executor } from './types';
 
+interface TransitAmount {
+  debitDate: string;
+  receiptDate: string;
+  amountCents: number;
+}
+
 function isBankAccount(account: { type: string }) {
   return account.type === 'checking' || account.type === 'savings';
 }
@@ -44,7 +50,7 @@ export function bankTransferTransit(db: Executor) {
     }
     const byRecipient = new Map<
       string,
-      { debitDate: string; receiptDate: string; amountCents: number }[]
+      (TransitAmount & { transferId: string; receiptId: string })[]
     >();
     for (const pair of pairs.values()) {
       const debit = pair.find((b) => b.amountCents < 0);
@@ -65,6 +71,8 @@ export function bankTransferTransit(db: Executor) {
         continue;
       const rows = byRecipient.get(receipt.accountId) ?? [];
       rows.push({
+        transferId: receipt.transferId!,
+        receiptId: receipt.id,
         debitDate: debit.date,
         receiptDate: receipt.date,
         amountCents: receipt.amountCents,
@@ -76,7 +84,7 @@ export function bankTransferTransit(db: Executor) {
 }
 
 export function cashWithBankTransit(
-  transfers: ReturnType<typeof bankTransferTransit>,
+  transfers: ReadonlyMap<string, readonly TransitAmount[]>,
   accountId: string,
   asOf: string,
   cashCents: number,
