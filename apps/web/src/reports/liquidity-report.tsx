@@ -58,6 +58,7 @@ import { ForecastRedesign } from './forecast-redesign';
 import { ForecastBacktestSection } from './forecast-backtest';
 import { AccountLiquidityTable } from './account-liquidity';
 import { RepayInvest } from './repay-invest';
+import { LiquidityWhatIf } from './liquidity-what-if';
 import { ReportTable } from './report-table';
 import { VariableBasis } from './variable-basis';
 import { PlanPageFrame } from '../budget/plan-page-frame';
@@ -158,6 +159,7 @@ export function LiquidityReportPage({ report, meta }: { report: ReportEntry; met
               stale={query.isFetching}
             />
             <AccountLiquidityTable result={view.accountLiquidity} />
+            <LiquidityWhatIf horizon={horizon} />
             {REDESIGN_ENABLED && <RepayInvest horizon={horizon} levers={levers} />}
             <details
               className="card rf-tools rf-wide"

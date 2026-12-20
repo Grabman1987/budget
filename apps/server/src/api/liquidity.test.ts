@@ -476,3 +476,19 @@ describe('GET /liquidity', () => {
     expect((await call('DELETE', '/liquidity/events/nope')).status).toBe(404);
   });
 });
+
+it('reads the unmodified plan for local assumptions without any database writes (#1475)', async () => {
+  await seedBudget();
+  const changes = () => db.get(sql`select total_changes() as n`);
+  const before = changes();
+  const { body, status } = await call('GET', '/liquidity/what-if?horizon=6m');
+  expect(status).toBe(200);
+  expect(body.plan.points).toEqual((await call('GET', '/liquidity?horizon=6m')).body.report.points);
+  expect(body.plan.rows).toContainEqual(
+    expect.objectContaining({ incomeId: expect.any(String), cents: 300_000 }),
+  );
+  expect(body.plan.rows).toContainEqual(
+    expect.objectContaining({ savingsId: expect.any(String), cents: -20_000 }),
+  );
+  expect(changes()).toEqual(before);
+});

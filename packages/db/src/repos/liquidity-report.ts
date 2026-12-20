@@ -6,6 +6,9 @@ import {
   accountLiquidityForecast,
   horizonDays,
   liquidityReport,
+  liquidityPlan,
+  type CashRow,
+  type LiquidityPlan,
   monthOf,
   PriceUnavailableError,
   plannedEventOccurrences,
@@ -18,7 +21,14 @@ import {
   type RepaymentTarget,
 } from '@budget/domain';
 import { asc, isNull } from 'drizzle-orm';
-import { account, category, expectedPayment, incomePause, plannedEvent } from '../schema';
+import {
+  INCOME_TYPES,
+  account,
+  category,
+  expectedPayment,
+  incomePause,
+  plannedEvent,
+} from '../schema';
 import { withGroup, type AuditContext } from './audit';
 import { createEntity, getEntity, restoreEntity, softDeleteEntity, updateEntity } from './entities';
 import { CategoryRuleError, EntityNotFoundError, MissingFxRateError } from './errors';
@@ -66,6 +76,7 @@ export interface PlannedEventView {
 }
 
 export interface LiquidityReportView {
+  whatIf?: LiquidityPlan | null;
   accountLiquidity: ReturnType<typeof accountLiquidityForecast> | null;
   repaymentComparison?: {
     funding: ReturnType<typeof investableAmountAsOf>;
@@ -115,6 +126,7 @@ export interface LiquidityReportOptions {
   horizon: LiquidityHorizon;
   levers: ReadonlyArray<LiquidityLeverId>;
   includeRepaymentComparison?: boolean;
+  includeWhatIf?: boolean;
 }
 
 function incomePausesView(
@@ -278,6 +290,60 @@ export function plannedEventAccounts(db: Executor, asOf: string) {
     }));
 }
 
+/** Same household scope as the report, including small payments omitted from its movement list. */
+function whatIfPlan(
+  facts: RuleFacts,
+  inputs: ReturnType<typeof forecastInputs>,
+  report: LiquidityReport,
+) {
+  const end = report.points.at(-1)!.day;
+  if (end > inputs.through || inputs.missingFx.some((row) => row.dueDate <= end)) return null;
+  const payments = new Map(facts.payments.map((p) => [p.id, p]));
+  const earnings = new Set<string>([
+    INCOME_TYPES.salary.id,
+    INCOME_TYPES.side.id,
+    INCOME_TYPES.special.id,
+    INCOME_TYPES.other.id,
+  ]);
+  const rows: CashRow[] = inputs.cashAccounts.map((a) => ({
+    day: report.startDay,
+    accountId: a.id,
+    label: a.name,
+    cents: a.balanceCents,
+  }));
+  for (const item of [...inputs.dayZeroItems, ...inputs.items]) {
+    if (item.day > end || (item.day > report.startDay && item.internalTransfer)) continue;
+    if (item.linkedBookingMismatch) return null;
+    const payment =
+      item.ref && !item.source.bookingId && item.day > report.startDay
+        ? payments.get(item.ref.paymentId)
+        : undefined;
+    const eur =
+      payment && versionOn(facts.versions.get(payment.id) ?? [], item.day)?.currency === 'EUR';
+    rows.push({
+      day: item.day,
+      label: item.label ?? 'Ohne Zuordnung',
+      cents: item.cents,
+      ...(item.source.bookingId ? { bookingId: item.source.bookingId } : {}),
+      ...(eur &&
+      item.expected &&
+      item.cents > 0 &&
+      payment.kind === 'inflow' &&
+      earnings.has(payment.incomeTypeId ?? '')
+        ? { incomeId: payment.id }
+        : {}),
+      ...(eur &&
+      item.cents < 0 &&
+      item.group === 'future' &&
+      payment.rhythm === 'monthly' &&
+      !inputs.cashAccounts.some((a) => a.id === payment.targetAccountId)
+        ? { savingsId: payment.id }
+        : {}),
+    });
+  }
+  return liquidityPlan(report.points, rows, inputs);
+}
+
 export function liquidityReportView(
   db: Executor,
   asOf: string,
@@ -368,6 +434,7 @@ export function liquidityReportView(
   return {
     asOf,
     available: true,
+    ...(options.includeWhatIf ? { whatIf: whatIfPlan(facts, inputs, report) } : {}),
     accountLiquidity,
     ...(repaymentComparison ? { repaymentComparison } : {}),
     report,

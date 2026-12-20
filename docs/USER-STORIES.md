@@ -422,3 +422,6 @@ See [RP-27](user-stories/06-reports.md#rp-27--sparquote-mit-und-ohne-tilgung-146
 ## Reports: Hobby oder Gewinn? (#1472)
 
 [Anlageprojekte mit dem Index-ETF vergleichen](user-stories/1472-project-index.md).
+## Plan: Was wäre, wenn? (#1475)
+
+[Annahmen mit der heutigen Liquiditätsprognose vergleichen](user-stories/1475-what-if.md).
