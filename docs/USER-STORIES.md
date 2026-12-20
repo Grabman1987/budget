@@ -403,3 +403,6 @@ See [RP-27](user-stories/06-reports.md#rp-27--sparquote-mit-und-ohne-tilgung-146
 ## Reports: Net worth change (#1471)
 
 [Warum hat sich mein Nettovermögen verändert?](user-stories/1471-net-worth-bridge.md)
+## Reports · Verträge und Kosten (#1474)
+
+[Erfasste Monatsbeträge mit tatsächlichen Zahlungen vergleichen](user-stories/1474-contracts-actual.md)

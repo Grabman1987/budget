@@ -1,3 +1,4 @@
+import { ContractsActual } from './contracts-actual';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { ReportBodyDisclosure } from './report-body-disclosure';
 import { contractsCalculation } from './budget-cost-inflation-presentation';
@@ -94,7 +95,12 @@ export function ContractsReportPage({
     >
       <div className="kview sr r11-body r11-contracts" data-testid="contracts-report">
         <ReportQuery query={query} what="Verträge und Abos">
-          {(result) => <Body data={result} />}
+          {(result) => (
+            <>
+              <ContractsActual data={result} />
+              <Body data={result} />
+            </>
+          )}
         </ReportQuery>
       </div>
     </PageFrame>

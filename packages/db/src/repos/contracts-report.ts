@@ -1,4 +1,5 @@
 import {
+  contractActuals,
   averageRateMicro,
   contractBinding,
   contractSeries,
@@ -28,6 +29,7 @@ import { fxRateOnOrBefore } from './prices';
 import { allocationMonth } from './allocation';
 import { referenceMonth } from './rule-inputs';
 import { reportMonths } from './spending-report';
+import { overviewData } from './report-ledger';
 import { matchedCharges } from './contract-history';
 import type { Executor } from './types';
 
@@ -57,6 +59,7 @@ export interface ForeignContractRow {
 }
 
 export interface ContractsReport extends ContractsOverview {
+  comparison: ReturnType<typeof contractActuals>;
   series: ContractSeriesPoint[];
   markers: ContractMarker[];
   seriesPartial: boolean;
@@ -263,6 +266,20 @@ export function contractsReport(db: Executor, today: string): ContractsReport {
 
   return {
     ...overview,
+    comparison: contractActuals(
+      overview,
+      sources,
+      overviewData(db).splits,
+      new Set(
+        db
+          .select()
+          .from(category)
+          .where(isNull(category.deletedAt))
+          .all()
+          .filter((c) => c.kind === 'fixed' || c.kind === 'periodic')
+          .map((c) => c.id),
+      ),
+    ),
     series: series.points,
     markers: series.markers,
     seriesPartial: series.partial,
