@@ -46,6 +46,8 @@ import {
   versionLetter,
 } from './expected-model';
 import {
+  changeDraft,
+  nextMonthlyDue,
   changedFields,
   draftFromPayment,
   emptyDraft,
@@ -129,7 +131,7 @@ function CreateBody({
   const [errors, setErrors] = useState<DraftErrors>({});
   const [busy, setBusy] = useState(false);
   const set = <K extends DraftField>(key: K, value: PaymentDraft[K]) =>
-    setDraft((d) => ({ ...d, [key]: value }));
+    setDraft((d) => changeDraft(d, key, value, () => nextMonthlyDue(d, today)));
 
   const submit = async () => {
     const read = readDraft(draft, true);
@@ -900,11 +902,22 @@ function EditSection({
 }) {
   useAmountPrivacy();
   const [original] = useState(p);
+  const [today] = useState(todayInVienna);
+  const detail = useQuery(paymentDetailQuery(p.id, today)).data;
+  // Today's stored payment belongs to history, even while still open.
+  const upcoming = detail && [
+    ...detail.history.filter((row) => row.dueDate === detail.asOf),
+    ...detail.future,
+  ];
+  const nextOpen = upcoming?.length
+    ? upcoming.find((row) => row.status === 'expected' && !row.booking && !isUnconfirmed(row))
+        ?.dueDate
+    : original.nextDueDate;
   const [draft, setDraft] = useState<PaymentDraft>(() => draftFromPayment(original));
   const [errors, setErrors] = useState<DraftErrors>({});
   const [busy, setBusy] = useState(false);
   const set = <K extends DraftField>(key: K, value: PaymentDraft[K]) =>
-    setDraft((d) => ({ ...d, [key]: value }));
+    setDraft((d) => changeDraft(d, key, value, () => nextOpen ?? ''));
 
   const save = async () => {
     const read = readDraft(draft, false, draftFromPayment(original));

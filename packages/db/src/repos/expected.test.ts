@@ -1324,22 +1324,26 @@ it('replans only future open rows on interval and price edits and preserves thei
   expect(rows[2]).toMatchObject({ id: linked.id, status: 'received' });
   expect(rows[3]).toMatchObject({ id: before[2]!.id, expectedAmountCents: -45000 });
 });
-it('anchors an undated edit on the first existing occurrence', () => {
+it('anchors an undated edit on the chosen next date, preserving history', () => {
   const p = rent({ startDate: null });
-  updateExpectedPayment(db, p.id, { intervalMonths: 5 }, ctx, TODAY);
+  expect(() => updateExpectedPayment(db, p.id, { intervalMonths: 5 }, ctx, TODAY)).toThrow(
+    /Startdatum/,
+  );
+  updateExpectedPayment(db, p.id, { intervalMonths: 5, startDate: '2026-04-01' }, ctx, TODAY);
   expect(occurrencesOf(p.id).map((o) => o.dueDate)).toEqual([
     '2026-02-01',
     '2026-03-01',
-    '2026-07-01',
-    '2026-12-01',
+    '2026-04-01',
+    '2026-09-01',
+    '2027-02-01',
   ]);
 });
 
-it('keeps the creation month phase when a holiday shifts the first date across years', () => {
+it('keeps the explicit start month phase when a holiday shifts the first date across years', () => {
   opened.sqlite.function('strftime', { varargs: true }, () => '2027-01-01T00:00:00.000Z');
   const p = createExpectedPayment(
     db,
-    { name: 'Muster', intervalMonths: 2, dueDay: 1, dateShift: 'before' },
+    { name: 'Muster', intervalMonths: 2, startDate: '2026-11-01', dueDay: 1, dateShift: 'before' },
     { validFrom: '2026-12-01', amountCents: 1001 },
     ctx,
     '2027-01-01',
@@ -1364,11 +1368,13 @@ it('preserves a moved date when an interval changes, until the payment is delete
   expect(occurrencesOf(p.id).map((o) => o.dueDate)).toEqual(['2026-03-01']);
 });
 
-it('uses the first existing date when the explicit start is removed', () => {
+it('refuses to remove the start while an interval is set', () => {
   opened.sqlite.function('strftime', { varargs: true }, () => '2026-04-01T00:00:00.000Z');
   const p = rent({ intervalMonths: 2 });
   const before = occurrencesOf(p.id);
-  updateExpectedPayment(db, p.id, { startDate: null }, ctx, TODAY);
+  expect(() => updateExpectedPayment(db, p.id, { startDate: null }, ctx, TODAY)).toThrow(
+    /Startdatum/,
+  );
   refreshOccurrences(db, TODAY);
   expect(occurrencesOf(p.id)).toEqual(before);
 });
