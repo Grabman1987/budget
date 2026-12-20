@@ -6,6 +6,8 @@ import './flow-savings-redesign.css';
 import { ReportPeriodControl } from './period-quick-select';
 import { useAmountPrivacy, DimensionChain, useIsPhone, SectionNumber } from '@budget/ui';
 import {
+  savingsWithPrincipal,
+  type SavingsBooking,
   cents,
   lastDayOfMonth,
   monthIncomeOfRole,
@@ -18,7 +20,7 @@ import { LEDGER_KEY } from '../ledger/queries';
 import { rulesQuery } from '../rules/use-rule-writes';
 import { useRuleDerivation } from './overview-api';
 import { TriangleAlert, CircleCheck } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { eur, longDay } from '../ledger/format';
 import type { PageMeta } from '../nav/pages';
 import { Term } from './term';
@@ -26,7 +28,8 @@ import type { ReportEntry } from '../nav/reports-catalog';
 import { ZEITRAUM_VALUES, useZeitraum } from '../wealth/zeitraum';
 import { MoneyAgeChart, SavingsChart } from './table-charts';
 import { monthShort, percentTenth, percentWhole, periodName } from './table-format';
-import { TableReportFrame, useReportTables } from './table-report-frame';
+import { AppLink } from '../shell/app-link';
+import { TableReportFrame } from './table-report-frame';
 import type { ReportTables } from './table-reports-api';
 import { BookRuleMetric } from '../rules/book-rule-metric';
 
@@ -36,7 +39,11 @@ const PERIOD_OPTIONS = ZEITRAUM_VALUES.map((value) => ({ value, label: value }))
 export function SavingsReport({ report, meta }: { report: ReportEntry; meta: PageMeta }) {
   useAmountPrivacy();
   const [period, setPeriod] = useZeitraum();
-  const query = useReportTables();
+  const query = useQuery({
+    queryKey: [...LEDGER_KEY, 'report-tables', false, 'savings'],
+    retry: false,
+    queryFn: () => request<ReportTables>('GET', '/api/report-tables/months?savings=1'),
+  });
   const model = useMemo(
     () => (query.data ? savingsPresentation(query.data, period) : undefined),
     [query.data, period],
@@ -129,6 +136,19 @@ function SavingsBody({
   const phone = useIsPhone();
   const { window, overview } = model;
   const { window: w } = overview;
+  const repayment = useMemo(() => {
+    const months = new Set(window);
+    if (
+      !data.savings ||
+      !window.length ||
+      data.months.filter((m) => months.has(m.month)).length !== window.length
+    )
+      return null;
+    return savingsWithPrincipal(
+      w,
+      data.savings.filter((s) => months.has(s.date.slice(0, 7))),
+    );
+  }, [data, window, w]);
   const target = data.targets.savingsRateBp;
   const reached = w.rateBp !== null && w.rateBp >= target;
   const capital = window.reduce((total, month) => {
@@ -207,6 +227,13 @@ function SavingsBody({
           <div className="tbd-fig" data-testid="savings-rate">
             {w.rateBp === null ? '–' : percentTenth(w.rateBp)}
           </div>
+          {repayment ? (
+            <PrincipalRate result={repayment} base={w} />
+          ) : (
+            <p className="vnote">
+              Inklusive Schuldentilgung nicht ermittelbar. Für den Zeitraum fehlen Buchungsdaten.
+            </p>
+          )}
           <DimensionChain
             label="Maßkette Sparquote"
             terms={[
@@ -272,6 +299,7 @@ function SavingsBody({
               </ul>
             </>
           )}
+          {repayment && <PrincipalBreakdown result={repayment} base={w} />}
           <ReportBodyDisclosure id="savings-definition" label="Haushalt, Konsum und Kapitalerträge">
             <p className="vnote" data-testid="capital-note">
               Einnahmen ohne Kapitalerträge (Erstattungen mindern die Ausgaben ihrer Kategorie);
@@ -410,5 +438,122 @@ function SavingsBody({
         </section>
       </ReportBodyDisclosure>
     </>
+  );
+}
+
+type PrincipalProps = {
+  result: ReturnType<typeof savingsWithPrincipal>;
+  base: ReturnType<typeof savingsPresentation>['overview']['window'];
+};
+
+function BookingAmount({
+  label,
+  value,
+  rows,
+}: {
+  label: string;
+  value: number | null;
+  rows: SavingsBooking[];
+}) {
+  const [open, setOpen] = useState(false);
+  const line = (
+    <>
+      {label} <strong>{value === null ? 'nicht ermittelbar' : eur(value)}</strong>
+    </>
+  );
+  if (value === null || !rows.length) return <p className="vnote">{line}</p>;
+  return (
+    <details className="r8-body-disclosure" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>{line}</summary>
+      <ul>
+        {open &&
+          rows.map((r, i) => (
+            <li key={r.bookingId + '-' + i}>
+              <AppLink to="/konten/buchungen" search={{ buchung: r.bookingId }}>
+                {longDay(r.date)} ·{' '}
+                {r.kind === 'borrowing' ? 'Gegengerechnete Kreditaufnahme · ' : ''}
+                {eur(r.amountCents)}
+              </AppLink>
+            </li>
+          ))}
+      </ul>
+    </details>
+  );
+}
+
+function PrincipalRate({ result, base }: PrincipalProps) {
+  const { rateBp, savedCents } = result;
+  if (savedCents === null && !result.unresolved.length)
+    return (
+      <p className="vnote">
+        Inklusive Schuldentilgung nicht ermittelbar. Die Buchungen sind unvollständig.
+      </p>
+    );
+  if (savedCents === null)
+    return (
+      <p className="vnote">
+        Inklusive Schuldentilgung <strong>nicht ermittelbar</strong>. Die Aufteilung der Raten ist
+        unklar. <AppLink to="/einstellungen/konten">Kreditkonditionen prüfen</AppLink>
+      </p>
+    );
+  if (rateBp === null)
+    return (
+      <p className="vnote">
+        Inklusive Schuldentilgung gibt es ohne positive Einnahmen keine Quote.
+      </p>
+    );
+  return (
+    <>
+      <details className="r8-body-disclosure">
+        <summary>
+          Inklusive Schuldentilgung <strong>{percentTenth(rateBp, true)}</strong>
+        </summary>
+        <p className="vnote">
+          Einnahmen abzüglich Konsum zuzüglich Tilgung, geteilt durch die Einnahmen.
+        </p>
+        <BookingAmount
+          label="Gespart inklusive Tilgung"
+          value={savedCents}
+          rows={[
+            ...result.income,
+            ...result.consumption.map((r) => ({ ...r, amountCents: -r.amountCents })),
+            ...result.principal,
+          ]}
+        />
+        <BookingAmount label="Einnahmen" value={base.incomeCents} rows={result.income} />
+      </details>
+      <p className="vnote">
+        {savedCents < 0
+          ? 'Auch ohne Tilgung übersteigen die Ausgaben die Einnahmen.'
+          : base.savedCents < 0
+            ? 'Erst durch die Tilgung übersteigen die Ausgaben die Einnahmen.'
+            : 'Die Einnahmen decken die Ausgaben samt Tilgung.'}{' '}
+        Nur die Tilgung zählt hier als Ersparnis, Zinsen und Gebühren bleiben Ausgaben.
+      </p>
+    </>
+  );
+}
+
+function PrincipalBreakdown({ result, base }: PrincipalProps) {
+  return (
+    <div role="group" aria-label="Konsum und Schuldentilgung">
+      <BookingAmount label="Konsum" value={base.consumptionCents} rows={result.consumption} />
+      <BookingAmount
+        label="davon Zinsen und Gebühren"
+        value={result.costCents}
+        rows={result.costs}
+      />
+      <BookingAmount label="davon Tilgung" value={result.principalCents} rows={result.principal} />
+      {!!result.unresolved.length && (
+        <BookingAmount
+          label="Nicht zugeordnete Raten"
+          value={result.unresolvedCents}
+          rows={result.unresolved}
+        />
+      )}
+      {result.principal.some((r) => r.kind === 'borrowing') && (
+        <p className="vnote">Neue Kreditaufnahmen im Zeitraum mindern die angerechnete Tilgung.</p>
+      )}
+    </div>
   );
 }

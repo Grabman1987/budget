@@ -3,6 +3,7 @@ import {
   accounts,
   categories,
   createBooking,
+  createTransfer,
   createEntity,
   createTestDatabase,
   schema,
@@ -284,4 +285,91 @@ describe('GET /api/report-tables/months on small ledgers', () => {
     });
     expect((await get('/report-tables/months', mid)).body.lastFullMonth).toBe('2026-07');
   });
+});
+
+it('includes booking evidence only on request, preserving monthly facts and R01 (#1469)', async () => {
+  const { status, body } = await get('/report-tables/months?savings=1');
+  expect(status).toBe(200);
+  expect(sample.savings).toBeUndefined();
+  expect(body.months).toEqual(sample.months);
+  expect(body.targets).toEqual(sample.targets);
+  expect(body.savings).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ kind: 'income', bookingId: expect.any(String) }),
+      expect.objectContaining({
+        kind: 'consumption',
+        principalCents: null,
+        costCents: null,
+        bookingId: expect.any(String),
+      }),
+    ]),
+  );
+  expect((await get('/report-tables/months?savings=2')).status).toBe(400);
+});
+
+it('matches a classified cash transfer to the scheduled principal on the loan account', async () => {
+  const small = createTestDatabase().db;
+  const ctx = { actor: 'tester' };
+  const openingDate = '2026-07-01';
+  accounts.create(
+    small,
+    {
+      id: 'cash',
+      name: 'Giro',
+      type: 'checking',
+      role: 'budget',
+      onBudget: true,
+      openingDate,
+      openingBalanceCents: 100000,
+    },
+    ctx,
+  );
+  small
+    .insert(schema.account)
+    .values({
+      id: 'loan',
+      name: 'Kredit',
+      type: 'loan',
+      role: 'debt',
+      onBudget: false,
+      openingDate,
+      openingBalanceCents: -1500000,
+      interestRateBp: 1200,
+      monthlyFeeCents: 0,
+      installmentCents: 75000,
+    })
+    .run();
+  createEntity(small, schema.categoryGroup, { id: 'g', name: 'Kredite' }, ctx);
+  categories.create(
+    small,
+    { id: 'rate', name: 'Rate', groupId: 'g', class: 'need', kind: 'debt' },
+    ctx,
+  );
+  const transfer = createTransfer(
+    small,
+    {
+      fromAccountId: 'cash',
+      toAccountId: 'loan',
+      date: '2026-08-03',
+      amountCents: 75000,
+      categoryId: 'rate',
+    },
+    ctx,
+  );
+  const application = createApp({
+    webDir,
+    auth: signedIn,
+    ledger: { db: small, today: () => TODAY },
+  });
+  const { body } = await get('/report-tables/months?savings=1', application);
+  expect(body.savings).toEqual([
+    {
+      bookingId: transfer.fromBookingId,
+      date: '2026-08-03',
+      kind: 'consumption',
+      amountCents: 75000,
+      principalCents: 60000,
+      costCents: 15000,
+    },
+  ]);
 });
