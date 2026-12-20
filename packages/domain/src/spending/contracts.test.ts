@@ -203,3 +203,13 @@ describe('contractVersionOn', () => {
     expect(contractVersionOn(monthly, [], '2026-10-03')).toBeUndefined();
   });
 });
+
+it('counts half of a two-monthly contract per month', () => {
+  const report = contractsOverview(
+    '2026-03-01',
+    [source({ id: 'pair', intervalMonths: 2 })],
+    noRate,
+  );
+  expect(report.items[0]).toMatchObject({ monthlyCents: 5000, yearlyCents: 60000 });
+  expect(report.fixedMonthlyCents).toBe(5000);
+});

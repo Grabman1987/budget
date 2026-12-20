@@ -312,3 +312,7 @@ Bereich: Plan (`/plan/monat`, `/plan/jahr`, `/plan/erwartet`, `/plan/sparziele`,
 - **Status:** live (Nutzerabnahme offen) — **Verweis:** #1430
 
 - **Ergänzung Blueprint-Kennzahl (#1440):** live (Nutzerabnahme offen). In Plan › Monat steht „Zu verteilen“ auf weißer Karte mit Titel über der Zahl und am Telefon in derselben Größe wie die Hauptkennzahl anderer Seiten; in Plan › Jahr tragen „Frei, kumuliert“ und „Ereignisse“ die Positionsnummern 1 und 2. Zahlen und Bedienung unverändert.
+
+### Planned payments every n months (#1477)
+
+As a planner, I want to enter a debit every two to eleven months once, so that the calendar shows the actual due dates and the plan shows its rounded monthly share. I can change the interval without moving linked payments or rewriting past occurrences.

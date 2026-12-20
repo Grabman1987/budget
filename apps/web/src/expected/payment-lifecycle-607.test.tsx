@@ -70,6 +70,7 @@ function payment(): ExpectedPayment {
     dateWindowDays: 3,
     rhythm: 'monthly',
     intervalWeeks: null,
+    intervalMonths: null,
     dueDay: 20,
     dueMonth: null,
     dateShift: 'none',

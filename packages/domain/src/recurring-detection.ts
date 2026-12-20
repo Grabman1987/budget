@@ -131,9 +131,10 @@ export interface DetectedRecurrence {
   rhythm: Rhythm;
   /** Weekly only: every n weeks. */
   intervalWeeks: number | null;
+  intervalMonths: number | null;
   dueDay: number;
   dueMonth: number | null;
-  /** Weekly only: the last seen date anchors the cycle. */
+  /** Weekly or multi-month: the last seen date anchors the cycle. */
   startDate: string | null;
   amountCents: number;
   /** Largest deviation from `amountCents`; 0 for a fixed amount. */
@@ -147,6 +148,12 @@ const CADENCES = [
   { rhythm: 'weekly', intervalWeeks: 1, days: 7, tol: 2 },
   { rhythm: 'weekly', intervalWeeks: 2, days: 14, tol: 2 },
   { rhythm: 'monthly', intervalWeeks: null, days: 30, tol: 5 },
+  ...[2, 4, 5, 7, 8, 9, 10, 11].map((intervalMonths) => ({
+    rhythm: 'monthly' as const,
+    intervalMonths,
+    days: (365 * intervalMonths) / 12,
+    tol: 7,
+  })),
   { rhythm: 'quarterly', intervalWeeks: null, days: 91, tol: 7 },
   { rhythm: 'semiannual', intervalWeeks: null, days: 183, tol: 10 },
   { rhythm: 'yearly', intervalWeeks: null, days: 365, tol: 10 },
@@ -207,9 +214,10 @@ export function detectRecurrence(
   return {
     rhythm: cadence.rhythm,
     intervalWeeks: cadence.rhythm === 'weekly' ? cadence.intervalWeeks : null,
+    intervalMonths: 'intervalMonths' in cadence ? cadence.intervalMonths : null,
     dueDay: cadence.rhythm === 'weekly' ? 1 : median(days),
     dueMonth: cadence.rhythm === 'yearly' ? lastMonth : step ? ((lastMonth - 1) % step) + 1 : null,
-    startDate: cadence.rhythm === 'weekly' ? last : null,
+    startDate: cadence.rhythm === 'weekly' || 'intervalMonths' in cadence ? last : null,
     amountCents: fit.amount,
     toleranceCents: fit.tolerance,
     count: sorted.length,

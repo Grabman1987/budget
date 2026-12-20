@@ -577,10 +577,30 @@ function priceChanges(f: Frame): PriceChange[] {
     if (old.amountCents === next.amountCents) continue;
     out.push({
       name: p.name,
-      oldYearlyCents: yearlyEquivalent(p.rhythm as Rhythm, old.amountCents, p.intervalWeeks),
-      newYearlyCents: yearlyEquivalent(p.rhythm as Rhythm, next.amountCents, p.intervalWeeks),
-      oldMonthlyCents: monthlyEquivalent(p.rhythm as Rhythm, old.amountCents, p.intervalWeeks),
-      newMonthlyCents: monthlyEquivalent(p.rhythm as Rhythm, next.amountCents, p.intervalWeeks),
+      oldYearlyCents: yearlyEquivalent(
+        p.rhythm as Rhythm,
+        old.amountCents,
+        p.intervalWeeks,
+        p.intervalMonths,
+      ),
+      newYearlyCents: yearlyEquivalent(
+        p.rhythm as Rhythm,
+        next.amountCents,
+        p.intervalWeeks,
+        p.intervalMonths,
+      ),
+      oldMonthlyCents: monthlyEquivalent(
+        p.rhythm as Rhythm,
+        old.amountCents,
+        p.intervalWeeks,
+        p.intervalMonths,
+      ),
+      newMonthlyCents: monthlyEquivalent(
+        p.rhythm as Rhythm,
+        next.amountCents,
+        p.intervalWeeks,
+        p.intervalMonths,
+      ),
     });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));

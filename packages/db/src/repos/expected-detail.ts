@@ -404,7 +404,12 @@ function readPaymentDetailInSnapshot(db: Executor, paymentId: string, asOf: stri
     // Start at the first possible current-rule date, including a far-future first version.
     const from = [addDays(asOf, 1), payment.startDate ?? '', versions[0]!.validFrom].sort().at(-1)!;
     if (payment.endDate === null || from <= payment.endDate) {
-      const monthStep = { monthly: 1, quarterly: 3, semiannual: 6, yearly: 12 };
+      const monthStep = {
+        monthly: payment.intervalMonths ?? 1,
+        quarterly: 3,
+        semiannual: 6,
+        yearly: 12,
+      };
       const months =
         payment.rhythm === 'weekly'
           ? Math.ceil(((FUTURE_COUNT + 1) * 7 * weekInterval(payment.intervalWeeks)) / 28) + 2

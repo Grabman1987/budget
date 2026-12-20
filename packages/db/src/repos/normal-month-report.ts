@@ -7,7 +7,7 @@ import {
   type NormalMonthResult,
   type NormalMonthRole,
 } from '@budget/domain';
-import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { expectedOccurrence, expectedPayment, INCOME_TYPES } from '../schema';
 import { payslipSpecialMonths } from './cost-salary-report';
 import { incomeExpenseReport } from './report-tables';
@@ -18,7 +18,7 @@ import type { Executor } from './types';
  * Read model of the presentation "Normaler Monat" (report "Einnahmen und Cashflow"). Read-only.
  * It classifies exactly the splits behind the report's cashflow, so all lines together are that
  * cashflow. Periodic is only what the app already knows: a category of kind `periodic`, or a
- * booking linked to a quarterly, half-yearly or yearly planned payment.
+ * booking linked to a multi-month or yearly planned payment.
  */
 
 const WINDOW = 12;
@@ -79,7 +79,10 @@ function periodicBookings(db: Executor): Map<string, Set<string | null>> {
       and(
         isNotNull(expectedOccurrence.bookingId),
         isNull(expectedPayment.deletedAt),
-        inArray(expectedPayment.rhythm, [...PERIODIC_RHYTHMS]),
+        or(
+          inArray(expectedPayment.rhythm, [...PERIODIC_RHYTHMS]),
+          isNotNull(expectedPayment.intervalMonths),
+        ),
       ),
     )
     .all())
