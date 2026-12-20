@@ -406,3 +406,8 @@ account and direction, with the counterparty IBAN ahead of the normalised name.
 Deleted and unreviewed rows do not count. One decision or two different decisions
 give no such hint. Only the existing exact own-IBAN path can create a transfer
 at import from this evidence.
+
+For #1477, I expect the original bank text and salary split to stay intact
+when the bank supplies an IBAN, even if the row is posted later. Suggestions
+use at most 512 reviewed rows from the last 24 months and disappear when I
+confirm or delete the booking.

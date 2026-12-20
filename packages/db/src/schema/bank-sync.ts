@@ -61,6 +61,7 @@ export const bankSyncCandidate = sqliteTable(
     currency: text('currency').notNull(),
     memo: text('memo').notNull(),
     rawPayee: text('raw_payee'),
+    counterpartyIban: text('counterparty_iban'),
     sourceId: text('source_id').references(() => bankSyncAccount.id),
   },
   (t) => [

@@ -178,7 +178,6 @@ export class BankSync {
     options: {
       audit?: { actor: string; groupId: string };
       maxBookings?: number;
-      ibans?: ReadonlyMap<string, string>;
     } = {},
   ) {
     // An explicit operator replay overrides the connection policy, never the matching rules.
@@ -255,8 +254,6 @@ export class BankSync {
           ctx,
         );
       } else if (post && created < (options.maxBookings ?? Infinity)) {
-        // Keep provider account evidence out of the memo and its deduplication fingerprint.
-        const iban = options.ibans?.get(row.dedupeKey);
         const result = importBooking(
           tx,
           {
@@ -265,7 +262,7 @@ export class BankSync {
             amountCents: row.amountCents,
             currency: row.currency,
             memo: row.memo,
-            bankRawText: iban ? iban + ' · ' + row.memo : row.memo,
+            bankRawText: row.memo,
             bankRawPayee: row.rawPayee,
             bankSourceId: row.sourceId,
             source: 'bank',
@@ -279,8 +276,8 @@ export class BankSync {
         if (result.created) {
           created++;
           // An own account named by its full IBAN is a transfer; otherwise payee and category.
-          if (!linkImportedOwnTransfer(tx, result.id, ctx))
-            prefillImportedBooking(tx, result.id, ctx);
+          if (!linkImportedOwnTransfer(tx, result.id, ctx, row.counterpartyIban))
+            prefillImportedBooking(tx, result.id, ctx, row.counterpartyIban);
         }
         // The unchecked booking is itself the open task (inbox booking row with confirm / merge).
         resolve(row.id, 'Als ungeprüfte Buchung angelegt, bitte prüfen: ' + result.id);
@@ -913,12 +910,10 @@ export class BankSync {
               const keys = stagedTransactionKeys(tx, a.accountId!, transactions);
               const ctx = withGroup(system);
               const toPost: string[] = [];
-              const ibans = new Map<string, string>();
               const staged = new Set<string>();
               for (const [i, t] of transactions.entries()) {
                 const dedupeKey = keys[i];
                 if (!dedupeKey) continue;
-                if (t.counterpartyIban) ibans.set(dedupeKey, t.counterpartyIban);
                 const foreign = t.currency !== acct.currency;
                 const existing = tx
                   .select()
@@ -933,8 +928,29 @@ export class BankSync {
                   if (existing.bankStatus === 'booked' && t.bankStatus === 'pending') continue;
                   const promoted =
                     existing.bankStatus === 'pending' && (t.bankStatus ?? 'booked') === 'booked';
-                  if (promoted)
-                    updateTracked(tx, candidate, [existing.id], { bankStatus: 'booked' }, ctx);
+                  // Retain pending evidence if settlement omits it. Never rewrite a resolved
+                  // candidate on an overlapping fetch just to backfill provider metadata.
+                  const newIban =
+                    t.counterpartyIban && t.counterpartyIban !== existing.counterpartyIban;
+                  if (
+                    promoted ||
+                    (newIban &&
+                      tx
+                        .select({ resolvedAt: inboxItem.resolvedAt })
+                        .from(inboxItem)
+                        .where(eq(inboxItem.id, existing.id))
+                        .get()?.resolvedAt === null)
+                  )
+                    updateTracked(
+                      tx,
+                      candidate,
+                      [existing.id],
+                      {
+                        bankStatus: promoted ? 'booked' : existing.bankStatus,
+                        counterpartyIban: t.counterpartyIban ?? existing.counterpartyIban,
+                      },
+                      ctx,
+                    );
                   if (
                     existing.date !== t.date ||
                     existing.amountCents !== t.amountCents ||
@@ -1027,6 +1043,7 @@ export class BankSync {
                     id,
                     accountId: a.accountId!,
                     dedupeKey,
+                    counterpartyIban: t.counterpartyIban ?? null,
                     bankStatus: t.bankStatus ?? 'booked',
                     date: t.date,
                     amountCents: t.amountCents,
@@ -1084,7 +1101,7 @@ export class BankSync {
                 )
                 .all())
                 toPost.push(open.id);
-              const linked = this.postBooked(tx, toPost, row.id, { ibans });
+              const linked = this.postBooked(tx, toPost, row.id);
               this.matchRecurring(tx);
               if (batch.skippedInvalid || batch.skippedOutOfWindow)
                 this.warning(

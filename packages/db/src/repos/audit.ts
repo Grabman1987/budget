@@ -37,7 +37,7 @@ import * as schema from '../schema';
 import { auditLog, type AUDIT_ACTIONS } from '../schema';
 import { AuditError, EntityNotFoundError } from './errors';
 import { expectedLinkPatches } from './expected-links';
-import { BOOKING_OVERRIDE_PREFIX, BOOKING_REVIEW_PREFIX } from './booking-review';
+import { BOOKING_OVERRIDE_PREFIX, BOOKING_REVIEW_PREFIX, proposalKey } from './booking-review';
 import { CONTACT_LINKED_OVERRIDE_PREFIX } from './contact-allocation-lock';
 import { assertLedgerInvariants, assertTradeSettlementInvariants } from './invariants';
 import { assertAccountBookingCurrencies, assertEurBudgetAccounts } from './account-invariants';
@@ -399,6 +399,19 @@ export function updateTracked(
     after: readSnapshot(db, table, key),
     groupId: ctx.groupId ?? null,
   });
+  // Every booking writer (including transfer review and bulk delete) shares this
+  // transition. Keep the proposal deletion in the same undo group.
+  if (
+    table === schema.booking &&
+    before['source'] === 'bank' &&
+    (changes['status'] === 'confirmed' ||
+      changes['status'] === 'reconciled' ||
+      changes['deletedAt'])
+  ) {
+    const proposal = [proposalKey(String(before['id']))];
+    if (readSnapshot(db, schema.appSetting, proposal))
+      deleteTracked(db, schema.appSetting, proposal, ctx);
+  }
   return true;
 }
 

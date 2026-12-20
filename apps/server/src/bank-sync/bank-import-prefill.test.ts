@@ -53,7 +53,12 @@ beforeEach(() => {
 });
 afterEach(() => opened.close());
 
-function post(rawPayee: string, date: string, amountCents = -1200) {
+function post(
+  rawPayee: string,
+  date: string,
+  amountCents = -1200,
+  counterpartyIban: string | null = null,
+) {
   const id = randomUUID();
   opened.db
     .insert(schema.bankSyncCandidate)
@@ -67,6 +72,7 @@ function post(rawPayee: string, date: string, amountCents = -1200) {
       currency: 'EUR',
       memo: 'Synthetic bank text',
       rawPayee,
+      counterpartyIban,
       sourceId: 'source',
     })
     .run();
@@ -134,8 +140,9 @@ function reviewed(
   categoryId = 'essen',
   amountCents = -1200,
   name = 'Synthetic Broker',
+  iban: string | null = null,
 ) {
-  const { row } = post(name, date, amountCents);
+  const { row } = post(name, date, amountCents, iban);
   updateBooking(
     opened.db,
     row.id,
@@ -171,6 +178,7 @@ it('proposes the two last reviewed transfers without creating or linking another
     status: 'confirmed',
     transferId: expect.any(String),
   });
+  expect(savedProposal(row.id)).toBeUndefined();
   expect(opened.db.select().from(schema.booking).all()).toHaveLength(6);
 });
 
@@ -226,4 +234,44 @@ it('uses the full IBAN ahead of the name and leaves exact own IBAN handling firs
     .where(eq(schema.account.id, 'spar'))
     .run();
   expect(post('New Name ' + iban, '2026-10-01').row.transferId).not.toBeNull();
+});
+
+function savedProposal(id: string) {
+  return opened.db
+    .select()
+    .from(schema.appSetting)
+    .where(eq(schema.appSetting.id, 'bank-proposal:' + id))
+    .get();
+}
+
+it('replays staged IBANs across name changes and deletes the hint with its booking', () => {
+  const iban = 'AT611904300234573201';
+  reviewed('2026-06-01', 'essen', -1200, 'Synthetic One', iban);
+  reviewed('2026-07-01', 'essen', -1200, 'Synthetic Two', iban);
+  const { row } = post('Synthetic Three', '2026-08-01', -1300, iban);
+  expect(row.bankRawText).toBe('Synthetic bank text');
+  expect(proposals(row.id)).toHaveLength(1);
+  deleteBooking(opened.db, row.id, owner);
+  expect(savedProposal(row.id)).toBeUndefined();
+});
+
+it('stops at 24 months even with a second decision just outside the window', () => {
+  reviewed('2026-06-01');
+  reviewed('2026-07-01');
+  expect(proposals(post('Synthetic Broker', '2028-06-01').row.id)).toHaveLength(1);
+  expect(proposals(post('Synthetic Broker', '2028-06-02').row.id)).toEqual([]);
+});
+
+it('stops after 512 reviewed rows even on a busy single day', () => {
+  reviewed('2026-06-01');
+  reviewed('2026-07-01');
+  opened.sqlite.exec(`
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<511)
+    INSERT INTO booking(id,account_id,date,amount_cents,source,bank_raw_payee)
+    SELECT 'other-'||i,'giro','2026-08-01',-100,'bank','Synthetic Other' FROM n;
+    INSERT INTO app_setting(id,value) SELECT 'ledger.booking-review.'||id,'2026-08-01' FROM booking WHERE id LIKE 'other-%';
+  `);
+  expect(proposals(post('Synthetic Broker', '2026-09-01').row.id)).toEqual([]);
+  opened.sqlite.exec("DELETE FROM app_setting WHERE id='ledger.booking-review.other-1'");
+  expect(proposals(post('Synthetic Broker', '2026-09-02').row.id)).toHaveLength(1);
 });
