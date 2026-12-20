@@ -117,6 +117,21 @@
       outline-offset: var(--space-2);
     }
 
+    @media (max-width: 374px) {
+      & .bkform-redesign .bk-kind button,
+      & .konten-frame-inbox .inbox-segments button,
+      & .redesign-report-frame:has(.assets-debts-report) .seg-period button {
+        padding-inline: var(--space-2);
+        font-size: var(--fs-meta);
+      }
+      & .redesign-report-frame:has(.assets-debts-report) .redesign-report-title h1 {
+        font-size: var(--fs-table);
+      }
+      & .account-detail-redesign .kacct-saldo .kmeta {
+        text-wrap: balance;
+      }
+    }
+
     @media (pointer: fine) and (min-width: 768px) {
       & .sheetlist a {
         height: var(--control-height);

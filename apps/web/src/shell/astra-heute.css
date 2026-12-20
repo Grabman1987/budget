@@ -141,6 +141,18 @@
       }
     }
     @media (max-width: 359px) {
+      & .hv-monthline {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+      }
+      & .hv-monthline > span {
+        grid-column: 2;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+      }
+      & .hv-monthline strong {
+        white-space: nowrap;
+      }
       & .hv-lead-label {
         display: flex;
         flex-wrap: wrap;
