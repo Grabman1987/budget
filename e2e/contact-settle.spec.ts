@@ -55,7 +55,7 @@ test('contact report: assign a payment, see what is missing, gift the rest', asy
   });
   await page.goto(`/konten/kontakte/${c.id}`);
   const card = page.getByTestId('contact-settle');
-  await expect(card.getByText('Beispielkontakt schuldet dir 70,00 €.')).toBeVisible({
+  await expect(card.getByText('Offene Auslagen von Beispielkontakt: 70,00 €.')).toBeVisible({
     timeout: 30_000,
   });
   await card.getByRole('button', { name: 'Als Rückzahlung von Beispielkontakt zuordnen' }).click();

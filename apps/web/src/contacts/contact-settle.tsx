@@ -68,10 +68,10 @@ export function ContactSettle({ statement, write }: { statement: SettleStatement
   const offered = unassigned.data?.items ?? [];
   const settled = state.openCents === 0 && state.creditCents === 0 && offered.length === 0;
   return (
-    <section className="contact-settle" aria-labelledby={headingId} data-testid="contact-settle">
+    <section className="contact-ausgleich" aria-labelledby={headingId} data-testid="contact-settle">
       <h3 id={headingId}>Ausgleich</h3>
       {offered.map((payment) => (
-        <div key={payment.bookingId} className="contact-settle-step">
+        <div key={payment.bookingId} className="contact-ausgleich-step">
           <p>
             Zahlung vom {longDay(payment.date)} über {eur(payment.amountCents)} ist noch keinem
             Kontakt zugeordnet.
@@ -95,20 +95,20 @@ export function ContactSettle({ statement, write }: { statement: SettleStatement
         </div>
       ))}
       {settled && (
-        <p className="contact-settle-done">
+        <p className="contact-ausgleich-done">
           Alles ausgeglichen
           {state.lastPayment ? ` seit der Zahlung vom ${longDay(state.lastPayment.date)}` : ''}.
         </p>
       )}
       {state.openCents > 0 && (
         <>
-          <p className="contact-settle-lead">
+          <p className="contact-ausgleich-lead">
             {state.short && state.lastPayment
               ? `Nach der Zahlung vom ${longDay(state.lastPayment.date)} fehlen ${eur(state.openCents)}.`
-              : `${name} schuldet dir ${eur(state.openCents)}.`}
+              : `Offene Auslagen von ${name}: ${eur(state.openCents)}.`}
           </p>
-          <div className="contact-settle-scroll">
-            <table className="contacts-table contact-settle-table">
+          <div className="contact-ausgleich-scroll">
+            <table className="contacts-table contact-ausgleich-table">
               <caption className="sr-only">
                 Offene Auslagen, neueste zuerst: auswählen, was du schenkst
               </caption>
@@ -224,8 +224,8 @@ export function ContactSettle({ statement, write }: { statement: SettleStatement
         </>
       )}
       {state.credits.map((credit) => (
-        <div key={credit.receiptSplitId} className="contact-settle-step">
-          <p className="contact-settle-lead">
+        <div key={credit.receiptSplitId} className="contact-ausgleich-step">
+          <p className="contact-ausgleich-lead">
             {name} hat {eur(credit.remainingCents)} mehr gezahlt, als offen war.
           </p>
           <p className="contacts-note">

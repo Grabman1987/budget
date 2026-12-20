@@ -771,8 +771,11 @@
 }
 
 /* Ausgleich: the decisions after a payment, inside the report. */
-.contact-settle {
+.contact-ausgleich {
   display: grid;
+  /* A long booking text must wrap inside the card, never widen the page. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-md);
   padding: var(--space-lg);
   border: 1px solid var(--card-border);
@@ -780,43 +783,53 @@
   background: var(--surface);
   box-shadow: var(--card-shadow);
 }
-.contact-settle-step {
+.contact-ausgleich-table td {
+  overflow-wrap: anywhere;
+}
+/* Long labels wrap on a phone instead of widening the page. */
+.contact-ausgleich .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+.contact-ausgleich-step {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-sm);
   justify-items: start;
 }
-.contact-settle-lead {
+.contact-ausgleich-lead {
   font-weight: var(--fw-strong);
 }
-.contact-settle-done {
+.contact-ausgleich-done {
   color: var(--ink-2);
 }
-.contact-settle-scroll {
+.contact-ausgleich-scroll {
   overflow-x: auto;
 }
-.contact-settle,
-.contact-settle-table th,
-.contact-settle-table td {
+.contact-ausgleich,
+.contact-ausgleich-table th,
+.contact-ausgleich-table td {
   text-align: left;
 }
-.contact-settle-table {
+.contact-ausgleich-table {
   width: 100%;
 }
-.contact-settle-table .num {
+.contact-ausgleich-table .num {
   text-align: right;
   white-space: nowrap;
 }
-.contact-settle-table td:nth-child(2) {
+.contact-ausgleich-table td:nth-child(2) {
   white-space: nowrap;
 }
-.contact-settle-table td:first-child,
-.contact-settle-table th:first-child {
+.contact-ausgleich-table td:first-child,
+.contact-ausgleich-table th:first-child {
   width: var(--touch);
 }
-.contact-settle-table input[type='checkbox'] {
+.contact-ausgleich-table input[type='checkbox'] {
   width: var(--space-lg);
   height: var(--space-lg);
 }
-.contact-settle-table tfoot th {
+.contact-ausgleich-table tfoot th {
   text-align: left;
 }
