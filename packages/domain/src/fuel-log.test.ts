@@ -37,3 +37,12 @@ it.each(['1,234', '-1', '1.23', '0', ''])('rejects invalid total %s', (cost) =>
 );
 it('never interprets another currency as EUR', () =>
   expect(() => parseFuelLog(csv.replace('EUR', 'USD'))).toThrow());
+
+it('uses a matching booking only once across overlapping refuels', () => {
+  const row = parseFuelLog(csv)[0]!;
+  const booking = { id: 'one', date: row.date, amountCents: -9800 };
+  expect(matchFuelLog([row, row], [booking])).toMatchObject([
+    { verdict: 'booked', matches: [booking] },
+    { verdict: 'new', matches: [] },
+  ]);
+});

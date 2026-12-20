@@ -65,7 +65,7 @@ function mergeable(db: Executor, id: string) {
     throw new ReconciledLockedError([id]);
   if (
     row.source !== 'manual' ||
-    row.importKey ||
+    (row.importKey && !row.importKey.startsWith('fuel-log:')) ||
     row.bankSourceId ||
     row.bankRawText !== null ||
     row.originalCurrency
@@ -169,7 +169,6 @@ function mergeTargets(db: Executor, row: MatchBooking) {
           eq(booking.accountId, row.accountId),
           eq(booking.amountCents, row.amountCents),
           eq(booking.source, 'manual'),
-          isNull(booking.importKey),
           gte(booking.date, addDays(row.date, -5)),
           lte(booking.date, addDays(row.date, 5)),
         ),
@@ -450,7 +449,7 @@ export function mergeBankCandidate(
     }
     if (!adoptable) return linkCandidate(tx, row, bookingId, ctx, now);
     const target = mergeable(tx, bookingId);
-    if (target.source !== 'manual' || target.importKey || !bankMatches(row, [target]).length)
+    if (!bankMatches(row, [target]).length)
       throw new ConflictError('Die Buchung passt nicht mehr zu diesem Bankumsatz.');
     const grouped = withGroup(ctx);
     adoptBankReference(tx, target, row.date, 'bank-sync:' + row.dedupeKey, grouped, row);

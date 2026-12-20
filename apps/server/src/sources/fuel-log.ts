@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { and, desc, eq, isNull, like, or } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, like, lt, or, sql } from 'drizzle-orm';
 import { account, booking, bookingSplit, getEntity, importBooking, type Db } from '@budget/db';
 import { matchFuelLog, parseFuelLog, type FuelPreview } from '@budget/domain/fuel-log';
 import { ApiError, ACTOR } from '../api/http';
@@ -30,7 +30,6 @@ export function reviewFuelLog(db: Db, accountId: string, csv: string, confirmati
         id: booking.id,
         date: booking.date,
         amountCents: booking.amountCents,
-        payeeId: booking.payeeId,
         importKey: booking.importKey,
         deletedAt: booking.deletedAt,
       })
@@ -43,31 +42,59 @@ export function reviewFuelLog(db: Db, accountId: string, csv: string, confirmati
       )
       .orderBy(desc(booking.date), desc(booking.createdAt), desc(booking.id))
       .all();
-    const live = bookings.filter((b) => !b.deletedAt);
-    const latest = live[0];
-    const splits = latest
-      ? tx
-          .select({ categoryId: bookingSplit.categoryId })
-          .from(bookingSplit)
-          .where(eq(bookingSplit.bookingId, latest.id))
-          .all()
-      : [];
-    const template = {
-      payeeId: latest?.payeeId ?? null,
-      categoryId: splits.length === 1 ? splits[0]!.categoryId : null,
-    };
-    const keyed = new Map(bookings.filter((b) => b.importKey).map((b) => [b.importKey, b]));
-    const facts = live.map(({ id, date, amountCents }) => ({ id, date, amountCents }));
-    const keys = refuels.map((r) => prefix + hash(r));
-    const rows: FuelPreview['rows'] = matchFuelLog(refuels, facts).map((row, i) => {
+    const latest = tx
+      .select({ payeeId: booking.payeeId, categoryId: bookingSplit.categoryId })
+      .from(booking)
+      .innerJoin(bookingSplit, eq(bookingSplit.bookingId, booking.id))
+      .where(
+        and(
+          eq(booking.accountId, accountId),
+          isNull(booking.deletedAt),
+          lt(booking.amountCents, 0),
+          isNull(booking.transferId),
+        ),
+      )
+      .groupBy(booking.id)
+      .having(
+        and(
+          eq(count(), 1),
+          eq(count(bookingSplit.categoryId), 1),
+          eq(count(bookingSplit.transferId), 0),
+        ),
+      )
+      .orderBy(
+        desc(sql`case when ${like(booking.importKey, prefix + '%')} then 1 else 0 end`),
+        desc(booking.date),
+        desc(booking.createdAt),
+        desc(booking.id),
+      )
+      .get();
+    const template = latest ?? { payeeId: null, categoryId: null };
+    const counts = new Map<string, number>();
+    const keys = refuels.map(({ date, amountCents }) => {
+      const pair = date + ':' + amountCents;
+      const occurrence = (counts.get(pair) ?? 0) + 1;
+      counts.set(pair, occurrence);
+      return prefix + hash([date, amountCents, occurrence]);
+    });
+    // Reserve keyed bookings first, even if an owner moved one outside the date window.
+    const requested = new Set(keys);
+    const keyed = new Map<string, (typeof bookings)[number]>();
+    const facts = [];
+    for (const b of bookings) {
+      if (b.importKey && requested.has(b.importKey)) keyed.set(b.importKey, b);
+      else if (!b.deletedAt) facts.push({ id: b.id, date: b.date, amountCents: b.amountCents });
+    }
+    const unmatched = refuels.filter((_, i) => !keyed.has(keys[i]!));
+    const reviews = matchFuelLog(unmatched, facts);
+    let next = 0;
+    const rows: FuelPreview['rows'] = refuels.map((row, i) => {
       const previous = keyed.get(keys[i]!);
-      // An owner edit can move the original outside the matching window.
-      if (previous && !previous.deletedAt && !row.matches.some((b) => b.id === previous.id)) {
-        const { id, date, amountCents } = previous;
-        row.matches.push({ id, date, amountCents });
-        row.verdict = row.matches.length > 1 ? 'ambiguous' : 'booked';
-      }
-      return { ...row, removed: Boolean(previous?.deletedAt) };
+      if (!previous) return { ...reviews[next++]!, removed: false };
+      const { id, date, amountCents, deletedAt } = previous;
+      return deletedAt
+        ? { ...row, matches: [], verdict: 'new', removed: true }
+        : { ...row, matches: [{ id, date, amountCents }], verdict: 'booked', removed: false };
     });
     const token = hash({ accountId, template, rows });
     if (confirmation === undefined) return { token, rows, groupId: null };
