@@ -185,3 +185,39 @@
     display: none;
   }
 }
+
+:root:has([data-budget-redesign='1']) .sa-cost-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+  width: 100%;
+  gap: var(--space-sm);
+  font-variant-numeric: tabular-nums;
+}
+:root:has([data-budget-redesign='1']) .sa-cost-bar .sa-track::before {
+  left: 0;
+}
+:root:has([data-budget-redesign='1']) .sa-cost-bar strong {
+  text-align: right;
+}
+:root:has([data-budget-redesign='1']) .sa-cost-payee {
+  min-height: 44px;
+  padding-block: var(--space-sm);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+:root:has([data-budget-redesign='1']) [aria-labelledby='sa-creeping'] .sa-amount {
+  min-width: 44px;
+  white-space: nowrap;
+}
+:root:has([data-budget-redesign='1']) .sa-cost-table .sa-amount {
+  margin-inline-start: auto;
+}
+:root:has([data-budget-redesign='1']) .sa-cost-table th[scope='row'] {
+  overflow-wrap: anywhere;
+}
+:root:has([data-budget-redesign='1']) .sa-cost-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block: var(--space-md);
+}

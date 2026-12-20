@@ -89,3 +89,27 @@ test('says honestly that "Alles" has no comparison window', async ({ page }) => 
     'seit Okt 23',
   );
 });
+
+test('opens the payees and source bookings behind a closed-year change', async ({ page }) => {
+  await page.goto('/reports/ausgaben?zeitraum=1M');
+  const section = page.locator('section[aria-labelledby="sa-creeping"]');
+  await expect(section.getByRole('heading', { name: 'Zieht gerade an' })).toBeVisible();
+  await section
+    .getByRole('group', { name: 'Anstieg in Euro · Jahresvergleich' })
+    .getByRole('button')
+    .first()
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const first = dialog.locator('details').first();
+  if ((await first.getAttribute('open')) === null) await first.locator('summary').click();
+  await expect(first.getByRole('link').first()).toHaveAttribute('href', /buchung=/);
+  await dialog.getByRole('button', { name: /^Jetzt / }).click();
+  await expect(dialog.getByRole('button', { name: /^Jetzt / })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(dialog.locator('details').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+});

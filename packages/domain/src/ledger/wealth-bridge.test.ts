@@ -8,7 +8,7 @@ const accounts: BridgeAccount[] = [
   { id: 'fund', type: 'brokerage', investment: true, start: 100000, end: 50000 },
 ];
 const movements = [
-  { accountId: 'cash', bookingId: 'salary', cents: 300000, kind: 'booking' },
+  { accountId: 'cash', bookingId: 'salary', cents: 300000, kind: 'saved' },
   { accountId: 'cash', bookingId: 'interest', cents: 10000, kind: 'capital' },
   { accountId: 'cash', bookingId: 'adjustment', cents: -20000, kind: 'reconciliation' },
   { accountId: 'cash', bookingId: 'payment', cents: -300000, kind: 'transfer' },
@@ -16,7 +16,7 @@ const movements = [
   { accountId: 'loan', bookingId: 'principal', cents: 400000, kind: 'transfer' },
 ] as const;
 it('explains the same 2400 euros in both views (#1471)', () => {
-  const result = wealthBridge(accounts, movements, [], new Map([['salary', 300000]]));
+  const result = wealthBridge(accounts, movements, []);
   expect(result.start.cents).toBe(-2000000);
   expect(result.end.cents).toBe(-1760000);
   expect(result.delta.cents).toBe(240000);
@@ -70,4 +70,28 @@ it('flags the signed residual when a correction has no matching account', () => 
   expect(result.hasDifference).toBe(true);
   expect(result.difference.cents).toBe(-1);
   expect(result.difference.sources).toMatchObject([{ bookingId: 'extra', cents: -1 }]);
+});
+
+it('retains the net loan draw, manual changes and only the unpaired transfer amount', () => {
+  const rows = wealthBridge(
+    [
+      { id: 'old', type: 'loan', start: -800, end: 0 },
+      { id: 'new', type: 'loan', start: 0, end: -900 },
+      { id: 'cash', type: 'checking', start: 200, end: 155 },
+    ],
+    [
+      { accountId: 'old', bookingId: 'close', kind: 'reconciliation', cents: 800 },
+      { accountId: 'new', bookingId: 'draw', kind: 'booking', cents: -900 },
+      { accountId: 'cash', bookingId: 'manual', kind: 'manual', cents: 5 },
+      { accountId: 'cash', bookingId: 'out', kind: 'transfer', transferId: 'outside', cents: -50 },
+    ],
+    [],
+  );
+  expect(rows.refinancing.cents).toBe(-100);
+  expect(rows.refinancing.sources.map((s) => s.bookingId)).toEqual(['close', 'draw']);
+  expect(rows.manual.cents).toBe(5);
+  expect(rows.corrections.count).toBe(0);
+  expect(rows.transfers.cents).toBe(-50);
+  expect(rows.difference.sources).toEqual([]);
+  expect(rows.delta.cents).toBe(rows.refinancing.cents + rows.manual.cents + rows.transfers.cents);
 });

@@ -6,10 +6,13 @@ import {
   fundCostsReport,
   inflationReport,
   spendingReport,
+  overviewData,
+  linkedPeriodicPayment,
+  spendCategories,
   type Db,
 } from '@budget/db';
 import type { SPENDING_PERIODS } from '@budget/domain';
-import { monthOf } from '@budget/domain';
+import { creepingCosts, monthOf } from '@budget/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { ApiError, readQuery } from './http';
@@ -82,6 +85,21 @@ export function spendingReportRoutes(db: Db, today: () => string): Hono {
       guarded(() => spendingReport(db, asOf, period as (typeof SPENDING_PERIODS)[number], basis)),
     );
   });
+
+  // Fixed closed months, independent of the selected period in the main analysis.
+  app.get('/analysis/creeping-costs', (c) =>
+    c.json(
+      guarded(() => {
+        const { splits } = overviewData(db);
+        return creepingCosts(
+          monthOf(today()),
+          spendCategories(db),
+          splits,
+          linkedPeriodicPayment(db, splits),
+        );
+      }),
+    ),
+  );
 
   // 2.2 Budgettreue inkl. 50/30/20
   app.get('/adherence', (c) => {

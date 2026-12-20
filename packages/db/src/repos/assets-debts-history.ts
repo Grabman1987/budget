@@ -10,13 +10,17 @@ import {
 import { and, eq, gt, isNull, lte, asc } from 'drizzle-orm';
 import {
   ExchangeRateUnavailableError,
+  bankTransferTransitCents,
   bridgeSavings,
+  bridgeSummary,
+  type BridgeKey,
   wealthBridge,
   fxOn,
   toEurCents,
   type BridgeSource,
 } from '@budget/domain';
 import { MissingFxRateError } from './errors';
+import { bankTransferTransit } from './bank-transfer-transit';
 import { overviewData } from './report-ledger';
 import { portfolioFlows, rateTable } from './portfolio';
 import { account, booking, bookingSplit, payee, trade, INCOME_TYPES } from '../schema';
@@ -86,6 +90,25 @@ function historyRange(db: Executor, today: string, period: Period) {
 
 /** Separate read so detailed sources and historical FX are only loaded by the bridge. */
 export function assetsDebtsBridge(db: Executor, today: string, period: Period) {
+  const bridge = loadBridge(db, today, period);
+  if (!bridge) return null;
+  const { from, to, estimated, rows } = bridge;
+  return { from, to, estimated, rows: bridgeSummary(rows) };
+}
+
+export function assetsDebtsBridgeRow(db: Executor, today: string, period: Period, key: BridgeKey) {
+  const bridge = loadBridge(db, today, period);
+  if (!bridge) return null;
+  const { from, to, names, rows } = bridge;
+  const row = rows[key];
+  const accounts: Record<string, string> = {};
+  for (const { accountId } of row.sources)
+    if (accountId && names[accountId]) accounts[accountId] = names[accountId];
+  return { from, to, names: accounts, ...row };
+}
+export type AssetsDebtsBridgeRow = NonNullable<ReturnType<typeof assetsDebtsBridgeRow>>;
+
+function loadBridge(db: Executor, today: string, period: Period) {
   const range = historyRange(db, today, period);
   if (!range) return null;
   try {
@@ -116,7 +139,9 @@ function readBridge(db: Executor, { from, to }: { from: string; to: string }) {
     .where(isNull(account.deletedAt))
     .all();
   const investments = accounts.filter((a) => a.role === 'investment').map((a) => a.id);
-  const savings = bridgeSavings(overviewData(db), from, to);
+  const overview = overviewData(db);
+  const savings = bridgeSavings(overview, from, to);
+  const future = new Set(overview.categories.filter((c) => c.class === 'future').map((c) => c.id));
   const rates = rateTable(db, to);
   const rows = db
     .select({
@@ -125,6 +150,10 @@ function readBridge(db: Executor, { from, to }: { from: string; to: string }) {
       date: booking.date,
       currency: booking.currency,
       system: payee.systemKind,
+      splitId: bookingSplit.id,
+      contact: bookingSplit.contactId,
+      category: bookingSplit.categoryId,
+      role: account.role,
       transfer: booking.transferId,
       splitTransfer: bookingSplit.transferId,
       income: bookingSplit.incomeTypeId,
@@ -153,8 +182,26 @@ function readBridge(db: Executor, { from, to }: { from: string; to: string }) {
       .all()
       .map((t) => t.id),
   );
-  const movements: BridgeSource[] = [];
+  const movements: (BridgeSource & { date: string })[] = [];
+  const transit = bankTransferTransit(db);
   for (const a of accounts) {
+    // Net worth carries money in transit on the receiving account from
+    // the debit date. Offset the posted leg when only one date is in scope.
+    for (const t of transit.get(a.id) ?? []) {
+      const inTransit = (day: string) =>
+        bankTransferTransitCents(t.debitDate, t.receiptDate, t.amountCents, day);
+      const change = inTransit(to) - inTransit(from);
+      if (!change) continue;
+      const date = change > 0 ? t.debitDate : t.receiptDate;
+      movements.push({
+        accountId: a.id,
+        bookingId: t.receiptId,
+        transferId: t.transferId,
+        kind: 'transfer',
+        date,
+        cents: a.currency === 'EUR' ? change : toEurCents(change, fxOn(rates, a.currency, date)),
+      });
+    }
     if (a.openingDate > from && a.openingDate <= to && a.opening) {
       movements.push({
         accountId: a.id,
@@ -171,19 +218,25 @@ function readBridge(db: Executor, { from, to }: { from: string; to: string }) {
     const source = { accountId: r.accountId, bookingId: r.bookingId, date: r.date };
     const value =
       r.currency === 'EUR' ? r.amount : toEurCents(r.amount, fxOn(rates, r.currency, r.date));
-    const kind =
-      r.system === 'reconciliation_adjustment'
-        ? 'reconciliation'
-        : r.system === 'manual_adjustment'
-          ? 'manual'
-          : r.transfer || r.splitTransfer
-            ? 'transfer'
-            : !r.system && r.income === INCOME_TYPES.capital.id && value > 0
-              ? 'capital'
-              : settlements.has(r.bookingId)
-                ? 'trade'
-                : 'booking';
     const transferId = r.splitTransfer ?? r.transfer;
+    // The overview already resolves refunds against spending categories and
+    // excludes principal. Match that exact split, never its entire booking.
+    let kind: BridgeSource['kind'] = 'booking';
+    if (r.system === 'reconciliation_adjustment') kind = 'reconciliation';
+    else if (r.system === 'manual_adjustment') kind = 'manual';
+    else if (savings.has(r.splitId)) kind = 'saved';
+    else if (transferId) kind = 'transfer';
+    else if (settlements.has(r.bookingId)) kind = 'trade';
+    else if (r.contact) kind = 'contact';
+    else if (
+      !r.system &&
+      r.role === 'investment' &&
+      r.income === INCOME_TYPES.capital.id &&
+      value > 0
+    )
+      kind = 'capital';
+    else if (r.income) kind = 'otherIncome';
+    else if (r.category) kind = future.has(r.category) ? 'future' : 'consumption';
     movements.push({ ...source, cents: value, kind, ...(transferId ? { transferId } : {}) });
   }
   const flows = investments.length
@@ -208,9 +261,8 @@ function readBridge(db: Executor, { from, to }: { from: string; to: string }) {
         start: start.byAccount[a.id] ?? 0,
         end: end.byAccount[a.id] ?? 0,
       })),
-      movements,
+      movements.sort((a, b) => a.date.localeCompare(b.date)),
       flows,
-      savings,
     ),
   };
 }

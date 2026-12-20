@@ -425,3 +425,6 @@ See [RP-27](user-stories/06-reports.md#rp-27--sparquote-mit-und-ohne-tilgung-146
 ## Plan: Was wäre, wenn? (#1475)
 
 [Annahmen mit der heutigen Liquiditätsprognose vergleichen](user-stories/1475-what-if.md).
+## Reports: Schleichende Kosten (#1473)
+
+See [Schleichende Kosten](user-stories/1473-creeping-costs.md).

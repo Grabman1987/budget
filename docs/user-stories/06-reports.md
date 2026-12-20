@@ -798,3 +798,12 @@ Als Nutzer will ich im Gehaltsbericht sehen, wie sich mein Gehalt von Jahr zu Ja
 - Unter „Reports › Sparquote und Geldalter“ vergleiche ich die bisherige Quote mit der Quote inklusive Schuldentilgung für denselben Zeitraum. Das Ziel R01 bleibt unverändert.
 - Ich öffne die Rechnung und prüfe die Buchungen zu Konsum, Zinsen und Gebühren sowie Tilgung. Nur der belegte Abbau von Schulden zählt als Ersparnis. Eine Umschuldung allein erhöht die Quote nicht.
 - Fehlt die Aufteilung, sehe ich „nicht ermittelbar“, die ungeklärten Raten und einen Link zu den Kreditkonditionen.
+
+### RP-28 – Veränderung des Nettovermögens nachvollziehen (#1489)
+
+**Als** Haushaltsmitglied **möchte ich** Umschuldungen, Auslagen für Kontakte und Erstattungen getrennt sehen, **damit** ich die Veränderung meines Nettovermögens erklären kann.
+
+- Bei einer Umschuldung sehe ich den Saldo aus Ablösung und neuem Kredit. Auch wenn er null ist, kann ich beide Buchungen öffnen.
+- Rückzahlungen mindern die Auslagen für Kontakte. Erstattungen und sonstige Einnahmen bleiben vom Haushaltseinkommen getrennt. Erspartes entspricht weiterhin den Haushaltseinnahmen abzüglich Konsum ohne Tilgung.
+- Ich erkenne zusätzlichen Konsum und den Saldo von Umbuchungen. Unter Korrekturen stehen nur Kontoabgleiche außerhalb der Kredite. Die Differenz zeigt nur ungeklärte Beträge.
+- Beide Sichten ergeben dieselbe Veränderung. Leere Zeilen entfallen. Erst beim Öffnen eines Betrags werden seine Quellen geladen.
