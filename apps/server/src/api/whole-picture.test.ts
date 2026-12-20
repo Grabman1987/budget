@@ -1,3 +1,4 @@
+import type { AssetsDebtsBridge } from '@budget/db';
 import { createTestDatabase, type WholePicture, type OnePager, type Heute } from '@budget/db';
 import { Hono } from 'hono';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -178,4 +179,48 @@ it('never flags a position sold before the range; a held unpriced position stays
 it('validates ranges and refuses future months', async () => {
   for (const period of ['garbage', '2026-04..2026-04'])
     expect((await app.request(`/api/overview/whole-picture?period=${period}`)).status).toBe(400);
+});
+
+it('separates depot income, loan principal and account corrections on the exact balance window', async () => {
+  opened.sqlite.exec(`
+ UPDATE booking_split SET category_id='need' WHERE id='repayment-out';
+ INSERT INTO booking (id,account_id,date,amount_cents,payee_id) VALUES
+ ('yield','a','2026-02-01',500,NULL),('correct','cash','2026-02-02',-101,'payee-reconciliation'),
+ ('mixed','cash','2026-02-02',-450,NULL);
+ INSERT INTO booking_split (id,booking_id,amount_cents,category_id,income_type_id) VALUES
+ ('yield','yield',500,NULL,'income-capital'),('correct','correct',-101,NULL,NULL),
+ ('food','mixed',-400,'need',NULL),('unknown','mixed',-50,NULL,NULL);
+ `);
+  const { rows } = await read<AssetsDebtsBridge>(
+    'assets-debts-history/bridge?period=2026-01..2026-02',
+  );
+  expect(rows.saved.cents).toBe(29600);
+  expect(rows.saved.sources.find((s) => s.bookingId === 'mixed')?.cents).toBe(-400);
+  expect(rows.market.cents).toBe(-1000);
+  expect(rows.capital.cents).toBe(1500);
+  expect(rows.corrections.cents).toBe(-101);
+  expect(rows.corrections.sources[0]?.kind).toBe('reconciliation');
+  expect(rows.difference.cents).toBe(950);
+  expect(rows.loans.cents).toBe(9000);
+  expect(rows.delta.cents).toBe(30949);
+});
+
+it('keeps new depot balances and deposits out of market gains and retains their sources', async () => {
+  opened.sqlite.exec(`
+ INSERT INTO account (id,name,type,role,on_budget,opening_date,opening_balance_cents) VALUES
+ ('new','Depot C','brokerage','investment',0,'2026-01-02',1234);
+ INSERT INTO booking (id,account_id,date,amount_cents) VALUES ('plain','new','2026-01-03',222);
+ INSERT INTO booking_split (id,booking_id,amount_cents) VALUES ('plain','plain',222);
+ `);
+  const { rows } = await read<AssetsDebtsBridge>(
+    'assets-debts-history/bridge?period=2026-01..2026-02',
+  );
+  expect(rows.market.cents).toBe(-1000);
+  expect(rows.difference.sources).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ kind: 'opening', cents: 1234 }),
+      expect.objectContaining({ bookingId: 'plain', cents: 222 }),
+    ]),
+  );
+  expect(rows.difference.sources.some((s) => s.kind === 'transfer')).toBe(false);
 });

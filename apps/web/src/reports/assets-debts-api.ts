@@ -1,3 +1,4 @@
+import type { AssetsDebtsBridge } from '@budget/db';
 import type { AssetsDebtsHistory as AssetsDebtsHistoryData } from '@budget/db';
 import type { Period } from '@budget/domain';
 import { queryOptions } from '@tanstack/react-query';
@@ -13,4 +14,12 @@ export const assetsDebtsHistoryQuery = (period: Period) =>
     queryKey: [...WEALTH_KEY, 'assets-debts', period],
     retry: false,
     queryFn: () => request<AssetsDebtsHistory>('GET', `/api/assets-debts-history?period=${period}`),
+  });
+
+export const assetsDebtsBridgeQuery = (period: Period) =>
+  queryOptions({
+    queryKey: [...WEALTH_KEY, 'assets-debts-bridge', period],
+    retry: false,
+    queryFn: () =>
+      request<AssetsDebtsBridge | null>('GET', `/api/assets-debts-history/bridge?period=${period}`),
   });

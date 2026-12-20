@@ -396,3 +396,7 @@ Prüfen zeigt neben der Anzahl, wie alt die offenen Buchungen ohne Kategorie sin
 ## Reports: Normaler Monat (#1460)
 
 In „Einnahmen und Cashflow“ zeigt die Darstellung „Normaler Monat“, ob das laufende Gehalt die laufenden Ausgaben und ein Zwölftel der periodischen Kosten deckt und was von den Sonderzahlungen übrig bleibt. See [RP-26](user-stories/06-reports.md#rp-26--normaler-monat-1460).
+
+## Reports: Net worth change (#1471)
+
+[Warum hat sich mein Nettovermögen verändert?](user-stories/1471-net-worth-bridge.md)

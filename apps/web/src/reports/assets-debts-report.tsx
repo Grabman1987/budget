@@ -21,6 +21,7 @@ import { assetsDebtsVerdictFacts } from './verdict-facts';
 import './reports-future.css';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { WealthSourceAnalysis } from './wealth-source-analysis';
+import { WealthPeriodBridge } from './wealth-monthly-bridge';
 import { ReportTable } from './report-table';
 
 const PERIOD_OPTIONS = ZEITRAUM_VALUES.map((value) => ({ value, label: value }));
@@ -186,9 +187,49 @@ function Body({
   const { whole, fraction } = eurParts(debtOnly ? -end.debtsCents : end.netCents);
   const rising = change.deltaCents >= 0;
   const Arrow = rising ? ArrowUp : ArrowDown;
-  const rate = signedPercent(change.deltaRate);
+  const rate = change.startCents > 0 ? signedPercent(change.deltaRate) : null;
   const text = periodText(history.period, history.from);
   const anyEstimated = months.some((m) => m.incomplete);
+  const chart = (
+    <>
+      <AssetsDebtsChart
+        history={history}
+        selected={selected}
+        onSelect={onSelect}
+        debtOnly={debtOnly}
+      />
+      <ul className="rf-legend" aria-label="Legende">
+        {!debtOnly && (
+          <li>
+            <i className="rf-sq rf-sq-ink" aria-hidden="true" />
+            Vermögenswerte
+          </li>
+        )}
+        <li>
+          <i className="rf-sq rf-sq-pale" aria-hidden="true" />
+          {debtOnly ? 'Restschuld als Betrag' : 'Schulden, unter Null'}
+        </li>
+        <li>
+          <svg viewBox="0 0 26 8" aria-hidden="true">
+            <path className="l-actual" d="M0 4h26" />
+          </svg>
+          {debtOnly ? 'Restschuld' : 'Nettovermögen'}
+        </li>
+        {anyEstimated && (
+          <li>
+            <span aria-hidden="true">≈</span> Bewertung teilweise geschätzt
+          </li>
+        )}
+      </ul>
+      <p className="vnote">
+        Stand zum Monatsende, der laufende Monat bis heute. Ein Konto zählt als Vermögen, solange
+        sein Saldo positiv ist, und als Schuld, solange er negativ ist; Kredite, Kreditkarten im
+        Minus und überzogene Konten stehen daher unter den Schulden. Die Bewertung ist dieselbe wie
+        unter Vermögen › Nettovermögen. Tippe auf einen Monat im Diagramm oder in der Tabelle, um
+        die Konten dahinter zu sehen.
+      </p>
+    </>
+  );
   return (
     <>
       <section className="card rf-card rf-wide" aria-labelledby="ad-title">
@@ -232,48 +273,14 @@ function Body({
                 </span>
                 <strong data-testid="ad-change">{eur(change.deltaCents)}</strong>
                 <small data-testid="ad-change-rate">
-                  {rate ?? 'Prozent nicht berechenbar (Start bei 0)'}, seit {longDay(history.from)}
+                  {rate ?? 'Prozent nicht berechenbar (Anfangsvermögen nicht positiv)'}, seit{' '}
+                  {longDay(history.from)}
                 </small>
               </div>
             </>
           )}
         </div>
-        <AssetsDebtsChart
-          history={history}
-          selected={selected}
-          onSelect={onSelect}
-          debtOnly={debtOnly}
-        />
-        <ul className="rf-legend" aria-label="Legende">
-          {!debtOnly && (
-            <li>
-              <i className="rf-sq rf-sq-ink" aria-hidden="true" />
-              Vermögenswerte
-            </li>
-          )}
-          <li>
-            <i className="rf-sq rf-sq-pale" aria-hidden="true" />
-            {debtOnly ? 'Restschuld als Betrag' : 'Schulden, unter Null'}
-          </li>
-          <li>
-            <svg viewBox="0 0 26 8" aria-hidden="true">
-              <path className="l-actual" d="M0 4h26" />
-            </svg>
-            {debtOnly ? 'Restschuld' : 'Nettovermögen'}
-          </li>
-          {anyEstimated && (
-            <li>
-              <span aria-hidden="true">≈</span> Bewertung teilweise geschätzt
-            </li>
-          )}
-        </ul>
-        <p className="vnote">
-          Stand zum Monatsende, der laufende Monat bis heute. Ein Konto zählt als Vermögen, solange
-          sein Saldo positiv ist, und als Schuld, solange er negativ ist; Kredite, Kreditkarten im
-          Minus und überzogene Konten stehen daher unter den Schulden. Die Bewertung ist dieselbe
-          wie unter Vermögen › Nettovermögen. Tippe auf einen Monat im Diagramm oder in der Tabelle,
-          um die Konten dahinter zu sehen.
-        </p>
+        {debtOnly ? chart : <WealthPeriodBridge history={history}>{chart}</WealthPeriodBridge>}
       </section>
 
       {debtOnly && <DebtComparison history={history} />}

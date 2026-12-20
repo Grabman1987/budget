@@ -49,7 +49,10 @@ export function overviewData(db: Executor): OverviewData {
   return memoizedShared(db, 'overviewData', () => readOverviewData(db));
 }
 
-function readOverviewData(db: Executor): OverviewData {
+export function readOverviewData(
+  db: Executor,
+  excludeTransfersTo?: ReadonlySet<string>,
+): OverviewData {
   assertEurBudgetAccounts(db);
   const onBudget = new Map(
     db
@@ -131,7 +134,8 @@ function readOverviewData(db: Executor): OverviewData {
       transferId === null
         ? null
         : (legs.get(transferId)?.find((l) => l.bookingId !== r.bookingId)?.accountId ?? null);
-    if (partner !== null && onBudget.get(partner) === true) continue;
+    if (partner !== null && (onBudget.get(partner) === true || excludeTransfersTo?.has(partner)))
+      continue;
     const base = {
       bookingId: r.bookingId,
       date: r.date,

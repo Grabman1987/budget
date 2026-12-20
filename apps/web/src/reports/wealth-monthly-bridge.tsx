@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react';
+import { assetsDebtsBridgeQuery, type AssetsDebtsHistory } from './assets-debts-api';
+import { BridgeTable } from './wealth-bridge-table';
 import { useQuery } from '@tanstack/react-query';
 import type { Period } from '@budget/domain';
 import {
@@ -127,5 +130,54 @@ export function WealthMonthlyBridge({ period }: { period: Period }) {
         {query.data?.incomplete?.length ? '≈ Bewertungen teilweise geschätzt.' : ''}
       </p>
     </section>
+  );
+}
+
+/** The balance report includes partial months. Use its exact closing dates, not the
+ * complete-month series above. Keep the existing chart available on source errors. */
+export function WealthPeriodBridge({
+  history,
+  children,
+}: {
+  history: AssetsDebtsHistory;
+  children: ReactNode;
+}) {
+  const query = useQuery(assetsDebtsBridgeQuery(history.period));
+  const bridge = query.data;
+  if (query.isPending)
+    return (
+      <>
+        <LoadingNote what="Veränderung des Nettovermögens" />
+        {children}
+      </>
+    );
+  if (query.isError)
+    return (
+      <>
+        <ErrorNote
+          what="Veränderung des Nettovermögens"
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
+        {children}
+      </>
+    );
+  if (
+    !bridge ||
+    bridge.from !== history.from ||
+    bridge.to !== history.to ||
+    bridge.rows.start.cents !== history.change.startCents ||
+    bridge.rows.end.cents !== history.change.endCents
+  )
+    return (
+      <>
+        <EmptyNote>Keine übereinstimmenden Bewertungen für Anfang und Ende verfügbar.</EmptyNote>
+        {children}
+      </>
+    );
+  return (
+    <BridgeTable key={history.period} bridge={bridge}>
+      {children}
+    </BridgeTable>
   );
 }
