@@ -99,18 +99,30 @@ function payment(): ExpectedPayment {
   };
 }
 
-function show(initial = payment(), creating = false) {
+function show(initial = payment(), creating = false, openToday = false) {
   let current = initial;
   const writes: Array<{ method: string; path: string; body: unknown }> = [];
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   clients.push(client);
+  const open = {
+    occurrenceId: 'synthetic-open',
+    status: 'expected',
+    source: 'stored',
+    dueDate: '2026-09-17',
+    expectedAmountCents: -1234,
+    currency: 'EUR',
+    booking: null,
+    actualComparableCents: null,
+    deviationCents: null,
+    unavailableReason: 'missing_booking',
+  } as const;
   const detail = {
     paymentId: initial.id,
     asOf: '2026-09-17',
-    history: [],
-    future: [],
+    history: openToday ? [open] : [],
+    future: openToday ? [{ ...open, occurrenceId: 'synthetic-next', dueDate: '2026-10-17' }] : [],
     sparseHistory: true,
     hasEarlierRecorded: false,
     hasFurtherFuture: false,
@@ -308,4 +320,19 @@ it('a rename after background refresh cannot accidentally rewrite the old source
   await waitFor(() =>
     expect(screen.queryByRole('dialog', { name: 'Zahlung bearbeiten' })).toBeNull(),
   );
+});
+
+it('prefills the required interval start and resets the interval when leaving monthly', () => {
+  show({ ...payment(), startDate: null, dueDay: 17, nextDueDate: '2026-09-17' }, false, true);
+  fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Zahlung bearbeiten' }));
+  fireEvent.change(dialog.getByLabelText('Alle … Monate'), { target: { value: '2' } });
+  const start = dialog.getByLabelText('Start (Pflichtfeld)') as HTMLInputElement;
+  expect(start.required).toBe(true);
+  expect(start.value).toBe('17.09.2026');
+  const rhythm = dialog.getByLabelText('Rhythmus');
+  fireEvent.change(rhythm, { target: { value: 'weekly' } });
+  fireEvent.change(rhythm, { target: { value: 'monthly' } });
+  expect((dialog.getByLabelText('Alle … Monate') as HTMLInputElement).value).toBe('1');
+  expect((dialog.getByLabelText('Start') as HTMLInputElement).required).toBe(false);
 });

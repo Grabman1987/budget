@@ -232,7 +232,7 @@ function replanPayment(
     const row = existing.get(occ.dueDate);
     if (!row) {
       // A new phase cannot backfill history or claim the chosen day of a moved row.
-      if ((lifecycle?.intervalChanged && occ.dueDate < today) || occupied.has(occ.dueDate))
+      if (lifecycle?.intervalChanged && (occ.dueDate < today || occupied.has(occ.dueDate)))
         continue;
       insertTracked(
         tx,
@@ -463,11 +463,19 @@ function checkTransferTarget(tx: Executor, payment: Payment): void {
   if (payment.contactId !== null) throw new ConflictError('Eine Umbuchung hat keinen Kontakt.');
 }
 
-function validateMonthInterval(rhythm: string, n: number | null | undefined) {
+export class MissingIntervalStartError extends Error {}
+
+function validateMonthInterval(
+  rhythm: string,
+  n: number | null | undefined,
+  startDate: string | null | undefined,
+) {
   if (n != null && (rhythm !== 'monthly' || !Number.isInteger(n) || n < 2 || n > 11))
     throw new RangeError(
       'Ein Intervall von 2 bis 11 Monaten ist nur bei monatlichen Zahlungen möglich.',
     );
+  if (n != null && !startDate)
+    throw new MissingIntervalStartError('Bitte für das Monatsintervall ein Startdatum wählen.');
 }
 
 /** Create a payment with its first version and plan its occurrences. */
@@ -480,7 +488,7 @@ export function createExpectedPayment(
 ): { payment: Payment; version: Version; groupId: string } {
   const grouped = withGroup(ctx);
   return runInTransaction(db, (tx) => {
-    validateMonthInterval(input.rhythm ?? 'monthly', input.intervalMonths);
+    validateMonthInterval(input.rhythm ?? 'monthly', input.intervalMonths, input.startDate);
     const payment = createEntity(
       tx,
       expectedPayment,
@@ -510,9 +518,12 @@ export function updateExpectedPayment(
   const grouped = withGroup(ctx);
   return runInTransaction(db, (tx) => {
     const before = livePayment(tx, id);
+    if (before.rhythm === 'monthly' && patch.rhythm && patch.rhythm !== 'monthly')
+      patch = { ...patch, intervalMonths: null };
     validateMonthInterval(
       patch.rhythm ?? before.rhythm,
       patch.intervalMonths === undefined ? before.intervalMonths : patch.intervalMonths,
+      patch.startDate === undefined ? before.startDate : patch.startDate,
     );
     const changedEnd = patch.endDate !== undefined && patch.endDate !== before.endDate;
     if (

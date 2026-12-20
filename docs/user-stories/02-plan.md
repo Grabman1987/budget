@@ -316,3 +316,5 @@ Bereich: Plan (`/plan/monat`, `/plan/jahr`, `/plan/erwartet`, `/plan/sparziele`,
 ### Planned payments every n months (#1477)
 
 As a planner, I want to enter a debit every two to eleven months once, so that the calendar shows the actual due dates and the plan shows its rounded monthly share. I can change the interval without moving linked payments or rewriting past occurrences.
+
+When I change a monthly payment to every few months, I choose a required start date so that past payments do not determine the new cycle. The form suggests the next open due date. Changing to another rhythm clears the month interval.

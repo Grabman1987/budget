@@ -10,6 +10,7 @@ import {
   addMonths,
   averageCents,
   roundDivCents,
+  mulDivRound,
   BOOK_RULE_CODES,
   freedomProgressBp,
   freedomTargetCents,
@@ -973,7 +974,7 @@ export function forecastInputs(
           .reduce((sum, o) => sum + o.cents, 0);
       }
       twelfths -= payment.intervalMonths
-        ? monthlyEquivalent('monthly', cents, null, payment.intervalMonths) * cycle * 12
+        ? mulDivRound(cents * cycle, 12, payment.intervalMonths)
         : cents * cycle * (12 / every);
     }
     return roundDivCents(twelfths, 12);

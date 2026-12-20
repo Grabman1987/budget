@@ -7,6 +7,7 @@ import {
   draftFromPayment,
   emptyDraft,
   matchingDatePreset,
+  nextMonthlyDue,
   percentText,
   readDraft,
 } from './payment-draft';
@@ -205,6 +206,9 @@ describe('date presets', () => {
 
 it('reads, validates and clears the monthly interval', () => {
   expect(readDraft(base, true).fields?.intervalMonths).toBeNull();
+  expect(readDraft({ ...base, intervalMonths: '2' }, true).errors.startDate).toBeTruthy();
+  expect(nextMonthlyDue({ ...base, validFrom: '2027-13-40' }, '2026-09-26')).toBe('');
+  expect(nextMonthlyDue(base, '2026-09-26')).toBe('2026-10-25');
   const draft = { ...base, intervalMonths: '2', startDate: '2026-09-25' };
   expect(readDraft(draft, true).fields?.intervalMonths).toBe(2);
   expect(readDraft({ ...draft, rhythm: 'weekly' }, true).fields?.intervalMonths).toBeNull();

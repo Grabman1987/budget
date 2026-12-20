@@ -15,6 +15,7 @@ import {
   EntityNotFoundError,
   StaleError,
   MissingFxRateError,
+  MissingIntervalStartError,
   ReconciledLockedError,
 } from '@budget/db';
 import {
@@ -210,6 +211,8 @@ export function errorAnswer(
   }
   if (error instanceof CategoryRuleError)
     return answer({ error: 'category_rule', message: error.message }, 422);
+  if (error instanceof MissingIntervalStartError)
+    return answer({ error: 'invalid', message: error.message }, 422);
   if (error instanceof RangeError) return answer({ error: 'invalid', message: error.message }, 400);
   if (isSqliteConstraint(error)) {
     return answer(
