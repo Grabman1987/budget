@@ -47,12 +47,18 @@ type Match = {
   memo: string | null;
   amountCents: number;
 };
+/** An own pending invoice the bank row can settle; the difference is booked as a refund line. */
+type InvoiceMatch = Match & { payeeName: string | null; refundCents: number };
 const NO_MATCHES: Match[] = [];
+const NO_INVOICES: InvoiceMatch[] = [];
+export const invoiceSettlementLabel = (match: InvoiceMatch) =>
+  `Rechnung begleichen: ${match.payeeName || match.memo || 'Buchung'} · ${shortDay(match.date)} · ${eur(match.amountCents, { sign: true })}` +
+  (match.refundCents ? ` · Erstattung ${eur(match.refundCents)}` : '');
 /** Counterpart choices of an already booked bank line; shared by the row's menu check. */
 export const bankBookingMatchesQuery = (bookingId: string) => ({
   queryKey: [...LEDGER_KEY, 'bank-booking-matches', bookingId],
   queryFn: () =>
-    request<{ merge: Match[]; transfers: Match[] }>(
+    request<{ merge: Match[]; transfers: Match[]; invoices?: InvoiceMatch[] }>(
       'GET',
       '/api/bank-sync/bookings/' + encodeURIComponent(bookingId) + '/matches',
     ),
@@ -790,11 +796,14 @@ export function BankBookingMerge({
 }) {
   useAmountPrivacy();
   const matches = useQuery(bankBookingMatchesQuery(bookingId));
-  const [chosen, setChosen] = useState<Partial<Record<'merge' | 'transfer', string>>>({});
+  const [chosen, setChosen] = useState<Partial<Record<'merge' | 'transfer' | 'invoice', string>>>(
+    {},
+  );
   const [busy, setBusy] = useState(false);
   const write = useBudgetWrite();
   const rows = matches.data?.merge ?? NO_MATCHES;
   const transfers = matches.data?.transfers ?? NO_MATCHES;
+  const invoices = matches.data?.invoices ?? NO_INVOICES;
   const selected = chosen.merge ?? rows[0]?.id;
   useEffect(() => {
     const row = rows.find((r) => r.id === selected);
@@ -808,9 +817,10 @@ export function BankBookingMerge({
         : undefined,
     );
   }, [onPrepared, selected, matches.isError, matches.isFetching, rows]);
-  return (['merge', 'transfer'] as const).map((action) => {
+  return (['merge', 'transfer', 'invoice'] as const).map((action) => {
     const transfer = action === 'transfer';
-    const options = transfer ? transfers : rows;
+    const invoice = action === 'invoice';
+    const options: (Match | InvoiceMatch)[] = transfer ? transfers : invoice ? invoices : rows;
     if (!options.length) return null;
     const target = chosen[action] ?? options[0]!.id;
     const available = options.some((row) => row.id === target);
@@ -820,7 +830,9 @@ export function BankBookingMerge({
           label={
             transfer
               ? 'Vorgeschlagene Gegenbuchung'
-              : 'Passende eigene Buchung (geringster Datumsabstand zuerst)'
+              : invoice
+                ? 'Offene Rechnung (vorgemerkt, höherer Betrag)'
+                : 'Passende eigene Buchung (geringster Datumsabstand zuerst)'
           }
         >
           {({ id: fieldId }) => (
@@ -837,8 +849,14 @@ export function BankBookingMerge({
               )}
               {options.map((row) => (
                 <option key={row.id} value={row.id}>
-                  {shortDay(row.date)} · {row.accountName} · {row.memo || 'Buchung'} ·{' '}
-                  {eur(row.amountCents, { sign: true })}
+                  {'refundCents' in row ? (
+                    invoiceSettlementLabel(row).replace('Rechnung begleichen: ', '')
+                  ) : (
+                    <>
+                      {shortDay(row.date)} · {row.accountName} · {row.memo || 'Buchung'} ·{' '}
+                      {eur(row.amountCents, { sign: true })}
+                    </>
+                  )}
                 </option>
               ))}
             </Select>
@@ -847,7 +865,9 @@ export function BankBookingMerge({
         <p className="kmeta">
           {transfer
             ? 'Anderes Konto, gleicher Gegenbetrag in derselben Währung, höchstens fünf Tage Abstand. Beim Verbinden werden Kategorie, Empfänger und Projekt der Umbuchungsseiten entfernt. Die Buchungstage bleiben erhalten.'
-            : 'Deine Buchung bleibt mit Kategorie, Anteilen und Notiz erhalten und übernimmt Datum und Bankreferenz. Die doppelte Bankbuchung entfällt.'}
+            : invoice
+              ? 'Die Bank hat weniger abgebucht als die Rechnung. Die Differenz wird in der Rechnung als Erstattung gebucht; sie übernimmt Datum und Bankreferenz. Die doppelte Bankbuchung entfällt.'
+              : 'Deine Buchung bleibt mit Kategorie, Anteilen und Notiz erhalten und übernimmt Datum und Bankreferenz. Die doppelte Bankbuchung entfällt.'}
         </p>
         {transfer && options.length > 1 && (
           <p className="kmeta">
@@ -863,17 +883,26 @@ export function BankBookingMerge({
               () =>
                 request<{ groupId: string }>(
                   'POST',
-                  '/api/bank-sync/bookings/' + encodeURIComponent(bookingId) + '/' + action,
+                  '/api/bank-sync/bookings/' +
+                    encodeURIComponent(bookingId) +
+                    '/' +
+                    (invoice ? 'merge' : action),
                   { bookingId: target },
                 ),
               () =>
                 transfer
                   ? 'Als Umbuchung verbunden; Kategorien entfernt.'
-                  : 'Bankbuchung mit eigener Buchung zusammengeführt.',
+                  : invoice
+                    ? 'Rechnung beglichen.'
+                    : 'Bankbuchung mit eigener Buchung zusammengeführt.',
             ).finally(() => setBusy(false));
           }}
         >
-          {transfer ? 'Als Umbuchung verbinden' : 'Mit eigener Buchung zusammenführen'}
+          {transfer
+            ? 'Als Umbuchung verbinden'
+            : invoice
+              ? 'Rechnung begleichen'
+              : 'Mit eigener Buchung zusammenführen'}
         </Button>
       </div>
     );

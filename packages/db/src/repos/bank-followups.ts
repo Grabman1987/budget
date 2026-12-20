@@ -17,6 +17,7 @@ import {
   bookingReceipt,
   bookingSplit,
   inboxItem,
+  payee,
   transfer,
   expectedOccurrence,
 } from '../schema';
@@ -186,6 +187,59 @@ function mergeTargets(db: Executor, row: MatchBooking) {
       })
       .map((b) => ({ ...b, accountName: openAccount(db, b.accountId).name })),
   );
+}
+
+/** How long an invoice entered ahead of its debit stays a settlement target. */
+const OPEN_INVOICE_DAYS = 90;
+
+/**
+ * Invoices on account (F8): the owner entered the purchase as a pending booking; the bank debits
+ * it later, often less what was refunded meanwhile. Targets are own pending expenses of the same
+ * account that are larger than the bank row, or equal but older than the duplicate window. The
+ * difference becomes a refund line of the invoice. Never automatic: the owner picks.
+ */
+function invoiceTargets(db: Executor, row: MatchBooking) {
+  if (row.amountCents >= 0) return [];
+  return db
+    .select()
+    .from(booking)
+    .where(
+      and(
+        isNull(booking.deletedAt),
+        eq(booking.accountId, row.accountId),
+        eq(booking.currency, row.currency),
+        eq(booking.source, 'manual'),
+        eq(booking.status, 'pending'),
+        isNull(booking.importKey),
+        isNull(booking.transferId),
+        lte(booking.amountCents, row.amountCents),
+        gte(booking.date, addDays(row.date, -OPEN_INVOICE_DAYS)),
+        lte(booking.date, addDays(row.date, 5)),
+      ),
+    )
+    .all()
+    .filter((b) => {
+      // The same amount inside the duplicate window is an ordinary merge, not an invoice.
+      if (b.amountCents === row.amountCents && withinBankWindow(row.date, b.date)) return false;
+      try {
+        return mergeable(db, b.id).splits.every((s) => !s.transferId && !s.contactId);
+      } catch {
+        return false;
+      }
+    })
+    .sort(
+      (a, b) =>
+        Math.abs(Date.parse(a.date) - Date.parse(row.date)) -
+          Math.abs(Date.parse(b.date) - Date.parse(row.date)) || a.id.localeCompare(b.id),
+    )
+    .map((b) => ({
+      ...b,
+      accountName: openAccount(db, b.accountId).name,
+      payeeName: b.payeeId
+        ? (db.select().from(payee).where(eq(payee.id, b.payeeId)).get()?.name ?? null)
+        : null,
+      refundCents: row.amountCents - b.amountCents,
+    }));
 }
 
 /** A classified inflow may be a refund; keep it out of booked funding suggestions. */
@@ -417,7 +471,7 @@ export function bankBookingMatches(db: Executor, id: string) {
   const row = mergeableBankBooking(db, id);
   const transfers =
     isFundingLeg(db, row) && !bookingReviewedOn(db, id) ? transferTargets(db, row, true) : [];
-  return { merge: mergeTargets(db, row), transfers };
+  return { merge: mergeTargets(db, row), transfers, invoices: invoiceTargets(db, row) };
 }
 
 /** Revalidate the suggestion before the existing grouped transfer write. */
@@ -445,20 +499,54 @@ export function mergeBankBooking(
   return runInTransaction(db, (tx) => {
     const bank = mergeableBankBooking(tx, bankBookingId);
     const target = mergeable(tx, bookingId);
+    const invoice = invoiceTargets(tx, bank).find((b) => b.id === bookingId);
     if (
       target.id === bank.id ||
-      !bankMatches(bank, [target]).length ||
-      !relatedTransferBookings(tx, bookingId).every(
-        (id) => id === bookingId || withinBankWindow(bank.date, getBooking(tx, id)!.date),
-      )
+      (!invoice &&
+        (!bankMatches(bank, [target]).length ||
+          !relatedTransferBookings(tx, bookingId).every(
+            (id) => id === bookingId || withinBankWindow(bank.date, getBooking(tx, id)!.date),
+          )))
     )
       throw new ConflictError('Die Buchung passt nicht mehr zu diesem Bankumsatz.');
     const grouped = withGroup(ctx);
+    if (invoice?.refundCents) {
+      // The refund reduces the line that carries most of the invoice; the owner can move it.
+      const largest = target.splits.reduce((a, b) => (b.amountCents < a.amountCents ? b : a));
+      updateBooking(
+        tx,
+        target.id,
+        {
+          amountCents: bank.amountCents,
+          splits: [
+            ...target.splits.map((s) => ({
+              amountCents: s.amountCents,
+              categoryId: s.categoryId,
+              memo: s.memo,
+              purposeCategoryId: s.purposeCategoryId,
+              incomeTypeId: s.incomeTypeId,
+            })),
+            {
+              amountCents: invoice.refundCents,
+              categoryId: largest.categoryId,
+              memo: 'Erstattung',
+            },
+          ],
+        },
+        grouped,
+      );
+    }
     const importKey = bank.importKey!;
     // The key is unique per account even for deleted rows: release it before the manual row takes it.
     updateTracked(tx, booking, [bank.id], { importKey: null }, grouped);
     deleteBooking(tx, bank.id, grouped);
-    adoptBankReference(tx, target, bank.date, importKey, grouped);
+    adoptBankReference(
+      tx,
+      invoice ? getBooking(tx, target.id)! : target,
+      bank.date,
+      importKey,
+      grouped,
+    );
     const candidate = tx
       .select()
       .from(bankSyncCandidate)

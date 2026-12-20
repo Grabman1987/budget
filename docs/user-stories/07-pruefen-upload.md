@@ -382,4 +382,15 @@ using the [acceptance procedure](../acceptance-tolerances.md#5-document-recognit
   3. Der gelernte Vorschlag („wie zuletzt bei …“) auf einer in Prüfen bestätigten Buchung zeigt zuerst „Diese Buchung wurde am … in Prüfen bestätigt.“ mit „Bearbeitung freigeben“. Ein gelernter Vorschlag ersetzt nie eine vorhandene Kategorie durch „keine“, und eine nicht auflösbare Kategorie erscheint nie als „Ohne Kategorie“.
 - **Status:** geplant (PR offen, Durchsicht ausstehend) — **Verweis:** #1408
 
-- **Ergänzung Bankimport mit Empfänger (#1465):** in Umsetzung. Eine neue Bankbuchung kommt mit dem Empfänger an, den die App für den Banktext kennt, und mit der Kategorie, wenn genau eine Regel passt. Sie bleibt ungeprüft; Umbuchungen zwischen eigenen Konten bleiben ein Vorschlag.
+- **Ergänzung Bankimport mit Empfänger (#1465):** live (Nutzerabnahme offen). Eine neue Bankbuchung kommt mit dem Empfänger an, den die App für den Banktext kennt, und mit der Kategorie, wenn genau eine Regel passt. Sie bleibt ungeprüft; Umbuchungen zwischen eigenen Konten bleiben ein Vorschlag.
+
+### I-13 – Rechnung mit kleinerer Abbuchung begleichen (#1467)
+- **Story:** Als Nutzer möchte ich einen Kauf auf Rechnung sofort als vorgemerkte Buchung eintragen und die spätere, um Erstattungen kleinere Abbuchung der Bank damit begleichen, damit der Kauf nicht doppelt zählt und die Erstattung in der Kategorie ankommt.
+- **Ablauf:**
+  1. Die Rechnung ist eine eigene vorgemerkte Ausgabe auf dem Konto (mit Kategorien, auch aufgeteilt). Bekannte Erstattungen können vorab als Zeile mit negativem Betrag in der Buchung stehen.
+  2. Kommt die Abbuchung der Bank, steht sie als ungeprüfte Bankbuchung unter Prüfen. Im Vorschlagsfeld und im Dialog „Buchung prüfen“ erscheint „Rechnung begleichen: … · Erstattung …“ für jede vorgemerkte eigene Ausgabe desselben Kontos aus den letzten 90 Tagen, die höher ist als die Abbuchung (oder gleich hoch, aber älter als fünf Tage).
+  3. „Rechnung begleichen“ bucht die Differenz als Zeile „Erstattung“ in der Kategorie der größten Zeile der Rechnung, die Rechnung übernimmt Betrag, Datum und Bankreferenz und ist bestätigt; die doppelte Bankbuchung entfällt.
+- **Abnahmekriterien:** Der Vorschlag ist nie vorausgewählt und nie Teil von „Alle bestätigen“. Der Kontostand enthält den Bankbetrag genau einmal. Ein Rückgängig stellt Rechnung und Bankbuchung wieder her. Kein Vorschlag bei höherer Abbuchung, bei Einnahmen, bei bestätigten Buchungen, Umbuchungen und Buchungen mit Kontaktanteil.
+- **Status:** live (Nutzerabnahme offen) — **Verweis:** #1467
+
+- **Ergänzung Umbuchung beim Bankimport (#1467):** live (Nutzerabnahme offen). Nennt der Banktext die vollständige IBAN genau eines anderen eigenen Kontos, kommt die Bankbuchung als Umbuchung an (ungeprüft, ein Rückgängig). Das gilt nur für neutrale Umbuchungen (beide Konten im Budget oder beide außerhalb) und nur, wenn am anderen Konto keine unverbundene Gegenbuchung an einem anderen Tag liegt; die spätere Bankzeile des anderen Kontos verbindet sich mit der Gegenbuchung. Eine nur teilweise bekannte IBAN oder ein Kontoname bleibt ein Vorschlag.

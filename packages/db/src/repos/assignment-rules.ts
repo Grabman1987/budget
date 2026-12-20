@@ -30,7 +30,9 @@ import {
   DEFAULT_PAYEE_CLEANUP,
   matchesAssignment,
   matchPayeeAlias,
+  ownAccountByFullIban,
   ownAccountTransferTarget,
+  BANK_MATCH_DAYS,
   type OwnAccountRef,
   PAYEE_ALIAS_ALL_SOURCES,
   payeeCleanupSchema,
@@ -879,6 +881,89 @@ export function prefillImportedBooking(db: Executor, id: string, ctx: AuditConte
     });
   } catch {
     // The savepoint is rolled back; the booking stays as imported and is assigned under Prüfen.
+    return false;
+  }
+}
+
+/**
+ * F6: a freshly imported bank booking whose text carries the complete IBAN of exactly one other own
+ * account becomes that transfer at import. Only a neutral transfer (both accounts on budget or both
+ * off) and only while the other account holds no unlinked opposite booking on another day: that
+ * pair needs the owner's review, which may join differently dated legs. The booking stays
+ * unchecked, so the transfer is visible under Prüfen and undone in one step. Never throws.
+ */
+export function linkImportedOwnTransfer(db: Executor, id: string, ctx: AuditContext): boolean {
+  try {
+    return runInTransaction(db, (tx) => {
+      const row = uncheckedInboxBooking(tx, id);
+      if (row.source !== 'bank' || row.payeeId || row.splits.some((s) => s.categoryId))
+        return false;
+      const targetId = ownAccountByFullIban(
+        bankAssignmentText(row.bankRawPayee, row.bankRawText ?? row.memo ?? ''),
+        row.accountId,
+        ownAccountRefs(tx, row.currency),
+      );
+      if (!targetId) return false;
+      const { suggestions } = readBookingAssignments(tx, id);
+      // A card bill or a stored rule that names another account wins; the owner decides.
+      if (suggestions.some((s) => !s.unavailable && s.actions.transferAccountId !== targetId))
+        return false;
+      const accounts = tx
+        .select()
+        .from(account)
+        .where(inArray(account.id, [row.accountId, targetId]))
+        .all();
+      if (accounts.length !== 2 || accounts[0]!.onBudget !== accounts[1]!.onBudget) return false;
+      const from = addDays(row.date, -BANK_MATCH_DAYS);
+      const to = addDays(row.date, BANK_MATCH_DAYS);
+      const otherDay = (date: string) => date !== row.date;
+      // Only the pristine bank leg of the same day is paired by the transfer write; every other
+      // unlinked opposite booking (another day, entered by hand, already categorised) would get a
+      // second leg beside it.
+      const strayBooking = tx
+        .select()
+        .from(booking)
+        .where(
+          and(
+            eq(booking.accountId, targetId),
+            eq(booking.amountCents, -row.amountCents),
+            eq(booking.currency, row.currency),
+            isNull(booking.transferId),
+            isNull(booking.deletedAt),
+            gte(booking.date, from),
+            lte(booking.date, to),
+          ),
+        )
+        .all()
+        .some(
+          (b) =>
+            otherDay(b.date) ||
+            b.source !== 'bank' ||
+            getBooking(tx, b.id)!.splits.some(
+              (s) => s.categoryId || s.incomeTypeId || s.contactId || s.transferId,
+            ),
+        );
+      const strayLine = tx
+        .select({ date: bankSyncCandidate.date })
+        .from(bankSyncCandidate)
+        .innerJoin(inboxItem, eq(inboxItem.id, bankSyncCandidate.id))
+        .where(
+          and(
+            eq(bankSyncCandidate.accountId, targetId),
+            eq(bankSyncCandidate.amountCents, -row.amountCents),
+            isNull(inboxItem.resolvedAt),
+            gte(bankSyncCandidate.date, from),
+            lte(bankSyncCandidate.date, to),
+          ),
+        )
+        .all()
+        .some((c) => otherDay(c.date));
+      if (strayBooking || strayLine) return false;
+      markBankBookingTransfer(tx, id, targetId, null, withGroup(ctx));
+      return true;
+    });
+  } catch {
+    // The savepoint is rolled back; the transfer stays a proposal under Prüfen.
     return false;
   }
 }

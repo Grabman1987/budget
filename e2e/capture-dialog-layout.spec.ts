@@ -320,10 +320,7 @@ for (const scenario of ['category', 'outlay', 'percent', 'amount', 'several'] as
         await expect(amount).toBeFocused();
       }
       await amount.press('Tab');
-      if (!mobileRedesign && (await redesignLoaded(page))) {
-        await expect(dialog.locator('.bk-status')).toBeFocused();
-        await page.keyboard.press('Tab');
-      }
+      // F14: on the desktop the status button is no stop of the forward entry path.
       const payeeField = dialog.getByLabel('Empfänger', { exact: true });
       await expect(payeeField).toBeFocused();
       await payeeField.press('Tab');

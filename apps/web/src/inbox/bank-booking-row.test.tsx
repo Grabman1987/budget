@@ -149,6 +149,33 @@ it('prefills a unique merge without adding any action controls', async () => {
   expect(confirm().closest('td')?.querySelectorAll('button')).toHaveLength(1);
 });
 
+it('offers an open invoice as a choice without preselecting it (#1467)', async () => {
+  matchBody = {
+    merge: [],
+    transfers: [],
+    invoices: [
+      {
+        id: 'inv1',
+        date: '2026-09-20',
+        accountName: 'Konto Beispiel',
+        memo: null,
+        payeeName: 'Versand Beispiel',
+        amountCents: -5000,
+        refundCents: 3500,
+      },
+    ],
+    suggestions: [],
+  };
+  renderRow(base);
+  // The learned category stays the proposal; the invoice is only one more option.
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Haushalt' })).toBeTruthy());
+  expect(screen.queryByRole('button', { name: /Rechnung begleichen/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Haushalt' }));
+  expect(
+    await screen.findByText(/Rechnung begleichen: Versand Beispiel · .* · Erstattung 35,00/),
+  ).toBeTruthy();
+});
+
 it('proposes a card bill as a transfer to the card and applies it through the guarded apply route (#1319)', async () => {
   const calls: { url: string; method: string; body: unknown }[] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {

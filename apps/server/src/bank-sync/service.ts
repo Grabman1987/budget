@@ -14,6 +14,7 @@ import {
   bookingIncomeDefault,
   importBooking,
   prefillImportedBooking,
+  linkImportedOwnTransfer,
   linkBankReference,
   matchOccurrences,
   unlinkedBankTargets,
@@ -271,7 +272,9 @@ export class BankSync {
         );
         if (result.created) {
           created++;
-          prefillImportedBooking(tx, result.id, ctx);
+          // An own account named by its full IBAN is a transfer; otherwise payee and category.
+          if (!linkImportedOwnTransfer(tx, result.id, ctx))
+            prefillImportedBooking(tx, result.id, ctx);
         }
         // The unchecked booking is itself the open task (inbox booking row with confirm / merge).
         resolve(row.id, 'Als ungeprüfte Buchung angelegt, bitte prüfen: ' + result.id);

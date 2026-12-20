@@ -473,4 +473,87 @@ describe('merging an already posted (unchecked) bank booking into a manual booki
     expect(getBooking(opened.db, own)!.source).toBe('manual');
     expect(bankBookingMatches(opened.db, other.bookingId).merge).toEqual([]);
   });
+
+  /** F8: an invoice entered ahead of its debit; the bank pays less what was refunded meanwhile. */
+  describe('settling an open invoice with a smaller bank debit', () => {
+    const invoice = (date = '2026-09-04') =>
+      createBooking(
+        opened.db,
+        {
+          accountId: 'giro',
+          date,
+          amountCents: -53401,
+          memo: 'Rechnung',
+          status: 'pending',
+          splits: [
+            { amountCents: -40000, categoryId: 'essen', memo: 'Hauptteil' },
+            { amountCents: -13401, categoryId: 'reise' },
+          ],
+        },
+        ctx,
+      );
+    it('books the difference as a refund line, removes the bank copy and undoes in one step', () => {
+      const own = invoice();
+      const bank = posted(-35321);
+      const offer = bankBookingMatches(opened.db, bank.bookingId);
+      expect(offer.merge).toEqual([]);
+      expect(offer.invoices.map((b) => [b.id, b.refundCents])).toEqual([[own, 18080]]);
+      const result = mergeBankBooking(opened.db, bank.bookingId, own, ctx);
+      const settled = getBooking(opened.db, own)!;
+      expect(settled).toMatchObject({
+        date: today,
+        amountCents: -35321,
+        source: 'bank',
+        status: 'confirmed',
+        memo: 'Rechnung',
+        importKey: 'bank-sync:' + bank.key,
+      });
+      expect(settled.splits.map((s) => [s.amountCents, s.categoryId, s.memo]).sort()).toEqual(
+        [
+          [-40000, 'essen', 'Hauptteil'],
+          [-13401, 'reise', null],
+          [18080, 'essen', 'Erstattung'],
+        ].sort(),
+      );
+      expect(getBooking(opened.db, bank.bookingId)).toBeUndefined();
+      // The account carries the bank's amount once.
+      expect(bookedBalance(opened.db, 'giro', today)).toBe(100000 - 35321);
+      undo(opened.db, { groupId: result.groupId }, ctx);
+      expect(getBooking(opened.db, own)).toMatchObject({
+        date: '2026-09-04',
+        amountCents: -53401,
+        source: 'manual',
+        status: 'pending',
+        importKey: null,
+      });
+      expect(getBooking(opened.db, own)!.splits).toHaveLength(2);
+      expect(getBooking(opened.db, bank.bookingId)).toMatchObject({ amountCents: -35321 });
+    });
+    it('settles an equal amount outside the duplicate window without a refund line', () => {
+      const own = invoice('2026-08-20');
+      const bank = posted(-53401);
+      expect(
+        bankBookingMatches(opened.db, bank.bookingId).invoices.map((b) => b.refundCents),
+      ).toEqual([0]);
+      mergeBankBooking(opened.db, bank.bookingId, own, ctx);
+      expect(getBooking(opened.db, own)!.splits).toHaveLength(2);
+      expect(getBooking(opened.db, own)).toMatchObject({ amountCents: -53401, date: today });
+    });
+    it('offers no invoice for a larger debit, an income, an old or a confirmed booking', () => {
+      const own = invoice();
+      expect(bankBookingMatches(opened.db, posted(-60000).bookingId).invoices).toEqual([]);
+      expect(bankBookingMatches(opened.db, posted(35321).bookingId).invoices).toEqual([]);
+      opened.db.update(booking).set({ date: '2026-06-01' }).where(eq(booking.id, own)).run();
+      const bank = posted(-35321);
+      expect(bankBookingMatches(opened.db, bank.bookingId).invoices).toEqual([]);
+      expect(() => mergeBankBooking(opened.db, bank.bookingId, own, ctx)).toThrow();
+      opened.db
+        .update(booking)
+        .set({ date: '2026-09-04', status: 'confirmed' })
+        .where(eq(booking.id, own))
+        .run();
+      expect(bankBookingMatches(opened.db, bank.bookingId).invoices).toEqual([]);
+      expect(getBooking(opened.db, own)).toMatchObject({ amountCents: -53401, source: 'manual' });
+    });
+  });
 });
