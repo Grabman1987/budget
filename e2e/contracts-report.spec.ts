@@ -14,6 +14,18 @@ test('lists the contracts of the expected payments with R10 quote, price history
   });
   await expect(page.getByTestId('co-bound')).toHaveText(/\d.*,\d\d €$/);
 
+  const comparison = page.getByRole('table', { name: 'Monatsbeträge nach absoluter Abweichung' });
+  const actual = comparison.getByRole('button', { name: /Strom · Ø bezahlt/ });
+  await actual.press('Enter');
+  const dialog = page.getByRole('dialog', { name: /Strom · Ø bezahlt/ });
+  await expect(dialog).toContainText('Monatsschnitt');
+  await expect(dialog.getByRole('link').first()).toHaveAttribute('href', /buchung=/);
+  await page.keyboard.press('Escape');
+  await expect(actual).toBeFocused();
+  await expect(
+    page.getByRole('heading', { name: 'Regelmäßig bezahlt, aber nicht erfasst' }),
+  ).toBeVisible();
+
   // The status names the shared rule R10 and its target in words.
   await expect(page.getByText(/Fixkostenquote .* · Ziel ≤ 55 % \(R10\)/)).toBeVisible();
 
