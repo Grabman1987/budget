@@ -342,7 +342,7 @@ for (const theme of ['light', 'dark']) {
         await info.attach(geometryName, { path: geometryPath, contentType: 'application/json' });
       }
       // The balance view also carries the two-view change table (#1471).
-      await inspect(page, info, `wealth-${name}-${theme}`, 2600);
+      await inspect(page, info, `wealth-${name}-${theme}`, 2800);
       await privacy(page);
       if (figure) {
         await expect(page.getByTestId(figure)).toContainText('•••');

@@ -95,7 +95,7 @@ export function BridgeTable({
         Vom Stand am {longDay(bridge.from)} bis {longDay(bridge.to)}.
       </p>
       <ReportTable
-        className="rf-table"
+        className="rf-table rf-table-whole"
         caption="Veränderung des Nettovermögens in zwei Sichten"
         regionLabel="Veränderung des Nettovermögens"
       >
