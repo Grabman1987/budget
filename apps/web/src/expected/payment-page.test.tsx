@@ -43,6 +43,7 @@ it('returns to the originating Expected view and kind after deletion', () => {
     dateWindowDays: 3,
     rhythm: 'monthly',
     intervalWeeks: null,
+    intervalMonths: null,
     dueDay: 20,
     dueMonth: null,
     dateShift: 'none',

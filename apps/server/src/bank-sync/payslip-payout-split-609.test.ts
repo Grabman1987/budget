@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import {
   createBooking,
+  readBookingAssignments,
   createTestDatabase,
   getPayslipIntake,
   listPayslips,
@@ -63,6 +64,7 @@ async function originalBank(postBooked = false) {
     currency: 'EUR',
     memo: 'Synthetic salary',
     rawPayee: 'Synthetic employer',
+    counterpartyIban: 'AT611904300234573201',
   };
   const provider: BankProvider = {
     institutions: vi.fn(async () => [
@@ -161,6 +163,7 @@ function refusesWithoutWrites(fixture: Awaited<ReturnType<typeof originalBank>>,
 
 it('splits a real fresh BankSync confirmation into literal salary/refund cents and exactly undoes it', async () => {
   const fixture = await originalBank();
+  expect(fixture.candidate.counterpartyIban).toBe(fixture.salary.counterpartyIban);
   const before = rows(fixture.payout);
   expect(before.booking).toMatchObject({
     source: 'bank',
@@ -330,6 +333,10 @@ it('keeps changed provider evidence link-only even when the retained candidate i
 
 it('keeps a real automatic unclassified bank posting link-only after owner classification', async () => {
   const fixture = await originalBank(true);
+  expect(rows(fixture.payout).booking?.bankRawText).toBe('Synthetic salary');
+  expect(readBookingAssignments(opened.db, fixture.payout).cleanup.cleaned).toBe(
+    'Synthetic employer',
+  );
   updateBooking(
     opened.db,
     fixture.payout,

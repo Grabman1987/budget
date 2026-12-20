@@ -334,6 +334,58 @@ test.describe('1.7 Sparquote und Geldalter', () => {
         localStorage.setItem(`budget-report-r8-${id}`, '1');
     });
   });
+  test('1469 shows unresolved instalments with their bookings and loan settings', async ({
+    page,
+  }) => {
+    await open(page, '/reports/sparquote?zeitraum=1M');
+    await expect(page.getByRole('link', { name: 'Kreditkonditionen prüfen' })).toHaveAttribute(
+      'href',
+      /einstellungen\/konten/,
+    );
+    const group = page.getByRole('group', { name: 'Konsum und Schuldentilgung' });
+    await expect(group).toContainText('davon Tilgung nicht ermittelbar');
+    await group.getByText('Nicht zugeordnete Raten', { exact: false }).press('Enter');
+    await expect(group.getByRole('link').first()).toHaveAttribute('href', /buchung=/);
+  });
+
+  test('1469 shows the signed repayment rate and cent-exact source amounts', async ({ page }) => {
+    const data = await facts(page);
+    const month = data.months.find((m) => m.month === '2026-08')!;
+    const category = data.categories.find((c) => c.class === 'need')!;
+    const salary = data.incomeTypes.find((t) => t.role === 'income')!;
+    month.spending = { [category.id]: 420000 };
+    month.income = { [salary.id]: 400000 };
+    const row = { date: '2026-08-03', principalCents: 0, costCents: 0 };
+    data.savings = [
+      { ...row, kind: 'income', bookingId: 'salary', amountCents: 400000 },
+      { ...row, kind: 'consumption', bookingId: 'other', amountCents: 345000 },
+      {
+        ...row,
+        kind: 'consumption',
+        bookingId: 'payment',
+        amountCents: 75000,
+        principalCents: 60000,
+        costCents: 15000,
+      },
+    ];
+    await page.route('**/api/report-tables/months?savings=1', (route) =>
+      route.fulfill({ json: data }),
+    );
+    await open(page, '/reports/sparquote?zeitraum=1M');
+    const rate = page.locator('summary').filter({ hasText: 'Inklusive Schuldentilgung +10,0 %' });
+    await rate.click();
+    await expect(
+      page.locator('summary').filter({ hasText: 'Gespart inklusive Tilgung 400,00 €' }),
+    ).toBeVisible();
+    const group = page.getByRole('group', { name: 'Konsum und Schuldentilgung' });
+    await expect(group).toContainText('davon Zinsen und Gebühren 150,00 €');
+    await group.locator('summary').filter({ hasText: 'davon Tilgung 600,00 €' }).click();
+    await expect(group.getByRole('link', { name: /600,00/ })).toHaveAttribute(
+      'href',
+      /buchung=payment/,
+    );
+  });
+
   test('Sparquote is household income only, the chain adds up, Geldalter and the years agree', async ({
     page,
   }, info) => {

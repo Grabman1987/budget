@@ -162,6 +162,7 @@ it('offers an open invoice as a choice without preselecting it (#1467)', async (
         payeeName: 'Versand Beispiel',
         amountCents: -5000,
         refundCents: 3500,
+        bookedRefundCents: 3500,
       },
     ],
     suggestions: [],
@@ -174,6 +175,8 @@ it('offers an open invoice as a choice without preselecting it (#1467)', async (
   expect(
     await screen.findByText(/Rechnung begleichen: Versand Beispiel · .* · Erstattung 35,00/),
   ).toBeTruthy();
+  // A refund of this payee booked on its own would count twice (#1477).
+  expect(screen.getByText(/Gutschrift 35,00.* schon gebucht/)).toBeTruthy();
 });
 
 it('proposes a card bill as a transfer to the card and applies it through the guarded apply route (#1319)', async () => {

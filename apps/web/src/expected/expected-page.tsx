@@ -43,7 +43,7 @@ import {
 } from './api';
 import {
   cadenceText,
-  RHYTHM_LABEL,
+  rhythmText,
   contractGroups,
   isContract,
   money,
@@ -735,9 +735,7 @@ function Rows({
         if (REDESIGN_ENABLED) {
           const payment = byId.get(o.paymentId);
           const interval = payment
-            ? payment.rhythm === 'weekly'
-              ? cadenceText(payment)
-              : RHYTHM_LABEL[payment.rhythm]
+            ? rhythmText(payment.rhythm, payment.intervalWeeks, payment.intervalMonths)
             : '–';
           return (
             <tr

@@ -132,6 +132,8 @@ export const schedulePayment = (p: Payment, lifecycle?: PaymentLifecycle): Sched
   startDate: p.startDate,
   endDate: p.endDate,
   intervalWeeks: p.intervalWeeks,
+  intervalMonths: p.intervalMonths,
+  anchorDate: lifecycle?.firstOccurrenceDate ?? p.createdAt,
   contactShareBp: p.contactShareBp,
   contactShareCents: p.contactShareCents,
   pauses: lifecycle?.pauses ?? [],
@@ -222,12 +224,16 @@ function replanPayment(
       // A moved occurrence (#1360) is identified by its rule date, not by the chosen day.
       .map((row) => [row.plannedDueDate ?? row.dueDate, row]),
   );
+  const occupied = new Set([...existing.values()].map((row) => row.dueDate));
   const wanted = new Set<string>();
   for (const occ of desired) {
     wanted.add(occ.dueDate);
     if (lifecycleOnly) continue;
     const row = existing.get(occ.dueDate);
     if (!row) {
+      // A new phase cannot backfill history or claim the chosen day of a moved row.
+      if (lifecycle?.intervalChanged && (occ.dueDate < today || occupied.has(occ.dueDate)))
+        continue;
       insertTracked(
         tx,
         expectedOccurrence,
@@ -290,7 +296,11 @@ function replanPayment(
       row.dueDate >= today &&
       (lifecycleOnly
         ? paymentDateSuppressed(lifecycle, row.dueDate)
-        : !wanted.has(row.plannedDueDate ?? row.dueDate))
+        : !wanted.has(row.plannedDueDate ?? row.dueDate) &&
+          (payment.deletedAt !== null ||
+            !lifecycle?.intervalChanged ||
+            row.plannedDueDate === null ||
+            paymentDateSuppressed(lifecycle, row.dueDate)))
     ) {
       updateTracked(
         tx,
@@ -453,6 +463,21 @@ function checkTransferTarget(tx: Executor, payment: Payment): void {
   if (payment.contactId !== null) throw new ConflictError('Eine Umbuchung hat keinen Kontakt.');
 }
 
+export class MissingIntervalStartError extends Error {}
+
+function validateMonthInterval(
+  rhythm: string,
+  n: number | null | undefined,
+  startDate: string | null | undefined,
+) {
+  if (n != null && (rhythm !== 'monthly' || !Number.isInteger(n) || n < 2 || n > 11))
+    throw new RangeError(
+      'Ein Intervall von 2 bis 11 Monaten ist nur bei monatlichen Zahlungen möglich.',
+    );
+  if (n != null && !startDate)
+    throw new MissingIntervalStartError('Bitte für das Monatsintervall ein Startdatum wählen.');
+}
+
 /** Create a payment with its first version and plan its occurrences. */
 export function createExpectedPayment(
   db: Executor,
@@ -463,6 +488,7 @@ export function createExpectedPayment(
 ): { payment: Payment; version: Version; groupId: string } {
   const grouped = withGroup(ctx);
   return runInTransaction(db, (tx) => {
+    validateMonthInterval(input.rhythm ?? 'monthly', input.intervalMonths, input.startDate);
     const payment = createEntity(
       tx,
       expectedPayment,
@@ -492,6 +518,13 @@ export function updateExpectedPayment(
   const grouped = withGroup(ctx);
   return runInTransaction(db, (tx) => {
     const before = livePayment(tx, id);
+    if (before.rhythm === 'monthly' && patch.rhythm && patch.rhythm !== 'monthly')
+      patch = { ...patch, intervalMonths: null };
+    validateMonthInterval(
+      patch.rhythm ?? before.rhythm,
+      patch.intervalMonths === undefined ? before.intervalMonths : patch.intervalMonths,
+      patch.startDate === undefined ? before.startDate : patch.startDate,
+    );
     const changedEnd = patch.endDate !== undefined && patch.endDate !== before.endDate;
     if (
       changedEnd &&
@@ -515,6 +548,7 @@ export function updateExpectedPayment(
         'dateShift',
         'startDate',
         'intervalWeeks',
+        'intervalMonths',
       ] as const;
       if (scheduleKeys.some((key) => patch[key] !== undefined && patch[key] !== before[key]))
         throw new ConflictError(
@@ -735,9 +769,13 @@ function listExpectedPaymentsInSnapshot(
       amountCents: signed,
       nextDueDate: next?.dueDate ?? null,
       monthlyEquivalentCents:
-        signed === null ? null : monthlyEquivalent(p.rhythm, signed, p.intervalWeeks),
+        signed === null
+          ? null
+          : monthlyEquivalent(p.rhythm, signed, p.intervalWeeks, p.intervalMonths),
       yearlyEquivalentCents:
-        signed === null ? null : yearlyEquivalent(p.rhythm, signed, p.intervalWeeks),
+        signed === null
+          ? null
+          : yearlyEquivalent(p.rhythm, signed, p.intervalWeeks, p.intervalMonths),
       lifecycle: {
         pauses: state.pauses,
         endedFrom: state.endedFrom,

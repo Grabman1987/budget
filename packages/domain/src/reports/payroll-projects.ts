@@ -349,3 +349,41 @@ export function projectResult(facts: ProjectFact[], months: string[]) {
     bookingIds: [...new Set(selected.map((f) => f.bookingId))],
   };
 }
+
+export interface ProjectSource extends ProjectFact {
+  date: string;
+  projectId: string | null;
+  side: boolean;
+  assigned: boolean;
+  prior: boolean;
+  payee: string | null;
+  memo: string | null;
+  accountName: string;
+  bookingCents: number;
+}
+export interface ProjectCell {
+  kind: 'income' | 'cost' | 'result' | 'change' | 'side' | 'unassigned';
+  projectId?: string;
+  month?: string;
+}
+/** Use only the selected share. Costs and prior-period terms are subtracted. */
+export function projectCellSources(sources: ProjectSource[], cell: ProjectCell) {
+  return sources
+    .filter((f) => {
+      if (f.prior && cell.kind !== 'change') return false;
+      if (cell.month && cell.month !== f.month) return false;
+      if (cell.kind === 'side' || cell.kind === 'unassigned')
+        return f.side && (cell.kind === 'side' || !f.projectId);
+      if (!f.assigned || (cell.projectId && f.projectId !== cell.projectId)) return false;
+      return cell.kind === 'result' || cell.kind === 'change' || cell.kind === f.kind;
+    })
+    .map((f) => ({
+      bookingId: f.bookingId,
+      date: f.date,
+      cents: f.prior || cell.kind === 'cost' ? -f.amountCents : f.amountCents,
+      payeeName: f.payee,
+      accountName: f.accountName,
+      memo: f.memo,
+      bookingCents: f.bookingCents,
+    }));
+}

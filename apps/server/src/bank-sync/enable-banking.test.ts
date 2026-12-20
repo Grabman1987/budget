@@ -232,12 +232,17 @@ describe('bank adapter with synthetic HTTP only', () => {
     const { provider } = adapter([
       {
         transactions: [
-          { ...row, remittance_information: ['Ref: SYN-31'] },
+          {
+            ...row,
+            creditor_account: { iban: 'at61 1904 3002 3457 3201' },
+            remittance_information: ['Ref: SYN-31'],
+          },
           {
             ...row,
             entry_reference: 'entry-b',
             credit_debit_indicator: 'CRDT',
             debtor: { name: 'Shop B' },
+            debtor_account: { iban: 'AT611904300234573202' },
             remittance_information: ['Ref: SYN-32'],
           },
         ],
@@ -245,11 +250,26 @@ describe('bank adapter with synthetic HTTP only', () => {
     ]);
     expect(
       (await provider.transactions('synthetic-uid', '2026-09-01', '2026-10-01')).rows.map(
-        ({ rawPayee, memo, amountCents }) => ({ rawPayee, memo, amountCents }),
+        ({ rawPayee, memo, amountCents, counterpartyIban }) => ({
+          rawPayee,
+          memo,
+          amountCents,
+          counterpartyIban,
+        }),
       ),
     ).toEqual([
-      { rawPayee: 'Shop A', memo: 'Shop A · Ref: SYN-31', amountCents: -1201 },
-      { rawPayee: 'Shop B', memo: 'Shop B · Ref: SYN-32', amountCents: 1201 },
+      {
+        rawPayee: 'Shop A',
+        memo: 'Shop A · Ref: SYN-31',
+        counterpartyIban: 'AT611904300234573201',
+        amountCents: -1201,
+      },
+      {
+        rawPayee: 'Shop B',
+        memo: 'Shop B · Ref: SYN-32',
+        counterpartyIban: 'AT611904300234573202',
+        amountCents: 1201,
+      },
     ]);
   });
   it('refuses paging cycles but skips malformed money with a redacted count', async () => {

@@ -12,7 +12,7 @@ test.use({ ledgerToday: '2026-09-17' });
 const period = '2026-08..2026-08';
 const spendingPath = '/reports/ausgaben';
 const wealthPath = '/reports/vermoegen-schulden';
-async function inspect(page: Page, info: TestInfo, label: string) {
+async function inspect(page: Page, info: TestInfo, label: string, maxHeight = 1800) {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (info.project.name === 'desktop') {
@@ -30,7 +30,7 @@ async function inspect(page: Page, info: TestInfo, label: string) {
         64
       );
     });
-    expect(normalizedHeight).toBeLessThanOrEqual(1800);
+    expect(normalizedHeight).toBeLessThanOrEqual(maxHeight);
   }
   if (info.project.name !== 'desktop') {
     // Redesign: the views are indented entries of the report menu (#1150); its trigger is the control.
@@ -341,7 +341,8 @@ for (const theme of ['light', 'dark']) {
         writeFileSync(geometryPath, JSON.stringify(labels, null, 2));
         await info.attach(geometryName, { path: geometryPath, contentType: 'application/json' });
       }
-      await inspect(page, info, `wealth-${name}-${theme}`);
+      // The balance view also carries the two-view change table (#1471).
+      await inspect(page, info, `wealth-${name}-${theme}`, 2800);
       await privacy(page);
       if (figure) {
         await expect(page.getByTestId(figure)).toContainText('•••');

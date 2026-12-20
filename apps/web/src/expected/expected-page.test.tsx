@@ -61,6 +61,7 @@ function show(detail = false) {
     dateWindowDays: 3,
     rhythm: 'monthly',
     intervalWeeks: null,
+    intervalMonths: null,
     dueDay: 20,
     dueMonth: null,
     dateShift: 'none',
@@ -147,4 +148,16 @@ it('opens the reused income page with month and Expected return context', () => 
       search: { monat: '2026-10', ansicht: 'next', art: 'all' },
     }),
   );
+});
+
+it('offers a monthly interval only while editing a monthly payment', () => {
+  show(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+  const field = screen.getByLabelText('Alle … Monate') as HTMLInputElement;
+  expect(field.value).toBe('1');
+  fireEvent.change(field, { target: { value: '2' } });
+  expect(field.value).toBe('2');
+  fireEvent.change(screen.getByLabelText('Rhythmus'), { target: { value: 'weekly' } });
+  expect(screen.queryByLabelText('Alle … Monate')).toBeNull();
+  expect(screen.getByLabelText('Alle … Wochen')).toBeTruthy();
 });

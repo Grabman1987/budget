@@ -36,6 +36,7 @@ export interface RecurringSuggestion {
   incomeTypeId: string | null;
   rhythm: Rhythm;
   intervalWeeks: number | null;
+  intervalMonths: number | null;
   dueDay: number;
   dueMonth: number | null;
   startDate: string | null;
@@ -174,6 +175,7 @@ export function recurringSuggestions(db: Executor, today: string): RecurringSugg
       incomeTypeId: kind === 'inflow' ? mostCommon(recent.map((s) => s.incomeTypeId)) : null,
       rhythm: found.rhythm,
       intervalWeeks: found.intervalWeeks,
+      intervalMonths: found.intervalMonths,
       dueDay: found.dueDay,
       dueMonth: found.dueMonth,
       startDate: found.startDate,
@@ -216,6 +218,7 @@ export function acceptRecurringSuggestion(
       dueMonth: s.dueMonth,
       startDate: s.startDate,
       intervalWeeks: s.intervalWeeks,
+      intervalMonths: s.intervalMonths,
     } as ExpectedPaymentInput;
     const result = createExpectedPayment(
       tx,

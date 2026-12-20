@@ -38,6 +38,7 @@ function payment(
     payeeId?: string;
     kind?: 'inflow' | 'outflow';
     start?: string;
+    intervalMonths?: number;
   } = {},
 ) {
   const monthly = extra.start !== undefined;
@@ -52,6 +53,7 @@ function payment(
       kind: extra.kind ?? 'outflow',
       rhythm: 'monthly',
       startDate: extra.start ?? day,
+      intervalMonths: extra.intervalMonths ?? null,
       ...(monthly ? {} : { endDate: day }),
       dueDay: Number(day.slice(8)),
       dateWindowDays: 3,
@@ -269,6 +271,16 @@ describe('targets by month', () => {
       '2027-02': 60_000,
       '2027-09': 60_000,
     });
+  });
+
+  it('deducts four full payments from a yearly target without rounding each month', () => {
+    payment('Kurs', '2026-11-15', 4_000, {
+      categoryId: 'reise',
+      start: '2026-11-15',
+      intervalMonths: 3,
+    });
+    target('reise', '2026-10', 20_000, { everyMonths: 12, targetDate: '2027-03-15' });
+    expect(months()['2027-03']).toBe(4_000);
   });
 
   it('counts a yearly target once, in its due month', () => {

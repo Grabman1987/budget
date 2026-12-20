@@ -124,3 +124,42 @@ describe('expected payments: every N weeks', () => {
     expect(income('2026-05')).toBe(200_000);
   });
 });
+
+it('validates monthly intervals on creation and against the stored rhythm on patch', async () => {
+  const monthly = {
+    ...salary,
+    name: 'Muster',
+    rhythm: 'monthly',
+    intervalWeeks: null,
+    intervalMonths: 2,
+  };
+  for (const intervalMonths of [0, 1, 12, 2.5, '2'])
+    expect((await call('POST', '/expected', { ...monthly, intervalMonths })).status).toBe(400);
+  expect((await call('POST', '/expected', { ...salary, intervalMonths: 2 })).status).toBe(400);
+  const id = (await call('POST', '/expected', monthly)).body.payment.id;
+  expect((await call('GET', '/expected')).body.payments[0]).toMatchObject({
+    intervalMonths: 2,
+    monthlyEquivalentCents: 50000,
+  });
+  const path = '/expected/' + id;
+  expect((await call('PATCH', path, { intervalMonths: 11 })).status).toBe(200);
+  expect((await call('PATCH', path, { intervalMonths: 12 })).status).toBe(400);
+  const switched = await call('PATCH', path, { rhythm: 'weekly' });
+  expect(switched.status).toBe(200);
+  expect(switched.body.payment.intervalMonths).toBeNull();
+  expect((await call('PATCH', path, { rhythm: 'weekly', intervalMonths: null })).status).toBe(200);
+  expect((await call('PATCH', path, { intervalMonths: 2 })).status).toBe(400);
+});
+
+it('requires a start date for a monthly interval on create and patch', async () => {
+  const monthly = { ...salary, rhythm: 'monthly', intervalWeeks: null, startDate: null };
+  const missing = await call('POST', '/expected', { ...monthly, intervalMonths: 2 });
+  expect(missing.status).toBe(422);
+  expect(missing.body.message).toContain('Startdatum');
+  const path = '/expected/' + (await call('POST', '/expected', monthly)).body.payment.id;
+  expect((await call('PATCH', path, { intervalMonths: 2 })).status).toBe(422);
+  expect((await call('PATCH', path, { intervalMonths: 2, startDate: '2026-04-01' })).status).toBe(
+    200,
+  );
+  expect((await call('PATCH', path, { startDate: null })).status).toBe(422);
+});

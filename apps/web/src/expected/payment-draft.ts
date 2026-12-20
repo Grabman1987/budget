@@ -1,4 +1,11 @@
-import { formatDecimal, cents as toCents, parseAmount, shareOf } from '@budget/domain';
+import {
+  addDays,
+  dueDates,
+  formatDecimal,
+  cents as toCents,
+  parseAmount,
+  shareOf,
+} from '@budget/domain';
 import type { ListedBooking } from '../ledger/types';
 import type { DateShift, ExpectedKind, ExpectedPayment, PaymentFields, Rhythm } from './api';
 
@@ -26,6 +33,7 @@ export interface PaymentDraft {
   endDate: string;
   /** Weekly rhythm: weeks between two due dates (1-52). */
   intervalWeeks: string;
+  intervalMonths: string;
   note: string;
   // First version (creating only).
   amount: string;
@@ -53,6 +61,7 @@ export const emptyDraft = (today: string): PaymentDraft => ({
   startDate: '',
   endDate: '',
   intervalWeeks: '1',
+  intervalMonths: '1',
   note: '',
   amount: '',
   amountMax: '',
@@ -97,6 +106,7 @@ export function draftFromPayment(p: ExpectedPayment): PaymentDraft {
     startDate: p.startDate ?? '',
     endDate: p.endDate ?? '',
     intervalWeeks: String(p.intervalWeeks ?? 1),
+    intervalMonths: String(p.intervalMonths ?? 1),
     note: p.note ?? '',
     amount: '',
     amountMax: '',
@@ -167,6 +177,49 @@ export type DraftErrors = Partial<Record<DraftField, string>>;
 
 const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text);
 
+export const needsMonthStart = (d: PaymentDraft) =>
+  d.rhythm === 'monthly' && Number(d.intervalMonths) > 1;
+
+export function nextMonthlyDue(d: PaymentDraft, today: string) {
+  const dueDay = Number(d.dueDay);
+  if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31) return '';
+  if (
+    d.validFrom &&
+    (!isDay(d.validFrom) ||
+      !Number.isFinite(Date.parse(d.validFrom)) ||
+      addDays(d.validFrom, 0) !== d.validFrom)
+  )
+    return '';
+  const from = d.validFrom > today ? d.validFrom : today;
+  return (
+    dueDates(
+      {
+        rhythm: 'monthly',
+        dueDay,
+        dueMonth: null,
+        dateShift: d.dateShift,
+        startDate: null,
+        endDate: d.endDate || null,
+      },
+      from,
+      addDays(from, 62),
+    )[0] ?? ''
+  );
+}
+
+export function changeDraft<K extends DraftField>(
+  draft: PaymentDraft,
+  key: K,
+  value: PaymentDraft[K],
+  nextDue: () => string,
+): PaymentDraft {
+  const next = { ...draft, [key]: value };
+  if (key === 'rhythm' && next.rhythm !== 'monthly') next.intervalMonths = '1';
+  if (key === 'intervalMonths' && needsMonthStart(next) && !next.startDate)
+    next.startDate = nextDue();
+  return next;
+}
+
 function readCents(text: string): number | undefined {
   if (text.trim() === '') return 0;
   const parsed = parseAmount(text);
@@ -218,13 +271,19 @@ export function readDraft(d: PaymentDraft, creating: boolean, original?: Payment
     errors.tolerance = 'Das lässt sich nicht als Betrag lesen.';
   const windowDays = Number(d.windowDays);
   if (!/^\d{1,2}$/.test(d.windowDays) || windowDays > 31) errors.windowDays = 'Null bis 31 Tage.';
+  const intervalMonths = Number(d.intervalMonths);
+  if (
+    d.rhythm === 'monthly' &&
+    (!/^\d{1,2}$/.test(d.intervalMonths.trim()) || intervalMonths < 1 || intervalMonths > 11)
+  )
+    errors.intervalMonths = 'Eine Zahl von 1 bis 11.';
   const intervalWeeks = Number(d.intervalWeeks);
   if (
     d.rhythm === 'weekly' &&
     (!/^\d{1,2}$/.test(d.intervalWeeks.trim()) || intervalWeeks < 1 || intervalWeeks > 52)
   )
     errors.intervalWeeks = 'Eine Zahl von 1 bis 52.';
-  if (d.rhythm === 'weekly' && !d.startDate)
+  if ((d.rhythm === 'weekly' || needsMonthStart(d)) && !d.startDate)
     errors.startDate = 'Bitte das erste Fälligkeitsdatum wählen.';
   if (d.startDate && !isDay(d.startDate)) errors.startDate = 'Bitte ein Datum wählen.';
   if (d.endDate && !isDay(d.endDate)) errors.endDate = 'Bitte ein Datum wählen.';
@@ -277,6 +336,7 @@ export function readDraft(d: PaymentDraft, creating: boolean, original?: Payment
     startDate: d.startDate || null,
     endDate: d.endDate || null,
     intervalWeeks: d.rhythm === 'weekly' && intervalWeeks > 1 ? intervalWeeks : null,
+    intervalMonths: d.rhythm === 'monthly' && intervalMonths > 1 ? intervalMonths : null,
     note: d.note.trim() || null,
   };
   return { fields, ...(version ? { version } : {}), errors };

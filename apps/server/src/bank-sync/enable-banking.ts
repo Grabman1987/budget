@@ -1,8 +1,8 @@
 import { createPrivateKey, sign, type KeyObject } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { bankCents, type BankTransaction } from '@budget/domain';
+import { bankCents } from '@budget/domain';
 import { z } from 'zod';
-import { BankError, type BankInstitution, type BankProvider } from './provider';
+import { BankError, type BankBatch, type BankInstitution, type BankProvider } from './provider';
 
 const string = z.string().min(1).max(4096);
 /** Optional display text: banks send null, missing or "" for names; anything unusable becomes null. */
@@ -37,6 +37,10 @@ const providerTime = z
   .refine((v) => Number.isFinite(Date.parse(v)));
 const day = z.iso.date();
 const amount = z.object({ amount: string, currency: z.string().regex(/^[A-Z]{3}$/) });
+const partyAccount = z
+  .object({ iban: z.string().max(64) })
+  .nullish()
+  .catch(null);
 const transaction = z.object({
   status: string,
   entry_reference: string.nullish(),
@@ -45,6 +49,8 @@ const transaction = z.object({
   transaction_date: day.nullish(),
   transaction_amount: amount,
   credit_debit_indicator: z.enum(['CRDT', 'DBIT']),
+  creditor_account: partyAccount,
+  debtor_account: partyAccount,
   creditor: z.object({ name: string.nullish() }).nullish(),
   debtor: z.object({ name: string.nullish() }).nullish(),
   remittance_information: z.array(z.string().max(4096)).max(100).optional(),
@@ -262,7 +268,7 @@ export function enableBanking(options: {
       };
     },
     async transactions(uid, from, to, beforeRequest) {
-      const rows: BankTransaction[] = [];
+      const rows: BankBatch['rows'] = [];
       let skippedInvalid = 0;
       let skippedOutOfWindow = 0;
       let pages = 0;
@@ -308,7 +314,15 @@ export function enableBanking(options: {
             skippedInvalid++;
             continue;
           }
+          const iban = (
+            row.credit_debit_indicator === 'DBIT' ? row.creditor_account : row.debtor_account
+          )?.iban
+            .replace(/\s/gu, '')
+            .toUpperCase();
           rows.push({
+            ...(iban && /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/u.test(iban)
+              ? { counterpartyIban: iban }
+              : {}),
             bankStatus: row.status === 'BOOK' ? 'booked' : 'pending',
             reference: row.entry_reference ?? null,
             date,

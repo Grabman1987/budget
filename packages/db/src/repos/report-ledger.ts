@@ -51,13 +51,13 @@ export function overviewData(db: Executor): OverviewData {
 
 function readOverviewData(db: Executor): OverviewData {
   assertEurBudgetAccounts(db);
-  const onBudget = new Map(
+  const accounts = new Map(
     db
-      .select({ id: account.id, onBudget: account.onBudget })
+      .select({ id: account.id, onBudget: account.onBudget, type: account.type })
       .from(account)
       .where(isNull(account.deletedAt))
       .all()
-      .map((a) => [a.id, a.onBudget]),
+      .map((a) => [a.id, a]),
   );
   const cats = db
     .select({
@@ -89,6 +89,7 @@ function readOverviewData(db: Executor): OverviewData {
   const rows = db
     .select({
       bookingId: booking.id,
+      splitId: bookingSplit.id,
       accountId: booking.accountId,
       date: booking.date,
       bookingTransferId: booking.transferId,
@@ -124,16 +125,18 @@ function readOverviewData(db: Executor): OverviewData {
   const splits: OverviewSplit[] = [];
   const cashless = cashlessContactBookingIds(db);
   for (const r of rows) {
-    if (onBudget.get(r.accountId) !== true || r.payeeSystem !== null || r.date < r.openingDate)
+    if (!accounts.get(r.accountId)?.onBudget || r.payeeSystem !== null || r.date < r.openingDate)
       continue;
     const transferId = r.splitTransferId ?? r.bookingTransferId;
     const partner =
       transferId === null
         ? null
         : (legs.get(transferId)?.find((l) => l.bookingId !== r.bookingId)?.accountId ?? null);
-    if (partner !== null && onBudget.get(partner) === true) continue;
+    const counterparty = partner === null ? undefined : accounts.get(partner);
+    if (counterparty?.onBudget) continue;
     const base = {
       bookingId: r.bookingId,
+      splitId: r.splitId,
       date: r.date,
       payeeId: r.payeeId,
       payeeName: r.payeeName,
@@ -155,6 +158,9 @@ function readOverviewData(db: Executor): OverviewData {
           kind: 'spend',
           amountCents: -r.amountCents,
           categoryId: cat.id,
+          ...(counterparty?.type === 'loan' || counterparty?.type === 'credit_card'
+            ? { debtTransfer: true }
+            : {}),
           incomeTypeId: null,
           incomeGroup: null,
         });

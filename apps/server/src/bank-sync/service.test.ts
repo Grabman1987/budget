@@ -12,6 +12,7 @@ import {
   linkOccurrence,
   matchOccurrences,
   readInbox,
+  readBookingAssignments,
   resolveInboxItem,
   schema,
   undo,
@@ -1326,6 +1327,18 @@ describe('matching bank lines against existing bookings', () => {
   const bookings = () => opened.db.select().from(schema.booking).all();
   const item = (id: string) =>
     opened.db.select().from(schema.inboxItem).where(eq(schema.inboxItem.id, id)).get()!;
+
+  it('keeps memo-based payee cleanup intact when the provider supplies an IBAN', async () => {
+    service.setPolicy(consentId, true);
+    const memo = 'SEPA Lastschrift: Vermieter';
+    const counterpartyIban = 'AT611904300234573201';
+    vi.mocked(provider.transactions).mockResolvedValue(batch([{ ...row, memo, counterpartyIban }]));
+    await service.tick();
+    expect(candidates()[0]).toMatchObject({ counterpartyIban, memo });
+    const posted = bookings()[0]!;
+    expect(posted).toMatchObject({ bankRawText: memo, bankRawPayee: null, payeeId: 'p1' });
+    expect(readBookingAssignments(opened.db, posted.id).cleanup.cleaned).toBe('Vermieter');
+  });
 
   it('links a single match instead of creating a duplicate and keeps what the owner entered', async () => {
     service.setPolicy(consentId, true);

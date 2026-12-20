@@ -8,6 +8,7 @@ import {
   DATE_PRESETS,
   applyDatePreset,
   matchingDatePreset,
+  needsMonthStart,
   type DatePresetId,
   type DraftErrors,
   type DraftField,
@@ -237,6 +238,8 @@ export function PaymentForm({
           {pick('rhythm', 'Rhythmus', RHYTHMS)}
           {text('dueDay', 'Fälligkeitstag', { inputMode: 'numeric' })}
         </div>
+        {draft.rhythm === 'monthly' &&
+          text('intervalMonths', 'Alle … Monate', { inputMode: 'numeric', placeholder: '1' })}
         {draft.rhythm === 'weekly' &&
           text('intervalWeeks', 'Alle … Wochen', { inputMode: 'numeric', placeholder: '1' })}
         {draft.rhythm === 'weekly' && (
@@ -256,7 +259,10 @@ export function PaymentForm({
         <p className="field-hint">Tag 31 heißt: der letzte Tag des Monats.</p>
         {pick('dateShift', 'Wochenende und Feiertag', SHIFTS)}
         <div className="kform-pair">
-          {text('startDate', 'Start', { type: 'date' })}
+          {text('startDate', needsMonthStart(draft) ? 'Start (Pflichtfeld)' : 'Start', {
+            type: 'date',
+            required: needsMonthStart(draft),
+          })}
           {text('endDate', 'Letzte Fälligkeit einschließlich', {
             type: 'date',
             readOnly: !creating,

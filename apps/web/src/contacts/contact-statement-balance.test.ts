@@ -192,3 +192,36 @@ describe('statement rows add up to the balance', () => {
     );
   });
 });
+
+it('takes a kept surplus that was earmarked first out of the repayment behind it (#1477)', () => {
+  const pair = (n: number, source: string) => [
+    move(`d${n}`, '2026-03-05', -300, {
+      bookingId: `b-earmark-${n}`,
+      creditSourceSplitId: source,
+      bookingAmountCents: 0,
+    }),
+    move(`c${n}`, '2026-03-05', 300, {
+      bookingId: `b-earmark-${n}`,
+      creditOnly: true,
+      creditCategoryId: 'cat-1',
+      categoryName: 'Vorgemerkt: Urlaub',
+      bookingAmountCents: 0,
+    }),
+  ];
+  const rows = [
+    move('r', '2026-03-01', 1000),
+    // Earmarked, re-earmarked, then kept as a gift out of the second earmark.
+    ...pair(1, 'r'),
+    ...pair(2, 'c1'),
+    move('k', '2026-03-09', -300, {
+      memo: 'Geschenk erhalten',
+      creditSourceSplitId: 'c2',
+      bookingAmountCents: 0,
+    }),
+  ];
+  const earmarked = statementRows({ movements: rows, receipts: [] });
+  expect(earmarked.bySplit.get('r')!.zurueckCents).toBe(700);
+  expect(earmarked.bySplit.get('k')).toMatchObject({ geschenkCents: 300, zurueckCents: 0 });
+  // The table ends where the plain sum of the movements ends.
+  expect(earmarked.rows.at(-1)!.balanceCents).toBe(rows.reduce((sum, m) => sum - m.amountCents, 0));
+});

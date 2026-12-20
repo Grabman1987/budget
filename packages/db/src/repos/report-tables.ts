@@ -1,4 +1,6 @@
 import {
+  savingsBookings,
+  type SavingsBooking,
   addMonths,
   ageOfMoneyAt,
   defaultParams,
@@ -18,6 +20,7 @@ import {
 } from '@budget/domain';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import {
+  loanRateChange,
   account,
   booking,
   bookingSplit,
@@ -51,6 +54,7 @@ import type { Executor } from './types';
  */
 
 export interface ReportTables {
+  savings?: SavingsBooking[];
   splits?: OverviewSplit[];
   asOf: string;
   currentMonth: string;
@@ -96,6 +100,7 @@ function ruleTargets(db: Executor): ReportTables['targets'] {
 interface ReportOptions {
   today: string;
   withNetWorth?: boolean;
+  withSavings?: boolean;
   withSources?: boolean;
   projectScope?: ReportProjectScope;
   /** Reuse the caller's ledger from the same SQLite read snapshot. */
@@ -103,6 +108,27 @@ interface ReportOptions {
 }
 
 type MonthFigures = Pick<TableMonth, 'month' | 'spending' | 'assigned'>;
+
+export function savingsLoans(
+  db: Executor,
+  today: string,
+  accounts: (typeof account.$inferSelect)[],
+) {
+  const changes = db
+    .select()
+    .from(loanRateChange)
+    .where(isNull(loanRateChange.deletedAt))
+    .orderBy(asc(loanRateChange.validFrom))
+    .all();
+  return accounts
+    .filter((a) => a.type === 'loan' && a.openingDate <= today)
+    .map((a) => ({
+      ...a,
+      rateChanges: changes
+        .filter((c) => c.accountId === a.id && c.validFrom <= today)
+        .map((c) => ({ month: monthOf(c.validFrom), rateBp: c.rateBp })),
+    }));
+}
 
 export function reportTables(db: Executor, options: ReportOptions): ReportTables {
   return readTables(db, options, false);
@@ -374,7 +400,17 @@ function readTables(
     }
   }
 
+  let savings: SavingsBooking[] | undefined;
+  if (options.withSavings) {
+    savings = savingsBookings(
+      splits,
+      categories,
+      budgetSource.splits.filter((s) => s.date <= today),
+      savingsLoans(db, today, accounts),
+    );
+  }
   return {
+    ...(savings ? { savings } : {}),
     ...(options.withSources ? { splits } : {}),
     asOf: today,
     currentMonth,

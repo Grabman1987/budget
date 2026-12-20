@@ -1,3 +1,4 @@
+import { createBooking, createTransfer, openDatabase, setPortfolioBenchmark } from '@budget/db';
 import { payrollSource, type SalaryPayslip } from '@budget/domain';
 import { captureSaveControl } from './ledger-helpers';
 import { expect } from '@playwright/test';
@@ -411,4 +412,62 @@ test('combined source shows unknown net and editable bank income parts', async (
   // Keep the light/dark accessibility checks independent of transition scheduling.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await inspectReport(page, info, 'salary-combined-source');
+});
+
+test('1472 project and index reveal reconciled sources', async ({ page, isolatedLedger }, info) => {
+  const opened = openDatabase(isolatedLedger.databasePath);
+  let source: string;
+  try {
+    opened.sqlite.exec(`
+INSERT INTO account (id,name,type,role,on_budget,opening_date) VALUES ('cash','Testkonto','checking','budget',1,'2026-01-01'),('asset','Testanlage','other_asset','investment',0,'2026-01-01');
+INSERT INTO project (id,name) VALUES ('project','Musterprojekt');
+INSERT INTO security (id,name,kind) VALUES ('index','Musterindex','etf');
+INSERT INTO price (security_id,date,price_micro,source) VALUES ('index','2026-01-05',100000000,'manual'),('index','2026-10-02',110000000,'manual');
+INSERT INTO valuation (id,account_id,date,value_cents) VALUES ('value','asset','2026-10-02',90000);
+`);
+    const ctx = { actor: 'synthetic-1472' };
+    setPortfolioBenchmark(opened.db, 'index', ctx);
+    createTransfer(
+      opened.db,
+      {
+        fromAccountId: 'cash',
+        toAccountId: 'asset',
+        date: '2026-01-05',
+        amountCents: 100000,
+        projectId: 'project',
+      },
+      ctx,
+    );
+    source = createBooking(
+      opened.db,
+      {
+        accountId: 'cash',
+        date: '2026-09-11',
+        amountCents: -5000,
+        projectId: 'project',
+        splits: [{ amountCents: -5000 }],
+      },
+      ctx,
+    );
+  } finally {
+    opened.close();
+  }
+  await page.goto('/reports/projekte?zeitraum=2026-09..2026-09');
+  const report = page.getByTestId('projects-report');
+  const table = report.getByRole('table', { name: 'Musterprojekt · Anlagevergleich' });
+  await expect(table.getByRole('row', { name: /Projekt nach Kosten/ })).toContainText('−150,00 €');
+  await expect(table.getByRole('row', { name: /Index-ETF/ })).toContainText('+100,00 €');
+  await report.getByRole('button', { name: '−250,00 €', exact: true }).click();
+  await expect(table.locator('details[open] a[href*="buchung=' + source + '"]')).toBeVisible();
+  await inspectReport(page, info, 'project-index');
+  await report
+    .locator('.pp-project')
+    .getByRole('button', { name: /Musterprojekt .*50,00/ })
+    .click();
+  const panel = report.getByTestId('template-sources');
+  await expect(panel.locator('tfoot')).toContainText('−50,00 €');
+  await expect(panel.getByRole('link')).toHaveAttribute(
+    'href',
+    '/konten/buchungen?buchung=' + source,
+  );
 });

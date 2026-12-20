@@ -396,3 +396,32 @@ Prüfen zeigt neben der Anzahl, wie alt die offenen Buchungen ohne Kategorie sin
 ## Reports: Normaler Monat (#1460)
 
 In „Einnahmen und Cashflow“ zeigt die Darstellung „Normaler Monat“, ob das laufende Gehalt die laufenden Ausgaben und ein Zwölftel der periodischen Kosten deckt und was von den Sonderzahlungen übrig bleibt. See [RP-26](user-stories/06-reports.md#rp-26--normaler-monat-1460).
+
+## Reports: Sparquote mit und ohne Tilgung (#1469)
+
+See [RP-27](user-stories/06-reports.md#rp-27--sparquote-mit-und-ohne-tilgung-1469).
+## Reports: Net worth change (#1471)
+
+[Warum hat sich mein Nettovermögen verändert?](user-stories/1471-net-worth-bridge.md)
+## Reports · Verträge und Kosten (#1474)
+
+[Erfasste Monatsbeträge mit tatsächlichen Zahlungen vergleichen](user-stories/1474-contracts-actual.md)
+## Reports: Wohin ging die Gehaltserhöhung? (#1470)
+
+[Veränderung des Haushaltseinkommens nachvollziehen](user-stories/1470-raise-split.md)
+## Prüfen: Tankungen (#1476)
+
+[Tankungen aus Spritmonitor übernehmen](user-stories/1476-fuel-log.md)
+## Reports: Wohin ging die Gehaltserhöhung? (#1470)
+
+[Veränderung des Haushaltseinkommens nachvollziehen](user-stories/1470-raise-split.md)
+
+## Reports: Sparquote mit und ohne Tilgung (#1469)
+
+See [RP-27](user-stories/06-reports.md#rp-27--sparquote-mit-und-ohne-tilgung-1469).
+## Reports: Hobby oder Gewinn? (#1472)
+
+[Anlageprojekte mit dem Index-ETF vergleichen](user-stories/1472-project-index.md).
+## Plan: Was wäre, wenn? (#1475)
+
+[Annahmen mit der heutigen Liquiditätsprognose vergleichen](user-stories/1475-what-if.md).

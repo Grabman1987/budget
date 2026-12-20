@@ -7,6 +7,10 @@
   overflow: auto;
   overscroll-behavior-inline: contain;
 }
+/* A short table whose last row is its total is shown whole, never behind an inner scroll. */
+:root:has([data-budget-redesign='1']) .report-table-scroll:has(> table.rf-table-whole) {
+  max-height: none;
+}
 .report-table-scroll .report-table {
   width: 100%;
   border-collapse: separate;

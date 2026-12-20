@@ -1,3 +1,4 @@
+import { projectInvestments } from './project-index';
 import {
   isCalendarRange,
   payrollReport,
@@ -297,6 +298,9 @@ export function readProjects(db: Executor, period: SpendingPeriod, today: string
   const priorMonths = previousWindow(months, available);
   const facts: (ProjectFact & {
     projectId: string | null;
+    splitId: string;
+    bookingCents: number;
+    accountName: string;
     side: boolean;
     onBudget: boolean;
     date: string;
@@ -339,6 +343,9 @@ export function readProjects(db: Executor, period: SpendingPeriod, today: string
       kind: income ? 'income' : 'cost',
       bookingId: b.id,
       projectId: b.projectId,
+      splitId: s.id,
+      bookingCents: b.amountCents,
+      accountName: a.name,
       side,
       onBudget: a.onBudget,
       date: b.date,
@@ -347,6 +354,7 @@ export function readProjects(db: Executor, period: SpendingPeriod, today: string
       classification: income ? (incomeTypeName ?? c?.name ?? null) : (c?.name ?? incomeTypeName),
     });
   }
+  const investments = projectInvestments(db, today, rows, facts);
   const projects = projectsList(db).map((p) => {
     const attributed = facts.filter((f) => f.projectId === p.id);
     const bookings = new Map<
@@ -380,6 +388,7 @@ export function readProjects(db: Executor, period: SpendingPeriod, today: string
     return {
       ...p,
       ...projectResult(attributed, months),
+      investment: investments.get(p.id) ?? null,
       bookings: Array.from(bookings.values(), (row) => ({
         ...row,
         classifications: [...row.classifications].sort(),
@@ -395,6 +404,29 @@ export function readProjects(db: Executor, period: SpendingPeriod, today: string
     asOf: today,
     months,
     projects,
+    sources: facts.flatMap((f) => {
+      const assigned = projects.some((p) => p.id === f.projectId);
+      const side = f.side && f.onBudget;
+      const prior = !months.includes(f.month);
+      if (prior ? !assigned || !priorMonths?.includes(f.month) : !assigned && !side) return [];
+      return [
+        {
+          bookingId: f.bookingId,
+          month: f.month,
+          date: f.date,
+          amountCents: f.amountCents,
+          kind: f.kind,
+          projectId: f.projectId,
+          side,
+          prior,
+          payee: f.payee,
+          memo: f.memo,
+          accountName: f.accountName,
+          bookingCents: f.bookingCents,
+          assigned,
+        },
+      ];
+    }),
     unsupportedBookingIds: [...new Set(unsupported)],
     total: projectResult(
       facts.filter((f) => projects.some((p) => p.id === f.projectId)),

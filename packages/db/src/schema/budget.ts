@@ -278,6 +278,8 @@ export const expectedPayment = sqliteTable(
     endDate: text('end_date'),
     /** Weekly rhythm only: one due date every n weeks (1-52); NULL = every week. */
     intervalWeeks: integer('interval_weeks'),
+    /** Monthly only. NULL means every month. As for interval_weeks, the CHECK lives only in the migration SQL. */
+    intervalMonths: integer('interval_months'),
     note: text('note'),
     ...timestamps(),
   },

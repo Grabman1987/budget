@@ -1,5 +1,5 @@
 import { checkedReportPeriod, reportPeriodSchema } from './report-period';
-import { assetsDebtsHistory, type Db } from '@budget/db';
+import { assetsDebtsBridge, assetsDebtsHistory, type Db } from '@budget/db';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { readQuery } from './http';
@@ -17,5 +17,9 @@ export function assetsDebtsHistoryRoutes(db: Db, today: () => string): Hono {
       assetsDebtsHistory(db, today(), checkedReportPeriod(readQuery(c, query).period, today())),
     ),
   );
+  app.get('/bridge', (c) => {
+    const day = today();
+    return c.json(assetsDebtsBridge(db, day, checkedReportPeriod(readQuery(c, query).period, day)));
+  });
   return app;
 }

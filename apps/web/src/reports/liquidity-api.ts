@@ -8,7 +8,7 @@ import type {
   PlannedEventPatch,
   PlannedEventView,
 } from '@budget/db';
-import type { LiquidityHorizon, LiquidityLeverId } from '@budget/domain';
+import type { LiquidityHorizon, LiquidityLeverId, LiquidityPlan } from '@budget/domain';
 import { queryOptions } from '@tanstack/react-query';
 import { request } from '../api/http';
 import { HEAVY_READ_STALE_MS } from '../api/stale-times';
@@ -91,3 +91,11 @@ export const patchIncomePause = (id: string, patch: IncomePausePatch) =>
 
 export const deleteIncomePause = (id: string) =>
   request<WriteResult>('DELETE', `/api/liquidity/income-pauses/${encodeURIComponent(id)}`);
+
+export const whatIfQuery = (horizon: LiquidityHorizon) =>
+  queryOptions({
+    queryKey: [...LEDGER_KEY, 'liquidity-what-if', horizon],
+    retry: false,
+    queryFn: () =>
+      request<{ plan: LiquidityPlan | null }>('GET', `/api/liquidity/what-if?horizon=${horizon}`),
+  });

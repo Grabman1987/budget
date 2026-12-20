@@ -6,6 +6,7 @@ import {
   ensureDefaultRules,
   evaluateRules,
   overviewData,
+  INCOME_TYPES,
   type Db,
 } from '@budget/db';
 import { monthConsumption, overviewMonthlyFigures } from '@budget/domain';
@@ -128,6 +129,38 @@ describe('GET /api/overview/year', () => {
 });
 
 describe('GET /api/overview/compare', () => {
+  it('reconciles the raise to household income and signed booking details', async () => {
+    const { status, body } = await get('/compare/raise');
+    expect(status).toBe(200);
+    const comparison = (await get('/compare?mode=r12')).body.comparison;
+    expect(body.current).toEqual(comparison.current);
+    expect(body.previous).toEqual(comparison.previous);
+    // The existing overview includes typed contributions without a linked contact.
+    // The raise contract explicitly excludes those as well.
+    const contributions = (months: string[]) =>
+      overviewData(db)
+        .splits.filter(
+          (s) =>
+            s.incomeTypeId === INCOME_TYPES.contribution.id &&
+            s.incomeGroup === 'household' &&
+            months.includes(s.date.slice(0, 7)),
+        )
+        .reduce((sum, s) => sum + s.amountCents, 0);
+    const contactDelta = contributions(body.current) - contributions(body.previous);
+    expect(contactDelta).toBe(20_000);
+    expect(body.income.deltaCents).toBe(
+      comparison.currentTotals.incomeCents - comparison.previousTotals.incomeCents - contactDelta,
+    );
+    expect(body.parts.reduce((sum: number, r: any) => sum + r.deltaCents, 0)).toBe(
+      body.income.deltaCents,
+    );
+    for (const row of [body.income, ...body.parts, ...body.increases, ...body.decreases]) {
+      expect(row.sources.reduce((sum: number, s: any) => sum + s.amountCents, 0)).toBe(
+        row.deltaCents,
+      );
+    }
+  });
+
   it('compares August 2026 with August 2025 and keeps the chain exact', async () => {
     const { status, body } = await get('/compare?mode=vj');
     expect(status).toBe(200);

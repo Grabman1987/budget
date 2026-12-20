@@ -1,3 +1,4 @@
+import { CompareRaise } from './compare-raise';
 import {
   ChartValue,
   ClassSwatch,
@@ -132,6 +133,7 @@ export function SpendingAnalysisReport({
         className={`kview sr spending-analysis${REDESIGN_ENABLED ? ' report-table-print' : ''}`}
         data-testid="spending-analysis"
       >
+        {REDESIGN_ENABLED && comparisonMode === 'vorjahr' && <CompareRaise />}
         <ReportQuery query={query} what="Ausgabenanalyse">
           {(result) => (
             <Body

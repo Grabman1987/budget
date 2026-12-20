@@ -49,7 +49,11 @@ it('preserves existing bank rows and category rules while adding cleanup and act
         bankSourceId: null,
       },
     ]);
-    expect(db.select().from(bankSyncCandidate).all()).toMatchObject([
+    // This historical schema predates the counterparty IBAN added in 0064.
+    const { id, amountCents, rawPayee, sourceId } = bankSyncCandidate;
+    expect(
+      db.select({ id, amountCents, rawPayee, sourceId }).from(bankSyncCandidate).all(),
+    ).toMatchObject([
       { id: 'legacy-candidate', amountCents: -2301, rawPayee: null, sourceId: null },
     ]);
     expect(listAssignmentRules(db)).toMatchObject([

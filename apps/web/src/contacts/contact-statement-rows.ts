@@ -83,13 +83,25 @@ export function statementRows(statement: StatementLike) {
   const { collapsedDebitIds, labels } = earmarkPairs(movements);
   const keptBySource = new Map<string, number>();
   const receivedIds = new Set<string>();
+  const byId = new Map(movements.map((m) => [m.splitId, m]));
+  /**
+   * Credit kept out of an earmark comes from the repayment behind that earmark (#1477): the
+   * earmark row has no money columns, so the kept part must leave the Zurück of that repayment.
+   */
+  const repaymentBehind = (splitId: string) => {
+    for (let hops = 0; hops < movements.length; hops++) {
+      const pair = labels.get(splitId);
+      const source = pair && byId.get(pair.debitSplitId)?.creditSourceSplitId;
+      if (!source) break;
+      splitId = source;
+    }
+    return splitId;
+  };
   for (const m of movements)
     if (m.amountCents < 0 && m.creditSourceSplitId && m.memo?.trim() === GIFT_RECEIVED_MEMO) {
       receivedIds.add(m.splitId);
-      keptBySource.set(
-        m.creditSourceSplitId,
-        (keptBySource.get(m.creditSourceSplitId) ?? 0) - m.amountCents,
-      );
+      const source = repaymentBehind(m.creditSourceSplitId);
+      keptBySource.set(source, (keptBySource.get(source) ?? 0) - m.amountCents);
     }
   const rows: StatementRow[] = [];
   const bySplit = new Map<string, StatementRow>();

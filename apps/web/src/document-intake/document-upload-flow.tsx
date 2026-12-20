@@ -2,6 +2,7 @@ import { Button, Field, Select, TextInput, WideDialog } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { FuelLogEntry } from './fuel-log-entry';
 import { NoticeArchive } from './notice-archive';
 import { ApiError } from '../api/http';
 import { useBudgetWrite } from '../budget/use-category-writes';
@@ -171,7 +172,7 @@ export function UploadFlow({
               tabIndex={-1}
               type="file"
               multiple
-              accept="image/*,application/pdf,.pdf"
+              accept="image/*,application/pdf,.pdf,.csv,text/csv"
               aria-label="Dokument auswählen"
               onChange={(event) => {
                 add(Array.from(event.currentTarget.files ?? []));
@@ -181,6 +182,10 @@ export function UploadFlow({
             <Button variant="secondary" onClick={() => picker.current?.click()}>
               Datei auswählen
             </Button>
+            <p className="document-upload-next">
+              Tankungen aus Spritmonitor als CSV bis 500 KB hinzufügen. Nur neue Tankungen werden
+              nach deiner Bestätigung vorgemerkt.
+            </p>
             <p className="document-upload-next">
               Mehrere Fotos oder PDFs auswählen oder ablegen, höchstens 15 MB je Datei. Jede Datei
               wird getrennt geprüft. Gespeichert wird erst nach „Weiter“ bei der jeweiligen Datei.
@@ -220,7 +225,14 @@ export function UploadFlow({
   );
 }
 
-function UploadEntry({
+function UploadEntry(props: React.ComponentProps<typeof DocumentEntry>) {
+  const { initialFile: file, onBusy, onFinish, onRemove } = props;
+  if (/\.csv$/i.test(file.name) || file.type === 'text/csv')
+    return <FuelLogEntry file={file} onBusy={onBusy} onFinish={onFinish} onRemove={onRemove} />;
+  return <DocumentEntry {...props} />;
+}
+
+function DocumentEntry({
   initialFile,
   accountId,
   onRemove,

@@ -499,6 +499,50 @@ describe('2.3 Verträge und Abos on a small ledger', () => {
       asOf,
     );
 
+  it('compares the recorded plan with only the booked EUR share of foreign debits', async () => {
+    createExpectedPayment(
+      opened.db,
+      {
+        name: 'Testabo',
+        kind: 'outflow',
+        rhythm: 'monthly',
+        dueDay: 1,
+        categoryId: 'abo',
+        payeeId: 'p1',
+      },
+      { validFrom: '2025-01-01', amountCents: 2000, currency: 'EUR' },
+      ctx,
+      asOf,
+    );
+    for (const date of ['2026-06-02', '2026-07-02', '2026-08-02', '2026-09-02']) {
+      createBooking(
+        opened.db,
+        {
+          accountId: 'giro',
+          date,
+          payeeId: 'p1',
+          amountCents: -9000,
+          originalCurrency: 'USD',
+          originalAmountCents: -10000,
+          fxRateMicro: 900000,
+          splits: [
+            { categoryId: 'abo', amountCents: -8000 },
+            { categoryId: 'essen', amountCents: -1000 },
+          ],
+        },
+        ctx,
+      );
+    }
+    const { body } = await get(app, '/reports/spending/contracts');
+    expect(body.comparison.total).toMatchObject({
+      planned: 2000,
+      paid: 24000,
+      actual: 8000,
+      difference: 6000,
+    });
+    expect(body.comparison.total.bookings).toHaveLength(3);
+  });
+
   it('lists only contract categories, valued per month and per year', async () => {
     contract('Stromvertrag', 'strom', 'monthly', 9_500);
     contract('Kfz-Service', 'kfz', 'yearly', 60_000);

@@ -262,3 +262,4 @@ export function yearReportRead(db: Executor, year: number, today: string): YearR
     }),
   };
 }
+export { compareRaise } from './compare-raise';

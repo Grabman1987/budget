@@ -1,3 +1,4 @@
+import { ContractsActual } from './contracts-actual';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { ReportBodyDisclosure } from './report-body-disclosure';
 import { contractsCalculation } from './budget-cost-inflation-presentation';
@@ -37,14 +38,6 @@ const contractsQuery = queryOptions({
   retry: false,
   queryFn: () => request<ContractsReport>('GET', '/api/reports/spending/contracts'),
 });
-
-const RHYTHM = {
-  monthly: 'monatlich',
-  quarterly: 'vierteljährlich',
-  semiannual: 'halbjährlich',
-  weekly: 'wöchentlich',
-  yearly: 'jährlich',
-} as const;
 
 const rate = new Intl.NumberFormat('de-AT', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
 const rateText = (micro: number | null, currency: string) =>
@@ -94,7 +87,12 @@ export function ContractsReportPage({
     >
       <div className="kview sr r11-body r11-contracts" data-testid="contracts-report">
         <ReportQuery query={query} what="Verträge und Abos">
-          {(result) => <Body data={result} />}
+          {(result) => (
+            <>
+              <ContractsActual data={result} />
+              <Body data={result} />
+            </>
+          )}
         </ReportQuery>
       </div>
     </PageFrame>
@@ -278,9 +276,7 @@ function Body({ data }: { data: ContractsReport }) {
                             <span>{i.name}</span>
                           </span>
                           <small>
-                            {i.rhythm === 'weekly'
-                              ? rhythmText('weekly', i.intervalWeeks)
-                              : RHYTHM[i.rhythm]}
+                            {rhythmText(i.rhythm, i.intervalWeeks, i.intervalMonths)}
                             {data.derivedContracts.includes(i.id)
                               ? ' ? aus Buchungen abgeleitet'
                               : ''}

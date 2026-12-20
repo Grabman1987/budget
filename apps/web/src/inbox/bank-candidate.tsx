@@ -48,12 +48,18 @@ type Match = {
   amountCents: number;
 };
 /** An own pending invoice the bank row can settle; the difference is booked as a refund line. */
-type InvoiceMatch = Match & { payeeName: string | null; refundCents: number };
+type InvoiceMatch = Match & {
+  payeeName: string | null;
+  refundCents: number;
+  /** Refunds of the same payee already booked as bookings of their own (#1477). */
+  bookedRefundCents?: number;
+};
 const NO_MATCHES: Match[] = [];
 const NO_INVOICES: InvoiceMatch[] = [];
 export const invoiceSettlementLabel = (match: InvoiceMatch) =>
   `Rechnung begleichen: ${match.payeeName || match.memo || 'Buchung'} · ${shortDay(match.date)} · ${eur(match.amountCents, { sign: true })}` +
-  (match.refundCents ? ` · Erstattung ${eur(match.refundCents)}` : '');
+  (match.refundCents ? ` · Erstattung ${eur(match.refundCents)}` : '') +
+  (match.bookedRefundCents ? ` · Gutschrift ${eur(match.bookedRefundCents)} schon gebucht` : '');
 /** Counterpart choices of an already booked bank line; shared by the row's menu check. */
 export const bankBookingMatchesQuery = (bookingId: string) => ({
   queryKey: [...LEDGER_KEY, 'bank-booking-matches', bookingId],
@@ -869,6 +875,17 @@ export function BankBookingMerge({
               ? 'Die Bank hat weniger abgebucht als die Rechnung. Die Differenz wird in der Rechnung als Erstattung gebucht; sie übernimmt Datum und Bankreferenz. Die doppelte Bankbuchung entfällt.'
               : 'Deine Buchung bleibt mit Kategorie, Anteilen und Notiz erhalten und übernimmt Datum und Bankreferenz. Die doppelte Bankbuchung entfällt.'}
         </p>
+        {invoice &&
+          (() => {
+            const booked = invoices.find((row) => row.id === target)?.bookedRefundCents ?? 0;
+            return booked > 0 ? (
+              <p className="kmeta text-alert" role="note">
+                Von diesem Empfänger ist seit der Rechnung schon eine Gutschrift von {eur(booked)}{' '}
+                als eigene Buchung erfasst. Beim Begleichen käme die Erstattung ein zweites Mal
+                dazu: lösche die Gutschrift vorher oder führe sie mit der Rechnung zusammen.
+              </p>
+            ) : null;
+          })()}
         {transfer && options.length > 1 && (
           <p className="kmeta">
             Mehrere Gegenbuchungen passen. Der Vorschlag bevorzugt die zuletzt bestätigte Buchung.

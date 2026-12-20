@@ -7,7 +7,19 @@ import {
   type NetWorthChange,
   type Period,
 } from '@budget/domain';
-import { account } from '../schema';
+import { and, eq, gt, isNull, lte, asc } from 'drizzle-orm';
+import {
+  ExchangeRateUnavailableError,
+  bridgeSavings,
+  wealthBridge,
+  fxOn,
+  toEurCents,
+  type BridgeSource,
+} from '@budget/domain';
+import { MissingFxRateError } from './errors';
+import { overviewData } from './report-ledger';
+import { portfolioFlows, rateTable } from './portfolio';
+import { account, booking, bookingSplit, payee, trade, INCOME_TYPES } from '../schema';
 import { earliestAccountDate, netWorthAsOf } from './portfolio';
 import type { Executor } from './types';
 
@@ -43,13 +55,9 @@ export function assetsDebtsHistory(
   today: string,
   period: Period,
 ): AssetsDebtsHistory {
-  const earliest = earliestAccountDate(db);
-  // No account yet: nothing to show (the page says so) instead of one month of zeros.
-  if (earliest === null)
-    return { period, from: today, to: today, months: [], change: netWorthChange(0, 0) };
-  const window = periodWindow(period, today, earliest);
-  const to = window.to;
-  const from = window.from < earliest ? (earliest < to ? earliest : to) : window.from;
+  const range = historyRange(db, today, period);
+  if (!range) return { period, from: today, to: today, months: [], change: netWorthChange(0, 0) };
+  const { from, to } = range;
   const meta = new Map(
     db
       .select({ id: account.id, name: account.name, type: account.type })
@@ -68,3 +76,142 @@ export function assetsDebtsHistory(
   const end = months.length ? months[months.length - 1]!.netCents : start;
   return { period, from, to, months, change: netWorthChange(start, end) };
 }
+
+function historyRange(db: Executor, today: string, period: Period) {
+  const earliest = earliestAccountDate(db);
+  if (!earliest) return null;
+  const { from, to } = periodWindow(period, today, earliest);
+  return { from: from < earliest ? (earliest < to ? earliest : to) : from, to };
+}
+
+/** Separate read so detailed sources and historical FX are only loaded by the bridge. */
+export function assetsDebtsBridge(db: Executor, today: string, period: Period) {
+  const range = historyRange(db, today, period);
+  if (!range) return null;
+  try {
+    return readBridge(db, range);
+  } catch (error) {
+    if (error instanceof MissingFxRateError || error instanceof ExchangeRateUnavailableError)
+      return null;
+    throw error;
+  }
+}
+
+function readBridge(db: Executor, { from, to }: { from: string; to: string }) {
+  const start = netWorthAsOf(db, from),
+    end = netWorthAsOf(db, to);
+  const incomplete = [...start.incomplete, ...end.incomplete];
+  if (incomplete.some((i) => i.quality === 'missing')) return null;
+  const accounts = db
+    .select({
+      id: account.id,
+      name: account.name,
+      type: account.type,
+      role: account.role,
+      openingDate: account.openingDate,
+      opening: account.openingBalanceCents,
+      currency: account.currency,
+    })
+    .from(account)
+    .where(isNull(account.deletedAt))
+    .all();
+  const investments = accounts.filter((a) => a.role === 'investment').map((a) => a.id);
+  const savings = bridgeSavings(overviewData(db), from, to);
+  const rates = rateTable(db, to);
+  const rows = db
+    .select({
+      accountId: booking.accountId,
+      bookingId: booking.id,
+      date: booking.date,
+      currency: booking.currency,
+      system: payee.systemKind,
+      transfer: booking.transferId,
+      splitTransfer: bookingSplit.transferId,
+      income: bookingSplit.incomeTypeId,
+      amount: bookingSplit.amountCents,
+    })
+    .from(booking)
+    .innerJoin(bookingSplit, eq(bookingSplit.bookingId, booking.id))
+    .innerJoin(account, eq(account.id, booking.accountId))
+    .leftJoin(payee, eq(payee.id, booking.payeeId))
+    .where(
+      and(
+        isNull(account.deletedAt),
+        isNull(booking.deletedAt),
+        gt(booking.date, from),
+        lte(booking.date, to),
+        lte(account.openingDate, booking.date),
+      ),
+    )
+    .orderBy(asc(booking.date), asc(booking.id), asc(bookingSplit.id))
+    .all();
+  const settlements = new Set(
+    db
+      .select({ id: trade.bookingId })
+      .from(trade)
+      .where(and(isNull(trade.deletedAt), gt(trade.date, from), lte(trade.date, to)))
+      .all()
+      .map((t) => t.id),
+  );
+  const movements: BridgeSource[] = [];
+  for (const a of accounts) {
+    if (a.openingDate > from && a.openingDate <= to && a.opening) {
+      movements.push({
+        accountId: a.id,
+        date: a.openingDate,
+        kind: 'opening',
+        cents:
+          a.currency === 'EUR'
+            ? a.opening
+            : toEurCents(a.opening, fxOn(rates, a.currency, a.openingDate)),
+      });
+    }
+  }
+  for (const r of rows) {
+    const source = { accountId: r.accountId, bookingId: r.bookingId, date: r.date };
+    const value =
+      r.currency === 'EUR' ? r.amount : toEurCents(r.amount, fxOn(rates, r.currency, r.date));
+    const kind =
+      r.system === 'reconciliation_adjustment'
+        ? 'reconciliation'
+        : r.system === 'manual_adjustment'
+          ? 'manual'
+          : r.transfer || r.splitTransfer
+            ? 'transfer'
+            : !r.system && r.income === INCOME_TYPES.capital.id && value > 0
+              ? 'capital'
+              : settlements.has(r.bookingId)
+                ? 'trade'
+                : 'booking';
+    const transferId = r.splitTransfer ?? r.transfer;
+    movements.push({ ...source, cents: value, kind, ...(transferId ? { transferId } : {}) });
+  }
+  const flows = investments.length
+    ? portfolioFlows(db, {
+        from,
+        to,
+        accounts: investments,
+        referenceAccounts: investments,
+        view: 'depot',
+      })
+    : [];
+  return {
+    from,
+    to,
+    estimated: incomplete.length > 0,
+    names: Object.fromEntries(accounts.map((a) => [a.id, a.name])),
+    rows: wealthBridge(
+      accounts.map((a) => ({
+        id: a.id,
+        type: a.type,
+        investment: a.role === 'investment',
+        start: start.byAccount[a.id] ?? 0,
+        end: end.byAccount[a.id] ?? 0,
+      })),
+      movements,
+      flows,
+      savings,
+    ),
+  };
+}
+export type AssetsDebtsBridge = NonNullable<ReturnType<typeof assetsDebtsBridge>>;

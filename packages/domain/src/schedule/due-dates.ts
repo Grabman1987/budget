@@ -17,6 +17,9 @@ export interface ScheduleRule {
   endDate: string | null;
   /** Weekly only: one due date every n weeks (1-52); absent, null or 1 = every week. */
   intervalWeeks?: number | null;
+  intervalMonths?: number | null;
+  /** First occurrence or creation month for monthly plans without a start date. */
+  anchorDate?: string;
   /** Inclusive pauses apply to the final shifted date; they never move the rhythm anchor. */
   pauses?: readonly { fromDate: string; throughDate: string }[];
 }
@@ -24,6 +27,11 @@ export interface ScheduleRule {
 /** Weeks between two due dates of a weekly rhythm (absent or invalid = 1). */
 export const weekInterval = (n: number | null | undefined): number =>
   Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 52 ? (n as number) : 1;
+
+export const monthInterval = (n: number | null | undefined): number =>
+  n != null && Number.isInteger(n) && n >= 2 && n <= 11 ? n : 1;
+
+const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
 
 const STEP: Record<Rhythm, number> = {
   weekly: 0,
@@ -79,12 +87,15 @@ export function dueDates(rule: ScheduleRule, from: string, to: string): string[]
     }
     return [...new Set(out)].sort();
   }
-  const step = STEP[rule.rhythm];
-  const anchor = anchorMonth(rule);
+  const step = rule.rhythm === 'monthly' ? monthInterval(rule.intervalMonths) : STEP[rule.rhythm];
+  const anchor =
+    rule.rhythm === 'monthly'
+      ? monthIndex(rule.startDate ?? rule.anchorDate ?? '1970-01')
+      : anchorMonth(rule);
   const out: string[] = [];
   // One month of slack on both sides: a shift can move a day across the month end.
   for (let m = addMonths(monthOf(from), -1); m <= addMonths(monthOf(to), 1); m = addMonths(m, 1)) {
-    if (step > 1 && (((Number(m.slice(5, 7)) - anchor) % step) + step) % step !== 0) continue;
+    if (step > 1 && (monthIndex(m) - anchor) % step !== 0) continue;
     const last = lastDayOfMonth(m);
     const base =
       Number(last.slice(8)) < rule.dueDay ? last : `${m}-${String(rule.dueDay).padStart(2, '0')}`;
@@ -102,9 +113,17 @@ export function dueDates(rule: ScheduleRule, from: string, to: string): string[]
  * One rhythm after a booking, clamped at month end without changing its original due day.
  * `intervalWeeks` only applies to the weekly rhythm.
  */
-export function nextRepeatDate(day: string, rhythm: Rhythm, intervalWeeks?: number | null): string {
+export function nextRepeatDate(
+  day: string,
+  rhythm: Rhythm,
+  intervalWeeks?: number | null,
+  intervalMonths?: number | null,
+): string {
   if (rhythm === 'weekly') return addDays(day, 7 * weekInterval(intervalWeeks));
-  const month = addMonths(monthOf(day), STEP[rhythm]);
+  const month = addMonths(
+    monthOf(day),
+    rhythm === 'monthly' ? monthInterval(intervalMonths) : STEP[rhythm],
+  );
   const last = lastDayOfMonth(month);
   return `${month}-${String(Math.min(Number(day.slice(8)), Number(last.slice(8)))).padStart(2, '0')}`;
 }

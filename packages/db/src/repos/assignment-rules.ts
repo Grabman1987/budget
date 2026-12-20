@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import {
   and,
   asc,
+  sql,
   desc,
   eq,
   gt,
@@ -23,6 +24,8 @@ import {
   bankAliasKey,
   stableAliasKey,
   addDays,
+  addMonths,
+  todayInVienna,
   bankAssignmentText,
   cleanBankPayee,
   counterpartyKey,
@@ -65,7 +68,7 @@ import {
   type BookingPatch,
   type SplitInput,
 } from './bookings';
-import { bookingReviewedOn } from './booking-review';
+import { BOOKING_REVIEW_PREFIX, bookingReviewedOn, proposalKey } from './booking-review';
 import { SETTLEMENT_DEBIT_WINDOW_DAYS } from './statement-settlement';
 import { runInTransaction, type Executor } from './types';
 
@@ -733,6 +736,135 @@ function cardSettlementSuggestion(
   };
 }
 
+function bankPartyKey(
+  providerIban: string | null,
+  rawPayee: string | null,
+  rawText: string | null,
+) {
+  const iban =
+    providerIban ??
+    (rawText ?? '').toUpperCase().match(IBAN_SHAPE)?.[0] ??
+    rawPayee?.toUpperCase().match(IBAN_SHAPE)?.[0];
+  if (iban) return 'iban:' + iban.replaceAll(' ', '');
+  if (!rawPayee?.trim()) return null;
+  const name = counterpartyKey(cleanBankPayee(rawPayee, ''));
+  return name ? 'name:' + name : null;
+}
+
+/** Walk the account/date index backwards in bounded pages, checking review receipts by primary
+ * key. Stop at the second match even if it is unclassified or contradicts the newest one. */
+function recentAssignment(db: Executor, row: ClassifiedBooking, iban: string | null) {
+  const key = bankPartyKey(iban, row.bankRawPayee, row.bankRawText);
+  if (!key || !row.amountCents || row.source !== 'bank') return null;
+  let latest: ReturnType<typeof bookingClassification> = null;
+  let cursor: { date: string; position: number } | undefined;
+  const pageSize = 128;
+  const since = addMonths(row.date.slice(0, 7), -24) + row.date.slice(7);
+  for (let scanned = 0; scanned < 512; scanned += pageSize) {
+    const page: {
+      id: string;
+      date: string;
+      position: number;
+      iban: string | null;
+      rawPayee: string | null;
+      rawText: string | null;
+    }[] = db
+      .select({
+        id: booking.id,
+        date: booking.date,
+        position: sql<number>`booking.rowid`,
+        iban: bankSyncCandidate.counterpartyIban,
+        rawPayee: booking.bankRawPayee,
+        rawText: booking.bankRawText,
+      })
+      .from(booking)
+      .innerJoin(appSetting, eq(appSetting.id, sql`${BOOKING_REVIEW_PREFIX} || ${booking.id}`))
+      .leftJoin(
+        bankSyncCandidate,
+        and(
+          eq(bankSyncCandidate.accountId, booking.accountId),
+          sql`${booking.importKey} LIKE 'bank-sync:%'`,
+          eq(bankSyncCandidate.dedupeKey, sql`substr(${booking.importKey}, 11)`),
+        ),
+      )
+      .where(
+        and(
+          eq(booking.accountId, row.accountId),
+          gte(booking.date, since),
+          eq(booking.currency, row.currency),
+          eq(booking.source, 'bank'),
+          isNull(booking.deletedAt),
+          inArray(booking.status, ['confirmed', 'reconciled']),
+          row.amountCents < 0 ? lt(booking.amountCents, 0) : gt(booking.amountCents, 0),
+          cursor
+            ? sql`(${booking.date}, booking.rowid) < (${cursor.date}, ${cursor.position})`
+            : lte(booking.date, row.date),
+        ),
+      )
+      .orderBy(desc(booking.date), sql`booking.rowid DESC`)
+      .limit(pageSize)
+      .all();
+    for (const previous of page) {
+      if (bankPartyKey(previous.iban, previous.rawPayee, previous.rawText) !== key) continue;
+      const decision = bookingClassification(db, getBooking(db, previous.id)!);
+      if (!decision) return null;
+      const { transferAccountId, payeeId, categoryId } = decision.actions;
+      if (!transferAccountId && !(payeeId && categoryId)) return null;
+      if (latest)
+        return (
+          transferAccountId
+            ? transferAccountId === latest.actions.transferAccountId
+            : decision.sig === latest.sig
+        )
+          ? latest.actions
+          : null;
+      latest = decision;
+    }
+    if (page.length < pageSize) return null;
+    cursor = page.at(-1);
+  }
+  return null;
+}
+
+/** Only an indexed snapshot lookup on review. Never promote an import hint to a reusable rule. */
+function importProposal(db: Executor, row: ClassifiedBooking) {
+  const id = proposalKey(row.id);
+  const saved = db.select().from(appSetting).where(eq(appSetting.id, id)).get();
+  if (!saved) return null;
+  const rule: AssignmentRule = {
+    id,
+    name: 'Wie zuletzt bestätigt',
+    priority: -1,
+    enabled: true,
+    automatic: false,
+    revision: createHash('sha256').update(saved.value).digest('hex'),
+    match: { mode: 'all', conditions: [] },
+    actions: assignmentActionsSchema.parse(JSON.parse(saved.value)),
+  };
+  try {
+    assertReferences(db, rule);
+  } catch (error) {
+    if (error instanceof ConflictError) return null;
+    throw error;
+  }
+  if (rule.actions.transferAccountId) {
+    const target = db
+      .select()
+      .from(account)
+      .where(eq(account.id, rule.actions.transferAccountId))
+      .get();
+    if (
+      !target ||
+      target.currency !== row.currency ||
+      target.openingDate > row.date ||
+      target.id === row.accountId
+    )
+      return null;
+    rule.name = 'Umbuchung auf ' + target.name + ' · wie zuletzt bestätigt';
+  }
+  return { ...rule, unavailable: null };
+}
+
 export function readBookingAssignments(db: Executor, id: string) {
   const row = uncheckedInboxBooking(db, id);
   const cleanup = suggestedBankPayee(
@@ -753,6 +885,22 @@ export function readBookingAssignments(db: Executor, id: string) {
           row.bankRawText ?? row.memo ?? '',
         )
       : null;
+  const learned =
+    !card && !own && row.source === 'bank' && row.status === 'pending'
+      ? importProposal(db, row)
+      : null;
+  if (learned) {
+    const payeeId = learned.actions.payeeId ?? null;
+    const payeeName = payeeId
+      ? (db.select({ name: payee.name }).from(payee).where(eq(payee.id, payeeId)).get()?.name ??
+        null)
+      : null;
+    return {
+      cleanup: { ...cleanup, payeeId, payeeName },
+      reviewedOn: bookingReviewedOn(db, id) ?? null,
+      suggestions: [learned],
+    };
+  }
   return {
     cleanup,
     /** Prüfen date of an already confirmed booking: applying a suggestion needs the owner's release. */
@@ -829,6 +977,19 @@ export function applyBookingAssignment(
       throw new ConflictError('Vorschlag hat sich geändert. Bitte neu prüfen.');
     if (rule.actions.transferAccountId) {
       const { transferAccountId, categoryId, ...metadata } = rule.actions;
+      // Only explicit acceptance of this booking's proposal goes through transfer review.
+      // A neutral transfer has no category on which the ordinary rule path could confirm it.
+      if (rule.id === proposalKey(id)) {
+        return markBankBookingTransfer(
+          tx,
+          id,
+          transferAccountId,
+          categoryId ?? null,
+          grouped,
+          undefined,
+          { date: todayInVienna() },
+        );
+      }
       updateBooking(tx, id, assignmentPatch(row.amountCents, metadata), grouped);
       markBankBookingTransfer(tx, id, transferAccountId, categoryId ?? null, grouped);
     } else
@@ -852,12 +1013,36 @@ export function applyBookingAssignment(
  * is confirmed, and a transfer is never created here, because a wrong pairing would change two
  * account balances without the owner. Never blocks the import.
  */
-export function prefillImportedBooking(db: Executor, id: string, ctx: AuditContext): boolean {
+export function prefillImportedBooking(
+  db: Executor,
+  id: string,
+  ctx: AuditContext,
+  iban: string | null = null,
+): boolean {
   try {
     return runInTransaction(db, (tx) => {
       const row = uncheckedInboxBooking(tx, id);
       const { cleanup, suggestions } = readBookingAssignments(tx, id);
       const usable = suggestions.filter((rule) => !rule.unavailable);
+      // Preserve explicit rules, card settlement and own-account evidence. A review proposal
+      // replaces only generic learned defaults and never writes an alias or a transfer leg.
+      const generic = usable.every((r) => {
+        if (!r.id.startsWith('auto-learn:') && !r.id.startsWith('inbox-learn:')) return false;
+        const stored = tx.select().from(assignmentRule).where(eq(assignmentRule.id, r.id)).get();
+        return stored && !ownerOwnsRule(tx, stored);
+      });
+      if (generic) {
+        const actions = recentAssignment(tx, row, iban);
+        if (actions) {
+          insertTracked(
+            tx,
+            appSetting,
+            { id: proposalKey(id), value: JSON.stringify(actions) },
+            ctx,
+          );
+          return true;
+        }
+      }
       const only = usable.length === 1 ? usable[0]! : null;
       const transfer = usable.some((r) => r.actions.transferAccountId);
       const { accountId, ...actions } = only?.actions ?? {};
@@ -892,14 +1077,20 @@ export function prefillImportedBooking(db: Executor, id: string, ctx: AuditConte
  * pair needs the owner's review, which may join differently dated legs. The booking stays
  * unchecked, so the transfer is visible under Prüfen and undone in one step. Never throws.
  */
-export function linkImportedOwnTransfer(db: Executor, id: string, ctx: AuditContext): boolean {
+export function linkImportedOwnTransfer(
+  db: Executor,
+  id: string,
+  ctx: AuditContext,
+  iban: string | null = null,
+): boolean {
   try {
     return runInTransaction(db, (tx) => {
       const row = uncheckedInboxBooking(tx, id);
       if (row.source !== 'bank' || row.payeeId || row.splits.some((s) => s.categoryId))
         return false;
       const targetId = ownAccountByFullIban(
-        bankAssignmentText(row.bankRawPayee, row.bankRawText ?? row.memo ?? ''),
+        (iban ? iban + ' · ' : '') +
+          bankAssignmentText(row.bankRawPayee, row.bankRawText ?? row.memo ?? ''),
         row.accountId,
         ownAccountRefs(tx, row.currency),
       );

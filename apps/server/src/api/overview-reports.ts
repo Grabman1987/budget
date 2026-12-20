@@ -3,6 +3,7 @@ import {
   wholePicture,
   explorerReport,
   periodComparisonReport,
+  compareRaise,
   yearReportRead,
   type Db,
 } from '@budget/db';
@@ -52,6 +53,8 @@ export function overviewReportRoutes(db: Db, today: () => string): Hono {
     const day = today();
     return c.json(yearReportRead(db, year ?? Number(overviewRefMonth(day).slice(0, 4)), day));
   });
+
+  app.get('/compare/raise', (c) => c.json(compareRaise(db, today())));
 
   app.get('/compare', (c) => {
     const { mode } = readQuery(c, compareQuery);

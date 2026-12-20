@@ -44,6 +44,9 @@ export interface OverviewIncomeType {
 }
 
 export interface OverviewSplit {
+  splitId?: string;
+  /** Transfer to an off-budget loan or card, for reports excluding principal. */
+  debtTransfer?: boolean;
   bookingId: string;
   /** `YYYY-MM-DD` */
   date: string;

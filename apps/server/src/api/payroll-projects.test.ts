@@ -3,6 +3,9 @@ import { sql } from 'drizzle-orm';
 import {
   accounts,
   createBooking,
+  createTransfer,
+  createTrade,
+  setPortfolioBenchmark,
   createEntity,
   createTestDatabase,
   INCOME_TYPES,
@@ -668,5 +671,172 @@ describe('project management and P&L', () => {
       (await call('GET', '/projects/report?period=1M')).body.unsupportedBookingIds,
     ).toHaveLength(1);
     expect((await call('GET', '/projects/report?period=bad')).status).toBe(400);
+  });
+});
+
+it('compares tagged investment transfers across all dates while keeping period totals separate (#1472)', async () => {
+  const ctx = { actor: 'tester' };
+  const { id: projectId } = createEntity(db, schema.project, { name: 'Musteranlage' }, ctx);
+  accounts.create(
+    db,
+    {
+      id: 'asset',
+      name: 'Musterwert',
+      type: 'other_asset',
+      role: 'investment',
+      onBudget: false,
+      openingDate: '2025-01-01',
+      openingBalanceCents: 0,
+    },
+    ctx,
+  );
+  const { toBookingId } = createTransfer(
+    db,
+    {
+      fromAccountId: 'cash',
+      toAccountId: 'asset',
+      projectId,
+      date: '2026-01-05',
+      amountCents: 100000,
+    },
+    ctx,
+  );
+  const bookingId = createBooking(
+    db,
+    {
+      accountId: 'cash',
+      date: '2026-09-10',
+      projectId,
+      amountCents: -5000,
+      splits: [{ amountCents: -5000 }],
+    },
+    ctx,
+  );
+  createEntity(
+    db,
+    schema.valuation,
+    { accountId: 'asset', date: '2026-10-02', valueCents: 90000 },
+    ctx,
+  );
+  const { id: securityId } = createEntity(
+    db,
+    schema.security,
+    { name: 'Musterindex', kind: 'etf' },
+    ctx,
+  );
+  setPortfolioBenchmark(db, securityId, ctx);
+  db.insert(schema.price)
+    .values([
+      // The last close stands for up to five days: the payment of 05.01. uses the close of 02.01.
+      { securityId, date: '2026-01-02', priceMicro: 100000000, source: 'manual' },
+      { securityId, date: '2026-10-02', priceMicro: 110000000, source: 'manual' },
+    ])
+    .run();
+  const read = async () => (await call('GET', '/projects/report?period=1M')).body.projects[0];
+  const p = await read();
+  expect(p.resultCents).toBe(-5000);
+  expect(p.investment.comparison).toMatchObject({
+    paid: { cents: 100000, parts: [{ sources: [{ bookingId: toBookingId }] }] },
+    expenses: { cents: 5000, parts: [{ sources: [{ bookingId }] }] },
+    result: { cents: -15000 },
+    index: { cents: 10000 },
+    difference: { cents: -25000 },
+  });
+  const extra = createTransfer(
+    db,
+    { fromAccountId: 'asset', toAccountId: 'cash', date: '2026-09-21', amountCents: 10000 },
+    ctx,
+  );
+  expect((await read()).investment.comparison).toMatchObject({
+    difference: null,
+    current: null,
+    unassigned: [{ cents: -10000, sources: [{ bookingId: extra.fromBookingId }] }],
+  });
+});
+
+it('keeps internal moves neutral and counts only the fee and relevant split once (#1472)', async () => {
+  const ctx = { actor: 'tester' };
+  const { id: projectId } = createEntity(db, schema.project, { name: 'Musterdepot' }, ctx);
+  for (const id of ['one', 'two'])
+    accounts.create(
+      db,
+      {
+        id,
+        name: id,
+        type: 'brokerage',
+        role: 'investment',
+        onBudget: false,
+        openingDate: '2025-01-01',
+        openingBalanceCents: 0,
+      },
+      ctx,
+    );
+  createTransfer(
+    db,
+    {
+      fromAccountId: 'cash',
+      toAccountId: 'one',
+      projectId,
+      date: '2026-01-05',
+      amountCents: 100000,
+    },
+    ctx,
+  );
+  createTransfer(
+    db,
+    {
+      fromAccountId: 'one',
+      toAccountId: 'two',
+      projectId,
+      date: '2026-01-06',
+      amountCents: 100000,
+    },
+    ctx,
+  );
+  const { id: securityId } = createEntity(
+    db,
+    schema.security,
+    { name: 'Testpapier', kind: 'stock' },
+    ctx,
+  );
+  setPortfolioBenchmark(db, securityId, ctx);
+  createTrade(
+    db,
+    {
+      accountId: 'two',
+      securityId,
+      date: '2026-01-07',
+      kind: 'buy',
+      unitsE8: 100000000,
+      amountCents: 95000,
+      feeCents: 5000,
+    },
+    ctx,
+  );
+  db.insert(schema.price)
+    .values({ securityId, date: '2026-10-02', priceMicro: 900000000, source: 'manual' })
+    .run();
+  createBooking(
+    db,
+    {
+      accountId: 'two',
+      projectId,
+      date: '2026-09-10',
+      amountCents: 1000,
+      splits: [{ amountCents: -1000 }, { amountCents: 2000, incomeTypeId: INCOME_TYPES.side.id }],
+    },
+    ctx,
+  );
+  const p = (await call('GET', '/projects/report?period=1M')).body.projects[0];
+  expect(p.investment.comparison).toMatchObject({
+    paid: { cents: 100000 },
+    withdrawn: { cents: 0 },
+    expenses: { cents: 6000 },
+    current: { cents: 91000 },
+    realized: { cents: 1000 },
+    open: { cents: -10000 },
+    result: { cents: -9000 },
+    index: null,
+    gaps: ['benchmark'],
   });
 });

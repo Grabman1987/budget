@@ -175,6 +175,9 @@ test('capture rows, native calendar and dropdowns keep the draft on desktop and 
   // Leave learned payee suggestions before interacting below the phone overlay.
   await receiver.press('Tab');
   await expect(receiver).not.toBeFocused();
+  // F14 (#1477): on the desktop this Tab lands in the category field and opens its list; leave it
+  // for the audit below.
+  if (page.viewportSize()!.width >= 768) await dialog.getByLabel('Notiz', { exact: true }).focus();
   // The flag is retired in the capture dialog on every viewport.
   await expect(dialog.getByRole('button', { name: /^Markierung/ })).toHaveCount(0);
   await expect(dialog.getByLabel('Markierung', { exact: true })).toHaveCount(0);
@@ -320,15 +323,24 @@ for (const scenario of ['category', 'outlay', 'percent', 'amount', 'several'] as
         await expect(amount).toBeFocused();
       }
       await amount.press('Tab');
-      // F14: on the desktop the status button is no stop of the forward entry path.
       const payeeField = dialog.getByLabel('Empfänger', { exact: true });
-      await expect(payeeField).toBeFocused();
-      await payeeField.press('Tab');
-      if (mobileRedesign) {
+      if (!mobileRedesign && (await redesignLoaded(page))) {
+        // F14 (#1477): the desktop entry path is Datum → Empfänger → Kategorie; the status button
+        // is no stop of it.
+        const dateField = dialog.getByLabel('Datum', { exact: true });
+        await expect(dateField).toBeFocused();
+        await dateField.press('Tab');
+        await expect(payeeField).toBeFocused();
+        await payeeField.press('Tab');
         await expect(category).toBeFocused();
-      } else if (await redesignLoaded(page)) {
-        await expect(dialog.getByLabel('Datum', { exact: true })).toBeFocused();
-      } else await expect(accountField).toBeFocused();
+        // The category list opened with the focus; leave it before the layout checks.
+        await amount.focus();
+      } else {
+        await expect(payeeField).toBeFocused();
+        await payeeField.press('Tab');
+        if (mobileRedesign) await expect(category).toBeFocused();
+        else await expect(accountField).toBeFocused();
+      }
     }
     if (mobile) {
       const boxes = await Promise.all(
