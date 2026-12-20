@@ -4,6 +4,7 @@ import {
   monthlyEquivalent,
   versionOn,
   weekInterval,
+  monthInterval,
   yearlyEquivalent,
 } from '../schedule';
 import type { DateShift, Rhythm } from '../schedule';
@@ -37,6 +38,7 @@ export interface ContractSource {
   rhythm: Rhythm;
   /** Weekly rhythm: every n weeks (absent or null = every week). */
   intervalWeeks?: number | null;
+  intervalMonths?: number | null;
   dueDay?: number;
   dueMonth?: number | null;
   dateShift?: DateShift;
@@ -57,6 +59,7 @@ export function contractBinding(
     endDate?: string | null;
     rhythm?: Rhythm;
     intervalWeeks?: number | null;
+    intervalMonths?: number | null;
     dueDay?: number;
     dueMonth?: number | null;
     dateShift?: DateShift;
@@ -72,6 +75,7 @@ export function contractBinding(
         {
           rhythm: source.rhythm,
           intervalWeeks: source.intervalWeeks ?? null,
+          intervalMonths: source.intervalMonths ?? null,
           startDate: source.startDate,
           endDate: source.endDate,
           dueDay: source.dueDay ?? Number(source.startDate.slice(8)),
@@ -111,6 +115,7 @@ export interface ContractItem {
   rhythm: Rhythm;
   /** Weekly rhythm: every n weeks (null = every week). */
   intervalWeeks?: number | null;
+  intervalMonths?: number | null;
   binding: ContractBinding;
   currency: string;
   /** Per payment in its own currency. */
@@ -163,6 +168,7 @@ export function contractVersionOn<V extends { validFrom: string }>(
   payment: {
     rhythm: Rhythm;
     intervalWeeks?: number | null;
+    intervalMonths?: number | null;
     startDate: string | null;
     endDate: string | null;
   },
@@ -182,7 +188,9 @@ export function contractVersionOn<V extends { validFrom: string }>(
       day,
       payment.rhythm === 'weekly'
         ? CYCLE_DAYS.weekly * weekInterval(payment.intervalWeeks)
-        : CYCLE_DAYS[payment.rhythm],
+        : payment.rhythm === 'monthly'
+          ? CYCLE_DAYS.monthly * monthInterval(payment.intervalMonths)
+          : CYCLE_DAYS[payment.rhythm],
     )
   )
     return undefined;
@@ -239,7 +247,12 @@ export function contractsOverview(
             changeBp: last.changeBp as number,
             yearlyEffectCents:
               last.currency === 'EUR'
-                ? yearlyEquivalent(s.rhythm, last.amountCents - last.previousCents, s.intervalWeeks)
+                ? yearlyEquivalent(
+                    s.rhythm,
+                    last.amountCents - last.previousCents,
+                    s.intervalWeeks,
+                    s.intervalMonths,
+                  )
                 : null,
           }
         : null;
@@ -251,13 +264,16 @@ export function contractsOverview(
       class: s.class,
       rhythm: s.rhythm,
       intervalWeeks: s.intervalWeeks ?? null,
+      intervalMonths: s.intervalMonths ?? null,
       binding,
       currency: v.currency,
       nativeCents: v.amountCents,
       eurCents: eur,
       rateMicro: rate,
-      monthlyCents: eur === null ? null : monthlyEquivalent(s.rhythm, eur, s.intervalWeeks),
-      yearlyCents: eur === null ? null : yearlyEquivalent(s.rhythm, eur, s.intervalWeeks),
+      monthlyCents:
+        eur === null ? null : monthlyEquivalent(s.rhythm, eur, s.intervalWeeks, s.intervalMonths),
+      yearlyCents:
+        eur === null ? null : yearlyEquivalent(s.rhythm, eur, s.intervalWeeks, s.intervalMonths),
       since: s.startDate ?? s.versions.map((x) => x.validFrom).sort()[0] ?? null,
       endDate: s.endDate,
       changes,
@@ -326,7 +342,7 @@ export function contractSeries(
         partial = true;
         continue;
       }
-      total += monthlyEquivalent(s.rhythm, eur, s.intervalWeeks);
+      total += monthlyEquivalent(s.rhythm, eur, s.intervalWeeks, s.intervalMonths);
     }
     return { month, fixedMonthlyCents: total };
   });

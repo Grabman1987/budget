@@ -3,6 +3,7 @@ export {
   dueDates,
   nextRepeatDate,
   weekInterval,
+  monthInterval,
   shiftToBusinessDay,
   type DateShift,
   type Rhythm,

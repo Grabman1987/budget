@@ -118,6 +118,7 @@ export function contractSources(db: Executor): ContractSource[] {
         categoryStage: c?.stage ?? null,
         rhythm: p.rhythm,
         intervalWeeks: p.intervalWeeks,
+        intervalMonths: p.intervalMonths,
         dueDay: p.dueDay,
         dueMonth: p.dueMonth,
         dateShift: p.dateShift,

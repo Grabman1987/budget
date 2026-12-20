@@ -12,8 +12,13 @@ export const RHYTHM_LABEL: Record<Rhythm, string> = {
   yearly: 'jährlich',
 };
 
-/** `alle 2 Wochen` for a weekly rhythm with an interval above 1, else the plain rhythm label. */
-export function rhythmText(rhythm: Rhythm, intervalWeeks?: number | null): string {
+export function rhythmText(
+  rhythm: Rhythm,
+  intervalWeeks?: number | null,
+  intervalMonths?: number | null,
+): string {
+  if (rhythm === 'monthly' && intervalMonths && intervalMonths > 1)
+    return `alle ${intervalMonths} Monate`;
   return rhythm === 'weekly' && intervalWeeks && intervalWeeks > 1
     ? `alle ${intervalWeeks} Wochen`
     : RHYTHM_LABEL[rhythm];
@@ -237,7 +242,7 @@ export function paymentGroups(
 /** `monatlich am 15.`, `jährlich am 12.04.`, `vierteljährlich ab Jänner, am letzten Werktag` */
 export function cadenceText(
   p: Pick<ExpectedPayment, 'rhythm' | 'dueDay' | 'dueMonth' | 'dateShift'> &
-    Partial<Pick<ExpectedPayment, 'intervalWeeks'>>,
+    Partial<Pick<ExpectedPayment, 'intervalWeeks' | 'intervalMonths'>>,
 ) {
   const MONTHS = [
     'Jänner',
@@ -260,7 +265,7 @@ export function cadenceText(
       ? 'am Monatsletzten'
       : `am ${p.dueDay}.`;
   if (p.rhythm === 'weekly') return rhythmText('weekly', p.intervalWeeks);
-  if (p.rhythm === 'monthly') return `monatlich ${day}`;
+  if (p.rhythm === 'monthly') return `${rhythmText('monthly', null, p.intervalMonths)} ${day}`;
   const month = p.dueMonth ?? 1;
   if (p.rhythm === 'yearly')
     return lastBusinessDay || p.dueDay === 31

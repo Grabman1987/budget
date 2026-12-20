@@ -119,6 +119,7 @@ describe('text', () => {
     expect(cadenceText({ ...base, intervalWeeks: 2 })).toBe('alle 2 Wochen');
     expect(rhythmText('weekly', 3)).toBe('alle 3 Wochen');
     expect(rhythmText('monthly', 3)).toBe('monatlich');
+    expect(rhythmText('monthly', null, 2)).toBe('alle 2 Monate');
   });
   it('letters versions', () => {
     expect([0, 1, 25, 26].map(versionLetter)).toEqual(['A', 'B', 'Z', '27']);

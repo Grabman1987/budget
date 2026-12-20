@@ -434,6 +434,7 @@ const expectedFields = {
   endDate: day.nullable(),
   /** Weekly rhythm: one due date every n weeks (1-52); null = every week. */
   intervalWeeks: z.int().min(1).max(52).nullable(),
+  intervalMonths: z.int().min(2).max(11).nullable(),
   note: nullableText,
 };
 /** A version: positive cents (the kind gives the sign), optionally a range up to `amountMaxCents`. */
@@ -446,13 +447,19 @@ const versionFields = {
     .optional(),
   note: nullableText.optional(),
 };
+const validMonthInterval = (v: {
+  rhythm?: string | undefined;
+  intervalMonths?: number | null | undefined;
+}) => v.intervalMonths == null || v.rhythm === undefined || v.rhythm === 'monthly';
 export const expectedCreate = z
   .object({ ...expectedFields, ...versionFields, validFrom: day.optional() })
   .partial()
-  .required({ name: true, kind: true, amountCents: true });
+  .required({ name: true, kind: true, amountCents: true })
+  .refine(validMonthInterval);
 export const expectedPatch = z
   .object(expectedFields)
   .partial()
+  .refine(validMonthInterval)
   .refine((v) => Object.keys(v).length > 0, 'Nothing to change');
 export const expectedVersionCreate = z.object({ validFrom: day, ...versionFields });
 export const expectedListQuery = z.object({ deleted: z.enum(['0', '1']).optional() });

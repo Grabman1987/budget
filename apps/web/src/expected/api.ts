@@ -35,6 +35,7 @@ export interface ExpectedPayment {
   endDate: string | null;
   /** Weekly rhythm: every n weeks (null = every week). */
   intervalWeeks: number | null;
+  intervalMonths: number | null;
   note: string | null;
   deletedAt: string | null;
   /** The version in force today, else the next one. */
@@ -181,6 +182,7 @@ export interface PaymentFields {
   startDate: string | null;
   endDate: string | null;
   intervalWeeks: number | null;
+  intervalMonths: number | null;
   note: string | null;
 }
 
@@ -354,6 +356,7 @@ export interface RecurringSuggestion {
   incomeTypeId: string | null;
   rhythm: Rhythm;
   intervalWeeks: number | null;
+  intervalMonths: number | null;
   dueDay: number;
   dueMonth: number | null;
   startDate: string | null;

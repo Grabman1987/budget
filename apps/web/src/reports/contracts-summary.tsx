@@ -6,13 +6,6 @@ import { rhythmText } from '../expected/expected-model';
 import { eur, nativeCurrency } from '../ledger/format';
 import { AppLink } from '../shell/app-link';
 
-const RHYTHMS = {
-  monthly: 'monatlich',
-  quarterly: 'vierteljährlich',
-  semiannual: 'halbjährlich',
-  yearly: 'jährlich',
-  weekly: 'wöchentlich',
-};
 export function ContractsSummary({ data }: { data: ContractsReport }) {
   useAmountPrivacy();
   const [all, setAll] = useState(false);
@@ -40,11 +33,7 @@ export function ContractsSummary({ data }: { data: ContractsReport }) {
           {(all ? data.items : data.items.slice(0, 9)).map((item) => (
             <tr key={item.id}>
               <th scope="row">{item.name}</th>
-              <td>
-                {item.rhythm === 'weekly'
-                  ? rhythmText('weekly', item.intervalWeeks)
-                  : RHYTHMS[item.rhythm]}
-              </td>
+              <td>{rhythmText(item.rhythm, item.intervalWeeks, item.intervalMonths)}</td>
               <td>{nativeCurrency(item.nativeCents, item.currency)}</td>
               <td>{item.yearlyCents === null ? '— · Kurs fehlt' : eur(item.yearlyCents)}</td>
               <td>
@@ -83,10 +72,8 @@ export function ContractsSummary({ data }: { data: ContractsReport }) {
             <span>
               <strong>{item.name}</strong>
               <small>
-                {item.rhythm === 'weekly'
-                  ? rhythmText('weekly', item.intervalWeeks)
-                  : RHYTHMS[item.rhythm]}{' '}
-                · {nativeCurrency(item.nativeCents, item.currency)}
+                {rhythmText(item.rhythm, item.intervalWeeks, item.intervalMonths)} ·{' '}
+                {nativeCurrency(item.nativeCents, item.currency)}
               </small>
             </span>
             <span>

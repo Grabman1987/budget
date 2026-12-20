@@ -25,6 +25,8 @@ export interface PaymentPauseRange {
 }
 export type PaymentDeletion = 'neverAssigned' | 'everAssigned' | 'unavailable';
 export interface PaymentLifecycle {
+  firstOccurrenceDate?: string;
+  intervalChanged: boolean;
   pauses: PaymentPauseRange[];
   endedFrom: string | null;
   endEvidence: 'none' | 'proven' | 'unavailable';
@@ -78,6 +80,13 @@ function parse(row: Snapshot): Entry {
     !(row.undo_of_id === null || typeof row.undo_of_id === 'string')
   )
     throw new Error('Invalid lifecycle history');
+  // Before 0063 the absent column had the same meaning as NULL today.
+  const readSnapshot = (raw: unknown) => {
+    const value = snapshot(raw);
+    return value && row.entity_type === 'expected_payment'
+      ? { interval_months: null, ...value }
+      : value;
+  };
   return {
     id: row.id,
     sequence: row.sequence as number,
@@ -87,8 +96,8 @@ function parse(row: Snapshot): Entry {
     action: row.action,
     groupId: row.group_id,
     undoOfId: row.undo_of_id,
-    before: snapshot(row.before_json),
-    after: snapshot(row.after_json),
+    before: readSnapshot(row.before_json),
+    after: readSnapshot(row.after_json),
   };
 }
 const auditColumns = sql.raw(
@@ -206,6 +215,8 @@ function skipUndoTombstone(events: Entry[], current: Snapshot | undefined): bool
 export function readPaymentLifecycles(
   db: Executor,
   paymentIds: readonly string[],
+  /** Backtests need the monthly phase as of this cutoff. Other lifecycle facts remain current. */
+  anchorCutoff?: string,
 ): Map<string, PaymentLifecycle> {
   const result = new Map<string, PaymentLifecycle>();
   const ids = [...new Set(paymentIds)];
@@ -335,7 +346,38 @@ export function readPaymentLifecycles(
         )
           revivable.add(occurrenceId);
       }
+      const anchorEvents = anchorCutoff
+        ? paymentEvents.filter((e) => e.ts < anchorCutoff)
+        : paymentEvents;
+      const intervalEdit = anchorEvents.findLast(
+        (e) =>
+          e.before !== null &&
+          ((e.before.interval_months ?? null) !== (e.after?.interval_months ?? null) ||
+            (e.after?.interval_months != null && e.before.start_date !== e.after.start_date)),
+      );
+      // Freeze the fallback at the edit. A new date shifted into a neighbouring month
+      // must not become the anchor on the next refresh.
+      let firstOccurrenceDate: string | undefined;
+      if (anchorCutoff || (p.interval_months != null && !p.start_date)) {
+        const boundary = intervalEdit ?? anchorEvents[0];
+        const atEdit = new Map(own.map((o) => [String(o.id), o]));
+        if (boundary) {
+          for (const e of [...relevant].reverse()) {
+            if (e.sequence <= boundary.sequence) break;
+            if (e.before?.expected_payment_id === id) atEdit.set(e.entityId, e.before);
+            else atEdit.delete(e.entityId);
+          }
+        }
+        firstOccurrenceDate = [...atEdit.values()]
+          .filter(
+            (o) => o.deleted_at === null && (!anchorCutoff || String(o.created_at) < anchorCutoff),
+          )
+          .map((o) => String(o.planned_due_date ?? o.due_date))
+          .sort()[0];
+      }
       result.set(id, {
+        ...(firstOccurrenceDate ? { firstOccurrenceDate } : {}),
+        intervalChanged: !!intervalEdit,
         pauses: ranges,
         ...(complete
           ? endProof(p, paymentEvents)

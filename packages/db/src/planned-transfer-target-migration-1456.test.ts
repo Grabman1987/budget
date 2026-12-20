@@ -22,6 +22,12 @@ it('0062 adds an empty target account without touching payments and rolls back g
   const opened = openDatabase(':memory:');
   try {
     migrateDatabase(opened.db, old);
+    // Exercise rollback at 0062, before the guard against later migrations applies.
+    copyFileSync(join(folder, TAG + '.sql'), join(old, TAG + '.sql'));
+    writeFileSync(
+      join(old, 'meta/_journal.json'),
+      JSON.stringify({ ...previous, entries: [...previous.entries, added] }),
+    );
     opened.sqlite.exec(`
       INSERT INTO account (id,name,type,role,on_budget,opening_date) VALUES ('a','Konto Muster','checking','budget',1,'2026-01-01');
       INSERT INTO expected_payment (id,name,account_id,due_day) VALUES ('p','Zahlung Muster','a',5),('q','Ohne Konto',NULL,7);
@@ -31,8 +37,8 @@ it('0062 adds an empty target account without touching payments and rolls back g
     const versions = () => opened.sqlite.prepare('SELECT * FROM expected_payment_version').all();
     const before = rows() as Record<string, unknown>[];
     const beforeVersions = versions();
-    migrateDatabase(opened.db);
-    migrateDatabase(opened.db);
+    migrateDatabase(opened.db, old);
+    migrateDatabase(opened.db, old);
     expect(rows()).toEqual(before.map((r) => ({ ...r, target_account_id: null })));
     expect(versions()).toEqual(beforeVersions);
     expect(opened.sqlite.pragma('foreign_key_check')).toEqual([]);
@@ -49,7 +55,7 @@ it('0062 adds an empty target account without touching payments and rolls back g
     expect(rows()).toEqual(before);
     expect(versions()).toEqual(beforeVersions);
     expect(opened.sqlite.pragma('foreign_key_check')).toEqual([]);
-    migrateDatabase(opened.db);
+    migrateDatabase(opened.db, old);
     expect(rows()).toEqual(before.map((r) => ({ ...r, target_account_id: null })));
   } finally {
     opened.close();
