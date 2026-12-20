@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./money": "./src/money/index.ts",
+    "./fuel-log": "./src/fuel-log.ts",
     "./testing": "./src/testing/property.ts"
   },
   "dependencies": {

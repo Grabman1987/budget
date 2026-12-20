@@ -409,3 +409,6 @@ See [RP-27](user-stories/06-reports.md#rp-27--sparquote-mit-und-ohne-tilgung-146
 ## Reports: Wohin ging die Gehaltserhöhung? (#1470)
 
 [Veränderung des Haushaltseinkommens nachvollziehen](user-stories/1470-raise-split.md)
+## Prüfen: Tankungen (#1476)
+
+[Tankungen aus Spritmonitor übernehmen](user-stories/1476-fuel-log.md)
