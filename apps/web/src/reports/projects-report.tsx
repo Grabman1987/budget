@@ -1,5 +1,9 @@
+import './table-reports.css';
+import './explorer-report.css';
+import { ReportCellBookings } from './report-cell-bookings';
+import { ProjectIndex } from './project-index';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ChartValues,
   ChartValue,
@@ -8,7 +12,7 @@ import {
   SectionNumber,
 } from '@budget/ui';
 import './month-report.css';
-import { cents } from '@budget/domain';
+import { cents, projectCellSources, type ProjectCell } from '@budget/domain';
 import { DimensionChain, Segmented } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { eur, eurParts } from '../ledger/format';
@@ -38,6 +42,24 @@ export function ProjectsReport({
   const [period, setPeriod] = useReportPeriod();
   const query = useQuery(projectsReportQuery(period));
   const data = query.isSuccess && !query.isFetching ? query.data : undefined;
+  const [detail, setDetail] = useState<{
+    cell: ProjectCell;
+    value: number;
+    heading: string;
+    report: typeof data;
+  } | null>(null);
+  const show = (cell: ProjectCell, value: number, heading: string) => () =>
+    setDetail({ cell, value, heading, report: data });
+  const amount = (cell: ProjectCell, value: number, heading: string, sign = false) => (
+    <button
+      type="button"
+      className="table-cell-open"
+      aria-label={heading + ' · ' + eur(value, { sign }) + ' · Buchungen'}
+      onClick={show(cell, value, heading)}
+    >
+      {eur(value, { sign })}
+    </button>
+  );
   const supported = data && data.unsupportedBookingIds.length === 0;
   const maximum = Math.max(1, ...(data?.projects ?? []).map((p) => Math.abs(p.resultCents)));
   const parts = supported ? eurParts(data.total.resultCents) : undefined;
@@ -123,18 +145,42 @@ export function ProjectsReport({
               ) : (
                 <>
                   <div className="tbd-fig">
-                    {parts?.whole}
-                    <small>,{parts?.fraction} €</small>
+                    <button
+                      type="button"
+                      className="table-cell-open"
+                      onClick={show({ kind: 'result' }, data.total.resultCents, 'Projektergebnis')}
+                    >
+                      {parts?.whole}
+                      <small>,{parts?.fraction} €</small>
+                    </button>
                   </div>
                   <DimensionChain
                     precision="cent"
                     label="Projektergebnis"
                     terms={[
-                      { label: 'Einnahmen', value: cents(data.total.incomeCents) },
-                      { op: '-', label: 'Kosten', value: cents(data.total.costCents) },
+                      {
+                        label: 'Einnahmen',
+                        onSelect: show(
+                          { kind: 'income' },
+                          data.total.incomeCents,
+                          'Projekteinnahmen',
+                        ),
+                        value: cents(data.total.incomeCents),
+                      },
+                      {
+                        op: '-',
+                        label: 'Kosten',
+                        onSelect: show({ kind: 'cost' }, data.total.costCents, 'Projektkosten'),
+                        value: cents(data.total.costCents),
+                      },
                       {
                         op: '=',
                         label: 'Ergebnis',
+                        onSelect: show(
+                          { kind: 'result' },
+                          data.total.resultCents,
+                          'Projektergebnis',
+                        ),
                         value: cents(data.total.resultCents),
                         result: true,
                       },
@@ -165,7 +211,14 @@ export function ProjectsReport({
                           />
                         </span>
                       </ChartValue>
-                      <strong>{eur(p.resultCents, { sign: true })}</strong>
+                      <strong>
+                        {amount(
+                          { kind: 'result', projectId: p.id },
+                          p.resultCents,
+                          maskMoneyText(p.name),
+                          true,
+                        )}
+                      </strong>
                     </li>
                   ))}
                 </ul>
@@ -175,12 +228,29 @@ export function ProjectsReport({
                 Kontaktausgleiche und Kapitalerträge zählen nicht zum Projektergebnis.
               </p>
             </section>
+            {data.projects.map(
+              (p) =>
+                p.investment && (
+                  <ProjectIndex
+                    key={p.id}
+                    name={p.name}
+                    today={data.asOf}
+                    investment={p.investment}
+                  />
+                ),
+            )}
             <ReportBodyDisclosure id="projects-side" label="Nebeneinkünfte im Haushalt">
               <section className="mr-card mr-wide">
                 <h2>Nebeneinkünfte im Haushalt</h2>
                 <p>
-                  {eur(data.sideIncome.incomeCents)} als eigene Einnahmenart, davon ohne
-                  Projektzuordnung {eur(data.unassignedSideIncome.incomeCents)}.
+                  {amount({ kind: 'side' }, data.sideIncome.incomeCents, 'Nebeneinkünfte')} als
+                  eigene Einnahmenart, davon ohne Projektzuordnung{' '}
+                  {amount(
+                    { kind: 'unassigned' },
+                    data.unassignedSideIncome.incomeCents,
+                    'Ohne Projektzuordnung',
+                  )}
+                  .
                 </p>
                 <p className="vnote">
                   Diese Einnahmen sind bereits in den Haushaltseinnahmen enthalten. Das
@@ -202,23 +272,43 @@ export function ProjectsReport({
                         {REDESIGN_ENABLED ? maskMoneyText(p.name) : p.name}
                         {p.archivedAt ? ' · archiviert' : ''}
                       </h2>
-                      <strong>{eur(p.resultCents, { sign: true })}</strong>
+                      <strong>
+                        {amount(
+                          { kind: 'result', projectId: p.id },
+                          p.resultCents,
+                          maskMoneyText(p.name),
+                          true,
+                        )}
+                      </strong>
                       <PayrollProjectChart months={data.months} values={p.perMonth} />
                       <dl>
                         <div>
                           <dt>Einnahmen</dt>
-                          <dd>{eur(p.incomeCents)}</dd>
+                          <dd>
+                            {amount(
+                              { kind: 'income', projectId: p.id },
+                              p.incomeCents,
+                              'Einnahmen',
+                            )}
+                          </dd>
                         </div>
                         <div>
                           <dt>Kosten</dt>
-                          <dd>{eur(p.costCents)}</dd>
+                          <dd>
+                            {amount({ kind: 'cost', projectId: p.id }, p.costCents, 'Kosten')}
+                          </dd>
                         </div>
                         <div>
                           <dt>Zur Vorperiode</dt>
                           <dd>
                             {p.previous === null
                               ? 'nicht vergleichbar'
-                              : eur(p.resultCents - p.previous, { sign: true })}
+                              : amount(
+                                  { kind: 'change', projectId: p.id },
+                                  p.resultCents - p.previous,
+                                  'Zur Vorperiode',
+                                  true,
+                                )}
                           </dd>
                         </div>
                       </dl>
@@ -278,26 +368,59 @@ export function ProjectsReport({
                               data-chart-point={i}
                               className={`n ${v > 0 ? 'pp-profit' : v < 0 ? 'pp-loss' : ''}`}
                             >
-                              {eur(v)}
+                              {amount(
+                                { kind: 'result', projectId: p.id, month: data.months[i]! },
+                                v,
+                                maskMoneyText(p.name) + ' · ' + shortMonth(data.months[i]!),
+                              )}
                             </td>
                           ))}
-                          <td className="n">{eur(p.resultCents)}</td>
+                          <td className="n">
+                            {amount(
+                              { kind: 'result', projectId: p.id },
+                              p.resultCents,
+                              maskMoneyText(p.name),
+                            )}
+                          </td>
                         </tr>
                       ))}
                       <tr className="is-total">
                         <th>Zusammen</th>
                         {data.total.perMonth.map((v, i) => (
                           <td key={i} className="n">
-                            {eur(v)}
+                            {amount(
+                              { kind: 'result', month: data.months[i]! },
+                              v,
+                              shortMonth(data.months[i]!),
+                            )}
                           </td>
                         ))}
-                        <td className="n">{eur(data.total.resultCents)}</td>
+                        <td className="n">
+                          {amount({ kind: 'result' }, data.total.resultCents, 'Projektergebnis')}
+                        </td>
                       </tr>
                     </tbody>
                   </ReportTable>
                 </ChartValues>
               </section>
             </ReportBodyDisclosure>
+            {detail && detail.report === data && (
+              <div className="mr-card mr-wide">
+                <ReportCellBookings
+                  key={JSON.stringify(detail.cell)}
+                  headingId="project-cell-bookings"
+                  heading={'Buchungen · ' + maskMoneyText(detail.heading)}
+                  value={detail.value}
+                  sources={projectCellSources(data.sources, detail.cell).map((row) => ({
+                    ...row,
+                    accountName: maskMoneyText(row.accountName),
+                    payeeName: row.payeeName && maskMoneyText(row.payeeName),
+                    memo: row.memo && maskMoneyText(row.memo),
+                  }))}
+                  onClose={() => setDetail(null)}
+                />
+              </div>
+            )}
           </>
         )}
       </div>
