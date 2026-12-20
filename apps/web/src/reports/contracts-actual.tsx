@@ -22,7 +22,8 @@ function Money({ value, delta = false }: { value: number; delta?: boolean }) {
 export function ContractsActual({ data }: { data: ContractsReport }) {
   const hidden = useAmountPrivacy();
   const [selected, select] = useState<{ name: string; row: Figures; metric: Metric } | null>(null);
-  const { months, missing, total, rows, candidates, unclear } = data.comparison;
+  const { months, year, threeMonthPaid, missing, total, rows, candidates, unclear } =
+    data.comparison;
   function figure(name: string, row: Figures, metric: Metric) {
     const value = row[metric];
     return value === null ? (
@@ -37,16 +38,29 @@ export function ContractsActual({ data }: { data: ContractsReport }) {
       </Button>
     );
   }
-  function line(name: string, row: Figures, reason?: string) {
+  function line(name: string, row: Figures, reason?: string, unmatched?: Figures) {
     return (
       <tr key={row.ids.join(':')}>
         <th scope="row">
           {name}
+          {unmatched && (
+            <small>
+              {row.months} Monate · {monthShort(year.at(-row.months)!)} bis {monthShort(year[11]!)}
+            </small>
+          )}
+          {unmatched && unmatched.bookings.length > 0 && (
+            <small>
+              Nicht eindeutig zugeordnet{' '}
+              {figure(name + ' · Nicht eindeutig zugeordnet', unmatched, 'paid')}
+            </small>
+          )}
           {reason && <small>{reason}</small>}
         </th>
         {(['planned', 'actual', 'difference'] as const).map((metric) => (
           <td className="n" key={metric}>
-            {figure(name, row, metric)}
+            {metric === 'actual' && row.actual === null
+              ? 'nicht ermittelbar'
+              : figure(name, row, metric)}
           </td>
         ))}
       </tr>
@@ -81,10 +95,9 @@ export function ContractsActual({ data }: { data: ContractsReport }) {
               )}
             </p>
             <p className="sr-note">
-              {monthShort(months[0]!)} bis {monthShort(months[2]!)} · Der laufende Monat bleibt
-              außen vor. Alle Zahlungen an denselben Empfänger in den Vertragskategorien zählen
-              gemeinsam, auch Zusatzkäufe und Aufstockungen. Bei jährlicher Zahlung kann der Schnitt
-              vom Monatsbetrag abweichen.
+              Der laufende Monat bleibt außen vor. Alle Zahlungen an denselben Empfänger in den
+              Vertragskategorien zählen gemeinsam, auch Zusatzkäufe und Aufstockungen. Gutschriften
+              werden abgezogen.
             </p>
             {missing.length > 0 && (
               <p role="status">
@@ -98,7 +111,7 @@ export function ContractsActual({ data }: { data: ContractsReport }) {
                   <div key={metric} className="r11-bullet">
                     <span>{labels[metric]}</span>
                     <span className="r11-bullet-track" aria-hidden="true">
-                      <i style={{ width: `${(100 * total[metric]!) / max}%` }} />
+                      <i style={{ width: `${(100 * Math.max(0, total[metric]!)) / max}%` }} />
                     </span>
                     {figure(sum, total, metric)}
                   </div>
@@ -130,6 +143,7 @@ export function ContractsActual({ data }: { data: ContractsReport }) {
                       : r.planned === null
                         ? 'Kurs fehlt'
                         : undefined,
+                    r.unclear,
                   ),
                 )}
               </tbody>
@@ -139,7 +153,7 @@ export function ContractsActual({ data }: { data: ContractsReport }) {
         )}
         {unclear.bookings.length > 0 && (
           <p>
-            Nicht eindeutig zugeordnet · im Zeitraum{' '}
+            Nicht eindeutig zugeordnet · {monthShort(months[0]!)} bis {monthShort(months[2]!)}{' '}
             {figure('Nicht eindeutig zugeordnet', unclear, 'paid')}
           </p>
         )}
@@ -232,8 +246,20 @@ export function ContractsActual({ data }: { data: ContractsReport }) {
             )}
             {selected.row.actual !== null && selected.metric !== 'paid' && (
               <p>
-                Monatsschnitt · <Money value={selected.row.paid} /> ÷ 3 ={' '}
-                <Money value={selected.row.actual} />
+                Monatsschnitt ·{' '}
+                {selected.row === total &&
+                total.months === 12 &&
+                rows.some((r) => r.months === 3) ? (
+                  <>
+                    <Money value={threeMonthPaid} /> ÷ 3 +{' '}
+                    <Money value={total.paid - threeMonthPaid} /> ÷ 12
+                  </>
+                ) : (
+                  <>
+                    <Money value={selected.row.paid} /> ÷ {selected.row.months}
+                  </>
+                )}{' '}
+                = <Money value={selected.row.actual} />
               </p>
             )}
             {selected.row.planned !== null && (
