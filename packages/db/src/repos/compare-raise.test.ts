@@ -28,6 +28,9 @@ it('separates booked loan interest, capital and contact contributions from a spl
         onBudget: false,
         openingDate: '2024-01-01',
         openingBalanceCents: -100000,
+        interestRateBp: 360,
+        monthlyFeeCents: 50,
+        installmentCents: 2000,
       },
       ctx,
     );
@@ -106,11 +109,68 @@ it('separates booked loan interest, capital and contact contributions from a spl
     const result = compareRaise(db, '2026-09-10');
     expect(result.income.deltaCents).toBe(5000);
     expect(result.parts.map((p) => p.deltaCents)).toEqual([350, 1650, 1000, 2600, -600]);
-    expect(result.parts[1]?.sources.map((s) => s.amountCents)).toEqual([2000, -350]);
+    expect(result.parts[1]?.sources.map((s) => s.amountCents)).toEqual([1650]);
     db.insert(price)
       .values({ securityId: 'fund', date: '2026-08-25', priceMicro: 20_000_000, source: 'manual' })
       .run();
     expect(compareRaise(db, '2026-09-10')).toEqual(result);
+  } finally {
+    opened.close();
+  }
+});
+
+it('splits a scheduled instalment without a loan-side charge and flags ambiguous payments', () => {
+  const opened = createTestDatabase();
+  try {
+    const { db } = opened;
+    seedBasics(db);
+    accounts.create(
+      db,
+      {
+        id: 'loan',
+        name: 'Testkredit',
+        role: 'debt',
+        type: 'loan',
+        onBudget: false,
+        openingDate: '2024-01-01',
+        openingBalanceCents: -1500000,
+        interestRateBp: 1200,
+        monthlyFeeCents: 0,
+        installmentCents: 50000,
+      },
+      ctx,
+    );
+    createBooking(
+      db,
+      {
+        accountId: 'giro',
+        date: '2025-08-05',
+        amountCents: 10000,
+        splits: [{ amountCents: 10000, incomeTypeId: INCOME_TYPES.salary.id }],
+      },
+      ctx,
+    );
+    const pay = (amountCents: number) =>
+      createTransfer(
+        db,
+        {
+          fromAccountId: 'giro',
+          toAccountId: 'loan',
+          date: '2026-08-05',
+          amountCents,
+          categoryId: 'miete',
+        },
+        ctx,
+      );
+    pay(50000);
+    const result = compareRaise(db, '2026-09-10');
+    expect(result.parts.map((p) => p.deltaCents)).toEqual([15000, 35000, 0, -60000]);
+    expect(result.parts[0]?.sources).toMatchObject([{ amountCents: 15000 }]);
+    expect(result.parts[1]?.sources).toMatchObject([{ amountCents: 35000 }]);
+    pay(1000);
+    const ambiguous = compareRaise(db, '2026-09-10');
+    expect(ambiguous.parts.map((p) => p.deltaCents)).toEqual([0, 0, 0, -61000, 51000]);
+    expect(ambiguous.parts[4]?.name).toContain('Kreditrate');
   } finally {
     opened.close();
   }

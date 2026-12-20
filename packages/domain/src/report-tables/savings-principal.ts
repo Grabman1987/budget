@@ -56,13 +56,20 @@ function installment(loan: SavingsLoan, month: string, movements: LedgerSplit[],
   }
 }
 
-/** Only classified household splits can contribute. A matching amount alone never identifies a loan. */
 export function savingsBookings(
+  ...args: Parameters<typeof savingsBookingDetails>
+): SavingsBooking[] {
+  return savingsBookingDetails(...args).rows;
+}
+
+/** Only classified household splits can contribute. A matching amount alone never identifies a loan. */
+export function savingsBookingDetails(
   sources: readonly OverviewSplit[],
   categories: readonly TableCategory[],
   ledger: readonly LedgerSplit[],
   loans: readonly SavingsLoan[],
-): SavingsBooking[] {
+) {
+  const installments = new Map<string, SavingsBooking>();
   const cats = new Map(categories.map((c) => [c.id, c]));
   const byId = new Map(loans.map((l) => [l.id, l]));
   const movements = new Map<string, LedgerSplit[]>();
@@ -124,6 +131,7 @@ export function savingsBookings(
     if (cat.kind !== 'debt' && !candidates.length) continue;
     // The cash leg of a loan disbursement can itself carry a category.
     if (amountCents < 0 && candidates.length === 1) continue;
+    if (s.splitId) installments.set(s.splitId, row);
     row.principalCents = null;
     row.costCents = null;
     const id = candidates.length === 1 ? candidates[0]?.transferAccountId : null;
@@ -149,7 +157,7 @@ export function savingsBookings(
       openings.set(month, opened - offset);
     }
   }
-  return rows;
+  return { rows, installments };
 }
 
 export function savingsWithPrincipal(

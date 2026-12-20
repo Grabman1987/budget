@@ -114,10 +114,10 @@ export function RaiseAnswer({ data }: { data: Result }) {
         ))}
       </ul>
       <p>
-        Zinsen zählen zum Konsum. Auf dem Kreditkonto gebuchte Zinsen mindern die Tilgung im selben
-        Monat bis zur Höhe der Rate. Anlage zeigt Einzahlungen abzüglich Entnahmen, ohne
-        Kursgewinne. Kontostand vergleicht den Nettozufluss auf Budgetkonten. Sonstige Bewegungen
-        stehen mit Gegenzeichen unter „nicht zugeordnet“.
+        Der Tilgungsplan teilt die Kreditrate auf. Zinsen und Gebühren zählen zum Konsum. Raten ohne
+        eindeutige Aufteilung stehen unter „nicht zugeordnet“. Anlage zeigt Einzahlungen abzüglich
+        Entnahmen, ohne Kursgewinne. Kontostand vergleicht den Nettozufluss auf Budgetkonten.
+        Sonstige Bewegungen stehen mit Gegenzeichen unter „nicht zugeordnet“.
       </p>
       <p>
         Hier zählen tatsächliche Buchungen ohne Beiträge von Kontakten, auch wenn kein Kontakt

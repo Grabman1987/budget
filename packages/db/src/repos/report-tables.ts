@@ -109,6 +109,27 @@ interface ReportOptions {
 
 type MonthFigures = Pick<TableMonth, 'month' | 'spending' | 'assigned'>;
 
+export function savingsLoans(
+  db: Executor,
+  today: string,
+  accounts: (typeof account.$inferSelect)[],
+) {
+  const changes = db
+    .select()
+    .from(loanRateChange)
+    .where(isNull(loanRateChange.deletedAt))
+    .orderBy(asc(loanRateChange.validFrom))
+    .all();
+  return accounts
+    .filter((a) => a.type === 'loan' && a.openingDate <= today)
+    .map((a) => ({
+      ...a,
+      rateChanges: changes
+        .filter((c) => c.accountId === a.id && c.validFrom <= today)
+        .map((c) => ({ month: monthOf(c.validFrom), rateBp: c.rateBp })),
+    }));
+}
+
 export function reportTables(db: Executor, options: ReportOptions): ReportTables {
   return readTables(db, options, false);
 }
@@ -381,25 +402,11 @@ function readTables(
 
   let savings: SavingsBooking[] | undefined;
   if (options.withSavings) {
-    const changes = db
-      .select()
-      .from(loanRateChange)
-      .where(isNull(loanRateChange.deletedAt))
-      .orderBy(asc(loanRateChange.validFrom))
-      .all();
-    const loans = accounts
-      .filter((a) => a.type === 'loan' && a.openingDate <= today)
-      .map((a) => ({
-        ...a,
-        rateChanges: changes
-          .filter((c) => c.accountId === a.id && c.validFrom <= today)
-          .map((c) => ({ month: monthOf(c.validFrom), rateBp: c.rateBp })),
-      }));
     savings = savingsBookings(
       splits,
       categories,
       budgetSource.splits.filter((s) => s.date <= today),
-      loans,
+      savingsLoans(db, today, accounts),
     );
   }
   return {
