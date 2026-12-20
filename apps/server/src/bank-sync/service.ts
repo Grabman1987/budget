@@ -175,7 +175,11 @@ export class BankSync {
     tx: Executor,
     ids: readonly string[],
     sourceId: string,
-    options: { audit?: { actor: string; groupId: string }; maxBookings?: number } = {},
+    options: {
+      audit?: { actor: string; groupId: string };
+      maxBookings?: number;
+      ibans?: ReadonlyMap<string, string>;
+    } = {},
   ) {
     // An explicit operator replay overrides the connection policy, never the matching rules.
     const post = options.audit !== undefined || this.bookedToLedger(tx, sourceId);
@@ -251,6 +255,8 @@ export class BankSync {
           ctx,
         );
       } else if (post && created < (options.maxBookings ?? Infinity)) {
+        // Keep provider account evidence out of the memo and its deduplication fingerprint.
+        const iban = options.ibans?.get(row.dedupeKey);
         const result = importBooking(
           tx,
           {
@@ -259,7 +265,7 @@ export class BankSync {
             amountCents: row.amountCents,
             currency: row.currency,
             memo: row.memo,
-            bankRawText: row.memo,
+            bankRawText: iban ? iban + ' · ' + row.memo : row.memo,
             bankRawPayee: row.rawPayee,
             bankSourceId: row.sourceId,
             source: 'bank',
@@ -907,10 +913,12 @@ export class BankSync {
               const keys = stagedTransactionKeys(tx, a.accountId!, transactions);
               const ctx = withGroup(system);
               const toPost: string[] = [];
+              const ibans = new Map<string, string>();
               const staged = new Set<string>();
               for (const [i, t] of transactions.entries()) {
                 const dedupeKey = keys[i];
                 if (!dedupeKey) continue;
+                if (t.counterpartyIban) ibans.set(dedupeKey, t.counterpartyIban);
                 const foreign = t.currency !== acct.currency;
                 const existing = tx
                   .select()
@@ -1076,7 +1084,7 @@ export class BankSync {
                 )
                 .all())
                 toPost.push(open.id);
-              const linked = this.postBooked(tx, toPost, row.id);
+              const linked = this.postBooked(tx, toPost, row.id, { ibans });
               this.matchRecurring(tx);
               if (batch.skippedInvalid || batch.skippedOutOfWindow)
                 this.warning(

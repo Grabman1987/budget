@@ -394,3 +394,13 @@ using the [acceptance procedure](../acceptance-tolerances.md#5-document-recognit
 - **Status:** live (Nutzerabnahme offen) — **Verweis:** #1467
 
 - **Ergänzung Umbuchung beim Bankimport (#1467):** live (Nutzerabnahme offen). Nennt der Banktext die vollständige IBAN genau eines anderen eigenen Kontos, kommt die Bankbuchung als Umbuchung an (ungeprüft, ein Rückgängig). Das gilt nur für neutrale Umbuchungen (beide Konten im Budget oder beide außerhalb) und nur, wenn am anderen Konto keine unverbundene Gegenbuchung an einem anderen Tag liegt; die spätere Bankzeile des anderen Kontos verbindet sich mit der Gegenbuchung. Eine nur teilweise bekannte IBAN oder ein Kontoname bleibt ein Vorschlag.
+
+### Review recurring bank assignments (#1477)
+
+As the owner, I want a new bank row to suggest the transfer account or payee and
+category I confirmed on the last two matching rows, so I can confirm or change
+it in Prüfen. The reason reads “Wie zuletzt bestätigt”. Matching uses the same
+account and direction, with the counterparty IBAN ahead of the normalised name.
+Deleted and unreviewed rows do not count. One decision or two different decisions
+give no such hint. Only the existing exact own-IBAN path can create a transfer
+at import from this evidence.

@@ -31,7 +31,7 @@ export interface BankProvider {
   ): Promise<{ amountCents: number; currency: string; date: string | null } | null>;
 }
 export interface BankBatch {
-  rows: BankTransaction[];
+  rows: (BankTransaction & { counterpartyIban?: string })[];
   skippedInvalid: number;
   skippedOutOfWindow: number;
 }
