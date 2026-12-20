@@ -8,6 +8,7 @@ import { useInboxCount } from './inbox';
 import { PanelLink } from './panel-link';
 import { DocumentUploadButton } from '../document-intake/document-upload';
 import { MobileProfile } from './mobile-chrome';
+import { ASTRA_PREVIEW } from './astra-preview';
 import { captureControlsFocus, restoreControlsFocus } from './controls-focus';
 import './page-header.css';
 
@@ -143,15 +144,15 @@ export function PageHeader({
             aria-description={inbox.warning ?? undefined}
           >
             {!phone && <span className="page-header-review-label">Prüfen</span>}
-            {inbox.count !== undefined && inbox.count > 0 && (
+            {!ASTRA_PREVIEW && inbox.count !== undefined && inbox.count > 0 && (
               <span>{phone ? inbox.count : ` · ${inbox.count}`}</span>
             )}
-            {inbox.count === undefined && (
+            {!ASTRA_PREVIEW && inbox.count === undefined && (
               <span className="page-header-review-fallback" aria-hidden="true">
                 …
               </span>
             )}
-            {inbox.count === 0 && (
+            {(ASTRA_PREVIEW || inbox.count === 0) && (
               <ClipboardCheck
                 className="page-header-review-icon"
                 size={16}
