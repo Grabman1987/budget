@@ -406,3 +406,6 @@ See [RP-27](user-stories/06-reports.md#rp-27--sparquote-mit-und-ohne-tilgung-146
 ## Reports · Verträge und Kosten (#1474)
 
 [Erfasste Monatsbeträge mit tatsächlichen Zahlungen vergleichen](user-stories/1474-contracts-actual.md)
+## Reports: Wohin ging die Gehaltserhöhung? (#1470)
+
+[Veränderung des Haushaltseinkommens nachvollziehen](user-stories/1470-raise-split.md)

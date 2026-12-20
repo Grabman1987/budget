@@ -92,6 +92,7 @@ export function readOverviewData(
   const rows = db
     .select({
       bookingId: booking.id,
+      splitId: bookingSplit.id,
       accountId: booking.accountId,
       date: booking.date,
       bookingTransferId: booking.transferId,
@@ -138,6 +139,7 @@ export function readOverviewData(
       continue;
     const base = {
       bookingId: r.bookingId,
+      splitId: r.splitId,
       date: r.date,
       payeeId: r.payeeId,
       payeeName: r.payeeName,

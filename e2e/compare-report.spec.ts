@@ -18,6 +18,15 @@ test('Zeitraumvergleich shows the figures of the endpoint and switches the mode'
   page,
 }, info) => {
   await page.goto('/reports/vergleich');
+  const raise = page.getByRole('region', { name: 'Wohin ging die Gehaltserhöhung?' });
+  await expect(
+    raise.getByRole('list', { name: 'Aufteilung der Einkommensänderung' }),
+  ).toBeVisible();
+  await raise.getByRole('button', { name: /^Einkommen ·/ }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Buchungen · Einkommen' }).getByRole('link').first(),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
   if (await redesignReportsOn(page)) {
     await expect(page).toHaveURL(
       (url) =>
@@ -67,8 +76,12 @@ test('Zeitraumvergleich shows the figures of the endpoint and switches the mode'
   await expect(page.getByTestId('vg-capital')).toHaveText(
     whole(comparison.currentTotals.capitalCents),
   );
-  await expect(page.locator('.dv li')).toHaveCount(comparison.rows.length);
-  const moreBar = page.locator('.dv-track i.is-more').first();
+  await expect(page.locator('ul[aria-label="Veränderung je Kategorie"] li')).toHaveCount(
+    comparison.rows.length,
+  );
+  const moreBar = page
+    .locator('ul[aria-label="Veränderung je Kategorie"] .dv-track i.is-more')
+    .first();
   await expect(moreBar).toBeVisible();
   const [barColor, redColor] = await moreBar.evaluate((el) => {
     const probe = document.createElement('i');
