@@ -124,6 +124,16 @@ export function liquidityRoutes(db: Db, today: () => string): Hono {
 
   app.get('/backtest', (c) => c.json(forecastBacktest(db, today())));
 
+  app.get('/what-if', (c) => {
+    const { horizon: period } = readQuery(c, z.object({ horizon }));
+    const view = liquidityReportView(db, today(), {
+      horizon: period as (typeof LIQUIDITY_HORIZONS)[number],
+      levers: [],
+      includeWhatIf: true,
+    });
+    return c.json({ plan: view.whatIf ?? null });
+  });
+
   app.get('/', (c) => {
     const q = readQuery(c, query);
     const known = new Set<string>(LIQUIDITY_LEVERS);

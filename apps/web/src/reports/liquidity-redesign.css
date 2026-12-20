@@ -239,3 +239,33 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+@media (max-width: 767px) {
+  :root:has([data-budget-redesign='1']) .what-if-balances {
+    max-height: none;
+  }
+  :root:has([data-budget-redesign='1']) .what-if-balances thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  :root:has([data-budget-redesign='1']) .what-if-balances :is(table, tbody, tr, tbody th) {
+    display: block;
+  }
+  :root:has([data-budget-redesign='1']) .what-if-balances table.report-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding-block: var(--space-xs);
+  }
+  :root:has([data-budget-redesign='1']) .what-if-balances td::before {
+    content: attr(data-label);
+    color: var(--ink-2);
+  }
+  :root:has([data-budget-redesign='1']) .what-if-balances td button {
+    white-space: normal;
+    height: auto;
+    min-height: var(--touch);
+    flex-wrap: wrap;
+  }
+}

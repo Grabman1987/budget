@@ -45,3 +45,4 @@ export {
 export { incomePauseAmount, type IncomePause, type IncomePauseOccurrence } from './income-pause';
 export * from './liquidity-account';
 export * from './repay-invest';
+export * from './what-if';
