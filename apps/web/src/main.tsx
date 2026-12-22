@@ -5,6 +5,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { queryClient } from './auth/status-query';
 import { router } from './router';
+import { ASTRA_PREVIEW } from './shell/astra-preview';
 import './styles.css';
 import { PwaShell } from './pwa/pwa';
 import { startQueryPersistence } from './pwa/query-persist';
@@ -16,6 +17,12 @@ initAmountPrivacy();
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root');
+
+// Login, offline startup and unknown URLs render outside the authenticated shell.
+if (ASTRA_PREVIEW) {
+  container.dataset['budgetRedesign'] = '1';
+  container.dataset['budgetAstra'] = '2';
+}
 
 // Last known answers first (bounded wait), so the pages render at once and refresh behind them.
 await startQueryPersistence(queryClient).catch(() => undefined);

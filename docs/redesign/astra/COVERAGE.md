@@ -6,6 +6,8 @@ The 54 rows in the [October inventory](../00-bestand.md) include two dynamic rep
 
 **Checked** means a local synthetic Chromium capture at 1440 × 900 and 390 × 844 in light and dark, with the clock and server on 17 September 2026. Each viewport check records the destination, rendered page or dialog, document width, and uncaught errors. Dynamic paths use sample records, including a world fund, a savings plan, a checking account, a contact and a valuation warning. Redirects use the destination's layout. Inner scrolling in wide comparison tables is intentional. This is a presentation review. No financial operation was submitted.
 
+Standalone checks use synthetic signed-out and first-run auth responses, an unknown URL and a simulated offline start. The contact list uses delayed, empty and failed local responses to exercise the shared states. Both upload dialogs stop before file selection. The development pages exercise shared tokens only. These checks cover representative states, not every possible data combination.
+
 ## Switch isolation
 
 For the first review I compared the seven original scenes at both widths and both themes, separately for builds with `VITE_BUDGET_REDESIGN=0` and `1`, with no Astra parameter or stored selection. Chromium used the seeded ledger, de-AT, fixed time 08:30 CEST, reduced motion and disabled screenshot animations. I waited for network idle and fonts, compared PNG bytes against the files from `fdec7633`, then decoded equal-sized images to RGB and counted all pixels with any channel difference, with zero tolerance.
@@ -148,35 +150,35 @@ For the first review I compared the seven original scenes at both widths and bot
 
 | Route | View | Status |
 | --- | --- | --- |
-| `/` | Offline startup | Open |
-| `/*` | Not found | Open |
-| `/dev/bauteile` | Dev/E2E only | Open |
-| `/dev/details` | Dev/E2E only | Open |
-| `/dev/diagramme` | Dev/E2E only | Open |
-| `/dev/panels` | Dev/E2E only | Open |
-| `/dev/report-answer` | Dev/E2E only | Open |
-| `/dev/start` | Dev/E2E only | Open |
-| `/einstellungen` | Phone index, desktop via ansicht=index | Open |
-| `/einstellungen/anlageklassen` | Page | Open |
-| `/einstellungen/datenquellen` | Page | Open |
-| `/einstellungen/depots` | Page | Open |
-| `/einstellungen/empfaenger` | Page | Open |
-| `/einstellungen/export` | Page | Open |
-| `/einstellungen/import` | Redirect | Open |
-| `/einstellungen/kontakte` | Page | Open |
-| `/einstellungen/konten` | Page | Open |
-| `/einstellungen/profil` | Page | Open |
-| `/einstellungen/projekte` | Page | Open |
-| `/einstellungen/sicherheit` | Page | Open |
-| `/einstellungen/warenkorb` | Page | Open |
-| `/konten/kontakte` | Contacts · loading | Open |
-| `/konten/kontakte` | Contacts · empty | Open |
-| `/konten/kontakte` | Contacts · error | Open |
-| `/konten/pruefen` | Document upload | Open |
-| `/login` | Page | Open |
-| `/plan/monat/einnahmen?monat=2026-09` | Payslip upload | Open |
-| `/reports/gehalt/historie` | Page | Open |
-| `/setup` | Page | Open |
+| `/` | Offline startup | Checked |
+| `/*` | Not found | Checked |
+| `/dev/bauteile` | Dev/E2E only | Checked |
+| `/dev/details` | Dev/E2E only | Checked |
+| `/dev/diagramme` | Dev/E2E only | Checked |
+| `/dev/panels` | Dev/E2E only | Checked |
+| `/dev/report-answer` | Dev/E2E only | Checked |
+| `/dev/start` | Dev/E2E only | Checked |
+| `/einstellungen` | Phone index, desktop via ansicht=index | Checked |
+| `/einstellungen/anlageklassen` | Page | Checked |
+| `/einstellungen/datenquellen` | Page | Checked |
+| `/einstellungen/depots` | Page | Checked |
+| `/einstellungen/empfaenger` | Page | Checked |
+| `/einstellungen/export` | Page | Checked |
+| `/einstellungen/import` | Redirect | Checked |
+| `/einstellungen/kontakte` | Page | Checked |
+| `/einstellungen/konten` | Page | Checked |
+| `/einstellungen/profil` | Page | Checked |
+| `/einstellungen/projekte` | Page | Checked |
+| `/einstellungen/sicherheit` | Page | Checked |
+| `/einstellungen/warenkorb` | Page | Checked |
+| `/konten/kontakte` | Contacts · loading | Checked |
+| `/konten/kontakte` | Contacts · empty | Checked |
+| `/konten/kontakte` | Contacts · error | Checked |
+| `/konten/pruefen` | Document upload | Checked |
+| `/login` | Page | Checked |
+| `/plan/monat/einnahmen?monat=2026-09` | Payslip upload | Checked |
+| `/reports/gehalt/historie` | Page | Checked |
+| `/setup` | Page | Checked |
 
 ## 6. Forms
 

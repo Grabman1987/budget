@@ -67,3 +67,13 @@ test('Astra marks waiting work only on the occupied sample segment and the heade
     expect(marker).toBe(control === sales ? 'none' : '""');
   }
 });
+
+test('Astra covers a standalone page only while opted in', async ({ page }) => {
+  await page.goto('/missing-test-route?astra=1');
+  const standalone = page.locator('main.not-found');
+  await expect(standalone).toBeVisible();
+  await expect(page.locator('[data-budget-astra="2"] main.not-found')).toBeVisible();
+  await page.goto('/missing-test-route?astra=0');
+  await expect(standalone).toBeVisible();
+  await expect(page.locator('[data-budget-astra]')).toHaveCount(0);
+});
