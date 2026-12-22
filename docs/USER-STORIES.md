@@ -428,3 +428,6 @@ See [RP-27](user-stories/06-reports.md#rp-27--sparquote-mit-und-ohne-tilgung-146
 ## Reports: Schleichende Kosten (#1473)
 
 See [Schleichende Kosten](user-stories/1473-creeping-costs.md).
+## Darstellung: Astra-Vorschau (#1492)
+
+[Gestaltungsentwurf im eigenen Tab ausprobieren](user-stories/1492-astra-preview.md).
