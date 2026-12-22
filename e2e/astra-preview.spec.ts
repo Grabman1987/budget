@@ -39,3 +39,31 @@ test('Astra keeps capture reachable by keyboard and restores the original shell'
   await expect(page.locator('[data-budget-astra]')).toHaveCount(0);
   expect(await app.getAttribute('data-budget-redesign')).toBe(original);
 });
+
+test('Astra keeps the spent and committed portions visible in dark mode', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/?astra=1');
+  const bar = page.locator('.hv-chain-bar');
+  await expect(bar).toBeVisible();
+  expect((await bar.boundingBox())!.height).toBeGreaterThan(1);
+  await expect(bar.locator('.hv-segment-0')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(bar.locator('.hv-segment-1')).not.toHaveCSS('background-image', 'none');
+});
+
+test('Astra marks waiting work only on the occupied sample segment and the header', async ({
+  page,
+}) => {
+  await page.goto('/konten/pruefen?astra=1');
+  const segments = page.getByRole('group', { name: 'Teil von Prüfen' });
+  const tasks = segments.getByRole('button', { name: 'Aufgaben', exact: true });
+  const sales = segments.getByRole('button', { name: 'Umsätze', exact: true });
+  await expect(tasks).toBeVisible();
+  await expect(tasks).toHaveAccessibleDescription('Offene Einträge');
+  await expect(sales).toHaveAccessibleDescription('');
+  const header = page.locator('.page-header .review-pill');
+  await expect(header).toHaveAccessibleName('Prüfen, offene Einträge');
+  for (const control of [header, tasks, sales]) {
+    const marker = await control.evaluate((el) => getComputedStyle(el, '::after').content);
+    expect(marker).toBe(control === sales ? 'none' : '""');
+  }
+});

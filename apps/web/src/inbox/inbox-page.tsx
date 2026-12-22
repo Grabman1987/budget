@@ -767,12 +767,16 @@ function PaginatedInboxBodyContent({
             options={[
               {
                 value: 'umsaetze',
+                ...(ASTRA_PREVIEW &&
+                  segmentCounts.counts.umsaetze > 0 && { description: 'Offene Einträge' }),
                 label: ASTRA_PREVIEW
                   ? 'Umsätze'
                   : `Umsätze${REDESIGN_ENABLED ? '' : ' ·'} ${segmentCounts.counts.umsaetze}`,
               },
               {
                 value: 'aufgaben',
+                ...(ASTRA_PREVIEW &&
+                  segmentCounts.counts.aufgaben > 0 && { description: 'Offene Einträge' }),
                 label: ASTRA_PREVIEW
                   ? 'Aufgaben'
                   : `Aufgaben${REDESIGN_ENABLED ? '' : ' ·'} ${segmentCounts.counts.aufgaben}`,

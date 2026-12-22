@@ -12,6 +12,8 @@
 
 @import './astra-bilanz.css';
 
+@import './astra-wealth.css';
+
 /* One sheet of ruled paper. Keep the second marker on the shell so portals share its tokens. */
 @media screen {
   :root:has([data-budget-astra='2']) {
@@ -32,6 +34,32 @@
       font-variant-numeric: tabular-nums;
     }
 
+    & .app .bp-hero-figure,
+    & .freedom-view .tbd-fig {
+      font-size: var(--fs-display);
+      line-height: var(--lh-display);
+    }
+    & .app .bp-section .bp-section-title {
+      font-size: var(--fs-title);
+      line-height: var(--lh-title);
+    }
+    & .app .bp-section-no {
+      background: var(--surface-2);
+      border-color: var(--rule);
+      color: var(--primary);
+    }
+    & .app .bp-section-head {
+      border-bottom: var(--stroke-hairline) solid var(--rule);
+      padding-block-end: var(--space-xs);
+      margin-block-end: var(--space-sm);
+    }
+    & .app .sheet:has(> .titleblock) {
+      gap: var(--space-md);
+      padding-block-start: var(--space-md);
+      & .tb-title h1 {
+        font-size: var(--fs-headline);
+      }
+    }
     & .app .sidebar {
       background: var(--surface);
       padding: var(--space-md);

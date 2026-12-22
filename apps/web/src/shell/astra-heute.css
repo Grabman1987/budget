@@ -114,6 +114,21 @@
       & .hv-chain {
         flex: 0 0 auto;
       }
+      & .hv-chain-bar {
+        height: var(--space-md);
+      }
+      & .hv-chain-bar > span {
+        border-inline-end: var(--stroke-hairline) solid var(--surface);
+      }
+      & .hv-segment-0 {
+        background: var(--line);
+      }
+      & .hv-segment-1 {
+        background: var(--hatch-bound);
+      }
+      & .hv-segment-2 {
+        background: var(--good);
+      }
       & .hv-tasks .bp-section-link {
         margin-right: 0;
       }

@@ -1,5 +1,16 @@
 @media screen {
   :root:has([data-budget-astra='2']) {
+    & .page-header .review-pill.has-work::after,
+    & .inbox-segments button[title]::after {
+      content: '';
+      display: inline-block;
+      width: var(--space-6);
+      height: var(--space-6);
+      border-radius: var(--radius-round);
+      background: currentColor;
+      vertical-align: middle;
+      margin-inline-start: var(--space-xs);
+    }
     & .konten-frame-inbox .konten-view-bar {
       gap: var(--space-sm);
       background: var(--surface);
