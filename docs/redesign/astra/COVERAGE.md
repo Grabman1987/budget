@@ -58,24 +58,26 @@ For the first review I compared the seven original scenes at both widths and bot
 
 | Route | View | Status |
 | --- | --- | --- |
-| `/einstellungen/kategorien` | Page | Open |
-| `/einstellungen/kategorien/$id` | Page | Open |
-| `/einstellungen/regelwerk` | Page | Open |
-| `/einstellungen/regelwerk/$code` | Page | Open |
-| `/einstellungen/zuordnung` | Page | Open |
-| `/heute/details/$kind` | Page | Open |
-| `/monatsabschluss/$month` | Page | Open |
-| `/plan` | Redirect | Open |
-| `/plan/erwartet` | Page | Open |
-| `/plan/erwartet/$id` | Page | Open |
-| `/plan/erwartet/einnahmen` | Page | Open |
-| `/plan/jahr` | Page | Open |
-| `/plan/monat` | Page | Open |
-| `/plan/monat/einnahmen` | Page | Open |
-| `/plan/monat/envelope/$id` | Page | Open |
-| `/plan/prognose` | Page | Open |
-| `/plan/sparziele` | Page | Open |
-| `/plan/sparziele/$id` | Page | Open |
+| `/einstellungen/kategorien` | Page | Checked |
+| `/einstellungen/kategorien/$id` | Page | Checked |
+| `/einstellungen/regelwerk` | Page | Checked |
+| `/einstellungen/regelwerk/$code` | Page | Checked |
+| `/einstellungen/zuordnung` | Page | Checked |
+| `/heute/details/$kind` | Page | Checked |
+| `/monatsabschluss/$month` | Page | Checked |
+| `/plan` | Redirect | Checked |
+| `/plan/erwartet` | Page | Checked |
+| `/plan/erwartet?ansicht=all` | All payments | Checked |
+| `/plan/erwartet?ansicht=contracts` | Contracts | Checked |
+| `/plan/erwartet/$id` | Page | Checked |
+| `/plan/erwartet/einnahmen` | Page | Checked |
+| `/plan/jahr` | Page | Checked |
+| `/plan/monat` | Page | Checked |
+| `/plan/monat/einnahmen` | Page | Checked |
+| `/plan/monat/envelope/$id` | Page | Checked |
+| `/plan/prognose` | Page | Checked |
+| `/plan/sparziele` | Page | Checked |
+| `/plan/sparziele/$id` | Page | Checked |
 
 ## 4. Reports
 
