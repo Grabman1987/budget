@@ -8,6 +8,7 @@ import { useInboxCount } from './inbox';
 import { PanelLink } from './panel-link';
 import { DocumentUploadButton } from '../document-intake/document-upload';
 import { MobileProfile } from './mobile-chrome';
+import { ASTRA_PREVIEW } from './astra-preview';
 import { captureControlsFocus, restoreControlsFocus } from './controls-focus';
 import './page-header.css';
 
@@ -104,6 +105,7 @@ export function PageHeader({
   const placement = hasControls && !phone && !fits ? 'body' : 'header';
   useLayoutEffect(() => onControlsPlacement?.(placement), [placement, onControlsPlacement]);
   const inbox = useInboxCount();
+  const waiting = ASTRA_PREVIEW && inbox.count !== undefined && inbox.count > 0;
   const detailTitle = phone && mobileTitle && mobileTitle !== title ? mobileTitle : undefined;
   const Title = (phone ? mobileHeading && !detailTitle : desktopHeading) ? 'h1' : 'p';
   const DetailTitle = mobileHeading ? 'h1' : 'p';
@@ -137,21 +139,27 @@ export function PageHeader({
         <div className="page-header-actions topbar-actions">
           <PrivacyButton />
           <InboxHeaderLink
-            className={`review-pill${inbox.warning ? ' is-warning' : ''}`}
-            aria-label={inbox.label}
+            className={`review-pill${inbox.warning ? ' is-warning' : ''}${waiting ? ' has-work' : ''}`}
+            aria-label={
+              waiting
+                ? 'Prüfen, offene Einträge'
+                : ASTRA_PREVIEW && inbox.count === 0
+                  ? 'Prüfen'
+                  : inbox.label
+            }
             title={inbox.warning ?? undefined}
             aria-description={inbox.warning ?? undefined}
           >
             {!phone && <span className="page-header-review-label">Prüfen</span>}
-            {inbox.count !== undefined && inbox.count > 0 && (
+            {!ASTRA_PREVIEW && inbox.count !== undefined && inbox.count > 0 && (
               <span>{phone ? inbox.count : ` · ${inbox.count}`}</span>
             )}
-            {inbox.count === undefined && (
+            {!ASTRA_PREVIEW && inbox.count === undefined && (
               <span className="page-header-review-fallback" aria-hidden="true">
                 …
               </span>
             )}
-            {inbox.count === 0 && (
+            {(ASTRA_PREVIEW || inbox.count === 0) && (
               <ClipboardCheck
                 className="page-header-review-icon"
                 size={16}

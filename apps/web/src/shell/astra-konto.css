@@ -1,0 +1,99 @@
+@media screen {
+  :root:has([data-budget-astra='2']) {
+    & .account-detail-redesign .kacct-register {
+      background: var(--surface);
+      border: var(--stroke-hairline) solid var(--rule);
+      border-radius: var(--radius-xs);
+    }
+    & .account-detail-redesign .kacct-head {
+      padding-inline-end: var(--space-md);
+    }
+    & .account-detail-redesign .kacct-kpis {
+      margin: 0;
+      padding: var(--space-sm) var(--space-lg) var(--space-lg);
+    }
+    & .account-detail-redesign .kacct-saldo strong {
+      font-size: var(--fs-display);
+      line-height: var(--lh-display);
+      color: var(--ink);
+    }
+    & .account-detail-redesign .kchart {
+      border: 0;
+      border-top: var(--stroke-hairline) solid var(--rule);
+      margin: 0;
+      padding-inline: var(--space-md);
+    }
+    & .account-detail-redesign .kaccount-table-card {
+      border: 0;
+      border-top: var(--stroke-hairline) solid var(--rule);
+      border-radius: 0;
+    }
+    & .ktx.ktx-account thead th,
+    & .ktx.ktx-account .kmonth th {
+      background: var(--surface-2);
+      color: var(--ink-2);
+    }
+    & .ktx.ktx-account td.kc-run {
+      color: var(--ink);
+    }
+    & .ktx.ktx-account td.kc-run > .kdispo {
+      color: var(--ink-3);
+      font-size: var(--fs-meta);
+    }
+    & .ktx.ktx-account tr[data-booking]:focus-within {
+      background: var(--tint);
+    }
+    @media (min-width: 1101px) {
+      /* The history uses the space beside the balance only for the regular account header. */
+      & .kacct-register:has(> .kacct-head:first-child + .kacct-kpis + .kchart) {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        grid-template-rows: auto 1fr;
+        & > * {
+          grid-column: 1 / -1;
+          min-width: 0;
+        }
+        & > .kacct-head,
+        & > .kacct-kpis {
+          grid-column: 1;
+        }
+        & > .kacct-kpis {
+          padding-inline-start: var(--space-gutter);
+        }
+        & > .kchart {
+          grid-column: 2;
+          grid-row: 1 / 3;
+          border-top: 0;
+          border-left: var(--stroke-hairline) solid var(--rule);
+          border-radius: 0;
+        }
+      }
+      & .ktx.ktx-account td.kc-run > span:not(.kfx-money) {
+        display: inline;
+      }
+      & .ktx.ktx-account .kcol-run.has-dispo {
+        width: calc(var(--touch) * 5);
+      }
+    }
+    @media (max-width: 767px) {
+      & .account-detail-redesign .kacct-head {
+        padding-inline: var(--space-md);
+      }
+      & .account-detail-redesign .kacct-kpis {
+        padding: 0 var(--space-md) var(--space-sm);
+      }
+      & .ktx.ktx-account .kregister-day,
+      & .ktx.ktx-account .kregister-day > th {
+        min-height: 0;
+        height: auto;
+        margin: 0;
+      }
+      & .ktx.ktx-account .kregister-day > th {
+        padding: var(--space-xs) var(--space-md);
+      }
+      & .ktx.ktx-account .kx-phone-balance {
+        color: var(--ink-2);
+      }
+    }
+  }
+}

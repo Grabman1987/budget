@@ -21,6 +21,7 @@ import { ValuationSourceHint } from '../ledger/valuation-hint';
 import { AppLink } from '../shell/app-link';
 import { useInboxCount } from '../shell/inbox';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { MonthSwitch } from '../shell/month-switch';
 import { useMonth } from '../shell/use-month';
 import { PAYDAY_ONLY_THIS_MONTH, useBalancePeriod } from './use-balance-period';
@@ -438,7 +439,9 @@ export function HeuteOverview({
                     ? `Kein Spielraum ${leadView(data).until}`
                     : `Tagesbudget ${leadView(data).until} ≈ ${eur(data.dailyBudget.perDayCents, { cents: false })}/Tag`}
                 </span>
-                <span>{data.attention.pendingCount} Buchungen unbestätigt</span>
+                {(!ASTRA_PREVIEW || data.attention.pendingCount > 0) && (
+                  <span>{data.attention.pendingCount} Buchungen unbestätigt</span>
+                )}
                 <span className="hv-mobile-stand">
                   Stand {shortDay(data.stand.today)}
                   {read.dataUpdatedAt ? `, ${time.format(read.dataUpdatedAt)}` : ''}

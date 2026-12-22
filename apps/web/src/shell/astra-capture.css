@@ -1,0 +1,50 @@
+@media screen {
+  :root:has([data-budget-astra='2']) {
+    & .bkform-redesign :is(.bk-editor-titlebar, .bk-foot, .bk-form-actions) {
+      background: var(--surface-2);
+    }
+    & .bkform-redesign .bk-body {
+      background: var(--surface);
+    }
+    & .bkform-redesign .bk-amount-primary .amount-input {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    @media (min-width: 768px) {
+      & .bk-focus-scope dialog.overlay.modal:has(.bkform-redesign) {
+        margin: auto;
+        inset: 0;
+      }
+      & .bk-focus-scope dialog.overlay.modal:has(.bkform-redesign) .overlay-inner {
+        height: min(calc(var(--touch) * 13), calc(100dvh - var(--space-section)));
+      }
+      & .bkform-redesign .bk-body {
+        gap: var(--space-md) var(--space-xl);
+      }
+      & .bkform-redesign .bk-col-memo {
+        border-inline-start: var(--stroke-hairline) solid var(--rule);
+        padding-inline-start: var(--space-md);
+      }
+    }
+    @media (min-width: 375px) and (max-width: 767px) {
+      & .bkform-redesign .bk-editor-titlebar {
+        grid-template-columns: minmax(0, 1fr) auto var(--touch) var(--touch);
+      }
+      & .bkform-redesign .bk-editor-titlebar > .kmore {
+        grid-column: 3;
+        grid-row: 1;
+      }
+      & .bkform-redesign .bk-editor-titlebar > .bk-close {
+        grid-column: 4;
+      }
+      & .bkform-redesign .bk-form-actions {
+        gap: var(--space-xs);
+        padding-inline: var(--space-sm);
+      }
+      & .bkform-redesign .bk-form-actions > .btn {
+        padding-inline: var(--space-sm);
+        font-size: var(--fs-table);
+      }
+    }
+  }
+}

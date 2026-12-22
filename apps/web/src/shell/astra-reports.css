@@ -1,0 +1,63 @@
+@media screen {
+  :root:has([data-budget-astra='2']) {
+    /* Keep the questions searchable and available to screen readers without a second line. */
+    & .sheet:has(> .report-hub-v2) .report-catalog-head,
+    & .report-hub-v2 .report-hub-question,
+    & .report-hub-v2 .report-hub-aliases > span {
+      position: absolute;
+      clip-path: inset(50%);
+      width: var(--stroke-hairline);
+      height: var(--stroke-hairline);
+      overflow: hidden;
+    }
+    & .report-hub-v2 {
+      & .report-hub-columns {
+        gap: var(--space-md) var(--space-xl);
+        margin-top: var(--space-md);
+      }
+      & .report-hub-section h3 {
+        background: var(--surface-2);
+        color: var(--ink);
+        padding: var(--space-sm);
+        border-block: var(--stroke-hairline) solid var(--rule);
+      }
+      & .report-hub-list > li > a {
+        min-height: var(--control-height);
+        padding-block: var(--space-xs);
+        gap: var(--space-sm);
+      }
+      & .report-hub-list > li > a > svg {
+        grid-row: 1;
+        color: var(--primary);
+      }
+      & .report-hub-number.bp-section-no {
+        color: var(--primary);
+        border-color: var(--rule);
+      }
+      & .report-hub-aliases {
+        padding-inline-start: calc(var(--space-xl) + var(--space-lg));
+        gap: 0 var(--space-md);
+      }
+      & .report-hub-aliases a {
+        min-height: var(--control-height);
+        color: var(--primary);
+      }
+      & .saved-explorer-create {
+        background: var(--ground);
+        margin: 0;
+      }
+    }
+    @media (max-width: 767px) {
+      & .app .report-hub-catalog {
+        padding: var(--space-sm);
+      }
+      & .report-hub-v2 .report-hub-search h2 {
+        position: absolute;
+        clip-path: inset(50%);
+      }
+      & .report-hub-v2 .report-hub-list > li > a {
+        min-height: var(--touch);
+      }
+    }
+  }
+}

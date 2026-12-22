@@ -22,6 +22,7 @@ import { HeuteShellHead, HeuteStatusFooter } from '../heute/overview';
 import { ReportNavigation } from '../reports/report-navigation';
 import { HeuteSourceReturn } from '../heute/return-context';
 import { REDESIGN_ENABLED } from './redesign-flag';
+import { ASTRA_PREVIEW } from './astra-preview';
 import './mobile-sheets.css';
 
 const APP_NAME = 'Budget';
@@ -85,6 +86,7 @@ export function AppShell() {
         <div
           className={cx('app', collapsed && 'is-collapsed')}
           data-budget-redesign={REDESIGN_ENABLED ? '1' : undefined}
+          data-budget-astra={ASTRA_PREVIEW ? '2' : undefined}
           style={{ '--sidebar-width': `${sidebarWidth}px` } as CSSProperties}
         >
           <a

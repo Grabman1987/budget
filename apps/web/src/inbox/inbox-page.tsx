@@ -78,6 +78,7 @@ import { PAGES } from '../nav/pages';
 import { KontenFrame, useKontenSlot } from '../ledger/konten-frame';
 import { AppLink } from '../shell/app-link';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import {
   inboxPagesQuery,
   inboxDetailQuery,
@@ -766,11 +767,19 @@ function PaginatedInboxBodyContent({
             options={[
               {
                 value: 'umsaetze',
-                label: `Umsätze${REDESIGN_ENABLED ? '' : ' ·'} ${segmentCounts.counts.umsaetze}`,
+                ...(ASTRA_PREVIEW &&
+                  segmentCounts.counts.umsaetze > 0 && { description: 'Offene Einträge' }),
+                label: ASTRA_PREVIEW
+                  ? 'Umsätze'
+                  : `Umsätze${REDESIGN_ENABLED ? '' : ' ·'} ${segmentCounts.counts.umsaetze}`,
               },
               {
                 value: 'aufgaben',
-                label: `Aufgaben${REDESIGN_ENABLED ? '' : ' ·'} ${segmentCounts.counts.aufgaben}`,
+                ...(ASTRA_PREVIEW &&
+                  segmentCounts.counts.aufgaben > 0 && { description: 'Offene Einträge' }),
+                label: ASTRA_PREVIEW
+                  ? 'Aufgaben'
+                  : `Aufgaben${REDESIGN_ENABLED ? '' : ' ·'} ${segmentCounts.counts.aufgaben}`,
               },
             ]}
             onChange={(teil) =>

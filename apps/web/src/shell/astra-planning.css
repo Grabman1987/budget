@@ -1,0 +1,182 @@
+@media screen {
+  :root:has([data-budget-astra='2']) {
+    & .app :is(.forecast-reference-lead, .goals-total, .rw-now, .rw-rules) {
+      background: var(--surface);
+      border: var(--stroke-hairline) solid var(--rule);
+      border-radius: var(--radius-xs);
+      padding: var(--space-sm) var(--space-md);
+    }
+    & .app :is(.forecast-reference-lead, .goals-total) {
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-lg);
+      & > div > strong {
+        font-size: var(--fs-display);
+        line-height: var(--lh-display);
+      }
+    }
+    & .app :is(.year-toolbar, .year-event-controls, .plan-v2-page-head) {
+      gap: var(--space-sm);
+    }
+    & .plan-year-v2 {
+      & .year-reference-chart-panel .year-toolbar {
+        min-height: var(--touch);
+        background: var(--surface-2);
+        border-bottom: var(--stroke-hairline) solid var(--rule);
+      }
+      & .year-chart-reference-extra {
+        top: calc(-1 * var(--touch));
+      }
+      & .year-events .year-event-list {
+        margin: 0;
+        padding: 0;
+        max-height: none;
+      }
+      & .year-event-list .year-event-reference {
+        grid-template-columns: minmax(0, 1fr) auto max-content;
+        gap: var(--space-xs);
+      }
+      & .year-event-name {
+        display: grid;
+        padding-block: var(--space-xs);
+        & > button {
+          min-height: var(--control-height);
+          padding: 0;
+        }
+      }
+      & .year-event-amount {
+        text-align: right;
+      }
+      & .year-table :is(th, td) {
+        font-variant-numeric: tabular-nums;
+      }
+      & .year-table .year-group :is(th, td) {
+        background: var(--surface-2);
+      }
+      & .year-table tbody tr:not(.year-group):is(:hover, :focus-within) > :is(th, td) {
+        background: var(--surface-2);
+      }
+      @media (min-width: 1101px) {
+        & .year-planning-reference {
+          grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        }
+        & .year-event-name {
+          display: flex;
+        }
+      }
+      @media (max-width: 767px) {
+        & .year-chart-reference-popup {
+          right: calc(-1 * var(--touch));
+          max-width: calc(100vw - var(--space-section) - var(--space-md));
+        }
+        & .year-reference-context-inner {
+          max-width: calc(100vw - var(--space-section) - var(--space-md));
+        }
+        & .year-event-name > button {
+          min-height: var(--touch);
+        }
+      }
+    }
+    &
+      .app
+      :is(
+        .year-table,
+        .goals-reference-table,
+        .forecast-reference-table,
+        .activity-table,
+        .xp-table
+      )
+      thead
+      th {
+      color: var(--ink-2);
+      background: var(--surface-2);
+      border-bottom: var(--stroke-hairline) solid var(--rule-strong);
+    }
+    & .app :is(.insp-card, .heute-dimension) {
+      padding: var(--space-md);
+      & h2 {
+        font-size: var(--fs-title);
+        margin-top: 0;
+      }
+    }
+    & .app :is(.activity-amount, .xp-table .col-num, .kv-list dd) {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    & .payments-reference .xp-table .pgroup td,
+    & .rw-rules > li:is(:hover, :focus-within) {
+      background: var(--surface-2);
+    }
+    & .rw-rules > li {
+      padding-block: var(--space-sm);
+    }
+    & .rw-now .rw-now-line {
+      font-size: var(--fs-title);
+    }
+    @media (max-width: 767px) {
+      & .payments-reference .xp > section > .head {
+        display: grid;
+        gap: var(--space-xs);
+        padding: var(--space-sm);
+        & .aside {
+          font-size: var(--fs-meta);
+        }
+      }
+      /* Both equivalents used to occupy the single amount slot of the upcoming list. */
+      & .payments-reference .xp-table.xp-contracts tr:is(.prow, .pgroup) {
+        grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto auto;
+        gap: var(--space-xs);
+        margin: 0;
+        padding: var(--space-xs) var(--space-sm);
+        background: var(--surface);
+        border-bottom: var(--stroke-hairline) solid var(--rule);
+        &.pgroup {
+          background: var(--surface-2);
+        }
+        & > td {
+          width: auto;
+          height: auto;
+          padding: 0;
+          border: 0;
+          min-width: 0;
+          background: transparent;
+        }
+        & .col-pos {
+          grid-area: 1 / 1;
+          align-self: center;
+          justify-self: start;
+        }
+        & .col-name {
+          grid-area: 1 / 1 / 2 / -1;
+          margin-inline-start: var(--space-gutter);
+        }
+        & :is(.xp-name, .grp-toggle) {
+          flex-wrap: wrap;
+          gap: var(--space-xs);
+        }
+        & .col-due {
+          grid-area: 2 / 1;
+          justify-content: flex-start;
+          margin: 0;
+        }
+        & .col-num {
+          grid-area: 2 / 2;
+          align-items: flex-end;
+          justify-content: flex-start;
+          text-align: right;
+          font-size: var(--fs-meta);
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        & .col-num::before {
+          content: attr(data-label);
+          font: var(--fs-label) var(--font-tech);
+          color: var(--ink-2);
+        }
+        & .col-year {
+          grid-column: 3;
+        }
+      }
+    }
+  }
+}

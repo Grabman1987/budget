@@ -1,0 +1,93 @@
+@media screen {
+  :root:has([data-budget-astra='2']) {
+    & .wealth-redesign {
+      & .wealth-lead {
+        align-items: center;
+        gap: var(--space-lg);
+        padding: var(--space-md);
+        min-height: 0;
+      }
+      & .wealth-net-chain {
+        padding: 0;
+      }
+      & .wealth-thin-chain {
+        height: var(--space-md);
+        padding: 0;
+        border: 0;
+        gap: var(--space-2);
+      }
+      & .wealth-thin-chain i {
+        background: var(--primary);
+      }
+      & .wealth-thin-chain .wealth-hatched {
+        background: none;
+        border: var(--stroke-hairline) dashed var(--ink-2);
+      }
+      &
+        :is(
+          .wealth-position-strip,
+          .wealth-instrument-strip,
+          .savings-summary,
+          .wealth-position-table-wrap
+        ) {
+        background: var(--surface);
+        border: var(--stroke-hairline) solid var(--rule);
+        border-radius: var(--radius-xs);
+      }
+      & :is(.wealth-position-strip, .wealth-instrument-strip, .savings-summary) {
+        padding: var(--space-sm) var(--space-md);
+        justify-content: space-between;
+        gap: var(--space-xs) var(--space-md);
+        flex-wrap: wrap;
+      }
+      & .wealth-instrument-head h2 {
+        font-size: var(--fs-headline);
+      }
+      & .wealth-instrument-strip > div {
+        text-align: right;
+      }
+      & .wealth-table thead th {
+        background: var(--surface-2);
+      }
+      & .wealth-table .num {
+        text-align: right;
+      }
+      & .wealth-position-table {
+        font-size: var(--fs-meta);
+      }
+      & .wealth-table tbody tr:not(.wealth-position-group):is(:hover, :focus-within) {
+        background: var(--tint);
+      }
+      @media (pointer: fine) and (min-width: 768px) {
+        & :is(.wealth-table, .wealth-toolbar, .wealth-action-list) :is(button, summary, select, a) {
+          min-height: var(--control-height);
+        }
+        & .wealth-overview-work {
+          grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+          gap: var(--space-md);
+        }
+      }
+      @media (max-width: 767px) {
+        & .wealth-toolbar .seg-period {
+          order: 4;
+        }
+        & .wealth-position-table-wrap {
+          padding-inline-start: var(--space-sm);
+        }
+        & .wealth-position-table .wealth-mobile-value {
+          font-size: var(--fs-table);
+        }
+        & .wealth-instrument-strip {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          overflow-wrap: anywhere;
+        }
+        & .wealth-instrument-strip > div:nth-child(odd) {
+          text-align: left;
+        }
+        & .wealth-net-chain > div:first-child {
+          gap: var(--space-xs);
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,86 @@
+@media screen {
+  :root:has([data-budget-astra='2']) {
+    & .page-header .review-pill.has-work::after,
+    & .inbox-segments button[title]::after {
+      content: '';
+      display: inline-block;
+      width: var(--space-6);
+      height: var(--space-6);
+      border-radius: var(--radius-round);
+      background: currentColor;
+      vertical-align: middle;
+      margin-inline-start: var(--space-xs);
+    }
+    & .konten-frame-inbox .konten-view-bar {
+      gap: var(--space-sm);
+      background: var(--surface);
+      padding: var(--space-sm);
+      border: var(--stroke-hairline) solid var(--rule);
+    }
+    & .inbox-task-sources-v1 {
+      table-layout: auto;
+      & tbody > tr:not(.inbox-task-detail) > :is(th, td) {
+        padding: var(--space-xs) var(--space-md);
+        vertical-align: middle;
+        border-bottom: var(--stroke-hairline) solid var(--rule);
+      }
+      & tbody > tr:not(.inbox-task-detail) > td:nth-child(2) {
+        width: 0;
+        padding: 0;
+      }
+      & .inbox-task-count {
+        position: absolute;
+        clip-path: inset(50%);
+      }
+      & tbody > tr:not(.inbox-task-detail) > td:last-child {
+        width: calc(var(--touch) * 3);
+        text-align: right;
+      }
+      & .inbox-task-title {
+        min-height: var(--control-height);
+      }
+      & .inbox-task-title > span {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-xs) var(--space-lg);
+        align-items: baseline;
+      }
+      & .inbox-task-title strong {
+        font-weight: var(--fw-semibold);
+      }
+      & tbody > tr:not(.inbox-task-detail):is(:hover, :focus-within) {
+        background: var(--surface-2);
+      }
+      & tbody > tr:not(.inbox-task-detail) .btn {
+        color: var(--primary);
+        border-color: var(--rule);
+      }
+    }
+    & .inbox-redesign .bank-v1-table thead th {
+      background: var(--surface-2);
+      color: var(--ink-2);
+    }
+    & .inbox-redesign .bank-v1-table .kc-num {
+      text-align: right;
+    }
+    @media (max-width: 767px) {
+      & .konten-frame-inbox .konten-view-bar {
+        gap: var(--space-xs);
+        padding: var(--space-xs);
+      }
+      & .inbox-task-sources-v1 tbody > tr:not(.inbox-task-detail) > :is(th, td:last-child) {
+        padding: var(--space-xs) var(--space-sm);
+      }
+      & .inbox-task-sources-v1 tbody > tr:not(.inbox-task-detail) > td:last-child {
+        width: calc(var(--touch) * 2 + var(--space-lg));
+      }
+      & .inbox-task-sources-v1 .inbox-task-title {
+        gap: var(--space-sm);
+      }
+      & .konten-frame-inbox .konten-inbox-actions-slot .btn {
+        font-size: var(--fs-meta);
+        padding-inline: var(--space-xs);
+      }
+    }
+  }
+}

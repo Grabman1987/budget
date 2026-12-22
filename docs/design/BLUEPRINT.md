@@ -32,6 +32,11 @@ stacked drop shadows, emoji decoration, illustrations.
 
 ## 2. Tokens
 
+The optional Astra preview uses the `astra` block in DESIGN.md. Its generated screen-only
+roles follow the active color scheme via `light-dark()`. The shell keeps the shared component
+marker and adds `data-budget-astra="2"` for this palette and layout only. See
+[the proposal](../redesign/astra/DIRECTION.md) for the comparison.
+
 Tokens are generated from the front matter of [`DESIGN.md`](../../DESIGN.md) by
 `npm run tokens -w @budget/ui` into `packages/ui/src/styles/tokens.css`, `scale-tokens.css`, `blueprint-tokens.css` and
 `redesign-tokens.css`. Never edit these by hand. A missing token is added to `DESIGN.md` and

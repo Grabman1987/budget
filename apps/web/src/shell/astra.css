@@ -1,0 +1,215 @@
+@import './astra-heute.css';
+
+@import './astra-konto.css';
+
+@import './astra-capture.css';
+
+@import './astra-plan.css';
+
+@import './astra-pruefen.css';
+
+@import './astra-reports.css';
+
+@import './astra-report-frame.css';
+
+@import './astra-wealth.css';
+
+@import './astra-accounts.css';
+
+@import './astra-planning.css';
+
+@import './astra-settings.css';
+
+@import './astra-forms.css';
+
+/* One sheet of ruled paper. Keep the second marker on the shell so portals share its tokens. */
+@media screen {
+  :root:has([data-budget-astra='2']) {
+    --line: var(--primary);
+    --field: var(--rule-strong);
+    --line-2: var(--rule-strong);
+    --raised: var(--surface);
+    --graticule: var(--rule);
+    --card-border: var(--rule);
+    --card-shadow: none;
+    --radius-sheet: var(--radius-xs);
+    --radius-sheet-mobile: var(--radius-xs);
+    --radius-md: var(--radius-xs);
+    --radius-sm: var(--radius-xs);
+
+    & .app {
+      --grid-ink: var(--grid-line);
+      font-variant-numeric: tabular-nums;
+    }
+
+    & .app .bp-hero-figure,
+    & .freedom-view .tbd-fig {
+      font-size: var(--fs-display);
+      line-height: var(--lh-display);
+    }
+    & .app .bp-section .bp-section-title {
+      font-size: var(--fs-title);
+      line-height: var(--lh-title);
+    }
+    & .app .bp-section-no {
+      background: var(--surface-2);
+      border-color: var(--rule);
+      color: var(--primary);
+    }
+    & .app .bp-section-head {
+      border-bottom: var(--stroke-hairline) solid var(--rule);
+      padding-block-end: var(--space-xs);
+      margin-block-end: var(--space-sm);
+    }
+    & .app .sheet:has(> .titleblock) {
+      gap: var(--space-md);
+      padding-block-start: var(--space-md);
+      & .tb-title h1 {
+        font-size: var(--fs-headline);
+      }
+    }
+    & .app .sidebar {
+      background: var(--surface);
+      padding: var(--space-md);
+    }
+
+    & .brand {
+      margin-bottom: var(--space-md);
+      height: calc(var(--touch) - var(--space-xs));
+      color: var(--primary);
+    }
+
+    & .brand-name {
+      font-size: var(--fs-headline);
+    }
+
+    & .planliste .sheetlist-label {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+
+    & .sheetlist a[aria-current='page'] {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+      font-weight: var(--fw-strong);
+    }
+
+    & .sidebar-scroll {
+      margin-block: var(--space-lg) var(--space-sm);
+      border-block: var(--stroke-hairline) solid var(--rule);
+      mask-image: none;
+      padding-bottom: var(--space-sm);
+    }
+
+    & .acct-group-bar {
+      background: var(--surface-2);
+    }
+
+    & .acct-group li a {
+      padding-inline: var(--space-md) var(--space-6);
+      font-size: var(--fs-table);
+    }
+
+    & .acct-group li a[aria-current='page'] {
+      background: var(--tint-2);
+      border-color: var(--primary);
+    }
+
+    & .sidebar .acct-amount {
+      font-size: var(--fs-meta);
+      font-weight: var(--fw-medium);
+      color: var(--ink);
+    }
+
+    & .sidebar .acct-amount.is-pill {
+      background: none;
+      padding: 0;
+      color: var(--ink);
+    }
+
+    & .app .page-header,
+    & .app .page-header :is(.m-title-text, .hv-head) {
+      background: var(--surface);
+    }
+
+    & .page-header .review-pill {
+      border-radius: var(--radius-xs);
+    }
+
+    & .page-header .review-pill:not(.is-warning) {
+      background: var(--surface-2);
+      color: var(--primary);
+      border-color: var(--rule);
+    }
+
+    & .app .page-header .page-header-booking {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    & :focus-visible {
+      outline: var(--stroke-focus) solid var(--line);
+      outline-offset: var(--space-2);
+    }
+
+    @media (max-width: 374px) {
+      & .bkform-redesign .bk-kind button,
+      & .konten-frame-inbox .inbox-segments button,
+      & .redesign-report-frame:has(.assets-debts-report) .seg-period button {
+        padding-inline: var(--space-2);
+        font-size: var(--fs-meta);
+      }
+      & .redesign-report-frame:has(.assets-debts-report) .redesign-report-title h1 {
+        font-size: var(--fs-table);
+      }
+      & .account-detail-redesign .kacct-saldo .kmeta {
+        text-wrap: balance;
+      }
+    }
+
+    @media (pointer: fine) and (min-width: 768px) {
+      & .sheetlist a {
+        height: var(--control-height);
+      }
+    }
+
+    @media (max-width: 767px) {
+      --tabbar-h: calc(
+        var(--touch) + var(--space-sm) + max(var(--space-sm), var(--mobile-safe-bottom))
+      );
+      --fab-size: var(--touch);
+      --fab-gap: 0px;
+
+      & .page-header-row:not(:has(.page-header-profile)) {
+        grid-template-columns: minmax(0, 1fr) var(--touch) auto;
+      }
+
+      & .tabbar {
+        padding: var(--space-xs) calc(var(--touch) + var(--space-md) + env(safe-area-inset-right))
+          max(var(--space-sm), var(--mobile-safe-bottom))
+          max(var(--space-xs), env(safe-area-inset-left));
+        background: var(--surface);
+        backdrop-filter: none;
+        box-shadow: none;
+        border-top: var(--stroke-hairline) solid var(--rule);
+      }
+
+      & .tabbar a[aria-current='page'] {
+        background: var(--tint-2);
+        font-weight: var(--fw-strong);
+        border-radius: var(--radius-xs);
+      }
+
+      & nav .fab {
+        left: auto;
+        right: calc(var(--space-sm) + env(safe-area-inset-right));
+        bottom: calc(var(--tabbar-h) - var(--touch) - var(--space-xs));
+        width: var(--touch);
+        height: var(--touch);
+        border-radius: var(--radius-xs);
+        box-shadow: none;
+      }
+    }
+  }
+}
