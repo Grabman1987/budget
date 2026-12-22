@@ -20,6 +20,8 @@
 
 @import './astra-settings.css';
 
+@import './astra-forms.css';
+
 /* One sheet of ruled paper. Keep the second marker on the shell so portals share its tokens. */
 @media screen {
   :root:has([data-budget-astra='2']) {

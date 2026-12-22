@@ -77,3 +77,22 @@ test('Astra covers a standalone page only while opted in', async ({ page }) => {
   await expect(standalone).toBeVisible();
   await expect(page.locator('[data-budget-astra]')).toHaveCount(0);
 });
+
+test('Astra shows one heading and one close button in the contact form', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/konten/kontakte?astra=1');
+  const opener = page.getByRole('button', { name: 'Neuer Kontakt' });
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: 'Neuer Kontakt' });
+  await expect(dialog.locator('.bk-head > h2:visible')).toHaveText(['Neuer Kontakt']);
+  await expect(dialog.locator('h2.sr-only')).toHaveText('Neuer Kontakt');
+  await expect(dialog.getByRole('button', { name: 'Schließen', exact: true })).toHaveCount(1);
+  await expect(dialog.getByRole('button', { name: 'Blatt schließen', exact: true })).toHaveCount(
+    isMobile ? 1 : 0,
+  );
+  await expect(dialog.getByRole('textbox', { name: 'Name' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});

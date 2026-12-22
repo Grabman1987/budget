@@ -1,0 +1,63 @@
+@media screen {
+  :root:has([data-budget-astra='2']) {
+    & dialog.overlay {
+      & :is(.panel-head, .bk-head):has(> h2) {
+        background: var(--surface-2);
+        padding: var(--space-xs) var(--space-md);
+        gap: var(--space-sm);
+        flex-wrap: nowrap;
+        height: auto;
+        & > h2 {
+          display: block;
+          flex: 1;
+          min-width: 0;
+          margin: 0;
+          font-size: var(--fs-title);
+          line-height: var(--lh-title);
+          overflow-wrap: anywhere;
+        }
+        & > :is(.btn, .icon-btn) {
+          flex-shrink: 0;
+        }
+      }
+      /* Contact editors also provide a header when used without the settings dialog. */
+      & .settings-form-head + .panel-body > .bkform > .bk-head:has(+ .contacts-form) {
+        display: none;
+      }
+      & :is(.kform, .instrument-fields) {
+        gap: var(--space-md);
+        min-width: 0;
+      }
+      & .kform :is(.field-hint, .vnote, .text-muted) {
+        font-size: var(--fs-meta);
+        line-height: var(--lh-meta);
+        color: var(--ink-2);
+      }
+      & .kform .field-row > label {
+        font-size: var(--fs-table);
+        font-weight: var(--fw-medium);
+        color: var(--ink);
+      }
+      & .kform :is(.input, .select) {
+        min-width: 0;
+        max-width: 100%;
+        font-size: var(--fs-body);
+      }
+      & .bk-foot {
+        border-radius: 0;
+        background: var(--surface-2);
+      }
+      @media (min-width: 768px) {
+        & :is(.kform, .instrument-fields) {
+          gap: var(--space-sm);
+        }
+        & .kform .field-row {
+          row-gap: var(--space-xs);
+        }
+        & .bk-body:has(.kform) {
+          padding: var(--space-md);
+        }
+      }
+    }
+  }
+}

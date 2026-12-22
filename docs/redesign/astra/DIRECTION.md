@@ -32,7 +32,7 @@ Synthetic Chromium viewports, 17 September 2026. **Off** and **On** are the two 
 
 ## Extension
 
-[Route coverage and switch verification](COVERAGE.md). Each pair compares the existing On build with Astra on the same synthetic screen.
+[Route coverage and switch verification](COVERAGE.md). Each pair compares the existing On build with Astra on the same synthetic screen. Reports share one header, period controls, chart keys and table styling. Standalone pages inherit the same palette. Dialogs keep their native focus and scrolling behavior.
 
 | Screen | Desktop light | Desktop dark | Phone light | Phone dark |
 | --- | --- | --- | --- | --- |
@@ -41,3 +41,4 @@ Synthetic Chromium viewports, 17 September 2026. **Off** and **On** are the two 
 | Plan · Jahr | [On](screens/year/on-1440-light.png) · [Astra](screens/year/after-1440-light.png) | [On](screens/year/on-1440-dark.png) · [Astra](screens/year/after-1440-dark.png) | [On](screens/year/on-390-light.png) · [Astra](screens/year/after-390-light.png) | [On](screens/year/on-390-dark.png) · [Astra](screens/year/after-390-dark.png) |
 | Ausgabenanalyse | [On](screens/ausgaben/on-1440-light.png) · [Astra](screens/ausgaben/after-1440-light.png) | [On](screens/ausgaben/on-1440-dark.png) · [Astra](screens/ausgaben/after-1440-dark.png) | [On](screens/ausgaben/on-390-light.png) · [Astra](screens/ausgaben/after-390-light.png) | [On](screens/ausgaben/on-390-dark.png) · [Astra](screens/ausgaben/after-390-dark.png) |
 | Datenquellen | [On](screens/dataSources/on-1440-light.png) · [Astra](screens/dataSources/after-1440-light.png) | [On](screens/dataSources/on-1440-dark.png) · [Astra](screens/dataSources/after-1440-dark.png) | [On](screens/dataSources/on-390-light.png) · [Astra](screens/dataSources/after-390-light.png) | [On](screens/dataSources/on-390-dark.png) · [Astra](screens/dataSources/after-390-dark.png) |
+| Handel erfassen | [On](screens/trade/on-1440-light.png) · [Astra](screens/trade/after-1440-light.png) | [On](screens/trade/on-1440-dark.png) · [Astra](screens/trade/after-1440-dark.png) | [On](screens/trade/on-390-light.png) · [Astra](screens/trade/after-390-light.png) | [On](screens/trade/on-390-dark.png) · [Astra](screens/trade/after-390-dark.png) |
