@@ -83,54 +83,73 @@ For the first review I compared the seven original scenes at both widths and bot
 
 | Route | View | Status |
 | --- | --- | --- |
-| `/reports` | Page | Open |
-| `/reports/abos` | Report | Open |
-| `/reports/ausgaben` | Report | Open |
-| `/reports/budgettreue` | Report | Open |
-| `/reports/cashflow` | Report alias | Open |
-| `/reports/cashflow-verlauf` | Report alias | Open |
-| `/reports/einnahmen` | Report alias | Open |
-| `/reports/einnahmen-ausgaben` | Report | Open |
-| `/reports/einnahmen-ausgaben/buchungen` | Page | Open |
-| `/reports/empfaenger` | Report alias | Open |
-| `/reports/explorer` | Report | Open |
-| `/reports/finanzcheck` | Report alias | Open |
-| `/reports/gehalt` | Report | Open |
-| `/reports/geldfluss` | Report | Open |
-| `/reports/gesamttabelle` | Report alias | Open |
-| `/reports/gesamtuebersicht` | Report alias | Open |
-| `/reports/gruppe/ausgaben` | Group | Open |
-| `/reports/gruppe/monat` | Group | Open |
-| `/reports/gruppe/portfolio` | Group | Open |
-| `/reports/gruppe/ueberblick` | Group | Open |
-| `/reports/gruppe/zukunft` | Group | Open |
-| `/reports/inflation` | Report | Open |
-| `/reports/jahresansicht` | Report alias | Open |
-| `/reports/jahresreport` | Report | Open |
-| `/reports/kategorien` | Report alias | Open |
-| `/reports/kontakte` | Report | Open |
-| `/reports/kosten` | Report alias | Open |
-| `/reports/kosten-gehalt` | Report | Open |
-| `/reports/liquiditaet` | Report alias | Open |
-| `/reports/onepager` | Report | Open |
-| `/reports/pallocation` | Report | Open |
-| `/reports/pdepots` | Report | Open |
-| `/reports/peinzahlungen` | Report alias | Open |
-| `/reports/planungstreue` | Report alias | Open |
-| `/reports/prendite` | Report alias | Open |
-| `/reports/projekte` | Report alias | Open |
-| `/reports/psteuern` | Report | Open |
-| `/reports/sparquote` | Report | Open |
-| `/reports/sparziele` | Report alias | Open |
-| `/reports/vergleich` | Report alias | Open |
-| `/reports/vermoegen` | Report alias | Open |
-| `/reports/vermoegen-schulden` | Report | Open |
-| `/reports/vorschau` | Report alias | Open |
+| `/reports` | Page | Checked |
+| `/reports/abos` | Report | Checked |
+| `/reports/ausgaben` | Report | Checked |
+| `/reports/ausgaben?darstellung=empfaenger` | Report view | Checked |
+| `/reports/ausgaben?darstellung=kategorien` | Report view | Checked |
+| `/reports/budgettreue` | Report | Checked |
+| `/reports/cashflow` | Report alias | Checked |
+| `/reports/cashflow-verlauf` | Report alias | Checked |
+| `/reports/einnahmen` | Report alias | Checked |
+| `/reports/einnahmen-ausgaben` | Report | Checked |
+| `/reports/einnahmen-ausgaben?darstellung=normalmonat` | Report view | Checked |
+| `/reports/einnahmen-ausgaben?darstellung=projekte` | Report view | Checked |
+| `/reports/einnahmen-ausgaben/buchungen` | Page | Checked |
+| `/reports/empfaenger` | Report alias | Checked |
+| `/reports/explorer` | Report | Checked |
+| `/reports/finanzcheck` | Report alias | Checked |
+| `/reports/gehalt` | Report | Checked |
+| `/reports/geldfluss` | Report | Checked |
+| `/reports/gesamttabelle` | Report alias | Checked |
+| `/reports/gesamtuebersicht` | Report alias | Checked |
+| `/reports/gruppe/ausgaben` | Group | Checked |
+| `/reports/gruppe/monat` | Group | Checked |
+| `/reports/gruppe/portfolio` | Group | Checked |
+| `/reports/gruppe/ueberblick` | Group | Checked |
+| `/reports/gruppe/zukunft` | Group | Checked |
+| `/reports/inflation` | Report | Checked |
+| `/reports/jahresansicht` | Report alias | Checked |
+| `/reports/jahresreport` | Report | Checked |
+| `/reports/jahresreport?darstellung=druckblatt` | Report view | Checked |
+| `/reports/kategorien` | Report alias | Checked |
+| `/reports/kontakte` | Report | Checked |
+| `/reports/kosten` | Report alias | Checked |
+| `/reports/kosten-gehalt` | Report | Checked |
+| `/reports/liquiditaet` | Report alias | Checked |
+| `/reports/onepager` | Report | Checked |
+| `/reports/onepager?darstellung=druckblatt` | Report view | Checked |
+| `/reports/onepager?darstellung=finanzcheck` | Report view | Checked |
+| `/reports/pallocation` | Report | Checked |
+| `/reports/pallocation?darstellung=einzahlungen` | Report view | Checked |
+| `/reports/pallocation?darstellung=kennzahlen` | Report view | Checked |
+| `/reports/pallocation?darstellung=klassen` | Report view | Checked |
+| `/reports/pallocation?darstellung=rendite` | Report view | Checked |
+| `/reports/pdepots` | Report | Checked |
+| `/reports/peinzahlungen` | Report alias | Checked |
+| `/reports/planungstreue` | Report alias | Checked |
+| `/reports/prendite` | Report alias | Checked |
+| `/reports/projekte` | Report alias | Checked |
+| `/reports/psteuern` | Report | Checked |
+| `/reports/psteuern?darstellung=bankkosten` | Report view | Checked |
+| `/reports/psteuern?darstellung=ertraege` | Report view | Checked |
+| `/reports/psteuern?darstellung=gesamt` | Report view | Checked |
+| `/reports/psteuern?darstellung=kostenverlauf` | Report view | Checked |
+| `/reports/sparquote` | Report | Checked |
+| `/reports/sparziele` | Report alias | Checked |
+| `/reports/vergleich` | Report alias | Checked |
+| `/reports/vermoegen` | Report alias | Checked |
+| `/reports/vermoegen-schulden` | Report | Checked |
+| `/reports/vermoegen-schulden?darstellung=gesamt` | Report view | Checked |
+| `/reports/vermoegen-schulden?darstellung=verlauf` | Report view | Checked |
+| `/reports/vorschau` | Report alias | Checked |
 
 ## 5. Einstellungen
 
 | Route | View | Status |
 | --- | --- | --- |
+| `/` | Offline startup | Open |
+| `/*` | Not found | Open |
 | `/dev/bauteile` | Dev/E2E only | Open |
 | `/dev/details` | Dev/E2E only | Open |
 | `/dev/diagramme` | Dev/E2E only | Open |
@@ -150,7 +169,12 @@ For the first review I compared the seven original scenes at both widths and bot
 | `/einstellungen/projekte` | Page | Open |
 | `/einstellungen/sicherheit` | Page | Open |
 | `/einstellungen/warenkorb` | Page | Open |
+| `/konten/kontakte` | Contacts · loading | Open |
+| `/konten/kontakte` | Contacts · empty | Open |
+| `/konten/kontakte` | Contacts · error | Open |
+| `/konten/pruefen` | Document upload | Open |
 | `/login` | Page | Open |
+| `/plan/monat/einnahmen?monat=2026-09` | Payslip upload | Open |
 | `/reports/gehalt/historie` | Page | Open |
 | `/setup` | Page | Open |
 
@@ -158,6 +182,12 @@ For the first review I compared the seven original scenes at both widths and bot
 
 | Route | View | Status |
 | --- | --- | --- |
+| `/einstellungen/anlageklassen?panel=anlagegruppe` | Allocation dialog | Open |
 | `/einstellungen/anlageklassen?panel=anlageklasse` | Asset class dialog | Open |
+| `/einstellungen/anlageklassen?panel=instrument&instrument=sec-etfw` | Allocation dialog | Open |
+| `/einstellungen/anlageklassen?panel=sollquoten` | Allocation dialog | Open |
 | `/erfassen` | Page | Open |
 | `/konten/acc-giro?panel=buchung` | Capture dialog | Open |
+| `/konten/kontakte` | New contact dialog | Open |
+| `/vermoegen/portfolio/positionen?produkt=neu` | Product form | Open |
+| `/vermoegen/portfolio/sparplaene?sparplan=neu` | Savings plan dialog | Open |

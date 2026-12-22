@@ -1,15 +1,54 @@
 @media screen {
   :root:has([data-budget-astra='2']) {
-    & .sheet:has(.assets-debts-report) .redesign-report-frame {
+    & .app .redesign-report-frame {
       gap: var(--space-sm);
       & .redesign-report-head {
         border: var(--stroke-hairline) solid var(--rule);
         border-radius: var(--radius-xs);
         padding: var(--space-sm) var(--space-md);
       }
-      & .redesign-report-calculation .bp-hero-figure {
-        font-size: var(--fs-display);
-        line-height: var(--lh-display);
+      & .redesign-report-title h1 {
+        font-size: var(--fs-headline);
+        line-height: var(--lh-headline);
+      }
+      & .redesign-report-toolbar {
+        gap: var(--space-xs) var(--space-md);
+      }
+      & .redesign-report-source {
+        flex-basis: calc(var(--touch) * 5);
+      }
+      & .redesign-report-detail {
+        background: var(--surface-2);
+      }
+      & .redesign-report-equation .chain-inline {
+        min-width: 0;
+        flex-wrap: wrap;
+      }
+      & :is(.bp-section-no + h2, .bp-section-no + h3) {
+        font-size: var(--fs-title);
+        line-height: var(--lh-title);
+      }
+      & :is(.chart-legend, .line-legend) {
+        font-size: var(--fs-meta);
+        color: var(--ink-2);
+        flex-wrap: wrap;
+        gap: var(--space-xs) var(--space-md);
+      }
+      & .chart-data-table > summary {
+        font-size: var(--fs-meta);
+        color: var(--primary);
+        min-height: var(--control-height);
+      }
+      & :is(.report-table, .rf-table, .chart-data-table table) {
+        font-variant-numeric: tabular-nums;
+        & thead th {
+          background: var(--surface-2);
+          color: var(--ink-2);
+          border-bottom: var(--stroke-hairline) solid var(--rule-strong);
+        }
+        & .num {
+          text-align: right;
+        }
       }
       & .report-verdict {
         padding: var(--space-sm) var(--space-md);
@@ -38,12 +77,10 @@
       & .rf-figs .tech {
         margin-bottom: var(--space-xs);
       }
-      & .rf-table thead th {
-        background: var(--surface-2);
-      }
+
       @media (min-width: 1101px) {
         & .redesign-report-head {
-          grid-template-columns: minmax(0, 1fr) auto;
+          grid-template-columns: minmax(0, 1fr) fit-content(36%);
           align-items: center;
         }
         & .redesign-report-calculation {
@@ -58,9 +95,6 @@
           grid-column: 1;
           grid-row: 2;
         }
-        & .redesign-report-source {
-          flex-wrap: wrap;
-        }
       }
       @media (max-width: 767px) {
         & .redesign-report-calculation .bp-hero {
@@ -72,6 +106,16 @@
         & .redesign-report-source {
           gap: var(--space-xs) var(--space-md);
           font-size: var(--fs-label);
+        }
+        & .report-period-control {
+          row-gap: var(--space-xs);
+        }
+        & .redesign-report-head {
+          gap: var(--space-xs);
+          padding: var(--space-xs) var(--space-sm) var(--space-sm);
+        }
+        & .chart-data-table > summary {
+          min-height: var(--touch);
         }
         & .rf-card {
           padding-inline: var(--space-md);
@@ -85,7 +129,7 @@
         }
       }
     }
-    & .main:has(.assets-debts-report) .page-header-detail-title {
+    & .main:has(.redesign-report-heading h1) .page-header-detail-title {
       display: none;
     }
   }
