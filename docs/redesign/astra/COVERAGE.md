@@ -42,16 +42,17 @@ For the first review I compared the seven original scenes at both widths and bot
 
 | Route | View | Status |
 | --- | --- | --- |
-| `/konten` | Page | Open |
-| `/konten/$id` | Page | Open |
-| `/konten/acc-giro?pruefen=reconcile` | Reconciliation dialog | Open |
-| `/konten/buchungen` | Page | Open |
-| `/konten/kontakte` | Page | Open |
-| `/konten/kontakte/$id` | Page | Open |
-| `/konten/posteingang` | Redirect | Open |
-| `/konten/posteingang/$id` | Redirect | Open |
-| `/konten/pruefen/$id` | Page | Open |
-| `/suche` | Page | Open |
+| `/konten` | Page | Checked |
+| `/konten/$id` | Page | Checked |
+| `/konten/acc-giro?pruefen=reconcile` | Reconciliation dialog | Checked |
+| `/konten/buchungen` | Page | Checked |
+| `/konten/kontakte` | Page | Checked |
+| `/konten/kontakte?verlauf=1` | All contacts | Checked |
+| `/konten/kontakte/$id` | Page | Checked |
+| `/konten/posteingang` | Redirect | Checked |
+| `/konten/posteingang/$id` | Redirect | Checked |
+| `/konten/pruefen/$id` | Page | Checked |
+| `/suche` | Page | Checked |
 
 ## 3. Plan
 
