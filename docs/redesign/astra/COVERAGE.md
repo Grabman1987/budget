@@ -10,6 +10,14 @@ The list has 144 checks including alternate states, dialogs and redirects. A rou
 
 Standalone checks use synthetic signed-out and first-run auth responses, an unknown URL and a simulated offline start. The contact list uses delayed, empty and failed local responses to exercise the shared states. Both upload dialogs stop before file selection. The development pages exercise shared tokens only. These checks cover representative states, not every possible data combination.
 
+## Picture review
+
+The [Astra pictures](DIRECTION.md#compare) for capture, trade, wealth, both plans, accounts, spending analysis, the wealth report, data sources and Prüfen use the sample ledger at 1440 × 900 and 390 × 844 in both themes. The two phone reports show the spending changes and the net worth chart in detail. The earlier long-label pairs below remain a record of the first review.
+
+At 390 px, account and group rows measure 48 px and their amounts end at x = 312. The year plan gives event names a 44 px target and wraps long names with their dates. The distribution bar has 16 px margins. The settings tabs use the space normally reserved for capture. On Prüfen the grid now fills the viewport even with a short list.
+
+On desktop, capture has a 24 px gap and matching label styles. Trade uses the shared select arrows. Wealth suggestions wrap, and the valuation marker stays beside the investments total. Both chart annotations use a surface-coloured outline. Spending changes show their sign under “Änderung”. A report can omit a summary when the same metric is already in its heading. Comparisons, warnings, extra figures and progress messages remain visible.
+
 ## December review with long labels
 
 These pairs compare Astra at `8159c85d` with the revised preview. Both use the local sample ledger on 17 September 2026. Browser-only overrides add two overdrawn accounts, a category beginning with an emoji and a bracketed suffix, a long security and payment account, a payment due tomorrow and five-digit amounts. The individual overrides stress layout independently, so the displayed totals and history need not reconcile. No data was written to the ledger.
