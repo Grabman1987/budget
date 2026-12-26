@@ -16,6 +16,8 @@ I compared both builds at 1440 × 900 and 390 × 844 in light and dark with the 
 
 ## Compare
 
+The [December review and before/after pictures](COVERAGE.md#december-review-with-long-labels) supersede the original captures below for the affected screens. In one-month Plan, repeated status text yields to the name and amounts before the panel loses space. Keep the existing overdraft eligibility and mark those balances with a red outline and a minus sign. Route headings still receive focus for announcements. The visible focus ring belongs on interactive controls. Chart keys repeat the actual line, outline or point, including in dark mode.
+
 Open `/?astra=1` in the local sample app. The tab remembers the choice through reloads. Open `/?astra=0` to restore the build default. The shared `data-budget-redesign="1"` marker supplies the primitives. Only `data-budget-astra="2"` enables the extra rules. Print keeps the existing styles.
 
 Synthetic Chromium viewports, 17 September 2026. **Off** and **On** are the two original builds at `fdec7633`. **Astra** is the proposal. The last row uses the existing `/reports/vermoegen-schulden` route, titled “Vermögensreport” in On.
