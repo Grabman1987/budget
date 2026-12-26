@@ -165,6 +165,10 @@ test('Astra matches investment and debt keys to the chart and keeps the bridge c
 
 test.describe('Astra at desktop zoom', () => {
   test.use({ deviceScaleFactor: 1.25 });
+  test.afterEach(async ({ page }) => {
+    // The payments page can still be fetching its background budget summary.
+    await page.unrouteAll({ behavior: 'wait' });
+  });
   for (const [width, tree] of [
     [1280, 360],
     [1362, 325],
@@ -214,6 +218,12 @@ test.describe('Astra at desktop zoom', () => {
           }),
         );
         expect.soft(clipped, path).toEqual([]);
+        if (path !== '/plan/monat') {
+          const label = page.locator('main').getByText(fixture, { exact: true }).first();
+          await expect(label).toHaveAttribute('title', fixture);
+          await expect(label).toHaveCSS('white-space', 'nowrap');
+          await expect(label).toHaveCSS('text-overflow', 'ellipsis');
+        }
         if (path === '/plan/monat') {
           const scroll = page.locator('.pmulti-scroll');
           expect.soft(await scroll.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
