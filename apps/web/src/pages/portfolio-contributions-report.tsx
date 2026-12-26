@@ -1,3 +1,4 @@
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import type { ReactNode } from 'react';
 import { ChartSvg, SectionNumber } from '@budget/ui';
 import { chartPoints } from '../charts/tooltip-data';
@@ -464,11 +465,24 @@ function ContributionsChart({ history }: { history: ContributionHistory }) {
           Wert
         </span>
         <span>
-          <i className="legend-invested" />
+          {ASTRA_PREVIEW ? (
+            <svg viewBox="0 0 24 12">
+              <path d="M0 6H24" className="contributions-invested-line" />
+            </svg>
+          ) : (
+            <i className="legend-invested" />
+          )}
           Kumulierte Nettoflüsse
         </span>
         <span>
-          <i className="legend-bars" />
+          {ASTRA_PREVIEW ? (
+            <svg viewBox="0 0 24 12">
+              <rect x="5" width="6" height="8" className="contributions-bar-positive" />
+              <rect x="13" y="4" width="6" height="8" className="contributions-bar-negative" />
+            </svg>
+          ) : (
+            <i className="legend-bars" />
+          )}
           Monatliche Wertänderung
         </span>
       </div>

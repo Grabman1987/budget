@@ -21,8 +21,8 @@ export interface BarsAroundZeroProps {
   y: (value: number) => number;
   barWidth: number;
   tone?: BarTone;
-  /** Keep historical negative values quiet, or draw debt as a dashed outline. */
-  negativeTone?: 'red' | 'ink' | 'outline';
+  /** Paired bars can retain their series fill on both sides of zero. */
+  negativeTone?: 'red' | 'ink' | 'outline' | 'series';
 }
 
 export function BarsAroundZero({
@@ -40,7 +40,7 @@ export function BarsAroundZero({
         const top = Math.min(y(bar.value), zero);
         const height = Math.max(1, Math.abs(y(bar.value) - zero));
         const cls =
-          bar.value < 0
+          bar.value < 0 && negativeTone !== 'series'
             ? negativeTone === 'outline'
               ? 'bar-neg-outline'
               : negativeTone === 'ink'

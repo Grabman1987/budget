@@ -1,5 +1,72 @@
 @media screen {
   :root:has([data-budget-astra='2']) {
+    & .assets-debts-report .rf-figs strong .cents {
+      font-size: inherit;
+    }
+    & .assets-debts-report .report-table-scroll table.rf-table-whole {
+      table-layout: fixed;
+      & thead .n {
+        width: calc(3 * var(--touch));
+      }
+      & th[scope='row'] {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      & tbody tr:not(.rf-grp) > :is(th, td) {
+        padding-block: 0;
+        vertical-align: middle;
+        line-height: var(--lh-table);
+        font-size: var(--fs-meta);
+      }
+      & .rf-month-btn {
+        min-height: var(--control-height);
+        margin-block-end: calc(-1 * var(--stroke-hairline));
+        justify-content: center;
+        vertical-align: middle;
+        padding-block: 0;
+      }
+      & .bp-amount {
+        font-size: inherit;
+        line-height: inherit;
+      }
+    }
+    & .assets-debts-report .rf-chart:has(.rf-nw-line) + .rf-legend .l-actual {
+      stroke: var(--ink);
+    }
+    & .nm-periodic {
+      stroke-dasharray: var(--dash-extension);
+    }
+    & .cs-swatch.is-periodic {
+      border-style: dashed;
+    }
+    & .rf-chart-stack + .rf-legend .rf-sq-need {
+      background: var(--need);
+    }
+    & .rf-chart-stack + .rf-legend .rf-sq-ink {
+      background: var(--future);
+    }
+    & .rf-chart-stack .bar-own {
+      fill: var(--future);
+    }
+    & .contributions-invested-line {
+      stroke: var(--future);
+      stroke-width: var(--stroke-measure);
+      stroke-dasharray: var(--dash-plan);
+    }
+    & .contributions-legend svg {
+      width: var(--space-xl);
+      height: var(--space-md);
+    }
+    & .performance-line-2 :is(.l-forecast, .l-actual) {
+      stroke-dasharray: var(--dash-previous);
+    }
+    & .performance-line-3 :is(.l-forecast, .l-actual) {
+      stroke-dasharray: var(--dash-extension);
+    }
+    & .performance-line-4 :is(.l-forecast, .l-actual) {
+      stroke-dasharray: var(--dash-today);
+    }
     & .app .redesign-report-frame {
       gap: var(--space-sm);
       & .redesign-report-head {

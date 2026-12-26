@@ -114,6 +114,51 @@ test('Astra moves focus to the account heading without framing it and preserves 
   const control = page.locator(':is(button,a,summary,input,select):focus-visible');
   await expect(control).toBeVisible();
   await expect(control).toHaveCSS('outline-style', 'solid');
+  const low = page.getByTestId('balance-chart-low').locator('text');
+  await expect(low).toBeAttached();
+  expect(
+    await low.evaluate((el) => {
+      const label = el.getBoundingClientRect();
+      return (
+        label.bottom <
+        el.closest('svg')!.querySelector('[role="slider"]')!.getBoundingClientRect().top
+      );
+    }),
+  ).toBe(true);
+});
+
+test('Astra matches investment and debt keys to the chart and keeps the bridge compact', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/vermoegen?astra=1');
+  const chart = page.getByTestId('wealth-compact-chart');
+  const key = page.locator('.wealth-course .chart-legend');
+  await expect(key.locator('circle')).toBeVisible();
+  for (const selector of ['.wealth-net-flows', '.wealth-deposit']) {
+    const mark = chart.locator(selector).first();
+    await expect(mark).toBeVisible();
+    for (const property of ['stroke', 'stroke-dasharray', 'fill']) {
+      await expect(key.locator(selector)).toHaveCSS(
+        property,
+        await mark.evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), property),
+      );
+    }
+  }
+  await expect(chart.locator('.wealth-net-flows')).not.toHaveCSS('stroke-dasharray', 'none');
+  await page.goto('/reports/vermoegen-schulden?astra=1');
+  await expect(page.locator('.assets-debts-report .rf-sq-debt')).toHaveCSS(
+    'border-style',
+    'dashed',
+  );
+  const figure = page.getByTestId('ad-net');
+  await expect(figure.locator('.cents')).toHaveCSS(
+    'font-size',
+    await figure.evaluate((el) => getComputedStyle(el).fontSize),
+  );
+  const row = page.locator('.assets-debts-report .rf-table-whole tr:has(.rf-month-btn)').first();
+  await expect(row).toBeVisible();
+  expect((await row.boundingBox())!.height).toBe(isMobile ? 44 : 36);
 });
 
 test.describe('Astra at desktop zoom', () => {

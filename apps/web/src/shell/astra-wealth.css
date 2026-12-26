@@ -1,6 +1,16 @@
 @media screen {
   :root:has([data-budget-astra='2']) {
     & .wealth-redesign {
+      & .wealth-course .wealth-net-flows {
+        stroke: var(--future);
+        stroke-width: var(--stroke-measure);
+        stroke-dasharray: var(--dash-plan);
+      }
+      & .wealth-course .wealth-deposit {
+        stroke: var(--ink);
+        stroke-width: var(--stroke-measure);
+        fill: var(--surface);
+      }
       & .wealth-lead {
         align-items: center;
         gap: var(--space-lg);

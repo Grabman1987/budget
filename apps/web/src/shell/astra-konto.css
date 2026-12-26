@@ -1,5 +1,9 @@
 @media screen {
   :root:has([data-budget-astra='2']) {
+    & .kchart .l-plan {
+      stroke: var(--ink-2);
+      stroke-dasharray: var(--dash-extension);
+    }
     & .account-detail-redesign .kacct-register {
       background: var(--surface);
       border: var(--stroke-hairline) solid var(--rule);
