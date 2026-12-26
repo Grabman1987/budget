@@ -1,3 +1,4 @@
+import { astraFixture, longAccount, longCategory, longSecurity } from './astra-fixture';
 import { expect, sampleTest as test } from './sample';
 
 test('Astra keeps capture reachable by keyboard and restores the original shell', async ({
@@ -95,4 +96,89 @@ test('Astra shows one heading and one close button in the contact form', async (
   await expect(dialog.getByRole('textbox', { name: 'Name' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+});
+
+test('Astra moves focus to the account heading without framing it and preserves keyboard focus', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/konten/acc-giro?astra=1');
+  const heading = page.getByRole('heading', {
+    name: 'Girokonto',
+    exact: true,
+    level: isMobile ? 1 : 2,
+  });
+  await expect(heading).toBeFocused();
+  expect(await heading.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
+  await page.keyboard.press('Tab');
+  const control = page.locator(':is(button,a,summary,input,select):focus-visible');
+  await expect(control).toBeVisible();
+  await expect(control).toHaveCSS('outline-style', 'solid');
+});
+
+test.describe('Astra at desktop zoom', () => {
+  test.use({ deviceScaleFactor: 1.25 });
+  for (const [width, tree] of [
+    [1280, 360],
+    [1362, 325],
+    [1362, 360],
+  ] as const) {
+    test(`Astra shows complete amount columns at ${width}px, tree ${tree}px`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, 'Desktop table layout');
+      await page.setViewportSize({ width, height: 900 });
+      await astraFixture(page, tree);
+      for (const [path, selector, fixture] of [
+        ['/plan/monat', '.ptable-zero td.col-num', longCategory],
+        ['/konten/acc-giro', '.ktx-account td.kc-num', longCategory],
+        ['/vermoegen/portfolio/positionen', '.wealth-position-table td.num', longSecurity],
+        ['/plan/erwartet', '.xp-next td.col-num', longAccount],
+      ] as const) {
+        await page.goto(path + '?astra=1');
+        await expect(
+          page.locator('main').getByText(fixture, { exact: true }).first(),
+        ).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        const amounts = page.locator(selector).filter({ hasText: '€' });
+        await expect(amounts.first()).toBeVisible();
+        const clipped = await amounts.evaluateAll((cells) =>
+          cells.flatMap((cell) => {
+            const nodes = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+            for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+              if (!node.textContent?.includes('€') || node.parentElement?.closest('.sr-only'))
+                continue;
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              const text = range.getBoundingClientRect();
+              if (!text.width) continue;
+              for (let el = node.parentElement; el; el = el.parentElement) {
+                if (el !== cell && getComputedStyle(el).overflowX === 'visible') continue;
+                const bounds = el.getBoundingClientRect();
+                if (
+                  text.left < Math.max(0, bounds.left) - 1 ||
+                  text.right > Math.min(innerWidth, bounds.right) + 1
+                )
+                  return [node.textContent + ' in ' + el.className];
+              }
+            }
+            return [];
+          }),
+        );
+        expect.soft(clipped, path).toEqual([]);
+        if (path === '/plan/monat') {
+          const scroll = page.locator('.pmulti-scroll');
+          expect.soft(await scroll.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+          await expect
+            .soft(page.locator('[data-category-id="cat-miete"] .cat-icon'))
+            .toHaveCount(0, { timeout: 500 });
+          await expect.soft(page.locator('#acct-tree-budget .acct-amount.is-pill')).toHaveCount(2);
+          await expect
+            .soft(page.locator('.sidebar .acct-amount.is-pill').first())
+            .toHaveCSS('border-style', 'solid', { timeout: 500 });
+        }
+      }
+    });
+  }
 });
