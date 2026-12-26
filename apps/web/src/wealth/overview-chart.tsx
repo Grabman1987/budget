@@ -3,6 +3,7 @@ import { ChartSvg, Line, StepLine, LineLegend, useAmountPrivacy } from '@budget/
 import { useElementWidth } from '../charts/use-element-width';
 import { eur, longDay } from '../ledger/format';
 import { kfmt, portfolioIndexAxis } from './networth-model';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 
 /** Geometry only: both series come from the existing contributions report contract. */
 export function OverviewChart({ history }: { history: ContributionHistory }) {
@@ -70,6 +71,7 @@ export function OverviewChart({ history }: { history: ContributionHistory }) {
                 cx={x(point.date)}
                 cy={y(point.valueCents)}
                 r={3}
+                className={ASTRA_PREVIEW ? 'wealth-deposit' : undefined}
                 fill="var(--surface)"
                 stroke="var(--primary)"
                 strokeWidth={1.3}
@@ -90,8 +92,12 @@ export function OverviewChart({ history }: { history: ContributionHistory }) {
       <LineLegend
         items={[
           { kind: 'actual', label: 'Wert Portfolio' },
-          { kind: 'actual', label: '▭ Eingezahlt' },
-          { kind: 'actual', label: '○ Einzahlung' },
+          ASTRA_PREVIEW
+            ? { kind: 'actual', label: 'Eingezahlt', className: 'wealth-net-flows' }
+            : { kind: 'actual', label: '▭ Eingezahlt' },
+          ASTRA_PREVIEW
+            ? { kind: 'circle', label: 'Einzahlung', className: 'wealth-deposit' }
+            : { kind: 'actual', label: '○ Einzahlung' },
         ]}
       />
     </div>

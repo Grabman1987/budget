@@ -123,9 +123,12 @@
     }
 
     & .sidebar .acct-amount.is-pill {
-      background: none;
-      padding: 0;
-      color: var(--ink);
+      background: var(--red-soft);
+      padding: var(--space-2) var(--space-xs);
+      color: var(--red);
+      border: var(--stroke-hairline) solid currentColor;
+      border-radius: var(--radius-xs);
+      font-weight: var(--fw-semibold);
     }
 
     & .app .page-header,
@@ -151,6 +154,10 @@
     & :focus-visible {
       outline: var(--stroke-focus) solid var(--line);
       outline-offset: var(--space-2);
+    }
+    /* Route and dialog headings receive focus for announcements only. */
+    & :is(h1, h2, h3, h4, h5, h6)[tabindex='-1']:focus {
+      outline: none;
     }
 
     @media (max-width: 374px) {
@@ -193,6 +200,10 @@
         backdrop-filter: none;
         box-shadow: none;
         border-top: var(--stroke-hairline) solid var(--rule);
+      }
+
+      &:has(.settings-redesign, .konten-inbox-safe-slot .inbox-safe-action) .tabbar {
+        padding-inline-end: max(var(--space-xs), env(safe-area-inset-right));
       }
 
       & .tabbar a[aria-current='page'] {

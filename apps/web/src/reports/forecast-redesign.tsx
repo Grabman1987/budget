@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { eur, longDay } from '../ledger/format';
 import { useIsPhone } from '../budget/month-span';
 import { AppLink } from '../shell/app-link';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import type { LiquidityReportView } from './liquidity-api';
 import { LiquidityChart } from './liquidity-chart';
 import { upcomingEvents } from './liquidity-selection';
@@ -62,8 +63,25 @@ export function ForecastRedesign({
         className="forecast-reference-chart"
         link={
           <ul className="rf-legend" aria-label="Legende" data-testid="liq-legend">
-            <li>{forecastLabel}</li>
-            <li>10 % Puffer</li>
+            <li>
+              {ASTRA_PREVIEW && (
+                <svg viewBox="0 0 26 8" aria-hidden="true">
+                  <path className="l-forecast" d="M0 4h26" />
+                </svg>
+              )}
+              {forecastLabel}
+            </li>
+            <li>
+              {ASTRA_PREVIEW && <i className="rf-sq rf-sq-band" aria-hidden="true" />}10 % Puffer
+            </li>
+            {ASTRA_PREVIEW && (
+              <li>
+                <svg viewBox="0 0 26 8" aria-hidden="true">
+                  <path className="l-prev" d="M0 4h26" />
+                </svg>
+                ohne geplante Ereignisse
+              </li>
+            )}
           </ul>
         }
       >

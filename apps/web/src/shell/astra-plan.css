@@ -39,7 +39,110 @@
       background: transparent;
       color: var(--ink);
     }
+    /* Header, group and single-group rows share one checkbox edge; categories sit one step in.
+       The drag handle overlays the gutter in front of that edge. */
+    @media (min-width: 768px) {
+      & .plan-month-frame .plan-month-v2 .ptable {
+        --plan-gutter: var(--space-lg);
+        --plan-grip: var(--plan-gutter);
+        --plan-step: var(--space-xl);
+        @media (pointer: coarse) {
+          /* The full touch target ends exactly where the centred checkbox starts. */
+          --plan-gutter: calc((var(--touch) + var(--space-lg)) / 2);
+          --plan-grip: var(--touch);
+          --plan-step: var(--space-lg);
+        }
+        & .pgroup .col-name {
+          position: relative;
+        }
+        & .plan-group-sort {
+          position: absolute;
+          inset-block: 0;
+          inset-inline-start: 0;
+          z-index: 1;
+          grid-area: auto;
+          & .cat-grip {
+            width: var(--plan-grip);
+            min-width: 0;
+            height: 100%;
+            padding: 0;
+          }
+        }
+      }
+      & .plan-month-frame .plan-month-v2 .ptable-multi .grp-title {
+        white-space: normal;
+      }
+      & .plan-month-frame .plan-month-v2 .ptable-zero {
+        & .plan-select {
+          flex: none;
+          width: var(--control-height);
+          min-width: var(--control-height);
+        }
+        & .prow:not(.is-empty):not(.psingle) .col-name {
+          grid-template-columns: var(--control-height) minmax(var(--touch), 1fr) fit-content(26%);
+        }
+        & .psingle:not(.is-empty) .col-name {
+          grid-template-columns:
+            var(--control-height) minmax(0, 1fr) var(--touch)
+            fit-content(26%);
+        }
+        & .psingle .plan-select {
+          grid-column: 1;
+        }
+        & .psingle .pname {
+          grid-column: 2;
+        }
+        & .psingle .plan-add {
+          grid-column: 3;
+        }
+        & .psingle .spending-status {
+          grid-column: 4;
+        }
+        & .psingle .spending-bar {
+          grid-column: 2 / -1;
+        }
+      }
+    }
     @media (min-width: 1180px) {
+      & .plan-month-frame .plan-month-v2 .plan-grid:not(.is-wide):has(.ptable-zero) {
+        grid-template-columns: minmax(0, 1fr) clamp(
+            calc(var(--touch) * 6),
+            30%,
+            calc(var(--touch) * 7 + var(--space-md))
+          );
+        column-gap: var(--space-md);
+      }
+      & .plan-month-frame .plan-month-v2 .pmulti-scroll:has(> .ptable-zero) {
+        container-type: inline-size;
+        padding-inline-end: 0;
+      }
+      & .plan-month-frame .plan-month-v2 .ptable-zero {
+        min-width: 0;
+        & .col-num {
+          padding-inline: var(--space-xs);
+          font-size: var(--fs-table);
+        }
+        @container (max-width: 820px) {
+          & .prow:not(.is-empty) .col-name {
+            grid-template-columns: var(--control-height) minmax(0, 1fr);
+            padding-inline: var(--space-xs);
+            column-gap: var(--space-xs);
+          }
+          & .psingle:not(.is-empty) .col-name {
+            grid-template-columns: var(--control-height) minmax(0, 1fr) var(--control-height);
+          }
+          & .prow .col-name :is(.plan-select, .plan-add) {
+            min-width: var(--control-height);
+            width: var(--control-height);
+          }
+          & .col-name .spending-status {
+            position: absolute;
+            clip-path: inset(50%);
+            width: var(--stroke-hairline);
+            overflow: hidden;
+          }
+        }
+      }
       & .plan-month-frame .plan-topbar-v2:not(.is-compact) {
         & .plan-reference-lead-layout {
           align-items: center;
@@ -56,6 +159,17 @@
         }
         & .plan-reference-income :is(a, button) {
           min-height: var(--control-height);
+        }
+      }
+    }
+    @media (min-width: 768px) {
+      & .plan-month-frame .plan-month-v2 .ptable {
+        & :is(thead, .pgroup:not(.prow), .psingle:not(.is-empty)) .col-name {
+          padding-inline-start: var(--plan-gutter);
+        }
+        & .prow:not(.psingle):not(.pgroup) .col-name,
+        & .plan-add-row td {
+          padding-inline-start: calc(var(--plan-gutter) + var(--plan-step));
         }
       }
     }
@@ -84,6 +198,15 @@
       }
     }
     @media (max-width: 767px) {
+      /* Handle and selection follow the group name, so names inside a group start further in. */
+      & .plan-month-frame .plan-month-v2 .ptable-zero {
+        & .pgroup:not(.prow) .group-heading > :not(.grp-toggle) {
+          order: 1;
+        }
+        & .prow:not(.is-empty) .col-name > :is(.pname, .spending-status) {
+          padding-inline-start: var(--space-lg);
+        }
+      }
       & .plan-month-frame .plan-topbar-v2:not(.is-compact) {
         & .plan-month-lead {
           gap: var(--space-sm);
@@ -109,11 +232,10 @@
         }
       }
       & .plan-month-frame .plan-distribute-dock {
-        inset-inline: 0;
-        background: var(--surface);
+        inset-inline: var(--space-lg);
       }
-      & .plan-month-frame .plan-distribute-dock .plan-menu-dock > summary {
-        border-radius: 0;
+      & .plan-month-frame .plan-distribute-dock .plan-menu-dock {
+        gap: 0;
       }
     }
   }

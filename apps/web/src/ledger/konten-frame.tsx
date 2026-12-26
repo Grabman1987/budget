@@ -12,7 +12,7 @@ import { longDay } from './format';
 import { RegisterNavigationBoundary } from '../shell/navigation-outlet';
 
 type KontenFrameProps = PageFrameProps & {
-  view: 'overview' | 'account' | 'bookings' | 'inbox';
+  view: 'overview' | 'account' | 'bookings' | 'inbox' | 'contacts';
   phoneTitle?: string | undefined;
   sourceDay?: string | undefined;
   headerTools?: ReactNode;

@@ -24,35 +24,47 @@
       & .settings-form-head + .panel-body > .bkform > .bk-head:has(+ .contacts-form) {
         display: none;
       }
-      & :is(.kform, .instrument-fields) {
+      & :is(.kform:not(.bk-body), .instrument-fields) {
         gap: var(--space-md);
         min-width: 0;
       }
-      & .kform :is(.field-hint, .vnote, .text-muted) {
+      & .kform:not(.bk-body) :is(.field-hint, .vnote, .text-muted) {
         font-size: var(--fs-meta);
         line-height: var(--lh-meta);
         color: var(--ink-2);
       }
-      & .kform .field-row > label {
+      & .kform:not(.bk-body) .field-row > label {
         font-size: var(--fs-table);
         font-weight: var(--fw-medium);
         color: var(--ink);
       }
-      & .kform :is(.input, .select) {
+      & .kform:not(.bk-body) :is(.input, .select) {
         min-width: 0;
         max-width: 100%;
         font-size: var(--fs-body);
+      }
+      /* Restore the shared select chevron cleared by the wealth page background. */
+      & .instrument-fields select.select {
+        background: revert-layer;
+        padding-inline: revert-layer;
       }
       & .bk-foot {
         border-radius: 0;
         background: var(--surface-2);
       }
       @media (min-width: 768px) {
-        & :is(.kform, .instrument-fields) {
+        & :is(.kform:not(.bk-body), .instrument-fields) {
           gap: var(--space-sm);
         }
-        & .kform .field-row {
+        & .kform:not(.bk-body) .field-row {
           row-gap: var(--space-xs);
+        }
+        &.modal > .overlay-inner:has(> .bk-head) {
+          border-radius: inherit;
+          & > .bk-head {
+            border-start-start-radius: inherit;
+            border-start-end-radius: inherit;
+          }
         }
         & .bk-body:has(.kform) {
           padding: var(--space-md);

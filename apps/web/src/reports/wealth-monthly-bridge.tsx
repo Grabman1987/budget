@@ -18,6 +18,7 @@ import { EmptyNote, ErrorNote, LoadingNote } from '../ledger/states';
 import { kfmt, yTicks } from '../wealth/networth-model';
 import { wholePictureQuery } from './whole-picture-report';
 import { monthLong } from './overview-format';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 
 /** Existing monthly bridge reader; only chart coordinates are calculated here. */
 export function WealthMonthlyBridge({ period }: { period: Period }) {
@@ -69,7 +70,7 @@ export function WealthMonthlyBridge({ period }: { period: Period }) {
                 {
                   name: 'Markt',
                   values: rows.map((row) => row.marketCents),
-                  color: 'var(--ink-2)',
+                  color: ASTRA_PREVIEW ? 'var(--line-2)' : 'var(--ink-2)',
                 },
               ],
             )}
@@ -89,7 +90,7 @@ export function WealthMonthlyBridge({ period }: { period: Period }) {
               y={y}
               barWidth={barWidth}
               tone="ink"
-              negativeTone="ink"
+              negativeTone={ASTRA_PREVIEW ? 'series' : 'ink'}
             />
             <BarsAroundZero
               bars={rows.map((row, i) => ({
@@ -100,7 +101,7 @@ export function WealthMonthlyBridge({ period }: { period: Period }) {
               y={y}
               barWidth={barWidth}
               tone="pale"
-              negativeTone="ink"
+              negativeTone={ASTRA_PREVIEW ? 'series' : 'ink'}
             />
             {rows.map(
               (row, i) =>

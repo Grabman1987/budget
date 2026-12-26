@@ -16,6 +16,7 @@ import { MINUS } from '@budget/domain';
 import { useElementWidth } from '../charts/use-element-width';
 import { eur, monthName } from '../ledger/format';
 import { kfmt, yTicks } from '../wealth/networth-model';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import type { CashflowReport } from './cashflow-api';
 
 const L = 56;
@@ -163,13 +164,13 @@ function Drawing({ report, width: W }: { report: CashflowReport; width: number }
           [
             {
               name: 'Nettocashflow',
-              negativeColor: 'var(--ink-2)',
+              negativeColor: ASTRA_PREVIEW ? 'var(--future)' : 'var(--ink-2)',
               values: months.map((m) => m.netCents),
-              color: 'var(--line)',
+              color: ASTRA_PREVIEW ? 'var(--future)' : 'var(--line)',
             },
             {
               name: 'Kapitalerträge',
-              negativeColor: 'var(--ink-2)',
+              negativeColor: ASTRA_PREVIEW ? 'var(--line-2)' : 'var(--ink-2)',
               values: months.map((m) => m.capitalCents),
               color: 'var(--line-2)',
             },
@@ -178,8 +179,20 @@ function Drawing({ report, width: W }: { report: CashflowReport; width: number }
       >
         <Graticule x1={L} x2={W - R} lines={grid2} />
         <AxisLine x1={L} x2={W - R} y={y2(0)} />
-        <BarsAroundZero bars={netBars} y={y2} barWidth={bw} tone="ink" negativeTone="ink" />
-        <BarsAroundZero bars={capBars} y={y2} barWidth={bw} tone="pale" negativeTone="ink" />
+        <BarsAroundZero
+          bars={netBars}
+          y={y2}
+          barWidth={bw}
+          tone="ink"
+          negativeTone={ASTRA_PREVIEW ? 'series' : 'ink'}
+        />
+        <BarsAroundZero
+          bars={capBars}
+          y={y2}
+          barWidth={bw}
+          tone="pale"
+          negativeTone={ASTRA_PREVIEW ? 'series' : 'ink'}
+        />
         {ticks(H2)}
       </ChartSvg>
     </>

@@ -28,7 +28,9 @@ import {
 } from '@budget/domain';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useBlocker, useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
+import { KontenFrame } from '../ledger/konten-frame';
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Info, Pencil } from 'lucide-react';
 import { request } from '../api/http';
 import { AccountOptions } from '../ledger/account-options';
@@ -102,6 +104,16 @@ export interface Statement {
   closedThroughSplitId: string | null;
 }
 const META = PAGES.find((p) => p.path === '/konten/kontakte')!;
+
+function ContactsFrame({ children }: { children: ReactNode }) {
+  return ASTRA_PREVIEW ? (
+    <KontenFrame meta={META} view="contacts" phoneTitle="Kontakte">
+      {children}
+    </KontenFrame>
+  ) : (
+    <PageFrame meta={META}>{children}</PageFrame>
+  );
+}
 const contactUrl = (id: string) => `/api/contacts/${encodeURIComponent(id)}`;
 const decimal = (value: number) => formatDecimal(cents(value));
 
@@ -174,7 +186,7 @@ export function ContactsPage() {
   });
   const currentWriteOff = contacts.data?.contacts.find((contact) => contact.id === writeOff?.id);
   return (
-    <PageFrame meta={META}>
+    <ContactsFrame>
       <div className="contacts-page">
         <div className="ptoolbar">
           <Segmented
@@ -314,7 +326,7 @@ export function ContactsPage() {
         )}
         <ContactRenameDialog contact={renaming} onClose={() => setRenaming(null)} />
       </div>
-    </PageFrame>
+    </ContactsFrame>
   );
 }
 
@@ -447,7 +459,7 @@ export function ContactStatementPage() {
       ),
   });
   return (
-    <PageFrame meta={META}>
+    <ContactsFrame>
       <section className="contacts-page contacts-statement card" aria-label="Kontaktkontoauszug">
         <nav aria-label="Brotkrumen">
           <BackButton to="/konten/kontakte" search={context} label="Zurück zu Kontakte" />
@@ -485,7 +497,7 @@ export function ContactStatementPage() {
           />
         )}
       </section>
-    </PageFrame>
+    </ContactsFrame>
   );
 }
 

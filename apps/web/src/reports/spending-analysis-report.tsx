@@ -27,6 +27,7 @@ import { useCollapsibleSections } from './month-frame';
 import { PeriodSwitch, periodName, ReportQuery, useReportPeriod } from './spending-shared';
 import './spending-analysis-report.css';
 import './table-print.css';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { ReportBodyDisclosure } from './report-body-disclosure';
 import { SpendingTrend } from './spending-trend';
@@ -401,6 +402,7 @@ function Body({
           role="img"
           aria-label={`Konsum nach Kategoriegruppe: ${eur(data.consumptionCents)}; ${groups.length} Gruppen, einschließlich Erstattungen. ${comparisonLabel} als Strich.`}
         />
+        {ASTRA_PREVIEW && <div className="bp-label sa-delta-heading">Änderung</div>}
         <ul className="sa-groups" aria-label="Konsum nach Kategoriegruppe">
           {(REDESIGN_ENABLED && !allGroups && !printing ? groups.slice(0, 4) : groups).map(
             (group, index) => {
@@ -448,7 +450,7 @@ function Body({
                     <span className="sa-delta">
                       {group.previous === null
                         ? '–'
-                        : eur(checkedSum([group.cents, -group.previous]))}
+                        : eur(checkedSum([group.cents, -group.previous]), { sign: ASTRA_PREVIEW })}
                     </span>
                   </div>
                   <ul id={detailId} className="sa-category-rows" hidden={!open}>
@@ -476,7 +478,7 @@ function Body({
                           {eur(row.cents)}
                         </AppLink>
                         <span className="sa-delta">
-                          {row.change === null ? '–' : eur(row.change)}
+                          {row.change === null ? '–' : eur(row.change, { sign: ASTRA_PREVIEW })}
                         </span>
                       </li>
                     ))}
@@ -530,7 +532,7 @@ function Body({
                   <td>
                     {group.previous === null
                       ? '–'
-                      : eur(checkedSum([group.cents, -group.previous]))}
+                      : eur(checkedSum([group.cents, -group.previous]), { sign: ASTRA_PREVIEW })}
                   </td>
                 </tr>,
                 ...group.rows.map((row) => (
@@ -538,7 +540,7 @@ function Body({
                     <th scope="row">{maskMoneyText(row.name)}</th>
                     <td>{eur(row.cents)}</td>
                     <td>{row.previous === null ? '–' : eur(row.previous)}</td>
-                    <td>{row.change === null ? '–' : eur(row.change)}</td>
+                    <td>{row.change === null ? '–' : eur(row.change, { sign: ASTRA_PREVIEW })}</td>
                   </tr>
                 )),
               ])}

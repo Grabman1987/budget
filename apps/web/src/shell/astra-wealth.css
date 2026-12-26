@@ -1,11 +1,35 @@
 @media screen {
   :root:has([data-budget-astra='2']) {
     & .wealth-redesign {
+      & .wealth-toolbar + .freedom-view {
+        margin-top: 0;
+      }
+      & .wealth-stand:has(.tb-short) {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-xs);
+        width: auto;
+        margin-inline-start: auto;
+      }
+      & .wealth-course .wealth-net-flows {
+        stroke: var(--future);
+        stroke-width: var(--stroke-measure);
+        stroke-dasharray: var(--dash-plan);
+      }
+      & .wealth-course .wealth-deposit {
+        stroke: var(--ink);
+        stroke-width: var(--stroke-measure);
+        fill: var(--surface);
+      }
       & .wealth-lead {
         align-items: center;
         gap: var(--space-lg);
         padding: var(--space-md);
         min-height: 0;
+      }
+      & .wealth-next-text {
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
       & .wealth-net-chain {
         padding: 0;
@@ -54,6 +78,29 @@
       }
       & .wealth-position-table {
         font-size: var(--fs-meta);
+        & .portfolio-product {
+          display: block;
+          width: 100%;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        @media (min-width: 768px) {
+          & :is(th, td) {
+            padding: 0 var(--space-xs);
+            white-space: nowrap;
+          }
+          & tbody th[scope='row'],
+          & tbody td:nth-child(2) {
+            width: 18%;
+            max-width: 0;
+            text-overflow: ellipsis;
+            overflow: hidden;
+          }
+          & tbody td:nth-child(2) {
+            width: 10%;
+          }
+        }
       }
       & .wealth-table tbody tr:not(.wealth-position-group):is(:hover, :focus-within) {
         background: var(--tint);

@@ -74,6 +74,7 @@ import {
   type BudgetMonthView,
 } from './budget-api';
 import { CategoryIcon } from './category-icon';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { IncomeButton } from '../expected/income-panel';
 import { PlanInspector } from './plan-inspector';
 import { MonthStatement, NextMonthCoverage } from './plan-overview';
@@ -2622,6 +2623,7 @@ function EnvelopeRow({
           type="button"
           className="pname"
           title={[
+            ASTRA_PREVIEW && r.name,
             r.cls && CLASS_TEXT[r.cls],
             bar.meta,
             bar.pace !== null && 'Markierung: heute',

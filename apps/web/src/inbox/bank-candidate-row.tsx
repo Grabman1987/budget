@@ -1,3 +1,4 @@
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { Select, useAmountPrivacy } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
@@ -550,7 +551,9 @@ export const BankCandidateRow = memo(function BankCandidateRow({
         </div>
       </td>
       <td className="bank-v1-source" data-missing={missing?.cell === 'source' || undefined}>
-        <span>{item.bankCandidate?.accountName ?? 'Konto fehlt'}</span>
+        <span title={ASTRA_PREVIEW ? (item.bankCandidate?.accountName ?? undefined) : undefined}>
+          {item.bankCandidate?.accountName ?? 'Konto fehlt'}
+        </span>
         <small>Bank-Sync</small>
       </td>
       <td className="bank-v1-suggestion">

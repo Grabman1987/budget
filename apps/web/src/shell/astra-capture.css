@@ -21,9 +21,10 @@
       & .bkform-redesign .bk-body {
         gap: var(--space-md) var(--space-xl);
       }
-      & .bkform-redesign .bk-col-memo {
-        border-inline-start: var(--stroke-hairline) solid var(--rule);
-        padding-inline-start: var(--space-md);
+    }
+    @media (max-width: 767px) {
+      & .bkform-redesign .bk-amount-primary .amount-box:has(.amount-input:placeholder-shown) {
+        color: var(--ink);
       }
     }
     @media (min-width: 375px) and (max-width: 767px) {

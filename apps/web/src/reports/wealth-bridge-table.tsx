@@ -6,6 +6,7 @@ import { Amount, WideDialog } from '@budget/ui';
 import { cents, type BridgeSource, type BridgeKey as Key, type Period } from '@budget/domain';
 import type { AssetsDebtsBridge } from '@budget/db';
 import { AppLink } from '../shell/app-link';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { longDay } from '../ledger/format';
 import { ReportTable } from './report-table';
 import { WealthChangeAnswer } from './year-wealth-change';
@@ -88,7 +89,9 @@ export function BridgeTable({
         </tr>
         {visible.map((key) => (
           <tr key={key} className={key === 'delta' || key === 'end' ? 'is-total' : undefined}>
-            <th scope="row">{labels[key]}</th>
+            <th scope="row" title={ASTRA_PREVIEW ? labels[key] : undefined}>
+              {labels[key]}
+            </th>
             <td className="n">{amount(key)}</td>
           </tr>
         ))}

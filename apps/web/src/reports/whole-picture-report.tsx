@@ -1,4 +1,5 @@
 import { TransitReconciliation } from '../wealth/transit-reconciliation';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { useMemo, type ReactNode } from 'react';
 import { cents, lastDayOfMonth, type Period } from '@budget/domain';
 import {
@@ -365,7 +366,7 @@ export function WholeChart({ data }: { data: Data }) {
               ),
               color:
                 c.key === 'marketCents'
-                  ? row.marketCents < 0
+                  ? !ASTRA_PREVIEW && row.marketCents < 0
                     ? 'var(--bad-ink)'
                     : 'var(--future)'
                   : 'var(--line)',
@@ -413,10 +414,10 @@ export function WholeChart({ data }: { data: Data }) {
                       height={Math.abs(y(start) - y(end))}
                       fill={
                         key === 'marketCents'
-                          ? value < 0
+                          ? !ASTRA_PREVIEW && value < 0
                             ? 'var(--bad-ink)'
                             : 'var(--future)'
-                          : value < 0
+                          : !ASTRA_PREVIEW && value < 0
                             ? 'var(--red)'
                             : 'var(--line)'
                       }

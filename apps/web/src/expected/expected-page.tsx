@@ -61,6 +61,7 @@ import { RecurringSuggestions } from './recurring-suggestions';
 import { draftFromBooking } from './payment-draft';
 import { PaymentPanel, type PaymentPanelState } from './payment-panel';
 import { StatusStamp } from './status-stamp';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { PlanPageFrame } from '../budget/plan-page-frame';
 
 const PaymentSources = createContext<readonly ExpectedPayment[]>([]);
@@ -754,14 +755,19 @@ function Rows({
                   title={[counterparty, o.categoryName].filter(Boolean).join(' · ')}
                   onClick={() => onOpen(o.paymentId)}
                 >
-                  <strong>{o.name}</strong>
+                  <strong title={ASTRA_PREVIEW ? o.name : undefined}>{o.name}</strong>
                   <Repeat size={14} aria-hidden="true" />
                 </button>
               </td>
               <td className="col-interval" title={payment ? cadenceText(payment) : undefined}>
                 {interval.charAt(0).toLocaleUpperCase('de-AT') + interval.slice(1)}
               </td>
-              <td className="col-account">{o.accountName ?? 'ohne Konto'}</td>
+              <td
+                className="col-account"
+                title={ASTRA_PREVIEW ? (o.accountName ?? undefined) : undefined}
+              >
+                {o.accountName ?? 'ohne Konto'}
+              </td>
               <td className="col-num" data-label="Betrag">
                 {money(o.amountCents, o.currency, o.kind === 'inflow')}
                 {eurValue !== null && (
@@ -811,7 +817,7 @@ function Rows({
                 className="prow-btn xp-name"
                 onClick={() => onOpen(o.paymentId)}
               >
-                <strong>{o.name}</strong>
+                <strong title={ASTRA_PREVIEW ? o.name : undefined}>{o.name}</strong>
                 <span className="xp-sub">
                   {[counterparty, o.accountName].filter(Boolean).join(' · ')}
                 </span>

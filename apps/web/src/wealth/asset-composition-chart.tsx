@@ -4,6 +4,7 @@ import { useElementWidth } from '../charts/use-element-width';
 import { eur, longDay } from '../ledger/format';
 import { kfmt, monthTickLabel, yTicks } from './networth-model';
 import { percentText } from './portfolio-format';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 
 const COLORS: Record<AssetCompositionKey, string> = {
   cash: 'var(--line-2)',
@@ -12,7 +13,7 @@ const COLORS: Record<AssetCompositionKey, string> = {
   crypto: 'var(--want)',
   other: 'var(--ink-3)',
   debt: 'var(--ink-2)',
-  unclassified: 'var(--rule-strong)',
+  unclassified: ASTRA_PREVIEW ? 'var(--ink)' : 'var(--rule-strong)',
 };
 const KIND = { month_end: 'Monatsende', period_start: 'Zeitraumstart', as_of: 'Stichtag' };
 const HEIGHT = 320;

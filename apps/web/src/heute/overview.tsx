@@ -719,7 +719,14 @@ function NextWork({
     tasks.push({
       id: 'inbox',
       title: inboxWarning ? (
-        <span className="hv-inbox-warning">
+        <span
+          className="hv-inbox-warning"
+          title={
+            ASTRA_PREVIEW
+              ? `${data.attention.inboxCount} unter Prüfen · ${inboxWarning}`
+              : undefined
+          }
+        >
           {data.attention.inboxCount} unter Prüfen · {inboxWarning}
         </span>
       ) : (
@@ -796,7 +803,12 @@ function NextWork({
                 urgent={task.urgent ?? false}
               />
             </td>
-            <td role="cell">{task.title}</td>
+            <td
+              role="cell"
+              title={ASTRA_PREVIEW && typeof task.title === 'string' ? task.title : undefined}
+            >
+              {task.title}
+            </td>
             <td role="cell" className="hv-task-amount">
               {task.amount}
             </td>

@@ -20,6 +20,7 @@ import { AssetsDebtsChart, longMonth } from './assets-debts-chart';
 import { assetsDebtsVerdictFacts } from './verdict-facts';
 import './reports-future.css';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { WealthSourceAnalysis } from './wealth-source-analysis';
 import { WealthPeriodBridge } from './wealth-monthly-bridge';
 import { ReportTable } from './report-table';
@@ -205,10 +206,15 @@ function Body({
             Vermögenswerte
           </li>
         )}
-        <li>
-          <i className="rf-sq rf-sq-pale" aria-hidden="true" />
-          {debtOnly ? 'Restschuld als Betrag' : 'Schulden, unter Null'}
-        </li>
+        {(!ASTRA_PREVIEW || !debtOnly) && (
+          <li>
+            <i
+              className={ASTRA_PREVIEW ? 'rf-sq rf-sq-debt' : 'rf-sq rf-sq-pale'}
+              aria-hidden="true"
+            />
+            {debtOnly ? 'Restschuld als Betrag' : 'Schulden, unter Null'}
+          </li>
+        )}
         <li>
           <svg viewBox="0 0 26 8" aria-hidden="true">
             <path className="l-actual" d="M0 4h26" />

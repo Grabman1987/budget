@@ -11,6 +11,10 @@ import {
   MINUS,
   freedomGoalRate,
 } from '@budget/domain';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
+import { PageMenu } from '../nav/page-menu';
+import { areaById } from '../nav/areas';
+import { VermoegenStand } from './frame';
 import { VERMOEGEN_FREIHEIT_META } from '../nav/pages';
 import { PageFrame } from '../pages/placeholder-page';
 import { eur, longDay } from '../ledger/format';
@@ -65,33 +69,46 @@ export function FreedomPage() {
   useAmountPrivacy();
   const query = useQuery(freedomQuery());
   const goal = useQuery(freedomGoalQuery());
+  const content = (
+    <div className={`kview vview freedom-view${REDESIGN_ENABLED ? ' freedom-report' : ''}`}>
+      {query.isPending && <LoadingNote what="Freiheitszahl" />}
+      {query.isError && (
+        <ErrorNote what="Freiheitszahl" error={query.error} onRetry={() => void query.refetch()} />
+      )}
+      {query.data && (
+        <FreedomContent
+          view={query.data}
+          goalRequest={{
+            state: goal.data,
+            pending: goal.isPending,
+            error: goal.isError,
+            refresh: async () => {
+              const fresh = await goal.refetch();
+              return fresh.isError ? undefined : fresh.data;
+            },
+          }}
+        />
+      )}
+    </div>
+  );
+  if (!ASTRA_PREVIEW)
+    return (
+      <PageFrame meta={VERMOEGEN_FREIHEIT_META} revealCurrentRegister>
+        {content}
+      </PageFrame>
+    );
   return (
-    <PageFrame meta={VERMOEGEN_FREIHEIT_META} revealCurrentRegister>
-      <div className={`kview vview freedom-view${REDESIGN_ENABLED ? ' freedom-report' : ''}`}>
-        {query.isPending && <LoadingNote what="Freiheitszahl" />}
-        {query.isError && (
-          <ErrorNote
-            what="Freiheitszahl"
-            error={query.error}
-            onRetry={() => void query.refetch()}
-          />
-        )}
-        {query.data && (
-          <FreedomContent
-            view={query.data}
-            goalRequest={{
-              state: goal.data,
-              pending: goal.isPending,
-              error: goal.isError,
-              refresh: async () => {
-                const fresh = await goal.refetch();
-                return fresh.isError ? undefined : fresh.data;
-              },
-            }}
-          />
-        )}
+    <div className="wealth-redesign">
+      <h1 className="sr-only">Vermögen</h1>
+      <div className="wealth-toolbar">
+        <PageMenu area={areaById('vermoegen')} current={VERMOEGEN_FREIHEIT_META.register ?? ''} />
+        <div className="wealth-toolbar-spacer" />
+        <span className="wealth-stand">
+          <VermoegenStand />
+        </span>
       </div>
-    </PageFrame>
+      {content}
+    </div>
   );
 }
 

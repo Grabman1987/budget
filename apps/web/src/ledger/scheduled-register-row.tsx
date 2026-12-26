@@ -1,4 +1,5 @@
 import { useAmountPrivacy } from '@budget/ui';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { Repeat2 } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { type Occurrence } from '../expected/api';
@@ -62,7 +63,7 @@ export function ScheduledRegisterRow({
                 </span>
               </span>
               <span className="kschedule-m-line">
-                <span className="kschedule-m-meta">
+                <span className="kschedule-m-meta" title={ASTRA_PREVIEW ? category : undefined}>
                   {category}
                   {all && <> · {s.accountName}</>}
                 </span>
@@ -91,7 +92,11 @@ export function ScheduledRegisterRow({
       {blankCheck && <td className="kc-check kx-check" />}
       <td className="kc-date kx-date">{upcomingDate(s.dueDate, today)}</td>
       <td className="kx-payee">
-        <AppLink className="kname-btn kschedule-name" to={to}>
+        <AppLink
+          className="kname-btn kschedule-name"
+          title={ASTRA_PREVIEW ? s.name : undefined}
+          to={to}
+        >
           {s.name}
         </AppLink>
       </td>
@@ -100,7 +105,7 @@ export function ScheduledRegisterRow({
       ) : !REDESIGN_ENABLED ? (
         <td className="kx-note" />
       ) : null}
-      <td className="kx-cat">
+      <td className="kx-cat" title={ASTRA_PREVIEW ? (s.categoryName ?? undefined) : undefined}>
         {s.categoryName ?? (s.kind === 'inflow' ? 'Zu verteilen' : 'ohne Kategorie')}
       </td>
       {REDESIGN_ENABLED && <td className="kx-note" />}

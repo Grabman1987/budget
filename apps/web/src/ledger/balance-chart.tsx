@@ -16,6 +16,7 @@ import { scaleLinear } from 'd3-scale';
 import { useElementWidth } from '../charts/use-element-width';
 import { nativeCurrency, valuedCurrency, monthStartLabel, longDay } from './format';
 import type { SeriesPoint } from './types';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 
 const axisNumber = new Intl.NumberFormat('de-AT', { maximumFractionDigits: 0 });
 
@@ -205,6 +206,8 @@ function Drawing({
   const hasForecast = forecastStart < points.length - 1;
   const low = eurMode ? -1 : forecastLowIndex(points, forecastStart);
   const lowPoint = low >= 0 ? (points[low] as SeriesPoint) : undefined;
+  // Give the annotation its own strip outside the plot, keeping all data coordinates intact.
+  const labelSpace = ASTRA_PREVIEW && lowPoint ? 2 * top : 0;
   const lowDir = lowPoint && y(lowPoint.balanceCents) - 15 < top + 8 ? 1 : -1;
   const summary =
     `Saldoverlauf ${windowLabel} · ${currency}: von ${values[0] == null ? 'Kurs fehlt' : nativeCurrency(values[0], currency)} auf ${lastValue == null ? 'Kurs fehlt' : nativeCurrency(lastValue, currency)}` +
@@ -216,9 +219,9 @@ function Drawing({
   return (
     <svg
       className="chart"
-      viewBox={`0 0 ${width} ${height}`}
+      viewBox={`0 ${-labelSpace} ${width} ${height + labelSpace}`}
       width={width}
-      height={height}
+      height={height + labelSpace}
       role="group"
       aria-label={maskMoneyText(summary)}
       data-testid={eurMode ? 'balance-chart-eur' : 'balance-chart'}
@@ -271,9 +274,11 @@ function Drawing({
             className="kote"
           />
           <text
-            x={Math.max(left + 70, Math.min(x(low), width - right - 70))}
-            y={y(lowPoint.balanceCents) + (lowDir === -1 ? -15 : 22)}
-            textAnchor="middle"
+            x={
+              labelSpace ? width - right : Math.max(left + 70, Math.min(x(low), width - right - 70))
+            }
+            y={labelSpace ? -top / 2 : y(lowPoint.balanceCents) + (lowDir === -1 ? -15 : 22)}
+            textAnchor={labelSpace ? 'end' : 'middle'}
             className="svg-label-strong"
           >{`Tiefpunkt ${nativeCurrency(lowPoint.balanceCents, currency)}`}</text>
         </g>
