@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { astraFixture, longAccount, longCategory, longSecurity } from './astra-fixture';
 import { openSpendingGroups } from './income-spending-controls';
 import { expect, sampleTest as test } from './sample';
@@ -78,6 +79,48 @@ test('Astra covers a standalone page only while opted in', async ({ page }) => {
   await page.goto('/missing-test-route?astra=0');
   await expect(standalone).toBeVisible();
   await expect(page.locator('[data-budget-astra]')).toHaveCount(0);
+});
+
+test('Astra indents categories further than their group in the month plan', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/plan/monat?astra=1');
+  const table = page.locator('.ptable-zero');
+  const groups = table.locator('tr.pgroup:not(.prow)');
+  const categories = table.locator('tr.prow:not(.psingle)');
+  await expect(categories.first()).toBeVisible();
+  const left = (rows: Locator, target: string) =>
+    rows
+      .locator(target)
+      .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)));
+  if (isMobile) {
+    const group = Math.max(...(await left(groups, '.grp-toggle > svg')));
+    const category = Math.min(...(await left(categories, '.pname')));
+    const inset = await categories
+      .locator('.pname')
+      .first()
+      .evaluate((el) => parseFloat(getComputedStyle(el).paddingInlineStart));
+    expect(category + inset).toBeGreaterThan(group);
+    return;
+  }
+  for (const width of [768, 1280, 1362, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const box = '.plan-select input';
+    const [header] = await left(table.locator('thead'), box);
+    const edge = [...(await left(groups, box)), ...(await left(table.locator('.psingle'), box))];
+    expect(edge.length, `${width}px`).toBeGreaterThan(2);
+    for (const x of edge) expect(Math.abs(x - header!), `${width}px`).toBeLessThanOrEqual(1);
+    for (const x of await left(categories, box))
+      expect(x - header!, `${width}px`).toBeGreaterThanOrEqual(16);
+    for (const row of [groups.first(), table.locator('.psingle').first()]) {
+      await row.hover();
+      const grip = row.locator('.cat-grip');
+      await expect(grip).toHaveCSS('opacity', '1');
+      const bounds = (await grip.boundingBox())!;
+      expect(bounds.x + bounds.width, `${width}px`).toBeLessThanOrEqual(header!);
+    }
+  }
 });
 
 test('Astra shows one heading and one close button in the contact form', async ({
