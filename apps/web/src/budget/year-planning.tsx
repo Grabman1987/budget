@@ -17,6 +17,7 @@ import { plannedEventsQuery, type PlannedEventView } from '../reports/liquidity-
 import type { BudgetMonthView } from './budget-api';
 import { EventPanel, RECURRENCE_LABELS } from './event-panel';
 import { YearScenarioChart } from './year-scenario-chart';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 
 export function YearPlanning({
@@ -262,6 +263,7 @@ export function YearPlanning({
                           type="button"
                           data-event={e.id}
                           aria-label={maskMoneyText(e.name) + ' bearbeiten'}
+                          aria-description={ASTRA_PREVIEW ? longDay(date) : undefined}
                           title={maskMoneyText(
                             (e.categoryName ?? 'Ohne Kategorie') +
                               ' · ' +
@@ -270,8 +272,9 @@ export function YearPlanning({
                           onClick={() => select(e.id)}
                         >
                           {maskMoneyText(e.name)}
+                          {ASTRA_PREVIEW && <time dateTime={date}> {longDay(date)}</time>}
                         </button>
-                        <time dateTime={date}>· {longDay(date)}</time>
+                        {!ASTRA_PREVIEW && <time dateTime={date}>· {longDay(date)}</time>}
                       </div>
                       <strong className="year-event-amount">
                         {eur(e.amountCents, { sign: true })}

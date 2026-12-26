@@ -103,6 +103,9 @@
       }
     }
     @media (max-width: 767px) {
+      & .main:has(.konten-frame-inbox) {
+        min-height: 100dvh;
+      }
       & .konten-frame-inbox .konten-view-bar {
         gap: var(--space-xs);
         padding: var(--space-xs);

@@ -202,6 +202,10 @@
         border-top: var(--stroke-hairline) solid var(--rule);
       }
 
+      &:has(.settings-redesign, .konten-inbox-safe-slot .inbox-safe-action) .tabbar {
+        padding-inline-end: max(var(--space-xs), env(safe-area-inset-right));
+      }
+
       & .tabbar a[aria-current='page'] {
         background: var(--tint-2);
         font-weight: var(--fw-strong);

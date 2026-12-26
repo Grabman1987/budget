@@ -35,13 +35,10 @@
         grid-template-columns: minmax(0, 1fr) auto max-content;
         gap: var(--space-xs);
       }
-      & .year-event-name {
-        display: grid;
-        padding-block: var(--space-xs);
-        & > button {
-          min-height: var(--control-height);
-          padding: 0;
-        }
+      & .year-event-name > button {
+        min-height: var(--control-height);
+        padding: 0;
+        overflow-wrap: anywhere;
       }
       & .year-event-amount {
         text-align: right;
@@ -58,9 +55,6 @@
       @media (min-width: 1101px) {
         & .year-planning-reference {
           grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-        }
-        & .year-event-name {
-          display: flex;
         }
       }
       @media (max-width: 767px) {

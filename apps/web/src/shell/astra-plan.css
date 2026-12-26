@@ -150,11 +150,10 @@
         }
       }
       & .plan-month-frame .plan-distribute-dock {
-        inset-inline: 0;
-        background: var(--surface);
+        inset-inline: var(--space-lg);
       }
-      & .plan-month-frame .plan-distribute-dock .plan-menu-dock > summary {
-        border-radius: 0;
+      & .plan-month-frame .plan-distribute-dock .plan-menu-dock {
+        gap: 0;
       }
     }
   }

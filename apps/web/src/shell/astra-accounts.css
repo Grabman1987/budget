@@ -1,3 +1,12 @@
+/* The legacy mobile .kgroup padding is important in the pages layer. */
+@layer pages {
+  @media screen and (max-width: 767px) {
+    [data-budget-redesign='1'][data-budget-astra='2'] .overview-group {
+      padding: 0 !important;
+    }
+  }
+}
+
 @media screen {
   :root:has([data-budget-astra='2']) {
     & .account-overview-redesign {
@@ -17,6 +26,17 @@
         text-align: right;
         font-variant-numeric: tabular-nums;
       }
+      @media (max-width: 767px), (min-width: 1101px) {
+        & .overview-group > .overview-row-value {
+          position: relative;
+          & .term-trigger {
+            position: absolute;
+            inset-inline-end: 100%;
+            top: 50%;
+            translate: 0 -50%;
+          }
+        }
+      }
       @media (max-width: 767px) {
         & .overview-lead {
           display: flex;
@@ -33,11 +53,20 @@
           position: static;
           white-space: nowrap;
         }
+        & .overview-table > tbody > .overview-group {
+          min-height: calc(var(--touch) + var(--space-xs));
+        }
+        & .overview-group-toggle {
+          row-gap: 0;
+        }
         & .overview-table .overview-group > .overview-row-value {
           display: flex;
           align-items: center;
           justify-content: flex-end;
-          padding-inline-end: var(--space-sm);
+          padding-inline-end: calc(var(--touch) + var(--space-6));
+          & .term-trigger {
+            inset-inline-end: 0;
+          }
         }
         & .overview-table .overview-group > th {
           padding-inline: var(--space-xs);
