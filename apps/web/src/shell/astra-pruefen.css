@@ -63,6 +63,45 @@
     & .inbox-redesign .bank-v1-table .kc-num {
       text-align: right;
     }
+    @media (min-width: 1280px) {
+      & .inbox-redesign .bank-v1-table {
+        & th:nth-child(2) {
+          width: 29%;
+        }
+        & th:nth-child(3) {
+          width: 22%;
+        }
+        & th:nth-child(4) {
+          width: 25%;
+        }
+        /* Preserve the bank's wording on its own line when it differs from the payee. */
+        & .bank-v1-payee:has(.bank-payee-btn):not(:has(.bank-v1-raw)) {
+          padding-inline-end: calc(var(--touch) + var(--space-md));
+          vertical-align: middle;
+          & .bank-payee-btn {
+            align-items: center;
+          }
+          & .bank-v1-meta {
+            inset-block: 0;
+            inset-inline-end: var(--space-sm);
+            align-items: center;
+          }
+        }
+        & .bank-v1-source {
+          white-space: nowrap;
+          & :is(span, small) {
+            display: inline-block;
+            vertical-align: middle;
+          }
+          & span {
+            max-width: calc(100% - var(--touch) * 2);
+          }
+          & small {
+            margin: 0 0 0 var(--space-xs);
+          }
+        }
+      }
+    }
     @media (max-width: 767px) {
       & .konten-frame-inbox .konten-view-bar {
         gap: var(--space-xs);

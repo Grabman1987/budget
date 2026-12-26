@@ -1,3 +1,4 @@
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { BookingStatusIcon, ClassSwatch, type SwatchKind } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { TriangleAlert, ArrowLeftRight, Check, CircleCheck, Clock, Split } from 'lucide-react';
@@ -193,7 +194,9 @@ export function PayeeCell({
   const name = bookingCounterparty(booking);
   return (
     <>
-      <span className="kname-s">{name}</span>
+      <span className="kname-s" title={ASTRA_PREVIEW ? name : undefined}>
+        {name}
+      </span>
       {booking.memo && booking.memo.trim() !== name && !hideNote && (
         <span className={noteClassName ? `kmeta ${noteClassName}` : 'kmeta'}>{booking.memo}</span>
       )}

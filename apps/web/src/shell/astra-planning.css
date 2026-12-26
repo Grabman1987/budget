@@ -102,6 +102,29 @@
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
+    & .payments-reference .xp-table {
+      @media (max-width: 767px) {
+        & .prow .col-account {
+          display: block;
+          align-content: center;
+        }
+      }
+      & .prow .col-account,
+      & .col-name .xp-name strong {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      & .col-name .xp-name strong {
+        display: block;
+      }
+      @media (min-width: 768px) {
+        & .col-num {
+          padding-inline: var(--space-xs);
+        }
+      }
+    }
     & .payments-reference .xp-table .pgroup td,
     & .rw-rules > li:is(:hover, :focus-within) {
       background: var(--surface-2);

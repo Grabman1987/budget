@@ -84,6 +84,8 @@ test('Astra shows one heading and one close button in the contact form', async (
   isMobile,
 }) => {
   await page.goto('/konten/kontakte?astra=1');
+  await expect(page.locator('.konten-frame-contacts .area-page-menu')).toBeVisible();
+  await expect(page.locator('main .titleblock')).toHaveCount(0);
   const opener = page.getByRole('button', { name: 'Neuer Kontakt' });
   await opener.click();
   const dialog = page.getByRole('dialog', { name: 'Neuer Kontakt' });

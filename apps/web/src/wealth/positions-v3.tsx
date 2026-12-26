@@ -1,5 +1,6 @@
 import { Button, privateAmount, useAmountPrivacy } from '@budget/ui';
 import { mulDivRound, ratioBp, periodWindow, type Period } from '@budget/domain';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { AppLink } from '../shell/app-link';
 import { EmptyNote } from '../ledger/states';
 import { eur, nativeCurrency, longDay } from '../ledger/format';
@@ -170,8 +171,10 @@ export function PositionsV3({
                 </tbody>
                 <tfoot>
                   <tr>
-                    <th scope="row">Summe · gesamter Bestand</th>
-                    <td colSpan={5} />
+                    <th scope="row" colSpan={ASTRA_PREVIEW ? 6 : undefined}>
+                      Summe · gesamter Bestand
+                    </th>
+                    {!ASTRA_PREVIEW && <td colSpan={5} />}
                     <td className="num">{moneyText(view.valueCents)}</td>
                     <td className="num">{moneyText(view.costCents)}</td>
                     <td className="num">{moneyText(view.gainCents)}</td>
@@ -251,6 +254,7 @@ function Rows({
               type="button"
               className="portfolio-product"
               data-portfolio-security={row.securityId}
+              title={ASTRA_PREVIEW ? row.name : undefined}
               onClick={() => onSelect(row.securityId)}
             >
               {row.name}

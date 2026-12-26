@@ -75,8 +75,59 @@
       & .ktx.ktx-account td.kc-run > span:not(.kfx-money) {
         display: inline;
       }
-      & .ktx.ktx-account .kcol-run.has-dispo {
-        width: calc(var(--touch) * 5);
+      & .ktx.ktx-account {
+        & .kcol-run.has-dispo {
+          width: calc(var(--touch) * 4 + var(--space-lg));
+        }
+        & .kcol-note {
+          width: 8%;
+        }
+        & .kcol-category {
+          width: 15%;
+        }
+        & :is(.kc-num, .kc-date) {
+          padding-inline: var(--space-xs);
+        }
+        &:has(.is-upcoming) .kcol-date {
+          width: calc(var(--touch) * 2 + var(--space-md));
+        }
+        & .is-upcoming .kx-date {
+          white-space: nowrap;
+        }
+        & tr[data-occurrence] :is(.kx-cat, .kschedule-name) {
+          overflow: hidden;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+        }
+        @media (hover: hover) and (pointer: fine) {
+          & .kpayee-inline {
+            right: var(--control-height);
+          }
+          & :is(.booking-inspect-trigger, .kpayee-inline > .kcell-edit) {
+            min-width: var(--control-height);
+            width: var(--control-height);
+          }
+          &
+            tr[data-booking]
+            .kx-payee:has(.booking-inspect-trigger):has(.kpayee-inline)
+            .kname-btn {
+            width: calc(100% - var(--control-height) * 2);
+          }
+          &
+            tr[data-booking]:not(:hover, :focus-within)
+            .kx-payee:has(.booking-inspect-trigger):has(.kpayee-inline) {
+            & .kname-btn {
+              width: calc(100% - var(--control-height));
+            }
+            & .kpayee-inline > .kcell-edit {
+              opacity: 0;
+            }
+          }
+        }
+        & .kschedule-name {
+          display: block;
+          align-content: center;
+        }
       }
     }
     @media (max-width: 767px) {

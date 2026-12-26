@@ -64,6 +64,29 @@
       }
       & .wealth-position-table {
         font-size: var(--fs-meta);
+        & .portfolio-product {
+          display: block;
+          width: 100%;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        @media (min-width: 768px) {
+          & :is(th, td) {
+            padding: 0 var(--space-xs);
+            white-space: nowrap;
+          }
+          & tbody th[scope='row'],
+          & tbody td:nth-child(2) {
+            width: 18%;
+            max-width: 0;
+            text-overflow: ellipsis;
+            overflow: hidden;
+          }
+          & tbody td:nth-child(2) {
+            width: 10%;
+          }
+        }
       }
       & .wealth-table tbody tr:not(.wealth-position-group):is(:hover, :focus-within) {
         background: var(--tint);

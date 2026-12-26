@@ -1,3 +1,4 @@
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { QueuedChangeStatus } from './queued-change-status';
 import { Select, useAmountPrivacy } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -418,7 +419,7 @@ export function BankBookingRow({
         <QueuedChangeStatus bookingId={item.bookingId} />
       </td>
       <td className="bank-v1-source">
-        <span>{item.accountName}</span>
+        <span title={ASTRA_PREVIEW ? item.accountName : undefined}>{item.accountName}</span>
         <small>Bankbuchung</small>
       </td>
       <td className="bank-v1-suggestion">

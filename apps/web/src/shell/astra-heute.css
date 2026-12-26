@@ -48,6 +48,12 @@
       color: var(--primary);
       border-color: var(--rule);
     }
+    & .hv-revisions td:nth-child(2) {
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
     & .hv-revisions td:last-child a {
       min-height: var(--control-height);
     }
@@ -87,6 +93,8 @@
       }
       & .hv-revisions td:nth-child(2) {
         padding-inline-end: var(--space-sm);
+        max-width: 0;
+        width: 100%;
       }
     }
     @media (max-width: 767px) {
