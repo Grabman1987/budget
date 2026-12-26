@@ -1,4 +1,5 @@
 import { astraFixture, longAccount, longCategory, longSecurity } from './astra-fixture';
+import { openSpendingGroups } from './income-spending-controls';
 import { expect, sampleTest as test } from './sample';
 
 test('Astra keeps capture reachable by keyboard and restores the original shell', async ({
@@ -161,6 +162,24 @@ test('Astra matches investment and debt keys to the chart and keeps the bridge c
   const row = page.locator('.assets-debts-report .rf-table-whole tr:has(.rf-month-btn)').first();
   await expect(row).toBeVisible();
   expect((await row.boundingBox())!.height).toBe(isMobile ? 44 : 36);
+});
+
+test('Astra removes only the repeated headline and signs spending changes', async ({ page }) => {
+  await page.goto('/reports/ausgaben?astra=1');
+  await expect(page.getByTestId('report-frame-result')).toContainText('€');
+  await expect(page.getByTestId('report-verdict')).toHaveCount(0);
+  await openSpendingGroups(page);
+  await expect(page.locator('.sa-delta-heading')).toContainText('Änderung');
+  await expect(page.locator('.sa-group-row .sa-delta').first()).toHaveText(/^\+/);
+  await page.locator('.sa-group-name').first().click();
+  await expect(
+    page.locator('.sa-category-rows:visible .sa-delta').filter({ hasText: /^\+/ }).first(),
+  ).toBeVisible();
+  await page.goto('/reports/budgettreue?astra=1');
+  await expect(page.getByTestId('report-calculation')).toContainText('Rest zum Monatsplan');
+  await expect(page.getByTestId('report-verdict')).toHaveCount(0);
+  await page.goto('/reports/vermoegen-schulden?astra=1');
+  await expect(page.getByTestId('report-verdict')).toContainText('Schuldenstand');
 });
 
 test.describe('Astra at desktop zoom', () => {

@@ -1,5 +1,15 @@
 @media screen {
   :root:has([data-budget-astra='2']) {
+    & .assets-debts-report .rf-chart:has(.rf-nw-line) .svg-label-strong,
+    & .year-scenario-chart .year-end-annotation {
+      paint-order: stroke;
+      stroke: var(--surface);
+      stroke-width: var(--space-xs);
+      stroke-linejoin: round;
+    }
+    & .sa-delta-heading {
+      text-align: right;
+    }
     & .assets-debts-report .rf-figs strong .cents {
       font-size: inherit;
     }

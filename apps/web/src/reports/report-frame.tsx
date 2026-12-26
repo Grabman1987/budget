@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import { eur, longDay } from '../ledger/format';
 import { PageFrame as LegacyPageFrame, type PageFrameProps } from '../pages/placeholder-page';
 import { AppLink } from '../shell/app-link';
+import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { findReport } from '../nav/reports-catalog';
 import { hubReport } from './report-hub-model';
@@ -161,7 +162,11 @@ function RedesignReportFrame({
           {statement}
         </p>
       ) : verdict ? (
-        <VerdictLine facts={verdict} {...(verdictTestId ? { testId: verdictTestId } : {})} />
+        <VerdictLine
+          facts={verdict}
+          headline={ASTRA_PREVIEW ? result : undefined}
+          {...(verdictTestId ? { testId: verdictTestId } : {})}
+        />
       ) : (
         <p className="report-verdict" data-testid={verdictTestId ?? 'report-verdict'}>
           Keine Bewertung möglich: Für diese Ansicht liegen noch keine auswertbaren Bewertungsdaten
