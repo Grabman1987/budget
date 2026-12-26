@@ -27,6 +27,10 @@
         padding: var(--space-md);
         min-height: 0;
       }
+      & .wealth-next-text {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
       & .wealth-net-chain {
         padding: 0;
       }
