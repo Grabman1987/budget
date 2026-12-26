@@ -256,6 +256,7 @@ export function YearPlanning({
                 {rows.map(({ event: e, occurrences }) => {
                   const upcoming = occurrences.find((o) => o.date > asOf);
                   const date = upcoming?.date ?? occurrences[0]?.date ?? e.date;
+                  const dateId = ASTRA_PREVIEW ? `year-event-date-${e.id}` : undefined;
                   return REDESIGN_ENABLED ? (
                     <li key={e.id} className="year-event-reference">
                       <div className="year-event-name">
@@ -263,7 +264,7 @@ export function YearPlanning({
                           type="button"
                           data-event={e.id}
                           aria-label={maskMoneyText(e.name) + ' bearbeiten'}
-                          aria-description={ASTRA_PREVIEW ? longDay(date) : undefined}
+                          aria-describedby={dateId}
                           title={maskMoneyText(
                             (e.categoryName ?? 'Ohne Kategorie') +
                               ' · ' +
@@ -272,7 +273,12 @@ export function YearPlanning({
                           onClick={() => select(e.id)}
                         >
                           {maskMoneyText(e.name)}
-                          {ASTRA_PREVIEW && <time dateTime={date}> {longDay(date)}</time>}
+                          {ASTRA_PREVIEW && (
+                            <time id={dateId} dateTime={date}>
+                              {' '}
+                              {longDay(date)}
+                            </time>
+                          )}
                         </button>
                         {!ASTRA_PREVIEW && <time dateTime={date}>· {longDay(date)}</time>}
                       </div>
