@@ -917,6 +917,12 @@
   .bkform-redesign .bk-body .field-row:not(.amount):not(.bk-contact-line .field-row) {
     grid-template-columns: 76px minmax(0, 1fr);
   }
+  .bkform-redesign
+    .bk-body
+    .bk-income-type
+    .field-row:not(.amount):not(.bk-contact-line .field-row) {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
   .bkform-redesign .bk-status {
     justify-content: flex-start;
     border: 0;
