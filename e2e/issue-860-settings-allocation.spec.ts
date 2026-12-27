@@ -31,6 +31,13 @@ test('one settings editor saves exact quotas and stage bounds, reloads and undoe
   await expect(shareA).toBeFocused();
   expect((await (await request.get('/api/asset-classes/targets')).json()).versions).toEqual([]);
   await shareA.fill('80');
+  const status = page.locator('.settings-target-status');
+  await expect(status).toContainText('Summe 80,00 % · es fehlen 20,00 %');
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(status.getByRole('alert')).toBeInViewport();
+  expect((await (await request.get('/api/asset-classes/targets')).json()).versions).toEqual([]);
+  await expect(page.getByRole('link', { name: 'Anlageklasse anlegen', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Synthetic class A', exact: true })).toBeVisible();
   await page.getByLabel('Synthetic class B · Soll (%)', { exact: true }).fill('20');
   await page.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(page.locator('.toast.is-open')).toContainText('Sollversion gespeichert.');

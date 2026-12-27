@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
 import { SourceRegister, registerDate, sourceDate, sourceSeverity } from './settings-source-card';
 import { Bitcoin } from 'lucide-react';
-import { createTestDatabase, ensureDefaultRules, type OpenedDatabase } from '@budget/db';
-import { seedBasics } from '../../../../packages/db/src/repos/test-helpers';
+import {
+  createAssetClass,
+  createTestDatabase,
+  ensureDefaultRules,
+  type OpenedDatabase,
+} from '@budget/db';
+import { accounts } from '../../../../packages/db/src/repos/entities';
+import { seedBasics, testCtx } from '../../../../packages/db/src/repos/test-helpers';
 import { ToastProvider } from '@budget/ui';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import {
@@ -558,4 +564,51 @@ it('formats connection timestamps consistently and keeps optional setup neutral'
     'pending',
   ] as const)
     expect(sourceSeverity(state)).toBeGreaterThan(0);
+});
+
+it('E5 ON names what is behind a class and shows the sum problem next to Speichern', async () => {
+  const view = mount(<AssetClassesSettingsPage />, '/einstellungen/anlageklassen?ansicht=stufen');
+  const database = databases.at(-1)!;
+  createAssetClass(database.db, { id: 'class-a', name: 'Synthetic class A' }, testCtx);
+  accounts.create(
+    database.db,
+    {
+      id: 'behind',
+      name: 'Synthetic holding account',
+      type: 'savings',
+      role: 'reserve',
+      onBudget: false,
+      openingDate: '2023-10-01',
+      openingBalanceCents: 100,
+      allocationScope: 'included',
+      allocationAssetClassId: 'class-a',
+    },
+    testCtx,
+  );
+  await act(async () => {
+    await view.client.invalidateQueries();
+  });
+  await screen.findByTitle('Synthetic holding account');
+  expect(screen.getByRole('link', { name: 'Synthetic class A' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Anlageklasse anlegen' })).toBeTruthy();
+  await userEvent.click(
+    screen.getByRole('checkbox', { name: 'Synthetic class A im Sollmodell berücksichtigen' }),
+  );
+  const share = screen.getByLabelText('Synthetic class A · Soll (%)');
+  await userEvent.clear(share);
+  await userEvent.type(share, '88,5');
+  const status = document.querySelector('.settings-target-status')!;
+  expect(status.textContent).toBe('Summe 88,50 % · es fehlen 11,50 %');
+  await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+  const alert = screen.getByRole('alert');
+  expect(status.contains(alert)).toBe(true);
+  expect(alert.textContent).toContain('Erforderlich sind genau 100,00 %');
+  await waitFor(() => expect(document.activeElement).toBe(alert));
+  expect(view.writes).toEqual([]);
+  await userEvent.clear(share);
+  await userEvent.type(share, '103');
+  expect(status.textContent).toBe('Summe 0,00 % · es fehlen 100,00 %');
+  await userEvent.clear(share);
+  await userEvent.type(share, '100');
+  expect(status.textContent).toBe('Summe 100,00 %');
 });

@@ -92,7 +92,17 @@ export function WealthOverview() {
     ...(!allocation.data || allocation.data.quality.confidence === 'provisional'
       ? []
       : (allocation.data.risk?.allocation.rows
-          .filter((row) => row.side === 'under' && row.targetBp !== null)
+          // Only outside the tolerance band, and not where just closed accounts are behind it.
+          .filter((row) => {
+            if (row.side !== 'under' || row.targetBp === null || !row.breach) return false;
+            const linked = (accounts.data?.accounts ?? []).filter(
+              (account) => account.allocationAssetClassId === row.assetClass,
+            );
+            const held = allocation.data.classes
+              .find((cls) => cls.id === row.assetClass)
+              ?.assignedSecurities?.some((s) => s.held);
+            return held || !linked.length || linked.some((account) => !account.closedAt);
+          })
           .map((row) => ({
             id: `target:${row.assetClass}`,
             icon: <Scale size={17} />,

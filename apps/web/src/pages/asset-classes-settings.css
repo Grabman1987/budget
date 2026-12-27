@@ -427,3 +427,26 @@
     flex-basis: 100%;
   }
 }
+
+/* Target settings: status next to Speichern, class name with what is behind it. */
+:root:has([data-budget-redesign='1']) .settings-target-status p {
+  margin: 0;
+}
+:root:has([data-budget-redesign='1']) .settings-target-status .target-total {
+  font-weight: var(--fw-strong);
+}
+:root:has([data-budget-redesign='1']) .settings-stage-table th .btn {
+  padding-inline: 0;
+  white-space: normal;
+  text-align: start;
+}
+:root:has([data-budget-redesign='1']) .settings-class-holdings {
+  display: block;
+  max-width: 40ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-regular);
+  color: var(--ink-2);
+}

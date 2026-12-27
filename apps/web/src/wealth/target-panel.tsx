@@ -163,17 +163,28 @@ function entriesFor(view: PortfolioAllocationView, targets: ManagedTarget[]) {
     }),
   );
 }
+/** "Summe 88,50 % · es fehlen 11,50 %" against the required 100,00 %. */
+export function sumStatus(sum: number) {
+  const gap = 10000 - sum;
+  return (
+    `Summe ${bpText(sum)} %` +
+    (gap > 0 ? ` · es fehlen ${bpText(gap)} %` : gap < 0 ? ` · ${bpText(-gap)} % zu viel` : '')
+  );
+}
 export function TargetEditor({
   view: latestView,
   versions: latestVersions,
   archiveClassId,
   presentation,
+  classCell,
   ...controls
 }: EditorControls & {
   view: PortfolioAllocationView;
   versions: TargetVersion[];
   archiveClassId?: string | undefined;
   presentation?: 'settings';
+  /** Settings table only: replaces the plain class name. */
+  classCell?: (cls: PortfolioAllocationView['classes'][number]) => ReactNode;
 }) {
   const [opened] = useState({ view: latestView, versions: latestVersions });
   const view = presentation === 'settings' ? opened.view : latestView;
@@ -246,6 +257,18 @@ export function TargetEditor({
       .filter((e) => e.included)
       .reduce((sum, e) => sum + (readBp(e.share) ?? 0), 0),
   );
+  const form = useRef<HTMLFormElement>(null);
+  // Settings: a failed save must never stay off screen (the Speichern button sits above a long table).
+  useEffect(() => {
+    if (presentation !== 'settings' || !Object.keys(errors).length) return;
+    const target =
+      form.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+      form.current?.querySelector<HTMLElement>('[role="alert"]');
+    for (let parent = target?.parentElement; parent; parent = parent.parentElement)
+      if (parent instanceof HTMLDetailsElement) parent.open = true;
+    target?.focus();
+    target?.scrollIntoView?.({ block: 'nearest' });
+  }, [errors, presentation]);
   const save = async () => {
     if (saving.current) return;
     const nextErrors: Record<string, string> = {};
@@ -278,9 +301,8 @@ export function TargetEditor({
       });
       if (sums[i] !== 10000)
         nextErrors[dynamic ? 'sum:' + i : 'sum'] =
-          'Stufe ' +
-          (i + 1) +
-          ': Die Sollquoten ergeben ' +
+          (dynamic ? 'Stufe ' + (i + 1) + ': ' : '') +
+          'Die Sollquoten ergeben ' +
           bpText(sums[i]!) +
           ' %. Erforderlich sind genau 100,00 %.';
       let fromCents = 0;
@@ -302,15 +324,6 @@ export function TargetEditor({
         nextErrors['limit:' + i] = 'Vermögensstufen müssen aufsteigend sein.';
     if (Object.keys(nextErrors).length) {
       setErrors(nextErrors);
-      if (presentation === 'settings')
-        requestAnimationFrame(() => {
-          const input = document.querySelector<HTMLElement>(
-            '#settings-target-form [aria-invalid="true"]',
-          );
-          for (let parent = input?.parentElement; parent; parent = parent.parentElement)
-            if (parent instanceof HTMLDetailsElement) parent.open = true;
-          input?.focus();
-        });
       const bad = Object.keys(nextErrors).find((k) => /^(\d+:|limit:)/.test(k));
       if (bad)
         setSelected(Number(bad.startsWith('limit:') ? bad.split(':')[1] : bad.split(':')[0]));
@@ -378,6 +391,12 @@ export function TargetEditor({
     changed();
     setTiers(tiers.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   };
+  const formErrors = Object.entries(errors).filter(
+    ([key]) => key === 'form' || key === 'sum' || key.startsWith('sum:'),
+  );
+  const openStages = sums.flatMap((sum, i) =>
+    sum === 10000 ? [] : [`Stufe ${i + 1}: ${sumStatus(sum)}`],
+  );
   const scope = (
     <AllocationScopeEditor
       view={view}
@@ -435,6 +454,7 @@ export function TargetEditor({
   );
   return (
     <form
+      ref={form}
       id={presentation === 'settings' ? 'settings-target-form' : undefined}
       className={
         presentation === 'settings'
@@ -448,6 +468,20 @@ export function TargetEditor({
       }}
     >
       <fieldset disabled={busy}>
+        {presentation === 'settings' && view.classes.length > 0 && (
+          <div className="settings-target-status">
+            <p className="target-total" aria-live="polite">
+              {!dynamic ? sumStatus(sums[selected]!) : openStages.join(' · ') || sumStatus(10000)}
+            </p>
+            {formErrors.length > 0 && (
+              <div className="field-error" role="alert" tabIndex={-1}>
+                {formErrors.map(([key, error]) => (
+                  <p key={key}>{maskMoneyText(error)}</p>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {dynamic || presentation === 'settings' ? (
           <details className="stage-scope">
             <summary>Konten und Depots auswählen</summary>
@@ -829,7 +863,7 @@ export function TargetEditor({
               </table>
             </ScrollRegion>
             {Object.entries(errors)
-              .filter(([key]) => !['form', 'sum', 'date'].includes(key))
+              .filter(([key]) => !['form', 'date'].includes(key) && !key.startsWith('sum'))
               .map(([key, message]) => (
                 <p role="alert" id={`${rowErrorPrefix}-${key}`} key={key}>
                   {maskMoneyText(message)}
@@ -1161,7 +1195,7 @@ export function TargetEditor({
                     const entry = tier.entries[c.id]!;
                     return (
                       <tr key={c.id}>
-                        <th scope="row">{c.name}</th>
+                        <th scope="row">{classCell ? classCell(c) : c.name}</th>
                         <td data-label="Soll (%)">
                           {entry.included ? (
                             <TextInput
@@ -1343,18 +1377,19 @@ export function TargetEditor({
               </div>
             );
           })}
-        {!dynamic && (
+        {!dynamic && presentation !== 'settings' && (
           <p className="target-total" aria-live="polite">
             Summe: {bpText(sums[selected]!)} % · erforderlich 100,00 %
           </p>
         )}
-        {Object.entries(errors)
-          .filter(([key]) => key === 'form' || key === 'sum')
-          .map(([key, error]) => (
-            <p key={key} className="field-error" role="alert">
-              {maskMoneyText(error)}
-            </p>
-          ))}
+        {(presentation !== 'settings' || !view.classes.length) &&
+          Object.entries(errors)
+            .filter(([key]) => key === 'form' || key === 'sum')
+            .map(([key, error]) => (
+              <p key={key} className="field-error" role="alert">
+                {maskMoneyText(error)}
+              </p>
+            ))}
         <Button variant="primary" type="submit">
           {busy
             ? 'Speichert …'

@@ -122,3 +122,39 @@ it('shows a type deviation only for complete policy classes, without guessing mi
   expect(assetTypeDeviation(view, 'securities')).toBeNull();
   expect(assetTypeDeviation(view, 'crypto')).toBeNull();
 });
+
+it('proposes only classes outside their band that are not just closed accounts', () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  const row = (assetClass: string, breach: boolean) => ({
+    assetClass,
+    side: 'under',
+    targetBp: 1000,
+    gapCents: -5000,
+    breach,
+  });
+  client.setQueryData(accountsQuery().queryKey, {
+    asOf: '2026-09-17',
+    accounts: [{ id: 'gone', allocationAssetClassId: 'closed', closedAt: '2026-01-01' }],
+  } as never);
+  client.setQueryData(allocationQuery().queryKey, {
+    quality: { confidence: 'exact' },
+    classes: [
+      { id: 'out', name: 'Synthetic outside', assignedSecurities: [] },
+      { id: 'in', name: 'Synthetic inside', assignedSecurities: [] },
+      { id: 'closed', name: 'Synthetic closed', assignedSecurities: [] },
+    ],
+    risk: { allocation: { rows: [row('out', true), row('in', false), row('closed', true)] } },
+  } as unknown as PortfolioAllocationView);
+  client.setQueryData(savingsProposalsQuery().queryKey, { proposals: [] });
+  render(
+    <QueryClientProvider client={client}>
+      <WealthOverview />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByText(/Synthetic outside/)).toBeTruthy();
+  expect(screen.queryByText(/Synthetic inside/)).toBeNull();
+  expect(screen.queryByText(/Synthetic closed/)).toBeNull();
+  client.clear();
+});
