@@ -8,6 +8,8 @@ test('564 partial pending and duplicate candidates precede corrections, retain e
   page,
   isolatedLedger,
 }, info) => {
+  // Contrast is checked right after a theme change, never inside a colour transition.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const origin = isolatedLedger.origin;
   const post = async (path: string, data: unknown) => {
     const response = await page.request.post(`${origin}/api${path}`, { headers: { origin }, data });

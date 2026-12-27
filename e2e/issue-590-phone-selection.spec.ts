@@ -603,6 +603,7 @@ test('trusted native hold/release enters selection, real cancel and movement can
       targetIsExactOverlay: boolean;
       overlayUnderPoint: boolean;
       targetIsSelectionToggle: boolean;
+      targetIsGroupName: boolean;
     };
   }[] = [];
   const protocolAcknowledgments: {
@@ -790,6 +791,8 @@ test('trusted native hold/release enters selection, real cancel and movement can
                 // The selection toggles mount under the held finger as the list reflows (#1007).
                 targetIsSelectionToggle:
                   element !== null && element.closest('.plan-select-toggle') !== null,
+                // Astra puts the group name first, so the reflowed heading's name is under the finger.
+                targetIsGroupName: element !== null && element.closest('.grp-toggle') !== null,
                 targetIsExactOverlay:
                   element !== null && element === document.querySelector('.plan-selection-bar'),
                 overlayUnderPoint:
@@ -866,8 +869,15 @@ test('trusted native hold/release enters selection, real cancel and movement can
     expect(
       (up?.origin.targetIsOriginalCategory && up.category === down?.category) ||
         (up?.origin.targetIsExactOverlay && up.origin.overlayUnderPoint) ||
-        up?.origin.targetIsSelectionToggle,
+        up?.origin.targetIsSelectionToggle ||
+        up?.origin.targetIsGroupName,
     ).toBe(true);
+    // Releasing over the group name selects the held category only; the group stays open.
+    await expect(page.locator('.pgroup .grp-toggle').first()).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
     await expect
       .poll(
         () =>

@@ -142,13 +142,16 @@ test('Today retains its desktop side column and the phone dock clears safe areas
         'overflow-wrap',
         'break-word',
       );
+      // Capture sits inside the dock, so nothing above the dock is covered by either of them.
+      const dockBox = (await dock.boundingBox())!;
       const fab = (await page.locator('.fab').boundingBox())!;
+      expect(fab.y).toBeGreaterThanOrEqual(dockBox.y);
       for (const action of await page.locator('.hv-revisions td:last-child a').all()) {
+        await action.evaluate((element) => element.scrollIntoView({ block: 'center' }));
         const box = (await action.boundingBox())!;
-        expect(
-          box.x + box.width <= fab.x || box.y + box.height <= fab.y || box.y >= fab.y + fab.height,
-        ).toBe(true);
+        expect(box.y + box.height).toBeLessThanOrEqual(dockBox.y);
       }
+      await page.evaluate(() => window.scrollTo(0, 0));
       await page.evaluate(() =>
         document.documentElement.style.setProperty('--mobile-safe-bottom', '34px'),
       );
