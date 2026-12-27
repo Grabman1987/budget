@@ -343,7 +343,7 @@ for (const profile of ['configured', 'desktop1440'] as const) {
           await field.click();
           const list = dialog.locator('.is-capture-category .combo-list');
           // Category creation is an explicit action outside the selectable keyboard cycle.
-          await expect(list.getByRole('option')).toHaveCount(63);
+          await expect(list.getByRole('option')).toHaveCount(64);
           const createCategory = list.getByRole('button', {
             name: 'Neue Kategorie …',
             exact: true,
@@ -385,7 +385,7 @@ for (const profile of ['configured', 'desktop1440'] as const) {
           );
           expect(manualScroll).toBeGreaterThan(0);
           await field.fill('');
-          for (let i = 0; i < 62; i++) await field.press('ArrowDown');
+          for (let i = 0; i < 63; i++) await field.press('ArrowDown');
           const tailId = await activeVisible(field, list);
           expect(await page.locator(`[id="${tailId}"] > span:first-child`).textContent()).toBe(
             'Für Kontakt auslegen → Kontakt Alpha 734',
@@ -401,7 +401,7 @@ for (const profile of ['configured', 'desktop1440'] as const) {
                 `[id="${await field.getAttribute('aria-activedescendant')}"] > span:first-child`,
               )
               .textContent(),
-          ).toBe('Kategorie 49');
+          ).toBe('Kategorie 50');
           for (let i = 0; i < 12; i++) await field.press('ArrowDown');
           expect(await activeVisible(field, list)).toBe(tailId);
           const scroller = dialog.locator('.bk-body');
