@@ -2,14 +2,15 @@ import { useAmountPrivacy } from '@budget/ui';
 import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { Repeat2 } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
-import { type Occurrence } from '../expected/api';
+import { type RegisterOccurrence } from '../expected/api';
 import { AppLink } from '../shell/app-link';
 import { nativeCurrency, upcomingDate } from './format';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { cx } from '@budget/ui';
+import type { ReactNode } from 'react';
 
 /**
- * Next occurrence of a recurring payment in the "Kommend" preview. Read-only: a tap opens the
+ * One open occurrence of a planned payment in the "Kommend" preview. Read-only: a tap opens the
  * expected payment, where single dates can be struck, linked or marked as missed.
  */
 export function ScheduledRegisterRow({
@@ -21,7 +22,7 @@ export function ScheduledRegisterRow({
   showBalance = true,
   phone = false,
 }: {
-  occurrence: Occurrence;
+  occurrence: RegisterOccurrence;
   today: string;
   all: boolean;
   /** The table has a selection column; scheduled rows leave it empty. */
@@ -33,7 +34,23 @@ export function ScheduledRegisterRow({
 }) {
   useAmountPrivacy();
   const navigate = useNavigate();
-  const to = `/plan/erwartet/${encodeURIComponent(s.paymentId)}`;
+  const payment = s.eventId === undefined;
+  // Planned events open the year plan; an open card settlement has no page of its own.
+  const link = payment
+    ? { to: `/plan/erwartet/${encodeURIComponent(s.paymentId)}` }
+    : s.eventId
+      ? { to: '/plan/jahr', search: { ereignis: s.eventId } }
+      : null;
+  const balanceCurrency = s.accountCurrency ?? s.currency;
+  const category =
+    s.categoryName ??
+    (s.targetAccountId
+      ? 'Umbuchung'
+      : s.kind === 'inflow'
+        ? 'Zu verteilen'
+        : payment
+          ? 'ohne Kategorie'
+          : '–');
   const marker = (
     <span
       className="kstatus-btn kschedule-m-status"
@@ -45,12 +62,11 @@ export function ScheduledRegisterRow({
     </span>
   );
   if (phone) {
-    const category = s.categoryName ?? (s.kind === 'inflow' ? 'Zu verteilen' : 'ohne Kategorie');
     return (
       <tr className="is-upcoming kschedule-phone" data-occurrence={s.occurrenceId}>
         <td colSpan={20}>
           <div className="kschedule-m">
-            <AppLink className="kschedule-m-main" to={to}>
+            <RowLink className="kschedule-m-main" link={link}>
               <span className="kschedule-m-line">
                 <span className="kschedule-m-name">{s.name}</span>
                 <span
@@ -69,11 +85,11 @@ export function ScheduledRegisterRow({
                 </span>
                 {showBalance && (
                   <span className="kschedule-m-balance kx-run">
-                    {balance === null ? '–' : nativeCurrency(balance, s.currency)}
+                    {balance === null ? '–' : nativeCurrency(balance, balanceCurrency)}
                   </span>
                 )}
               </span>
-            </AppLink>
+            </RowLink>
             {marker}
           </div>
         </td>
@@ -85,20 +101,20 @@ export function ScheduledRegisterRow({
       className="is-upcoming"
       data-occurrence={s.occurrenceId}
       onClick={(event) => {
-        if (!(event.target as HTMLElement).closest('a, button'))
-          void navigate({ to: '/plan/erwartet/$id', params: { id: s.paymentId } });
+        if (link && !(event.target as HTMLElement).closest('a, button'))
+          void navigate(link as never);
       }}
     >
       {blankCheck && <td className="kc-check kx-check" />}
       <td className="kc-date kx-date">{upcomingDate(s.dueDate, today)}</td>
       <td className="kx-payee">
-        <AppLink
+        <RowLink
           className="kname-btn kschedule-name"
           title={ASTRA_PREVIEW ? s.name : undefined}
-          to={to}
+          link={link}
         >
           {s.name}
-        </AppLink>
+        </RowLink>
       </td>
       {all ? (
         <td className="kc-acct kx-acct">{s.accountName}</td>
@@ -106,7 +122,7 @@ export function ScheduledRegisterRow({
         <td className="kx-note" />
       ) : null}
       <td className="kx-cat" title={ASTRA_PREVIEW ? (s.categoryName ?? undefined) : undefined}>
-        {s.categoryName ?? (s.kind === 'inflow' ? 'Zu verteilen' : 'ohne Kategorie')}
+        {category}
       </td>
       {REDESIGN_ENABLED && <td className="kx-note" />}
       <td className={cx('kc-num kx-amount', REDESIGN_ENABLED && 'kx-outgoing')}>
@@ -127,10 +143,26 @@ export function ScheduledRegisterRow({
       )}
       {showBalance && (
         <td className="kc-num kc-run kx-run">
-          {balance === null ? (all ? 'Saldo offen' : '–') : nativeCurrency(balance, s.currency)}
+          {balance === null
+            ? all
+              ? 'Saldo offen'
+              : '–'
+            : nativeCurrency(balance, balanceCurrency)}
         </td>
       )}
       <td className="kc-status kx-status">{marker}</td>
     </tr>
   );
+}
+
+function RowLink({
+  link,
+  ...rest
+}: {
+  link: { to: string; search?: Record<string, unknown> } | null;
+  className: string;
+  title?: string | undefined;
+  children: ReactNode;
+}) {
+  return link ? <AppLink {...rest} {...link} /> : <span {...rest} />;
 }

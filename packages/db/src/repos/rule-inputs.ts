@@ -48,7 +48,7 @@ import {
   type SinkingFund,
   type Rhythm,
 } from '@budget/domain';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import {
   account,
   assetClass,
@@ -123,6 +123,8 @@ export interface RuleFacts {
    * deliberate plan change) and `missed` (ausgefallen). See `isPlannedOccurrence`.
    */
   planMarks: Map<string, PlanMark>;
+  /** Dates the owner moved (#1360), by payment and rule date. */
+  planChanges?: Map<string, Map<string, { dueDate: string }>>;
   plannedEvents: (typeof plannedEvent.$inferSelect)[];
   securities: Map<string, typeof security.$inferSelect>;
   classNames: Record<string, string>;
@@ -219,6 +221,25 @@ function readFacts(db: Executor, upTo: string, ledger: ReturnType<typeof budgetL
       ),
     )
     .all();
+  const planChanges: NonNullable<RuleFacts['planChanges']> = new Map();
+  for (const o of db
+    .select({
+      paymentId: expectedOccurrence.expectedPaymentId,
+      ruleDate: expectedOccurrence.plannedDueDate,
+      dueDate: expectedOccurrence.dueDate,
+    })
+    .from(expectedOccurrence)
+    .where(
+      and(
+        isNull(expectedOccurrence.deletedAt),
+        isNotNull(expectedOccurrence.plannedDueDate),
+      ),
+    )
+    .all()) {
+    const changes = planChanges.get(o.paymentId) ?? new Map();
+    changes.set(o.ruleDate!, { dueDate: o.dueDate });
+    planChanges.set(o.paymentId, changes);
+  }
   // A booking linked to several occurrences (#1336) forecasts its cash once: every occurrence gets
   // its own share (see linkedOccurrenceShares), the first one also the unattributed rest.
   const linkCount = new Map<string, number>();
@@ -307,6 +328,7 @@ function readFacts(db: Executor, upTo: string, ledger: ReturnType<typeof budgetL
     versions,
     incomePauses,
     planMarks,
+    planChanges,
     plannedEvents: db
       .select()
       .from(plannedEvent)
@@ -471,12 +493,20 @@ export function scheduled(
   const replaced = statementLegacyKeys(f.db);
   for (const p of f.payments) {
     const versions = f.versions.get(p.id) ?? [];
-    for (const occ of occurrences(
+    const changes = f.planChanges?.get(p.id);
+    const ruleDays = [from, to, ...(changes?.keys() ?? [])].sort();
+    for (const planned of occurrences(
       schedulePayment(p, f.paymentLifecycles?.get(p.id)),
       versions.map(scheduleVersion),
-      from,
-      to,
+      ruleDays[0]!,
+      ruleDays.at(-1)!,
     )) {
+      const change = changes?.get(planned.dueDate);
+      const occ = {
+        dueDate: change?.dueDate ?? planned.dueDate,
+        amountCents: planned.amountCents,
+      };
+      if (occ.dueDate < from || occ.dueDate > to) continue;
       if (replaced.has(p.id + '|' + occ.dueDate)) continue;
       // One predicate for income and outflows: a settled occurrence already in the balance leaves.
       if (!isPlannedOccurrence(f, p.id, occ.dueDate, options)) continue;
@@ -1108,7 +1138,7 @@ export function forecastInputs(
       startDay: asOf,
       through: addDays(nextPayday(asOf).day, 30),
       missingFx,
-      accounts: cashAccounts.map(({ id, name, balanceCents }) => {
+      accounts: cashAccounts.map(({ id, name, balanceCents, overdraftLimitCents }) => {
         // Open recurring receipts bound the alert; one-date schedules are one-off income.
         // Include today even though the legacy household forecast omits day-zero income.
         const nextSafeInflowDay = scheduledItems
@@ -1130,6 +1160,7 @@ export function forecastInputs(
             asOf,
           ),
           balanceCents,
+          overdraftLimitCents,
           ...(nextSafeInflowDay ? { nextSafeInflowDay } : {}),
         };
       }),

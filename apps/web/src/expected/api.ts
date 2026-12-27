@@ -112,6 +112,8 @@ export interface Occurrence {
   contactShareCents: number;
   accountId: string | null;
   accountName: string | null;
+  /** The own account that receives a planned transfer. */
+  targetAccountId?: string | null;
   payeeId: string | null;
   payeeName: string | null;
   contactId: string | null;
@@ -128,6 +130,15 @@ export interface Occurrence {
   proposalId: string | null;
   /** The amount is already booked on the account, only the link is missing. */
   bookedUnlinked: boolean;
+}
+
+/** A row still to come on an account; also receipts of transfers and planned events. */
+export interface RegisterOccurrence extends Occurrence {
+  /** In the account's currency, `null` when a rate is missing. */
+  accountAmountCents?: number | null;
+  accountCurrency?: string;
+  /** Set only for a row that is no planned payment: its planned event, `null` without one. */
+  eventId?: string | null;
 }
 
 export interface MonthIncomeLine {
@@ -202,13 +213,15 @@ export const expectedQuery = () =>
     queryFn: () => request<{ payments: ExpectedPayment[] }>('GET', url()).then((r) => r.payments),
   });
 
-export const registerOccurrencesQuery = (today: string) =>
+/** Up to the next payday plus 30 days; `to` widens that for a later "bis" filter. */
+export const registerOccurrencesQuery = (today: string, to?: string) =>
   queryOptions({
-    queryKey: [...EXPECTED_KEY, 'register-next', today],
+    queryKey: [...EXPECTED_KEY, 'register-next', today, ...(to ? [to] : [])],
     queryFn: () =>
-      request<{ occurrences: Occurrence[] }>('GET', url('/register-next')).then(
-        (r) => r.occurrences,
-      ),
+      request<{ occurrences: RegisterOccurrence[] }>(
+        'GET',
+        url('/register-next') + queryString({ to }),
+      ).then((r) => r.occurrences),
   });
 
 /** `includeSkipped` also lists the struck (gestrichen) occurrences, so they can be brought back. */

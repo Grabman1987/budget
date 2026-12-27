@@ -469,6 +469,7 @@ export const expectedOccurrencesQuery = z.object({
   kind: z.enum(EXPECTED_KINDS).optional(),
   includeSkipped: z.enum(['0', '1']).optional(),
 });
+export const registerNextQuery = z.object({ to: day.optional() });
 export const expectedIncomeQuery = z.object({ month });
 export const expectedLinkBody = z.object({ bookingId: id });
 export const expectedSkipBody = z.object({ dueDate: day });

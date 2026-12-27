@@ -102,6 +102,11 @@ export interface ForecastDay {
   /** Variable spending of the day (positive number). */
   variableCents: number;
   items: ForecastDayItem[];
+  /**
+   * Worst case inside the day: all debits before any credit. Only on account paths and only when
+   * it is below the closing balance.
+   */
+  worstCents?: number;
 }
 
 export interface ForecastMonth {
@@ -132,6 +137,8 @@ export interface LowPoint {
 export interface ForecastAccountItem extends ForecastItem {
   accountId: string | null;
   expected: boolean;
+  /** Money from an account outside these paths (a reserve): on the account, never household cash. */
+  outsideHousehold?: true;
 }
 
 export interface AccountLiquidityInput {
@@ -146,6 +153,8 @@ export interface AccountLiquidityInput {
     /** Actual balance, before open day-zero obligations. No credit limit. */
     balanceCents: number;
     bufferCents?: number | null;
+    /** Agreed credit line in positive cents: the limit of the breach warning, never money. */
+    overdraftLimitCents?: number | null;
     /** Next open expected inflow from a recurring payment, including today. */
     nextSafeInflowDay?: string | null;
   }>;
@@ -166,7 +175,8 @@ export type AccountLiquidityResult = ReturnType<typeof accountLiquidityForecast>
 /**
  * One attributed cash path for Heute and the liquidity report. Both views use
  * the existing forecast engine. Account paths plus the explicit unassigned path
- * equal the household on every day, including overdue open payments on day zero.
+ * equal the household on every day, including overdue open payments on day zero; only a planned
+ * transfer from an account outside the paths (`outsideHousehold`) stays with its account.
  */
 export function accountLiquidityForecast(input: AccountLiquidityInput, days: number) {
   if (!Number.isSafeInteger(days) || days < 0) throw new RangeError('Invalid liquidity horizon');
@@ -214,7 +224,17 @@ export function accountLiquidityForecast(input: AccountLiquidityInput, days: num
       });
       if (forecast.days.some((day) => !Number.isSafeInteger(day.balanceCents)))
         throw new RangeError('Unsafe liquidity balance');
-      return { days: forecast.days, low: lowPoint(forecast.days, days)! };
+      const creditsToday = legs
+        .filter((item) => item.day <= input.startDay)
+        .reduce((sum, item) => sum + Math.max(0, item.cents), 0);
+      const dated = forecast.days.map((day) => {
+        const credits =
+          day.index === 0
+            ? creditsToday
+            : day.items.reduce((sum, item) => sum + Math.max(0, item.cents), 0);
+        return credits === 0 ? day : { ...day, worstCents: day.balanceCents - credits };
+      });
+      return { days: dated, low: lowPoint(dated, days)! };
     };
     const accounts = input.accounts.map((account) => {
       const legs = items.filter((item) => item.accountId === account.id);
@@ -224,6 +244,12 @@ export function accountLiquidityForecast(input: AccountLiquidityInput, days: num
         return day ? { day: day.day, index: day.index, cents: day.balanceCents } : null;
       };
       const nextSafeInflowDay = account.nextSafeInflowDay ?? null;
+      const limitCents = Math.max(0, account.overdraftLimitCents ?? 0);
+      const worst = forecast.days.map((day) => ({
+        day: day.day,
+        index: day.index,
+        cents: day.worstCents ?? day.balanceCents,
+      }));
       const beforeSafe = forecast.days.filter(
         (day) => nextSafeInflowDay === null || day.day < nextSafeInflowDay,
       );
@@ -236,6 +262,16 @@ export function accountLiquidityForecast(input: AccountLiquidityInput, days: num
         nextSafeInflowDay,
         ...forecast,
         firstBelowZero: firstBelow(0),
+        /** Zero without an agreed credit line. */
+        limitCents,
+        /** First day whose worst case goes beyond the credit line (or below zero without one). */
+        firstBreach: worst.find((day) => day.cents < -limitCents) ?? null,
+        /** Lowest worst case of the whole path. */
+        worst: worst.reduce((low, day) => (day.cents < low.cents ? day : low), worst[0]!),
+        /** Lowest worst case up to and including the day of the next safe inflow. */
+        worstUntilSafeInflow: worst
+          .filter((day) => nextSafeInflowDay === null || day.day <= nextSafeInflowDay)
+          .reduce((low, day) => (day.cents < low.cents ? day : low), worst[0]!),
         firstBelowBuffer:
           account.bufferCents === undefined || account.bufferCents === null
             ? null
@@ -248,7 +284,7 @@ export function accountLiquidityForecast(input: AccountLiquidityInput, days: num
       accounts,
       household: run(
         input.accounts.reduce((sum, account) => sum + account.balanceCents, 0),
-        items,
+        items.filter((item) => !item.outsideHousehold),
         variableDaily(input),
       ),
       unassigned: run(
@@ -268,6 +304,21 @@ export function accountLiquidityForecast(input: AccountLiquidityInput, days: num
     incomplete: missingFx.length > 0,
     missingFx,
   };
+}
+
+/**
+ * What an account path has to say up to its next safe inflow: `breach` when a day goes beyond the
+ * agreed limit (first such day), `overdraft` when it only dips below zero (its lowest day).
+ */
+export function accountLimitNote(account: {
+  nextSafeInflowDay: string | null;
+  firstBreach: LowPoint | null;
+  worstUntilSafeInflow: LowPoint;
+}): (LowPoint & { kind: 'breach' | 'overdraft' }) | null {
+  const { firstBreach, nextSafeInflowDay, worstUntilSafeInflow } = account;
+  if (firstBreach && (nextSafeInflowDay === null || firstBreach.day <= nextSafeInflowDay))
+    return { ...firstBreach, kind: 'breach' };
+  return worstUntilSafeInflow.cents < 0 ? { ...worstUntilSafeInflow, kind: 'overdraft' } : null;
 }
 
 /**

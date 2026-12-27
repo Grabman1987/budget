@@ -1,10 +1,6 @@
-import type {
-  AccountLiquidityResult,
-  AccountReviewStatus,
-  PlannedEventOccurrence,
-  LiquidityReport,
-} from '@budget/domain';
+import type { AccountReviewStatus, PlannedEventOccurrence, LiquidityReport } from '@budget/domain';
 import type { freedomInvestmentBasis } from '@budget/db';
+import type { AccountLiquidityView } from '../reports/account-liquidity';
 import { queryOptions } from '@tanstack/react-query';
 import { request } from '../api/http';
 import { HEAVY_READ_STALE_MS } from '../api/stale-times';
@@ -65,7 +61,7 @@ export type HeuteForecast35d = {
 
 export interface Heute extends WithValuationNotes {
   /** Optional for previously saved responses; live reads include per-account paths. */
-  accountLiquidity?: AccountLiquidityResult | null;
+  accountLiquidity?: AccountLiquidityView | null;
   /** Selected signed basis; separate from the positive investment assets in netWorth. */
   investmentBasis?: { asOf: string } & (
     ReturnType<typeof freedomInvestmentBasis> | HeuteUnavailable

@@ -632,6 +632,7 @@ export function accountRoutes(db: Db, today: () => string): Hono {
               valuation: value(p.balanceCents, acct.currency, today()),
             })),
             unavailableCurrencies: preview.unavailableCurrencies,
+            ...('limitNote' in preview ? { limitNote: preview.limitNote } : {}),
             ...(preview.previewCoverage ? { previewCoverage: preview.previewCoverage } : {}),
           }
         : {}),
