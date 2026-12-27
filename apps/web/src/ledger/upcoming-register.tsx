@@ -1,8 +1,14 @@
-import { addDays, projectUpcomingRegister, todayInVienna } from '@budget/domain';
+import {
+  addDays,
+  nextPayday,
+  projectUpcomingRegister,
+  registerOrder,
+  todayInVienna,
+} from '@budget/domain';
 import { useAmountPrivacy, useIsPhone } from '@budget/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
-import { registerOccurrencesQuery, type Occurrence } from '../expected/api';
+import { registerOccurrencesQuery, type RegisterOccurrence } from '../expected/api';
 import { nativeCurrency, shortDay } from './format';
 import { accountsQuery, futureBookingsQuery } from './queries';
 import { ErrorNote, LoadingNote } from './states';
@@ -30,7 +36,8 @@ export function useRegisterToday() {
   return today;
 }
 
-export const UPCOMING_HORIZON_DAYS = 31;
+/** Same period as the account chart's warning and Heute: the next payday plus 30 days. */
+export const upcomingHorizon = (today: string) => addDays(nextPayday(today).day, 30);
 
 /** What the booking table needs to show the "Kommend" section inside its own columns. */
 export interface UpcomingModel {
@@ -39,8 +46,8 @@ export interface UpcomingModel {
   toggle: () => void;
   /** Future captures that match the filter. */
   bookings: readonly ListedBooking[];
-  /** The next open occurrence of each recurring payment that matches the filter. */
-  schedules: readonly Occurrence[];
+  /** Every open occurrence of the period that matches the filter, overdue ones included. */
+  schedules: readonly RegisterOccurrence[];
   /** Projected native balance after each row, `null` when it cannot be known. */
   balances: ReadonlyMap<string, number | null>;
   count: number;
@@ -49,18 +56,29 @@ export interface UpcomingModel {
 }
 
 export type UpcomingEntry = { date: string; id: string } & (
-  { booking: ListedBooking; schedule?: undefined } | { schedule: Occurrence; booking?: undefined }
+  | { booking: ListedBooking; schedule?: undefined }
+  | { schedule: RegisterOccurrence; booking?: undefined }
 );
 
-/** Future captures and next occurrences in one list, soonest first. */
+/** Future captures and planned dates in one list, in the order the balances are projected. */
 export function upcomingEntries(
-  model: Pick<UpcomingModel, 'bookings' | 'schedules'>,
+  model: Pick<UpcomingModel, 'bookings' | 'schedules'> & { today?: string },
 ): UpcomingEntry[] {
-  const entries: UpcomingEntry[] = [
-    ...model.bookings.map((b) => ({ date: b.date, id: b.id, booking: b })),
-    ...model.schedules.map((s) => ({ date: s.dueDate, id: s.occurrenceId, schedule: s })),
+  const entries = [
+    ...model.bookings.map((b) => ({
+      date: b.date,
+      id: b.id,
+      amountCents: b.amountCents,
+      booking: b,
+    })),
+    ...model.schedules.map((s) => ({
+      date: s.dueDate,
+      id: s.occurrenceId,
+      amountCents: s.accountAmountCents ?? s.amountCents,
+      schedule: s,
+    })),
   ];
-  return entries.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  return entries.sort(registerOrder(model.today ?? ''));
 }
 
 /** The collapsed one-line row: `19 kommend · nächste: Miete 01.11.`. */
@@ -92,21 +110,27 @@ export function useUpcomingRegister(
   const scope = filter.accountId ? { accountId: filter.accountId } : {};
   const future = useQuery(futureBookingsQuery(scope, today));
   const filtered = useQuery(futureBookingsQuery(filter, today));
-  const schedules = useQuery(registerOccurrencesQuery(today));
+  // Only the near future by default (a yearly bonus months ahead is noise); an explicit "bis"
+  // filter decides instead. Captured future bookings always show.
+  const horizon = filter.to ?? upcomingHorizon(today);
+  const schedules = useQuery(
+    registerOccurrencesQuery(today, horizon > upcomingHorizon(today) ? horizon : undefined),
+  );
   const rows = projectUpcomingRegister(
     future.data ?? [],
     (schedules.data ?? []).map((s) => ({
       ...s,
       id: s.occurrenceId,
       date: s.dueDate,
+      // A foreign payment counts with its converted amount, as in the chart.
+      ...(s.accountAmountCents != null && s.accountCurrency
+        ? { amountCents: s.accountAmountCents, currency: s.accountCurrency }
+        : {}),
     })),
     accounts.data?.accounts ?? [],
     today,
   );
   const bookingIds = new Set(filtered.data?.map((b) => b.id));
-  // Planned occurrences only for the coming month (a yearly bonus months ahead is noise);
-  // an explicit "bis" filter widens it. Captured future bookings always show.
-  const horizon = filter.to ?? addDays(today, UPCOMING_HORIZON_DAYS);
   const scheduled = (schedules.data ?? []).filter(
     (s) =>
       s.dueDate <= horizon &&

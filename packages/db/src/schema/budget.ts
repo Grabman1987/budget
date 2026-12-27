@@ -38,6 +38,7 @@ export const CATEGORY_KINDS = [
 /** Kinds without a 50/30/20 class: income is not spending, the other two only pass money on. */
 export const CLASSLESS_KINDS = ['income', 'card_payment', 'advance'] as const;
 export const EXPECTED_KINDS = ['outflow', 'inflow'] as const;
+export const AMOUNT_SOURCES = ['fixed', 'card_balance', 'statement'] as const;
 export const RHYTHMS = ['weekly', 'monthly', 'quarterly', 'semiannual', 'yearly'] as const;
 /** Move a due date that is no business day (Austria) to the previous or next business day. */
 export const DATE_SHIFTS = ['none', 'before', 'after'] as const;
@@ -280,6 +281,11 @@ export const expectedPayment = sqliteTable(
     intervalWeeks: integer('interval_weeks'),
     /** Monthly only. NULL means every month. As for interval_weeks, the CHECK lives only in the migration SQL. */
     intervalMonths: integer('interval_months'),
+    /**
+     * Where the amount of the next date comes from; only a transfer to a credit card is not `fixed`
+     * (`settlementOf`). The CHECK lives only in the migration SQL.
+     */
+    amountSource: text('amount_source', { enum: AMOUNT_SOURCES }).notNull().default('fixed'),
     note: text('note'),
     ...timestamps(),
   },

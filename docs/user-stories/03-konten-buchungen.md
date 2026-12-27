@@ -54,6 +54,7 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   2. Limit (Dispolimit/Kreditrahmen) und Fadenkreuz sind sichtbar.
   3. Bei 0 Tagen gibt es keine Vorschau, nur den Ist-Verlauf.
   4. Fehlen Zuordnungen, steht „Teilprognose · fehlende Konto-Zuordnung“ statt einer scheinbar vollständigen Kurve.
+  5. (#1499) Über dem Verlauf steht eine Warnung mit Datum und Betrag, sobald das Konto das Dispolimit unterschreitet (ohne Limit: null). Bleibt es im Dispo, nennt eine ruhige Zeile den tiefsten Stand. Das gilt auch für das Verrechnungskonto eines Brokers.
 - **Status:** live — **Verweis:** Y02
 
 ### K-04 – Einnahmen und Ausgaben erfassen
@@ -370,6 +371,8 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   1. Kein Termin mehr als 31 Tage nach heute ohne passenden „Bis“-Filter.
   2. Der Kontostand je Zeile ist derselbe wie in der Saldo-Spalte am Desktop.
   3. Aufgeteilte zukünftige Buchungen erscheinen auf dem Telefon nicht mehr als zerrissene Tabellenzeile.
+  4. (#1499) „Kommend“ zeigt jeden offenen Termin bis zum nächsten Gehalt plus 30 Tage (ein „Bis“-Filter erweitert), auch heute fällige und überfällige („offen“) sowie Umbuchungen, die von einem anderen Konto hereinkommen. Tabelle, Saldoverlauf, Zahlungen und Heute rechnen denselben Kontostand.
+  5. (#1499) Am selben Tag zählen Abbuchungen vor Eingängen. Fällt der Stand dabei unter null, steht der tiefste Stand des Tages neben dem Tagesendstand.
 - **Status:** live seit 26.11.2026 (#1351, fc819ad6), Nutzerabnahme offen — **Verweis:** #1351, Owner-Feedback 25.11.2026
 
 ### K-18 – Geplanten Termin auf einen anderen Tag legen

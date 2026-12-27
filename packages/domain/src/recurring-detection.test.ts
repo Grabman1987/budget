@@ -17,6 +17,13 @@ describe('counterpartyKey', () => {
     expect(counterpartyKey(key)).toBe(key);
     expect(counterpartyKey('SumUp  *Kino Beispiel 99887')).toBe(key);
   });
+  it('keeps only the merchant of a card line (#1499)', () => {
+    const key = counterpartyKey('AT 12,30 POS 11.03.26 18:04 K1, MARKT MUSTER 1010 WIEN,');
+    expect(key).toBe('markt muster');
+    expect(counterpartyKey('AT 7,95 POS 02.04.26 09:15 K1, MARKT MUSTER 4711 GRAZ,')).toBe(key);
+    expect(counterpartyKey('MARKT MUSTER 4711 0012 K1 11.03.UM 18:04,')).toBe(key);
+    expect(counterpartyKey(key)).toBe(key);
+  });
   it('keeps a purely numeric or bare processor text', () => {
     expect(counterpartyKey('123456')).toBe('123456');
     expect(counterpartyKey('PayPal')).toBe('paypal');

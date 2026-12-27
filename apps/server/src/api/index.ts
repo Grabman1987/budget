@@ -38,6 +38,7 @@ import { bookingViewsRoutes } from './booking-views';
 import { budgetRoutes, categoryRoutes } from './budget';
 import { cashflowRoutes } from './cashflow-report';
 import { expectedRoutes } from './expected';
+import { matchAfterWrite } from './match-after-write';
 import { exportRoutes } from './export';
 import { goalRoutes } from './goals';
 import { heuteRoutes } from './heute';
@@ -157,6 +158,7 @@ export function createLedgerApi({
   const api = new Hono();
   if (cache) api.use('*', readModelCache(db, today));
   if (offload) api.use('*', offload.middleware);
+  api.use('*', matchAfterWrite(db, today));
   // A valuation that had to estimate or skip a position (no quote) reports it while it runs; the
   // answer then carries them as `incomplete` and the page shows "Bewertung teilweise geschätzt".
   api.use('*', async (c, next) => {

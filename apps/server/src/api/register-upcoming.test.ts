@@ -127,7 +127,9 @@ it('omits a matching future capture and exposes the following weekly occurrence 
   const response = await app.request('/expected/register-next');
   expect(response.status).toBe(200);
   const result = (await response.json()) as { occurrences: { dueDate: string }[] };
-  expect(result.occurrences.map((o) => o.dueDate)).toEqual(['2026-10-26']);
+  // Every weekly date up to the next payday plus 30 days (#1499), without the captured one.
+  const days = result.occurrences.map((o) => o.dueDate);
+  expect(days.slice(0, 3)).toEqual(['2026-10-26', '2026-11-02', '2026-11-09']);
   expect(opened.sqlite.prepare('SELECT COUNT(*) AS n FROM audit_log').get()).toEqual(before);
   expect((await book()).status).toBe(409);
   expect(queryBookings(opened.db, {}).total).toBe(1);

@@ -5,8 +5,8 @@ Findings F15–F31 from the owner's full account sync, continuing
 `budget-app-sync-prompt-2026-12-27.md`. The repository is public: no real amounts, account, payee or
 person names here.
 
-Work stops at each STOP until the owner decides. **Now: F4, F20, F21 and F28 are
-built on `fix/sync27-entry` and wait for the owner's approval to merge.**
+Work stops at each STOP until the owner decides. **Now: F4, F20, F21 and F28 (`fix/sync27-entry`)
+and F18 and F19 (`feat/sync27-forecast`) are built and wait for the owner's approval to merge.**
 
 Evidence: a local read-only copy of the production database (2026-12-27), a static read of the code
 and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/sync-2026-12-27`.
@@ -30,8 +30,8 @@ and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/s
 | F15 | Data error         | fixed in data  | An operator run on 2026-11-27 raised the opening balance because it summed bookings before the opening date. The API lock for checked accounts was bypassed. | S      | 1     |
 | F16 | Feature gap        | mostly exists  | Checkpoints and a review warning exist; only the latest check counts, an opening-balance change is not named, migrations do not compare balances.          | M      | 1     |
 | F17 | Bug / gap          | confirmed      | The cash transfer of a trade is offered only for uploaded confirmations (`trade-panel.tsx`), not for manual entry.                                        | S–M    | 1     |
-| F18 | Bug                | proven by test | Table, chart and Heute use three engines. The table keeps one date per payment, the chart starts tomorrow. `accountLiquidityForecast` is right.           | M–L    | 2     |
-| F19 | Bug + gap          | proven by test | Learned aliases keep amount and date; a transfer leg is refused when the plan names a category; the matcher runs late; a wrong target account is accepted. | M      | 2     |
+| F18 | Bug                | built | Table, chart and Heute used three engines. They now read one source of planned dates (`account-upcoming.ts`); debits come before credits within a day; Heute and the account page warn at the agreed credit limit. | M–L    | 2     |
+| F19 | Bug + gap          | built | Planned payments are matched right after a write, by target account or by a counterparty the owner confirmed before; anything ambiguous stays a proposal. A card settlement can take the card balance or the last statement (migration 0065). | M      | 2     |
 | F20 | Bug                | built | Fixed: odd amounts never throw; a negative amount offers the other kind in one click; a negative transfer, a zero booking and more than 1 billion euro are refused; a render error stays in the dialog. | S–M    | 3     |
 | F21 | Unproven           | cause found, built | Lost characters not reproduced. The slow keys come from CSS, not React: each key in the note changed a DOM text node, which re-checked the page-wide `:root:has()` rules and restyled the whole page. | open   | 3     |
 | F22 | UX friction        | confirmed      | The headline leaves out pending bookings; the placeholder shows the confirmed balance; transfers carry no counter account.                               | M      | 4     |
@@ -69,6 +69,11 @@ the account list.
   income type but no category now lowers that income in the reports; before it counted as spending
   without a category.
 
+- 2026-12-27: F18 and F19 built. A dry run on the local copy changed no balance; four open dates were
+  linked, each with exactly one candidate, and a second run changed nothing. Off-budget cash accounts
+  appear in the forecast once a credit limit is entered.
+
 ## Next action
 
-Owner's approval to merge `fix/sync27-entry`; then F18/F19.
+Owner's approval to merge `fix/sync27-entry`, then `feat/sync27-forecast` (backup before release:
+migration 0065). After that the limits, target accounts and card amount sources with a dry run.

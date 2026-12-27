@@ -143,6 +143,8 @@ export interface MatchTarget {
   contactId: string | null;
   categoryId: string | null;
   incomeTypeId: string | null;
+  /** Only for a planned transfer: the own account that receives the money. */
+  targetAccountId?: string | null;
 }
 
 /** What a booking shows of itself (its splits give the categories and income types). */
@@ -154,20 +156,30 @@ export interface BookingFacts {
   incomeTypeIds: readonly string[];
   /** The booking (or one of its splits) is one leg of a transfer (Umbuchung). */
   transferLeg?: boolean;
+  /** The booking as a whole is that leg, not only one of its splits. */
+  wholeTransfer?: boolean;
+  /** Accounts of the other legs of that transfer. */
+  transferAccountIds?: readonly string[];
 }
 
 /**
  * A booking can belong to a payment when it is on the payment's account and its payee (or the
- * payee's contact), a split category or a split income type is the payment's. A payment that
- * names none of them fits nothing (link it by hand).
+ * payee's contact), a split category or a split income type is the payment's. A planned transfer
+ * takes only a transfer into its own target account; a payment that names a payee or contact never
+ * takes a transfer leg. A payment that names nothing takes any transfer leg of its account.
  */
 export function candidateFits(target: MatchTarget, booking: BookingFacts): boolean {
   if (target.accountId !== null && booking.accountId !== target.accountId) return false;
-  // A recurring transfer ("Umbuchung auf ...") names no counterparty: its fit is a transfer leg on the account.
+  if (target.targetAccountId)
+    return (
+      booking.transferLeg === true &&
+      (booking.transferAccountIds ?? []).includes(target.targetAccountId)
+    );
+  const named = target.payeeId !== null || target.contactId !== null;
+  if (booking.wholeTransfer === true && named) return false;
   if (
     target.accountId !== null &&
-    target.payeeId === null &&
-    target.contactId === null &&
+    !named &&
     target.categoryId === null &&
     target.incomeTypeId === null
   )
@@ -178,6 +190,19 @@ export function candidateFits(target: MatchTarget, booking: BookingFacts): boole
     (target.categoryId !== null && booking.categoryIds.includes(target.categoryId)) ||
     (target.incomeTypeId !== null && booking.incomeTypeIds.includes(target.incomeTypeId))
   );
+}
+
+/**
+ * Nothing on the booking contradicts the payment, but nothing names it either: an unclassified
+ * booking (raw bank text, no payee, category or income type), or a transfer behind a plan that
+ * names only a category. Good for a proposal at the exact amount, never for a link on its own.
+ */
+export function candidatePossible(target: MatchTarget, booking: BookingFacts): boolean {
+  if (target.accountId === null || booking.accountId !== target.accountId) return false;
+  if (booking.categoryIds.length > 0 || booking.incomeTypeIds.length > 0) return false;
+  const named = target.payeeId !== null || target.contactId !== null;
+  if (booking.transferLeg === true) return !named && !target.targetAccountId;
+  return booking.payeeId === null || (!named && !target.targetAccountId);
 }
 
 /** A booking in the running for an occurrence. */

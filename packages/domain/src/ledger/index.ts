@@ -89,7 +89,7 @@ export {
   type VersionedTarget,
 } from './summary';
 export * from './unclassified';
-export { projectUpcomingRegister } from './register-upcoming';
+export { projectUpcomingRegister, registerOrder } from './register-upcoming';
 export {
   cashValuation,
   convertCashCents,

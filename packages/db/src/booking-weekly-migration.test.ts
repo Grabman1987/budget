@@ -51,6 +51,7 @@ it('weekly migration preserves stored schedules, versions, links, bookings and a
               contact_share_cents: null,
               target_account_id: null,
               interval_months: null,
+              amount_source: 'fixed',
             }))
           : tables[i] === 'account'
             ? (t as Record<string, unknown>[]).map((r) => ({ ...r, purpose: null }))

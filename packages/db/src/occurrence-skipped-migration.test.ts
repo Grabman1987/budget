@@ -47,6 +47,7 @@ it('occurrence-skipped migration keeps stored occurrences, links and audit verba
               contact_share_cents: null,
               target_account_id: null,
               interval_months: null,
+              amount_source: 'fixed',
             }))
           : tables[i] === 'expected_occurrence'
             ? (t as Record<string, unknown>[]).map((r) => ({ ...r, planned_due_date: null }))

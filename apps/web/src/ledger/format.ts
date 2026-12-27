@@ -97,7 +97,7 @@ export const upcomingDate = (day: string, today: string) => {
   const days = daysBetween(today, day);
   return days === 0 || days === 1
     ? `${shortDay(day)} · ${days === 0 ? 'heute' : 'morgen'}`
-    : shortDay(day);
+    : `${shortDay(day)}${days < 0 ? ' · offen' : ''}`;
 };
 /** `17.09.2026` */
 export const longDay = (day: string) => `${shortDay(day)}${day.slice(0, 4)}`;
@@ -109,7 +109,7 @@ export const upcomingDayHeading = (day: string, today: string) => {
   const days = daysBetween(today, day);
   return days === 0 || days === 1
     ? `${dayHeading(day)} · ${days === 0 ? 'heute' : 'morgen'}`
-    : dayHeading(day);
+    : `${dayHeading(day)}${days < 0 ? ' · offen' : ''}`;
 };
 
 const MONTHS = [

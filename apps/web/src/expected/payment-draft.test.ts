@@ -107,6 +107,7 @@ describe('interval in weeks', () => {
       rhythm: 'weekly',
       accountId: 'a',
       targetAccountId: null,
+      amountSource: 'fixed',
       payeeId: null,
       contactId: null,
       categoryId: null,

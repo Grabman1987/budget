@@ -3,6 +3,7 @@ import type { ScheduleRule } from './due-dates';
 import {
   assignMatches,
   candidateFits,
+  candidatePossible,
   matchOccurrence,
   monthlyEquivalent,
   occurrenceStatus,
@@ -281,6 +282,26 @@ describe('candidateFits', () => {
       incomeTypeId: null,
     };
     expect(candidateFits(none, { ...booking, payeeId: 'p1' })).toBe(false);
+  });
+  it('keeps transfers and payments to a payee apart (#1499)', () => {
+    const leg = {
+      ...booking,
+      categoryIds: ['cat1'],
+      transferLeg: true,
+      wholeTransfer: true,
+      transferAccountIds: ['spar'],
+    };
+    expect(candidateFits(target, leg)).toBe(false);
+    const transfer = { ...target, payeeId: null, contactId: null, targetAccountId: 'spar' };
+    expect(candidateFits(transfer, leg)).toBe(true);
+    expect(candidateFits(transfer, { ...leg, transferAccountIds: ['other'] })).toBe(false);
+    expect(candidateFits(transfer, { ...booking, categoryIds: ['cat1'] })).toBe(false);
+  });
+  it('calls an unclassified booking possible, never one that names something else (#1499)', () => {
+    expect(candidatePossible(target, booking)).toBe(true);
+    expect(candidatePossible(target, { ...booking, accountId: 'other' })).toBe(false);
+    expect(candidatePossible(target, { ...booking, categoryIds: ['x'] })).toBe(false);
+    expect(candidatePossible(target, { ...booking, transferLeg: true })).toBe(false);
   });
 });
 

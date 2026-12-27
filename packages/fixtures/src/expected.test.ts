@@ -20,21 +20,24 @@ beforeAll(() => {
   seedDatabase(db);
   refreshOccurrences(db, TODAY);
   matchOccurrences(db, TODAY);
-  // Savings transfer legs have no counterparty evidence. The owner confirms their proposals;
-  // keep the sample's paid-payment assertions without restoring unsafe automatic matching.
-  const transfers = upcoming(db, '2026-08-01', TODAY).filter(
-    (row) => row.name === 'Investieren (ETF-Sparplan)' || row.name === 'Notgroschen',
-  );
-  expect(transfers).toHaveLength(4);
+  // The ETF plan and the loan payments name the account that receives them and link on their own (F19).
+  // The savings plan names a payee instead: it never takes a transfer leg, not even as a proposal.
+  // The owner links it by hand; that keeps the sample's paid-payment assertions.
+  const transfers = upcoming(db, '2026-08-01', TODAY).filter((row) => row.name === 'Notgroschen');
+  expect(transfers).toHaveLength(2);
+  const { booking, inboxItem } = schema;
   for (const row of transfers) {
     expect(row.bookingId).toBeNull();
-    const proposal = db
-      .select()
-      .from(schema.inboxItem)
-      .all()
-      .find((i) => i.refType === 'expected_occurrence' && i.refId === row.occurrenceId);
-    expect(proposal).toBeDefined();
-    linkOccurrence(db, row.occurrenceId!, proposal!.id.split(':')[2]!, { actor: 'tester' });
+    const proposals = db.select().from(inboxItem).all();
+    expect(proposals.some((i) => i.refId === row.occurrenceId)).toBe(false);
+    const legs = db.select().from(booking).all();
+    const leg = legs.find(
+      (b) =>
+        b.accountId === row.accountId &&
+        b.date === row.dueDate &&
+        b.amountCents === row.amountCents,
+    );
+    linkOccurrence(db, row.occurrenceId!, leg!.id, { actor: 'tester' });
   }
 }, 60_000);
 

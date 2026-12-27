@@ -1,11 +1,16 @@
 import {
   addDays,
+  daysBetween,
   amountGap,
   addMonths,
   candidateFits,
+  candidatePossible,
+  counterpartyKey,
   lastDayOfMonth,
+  looseKeyUsable,
   monthOf,
   monthlyEquivalent,
+  matchOccurrence,
   occurrences,
   settleMatches,
   versionOn,
@@ -17,11 +22,14 @@ import {
   type Occurrence,
   type SchedulePayment,
   type ScheduleVersion,
+  type SettledMatch,
   type VersionSuggestion,
 } from '@budget/domain';
 import { randomUUID } from 'node:crypto';
+import { learnBankPayee } from './assignment-rules';
+import { cardSettlement, latestCardStatement } from './card-settlement';
 import { assertStatementExpectedLink, statementOwnedBookingIds } from './statement-settlement-read';
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, type SQL } from 'drizzle-orm';
 import {
   account,
   booking,
@@ -211,10 +219,19 @@ function replanPayment(
   const { from, to } = occurrenceHorizon(today);
   const versions = liveVersions(tx, payment.id);
   const lifecycle = suppliedLifecycle ?? readPaymentLifecycles(tx, [payment.id]).get(payment.id);
-  const desired =
+  const dated =
     payment.deletedAt === null
       ? occurrences(schedulePayment(payment, lifecycle), versions.map(scheduleVersion), from, to)
       : [];
+  const settlement = cardSettlement(
+    tx,
+    payment,
+    dated.map((occ) => occ.dueDate),
+    today,
+  );
+  const desired = dated.map((occ) =>
+    occ.dueDate === settlement?.ruleDate ? { ...occ, amountCents: -settlement.cents } : occ,
+  );
   const existing = new Map(
     tx
       .select()
@@ -230,6 +247,25 @@ function replanPayment(
     wanted.add(occ.dueDate);
     if (lifecycleOnly) continue;
     const row = existing.get(occ.dueDate);
+    if (settlement?.ruleDate === occ.dueDate && row && row.deletedAt === null) {
+      // The amount and, for a statement, the debit day; a settlement already booked is linked.
+      const patch = {
+        expectedAmountCents: occ.amountCents,
+        dueDate: settlement.dueDate,
+        plannedDueDate: settlement.dueDate === occ.dueDate ? null : occ.dueDate,
+        ...(settlement.bookingId
+          ? { bookingId: settlement.bookingId, status: 'received' as const }
+          : {}),
+      };
+      if (
+        (settlement.bookingId || settlement.dueDate >= today) &&
+        Object.entries(patch).some(([key, value]) => row[key as keyof typeof patch] !== value)
+      ) {
+        updateTracked(tx, expectedOccurrence, [row.id], patch, ctx);
+        result.updated++;
+      }
+      continue;
+    }
     if (!row) {
       // A new phase cannot backfill history or claim the chosen day of a moved row.
       if (lifecycle?.intervalChanged && (occ.dueDate < today || occupied.has(occ.dueDate)))
@@ -241,6 +277,11 @@ function replanPayment(
           id: randomUUID(),
           expectedPaymentId: payment.id,
           dueDate: occ.dueDate,
+          ...(settlement?.ruleDate === occ.dueDate &&
+          settlement.dueDate !== occ.dueDate &&
+          settlement.dueDate >= today
+            ? { dueDate: settlement.dueDate, plannedDueDate: occ.dueDate }
+            : {}),
           expectedAmountCents: occ.amountCents,
           contactShareCents: occ.contactShareCents,
           status: 'expected',
@@ -437,7 +478,13 @@ function normalizeShare<
 
 /** A planned transfer leaves one own account for another one in the same currency. */
 function checkTransferTarget(tx: Executor, payment: Payment): void {
-  if (payment.targetAccountId === null) return;
+  if (payment.targetAccountId === null) {
+    if (payment.amountSource !== 'fixed')
+      throw new ConflictError(
+        'Kartensaldo und Abrechnung brauchen eine Kreditkarte als Zielkonto.',
+      );
+    return;
+  }
   if (payment.kind !== 'outflow' || payment.accountId === null)
     throw new ConflictError('Ein Zielkonto braucht eine Ausgabe mit Konto.');
   if (payment.targetAccountId === payment.accountId)
@@ -448,6 +495,8 @@ function checkTransferTarget(tx: Executor, payment: Payment): void {
   if (!to || to.deletedAt !== null) throw new ConflictError('Dieses Zielkonto gibt es nicht mehr.');
   if (!from || from.deletedAt !== null) throw new ConflictError('Dieses Konto gibt es nicht mehr.');
   if (to.closedAt !== null) throw new ConflictError('Das Zielkonto ist geschlossen.');
+  if (payment.amountSource !== 'fixed' && to.type !== 'credit_card')
+    throw new ConflictError('Kartensaldo und Abrechnung brauchen eine Kreditkarte als Zielkonto.');
   const versions = tx
     .select({ currency: expectedPaymentVersion.currency })
     .from(expectedPaymentVersion)
@@ -562,7 +611,32 @@ export function updateExpectedPayment(
     );
     const clean = shared.name === undefined ? shared : { ...shared, name: cleanName(shared.name) };
     const payment = updateEntity(tx, expectedPayment, id, clean, grouped);
-    if (['kind', 'accountId', 'targetAccountId', 'contactId'].some((key) => key in patch))
+    // Without the statement its debit days go back to the rule.
+    if (before.amountSource === 'statement' && payment.amountSource !== 'statement')
+      for (const row of tx
+        .select()
+        .from(expectedOccurrence)
+        .where(
+          and(
+            eq(expectedOccurrence.expectedPaymentId, id),
+            isNull(expectedOccurrence.deletedAt),
+            eq(expectedOccurrence.status, 'expected'),
+            isNotNull(expectedOccurrence.plannedDueDate),
+          ),
+        )
+        .all())
+        updateTracked(
+          tx,
+          expectedOccurrence,
+          [row.id],
+          { dueDate: row.plannedDueDate!, plannedDueDate: null },
+          grouped,
+        );
+    if (
+      ['kind', 'accountId', 'targetAccountId', 'contactId', 'amountSource'].some(
+        (key) => key in patch,
+      )
+    )
       checkTransferTarget(tx, payment);
     if (payment.rhythm === 'weekly' && !payment.startDate)
       throw new ConflictError('Wöchentliche Zahlungen brauchen ein Startdatum.');
@@ -708,6 +782,8 @@ export interface ExpectedPaymentListing extends Payment {
   version: Pick<Version, 'id' | 'validFrom' | 'amountCents' | 'amountMaxCents' | 'currency'> | null;
   /** Signed amount of the version (outflow negative). */
   amountCents: number | null;
+  /** The amount should come from a card statement, but none is confirmed: the fixed one holds. */
+  statementMissing: boolean;
   nextDueDate: string | null;
   monthlyEquivalentCents: number | null;
   yearlyEquivalentCents: number | null;
@@ -767,6 +843,7 @@ function listExpectedPaymentsInSnapshot(
         currency: current.currency,
       },
       amountCents: signed,
+      statementMissing: p.amountSource === 'statement' && !latestCardStatement(db, p),
       nextDueDate: next?.dueDate ?? null,
       monthlyEquivalentCents:
         signed === null
@@ -814,9 +891,42 @@ interface BookingRow {
   bankSourceId: string | null;
 }
 
+/** The live legs of recorded transfers (booking or split level), by transfer id. */
+export function transferLegs(
+  db: Executor,
+  ids: string[],
+): Map<string, { bookingId: string; accountId: string }[]> {
+  const legs = new Map<string, { bookingId: string; accountId: string }[]>(
+    ids.map((id) => [id, []]),
+  );
+  for (const part of chunks(ids)) {
+    const whole = db
+      .select({ id: booking.transferId, bookingId: booking.id, accountId: booking.accountId })
+      .from(booking)
+      .where(and(isNull(booking.deletedAt), inArray(booking.transferId, part)))
+      .all();
+    const split = db
+      .select({ id: bookingSplit.transferId, bookingId: booking.id, accountId: booking.accountId })
+      .from(bookingSplit)
+      .innerJoin(booking, eq(booking.id, bookingSplit.bookingId))
+      .where(and(isNull(booking.deletedAt), inArray(bookingSplit.transferId, part)))
+      .all();
+    for (const { id, bookingId, accountId } of [...whole, ...split])
+      legs.get(id!)!.push({ bookingId, accountId });
+  }
+  return legs;
+}
+
 /** Live bookings on the given accounts between two days, with payee contact, categories, income types. */
 function loadBookings(tx: Executor, accountIds: string[], from: string, to: string): BookingRow[] {
   if (accountIds.length === 0) return [];
+  return loadBookingRows(
+    tx,
+    and(inArray(booking.accountId, accountIds), gte(booking.date, from), lte(booking.date, to)),
+  );
+}
+
+function loadBookingRows(tx: Executor, where: SQL | undefined): BookingRow[] {
   const rows = tx
     .select({
       id: booking.id,
@@ -836,18 +946,14 @@ function loadBookings(tx: Executor, accountIds: string[], from: string, to: stri
     })
     .from(booking)
     .leftJoin(payee, eq(payee.id, booking.payeeId))
-    .where(
-      and(
-        isNull(booking.deletedAt),
-        inArray(booking.accountId, accountIds),
-        gte(booking.date, from),
-        lte(booking.date, to),
-      ),
-    )
+    .where(and(isNull(booking.deletedAt), where))
     .all();
   const cats = new Map<string, string[]>();
   const incomes = new Map<string, string[]>();
-  const legs = new Set<string>(rows.filter((r) => r.transferId !== null).map((r) => r.id));
+  const transferIds = new Map<string, Set<string>>();
+  const addTransfer = (bookingId: string, id: string) =>
+    transferIds.set(bookingId, (transferIds.get(bookingId) ?? new Set()).add(id));
+  for (const r of rows) if (r.transferId) addTransfer(r.id, r.transferId);
   for (const ids of chunks(rows.map((r) => r.id))) {
     const splits = tx
       .select({
@@ -860,12 +966,13 @@ function loadBookings(tx: Executor, accountIds: string[], from: string, to: stri
       .where(inArray(bookingSplit.bookingId, ids))
       .all();
     for (const s of splits) {
-      if (s.transferId) legs.add(s.bookingId);
+      if (s.transferId) addTransfer(s.bookingId, s.transferId);
       if (s.categoryId) cats.set(s.bookingId, [...(cats.get(s.bookingId) ?? []), s.categoryId]);
       if (s.incomeTypeId)
         incomes.set(s.bookingId, [...(incomes.get(s.bookingId) ?? []), s.incomeTypeId]);
     }
   }
+  const legs = transferLegs(tx, [...new Set([...transferIds.values()].flatMap((ids) => [...ids]))]);
   return rows.map((r) => ({
     id: r.id,
     accountId: r.accountId,
@@ -885,7 +992,11 @@ function loadBookings(tx: Executor, accountIds: string[], from: string, to: stri
       payeeContactId: r.payeeContactId,
       categoryIds: cats.get(r.id) ?? [],
       incomeTypeIds: incomes.get(r.id) ?? [],
-      transferLeg: legs.has(r.id),
+      transferLeg: transferIds.has(r.id),
+      wholeTransfer: r.transferId !== null,
+      transferAccountIds: [...(transferIds.get(r.id) ?? [])].flatMap((id) =>
+        legs.get(id)!.flatMap((leg) => (leg.bookingId === r.id ? [] : [leg.accountId])),
+      ),
     },
   }));
 }
@@ -951,9 +1062,11 @@ export interface MatchSummary {
  * Recurring debits (kind `outflow`, #1102) are stricter: only an unambiguous pairing
  * (`settleMatches`) is stored, in an audit group of its own; any other pairing becomes a proposal
  * under Konten › Prüfen. A bank line without a payee is identified by its learned bank alias, and
- * a pairing the owner undid or dismissed is not stored or proposed again. Inflows are unchanged.
- * `autoOnly` limits a bank-sync run to new debit links/proposals: income, existing links and
- * overdue unmatched occurrences remain untouched.
+ * a pairing the owner undid or dismissed is not stored or proposed again. Identified inflows link
+ * as before. A booking nobody classified yet (raw bank text) is proposed at the exact amount and
+ * linked on its own only when an earlier link of the payment proves its counterparty (#1499).
+ * `autoOnly` limits a bank-sync run to debits: income, existing links and the closing of overdue
+ * dates remain untouched. `accountIds` limits a run to the payments of these accounts.
  */
 /** How far back a date the matching run closed as missed is checked again for a late booking. */
 export const MISSED_RECHECK_DAYS = 62;
@@ -978,19 +1091,106 @@ function ownerMarkedMissed(tx: Executor, ids: string[]): Set<string> {
   return new Set(ids.filter((id) => (last.get(id) ?? SYSTEM_ACTOR.actor) !== SYSTEM_ACTOR.actor));
 }
 
+/** What earlier links of a payment prove about its counterparty (the owner's links teach, #1499). */
+interface LinkEvidence {
+  payees: Set<string>;
+  /** Stable bank keys (`counterpartyKey`): no amount, date, card number or place. */
+  keys: Set<string>;
+  targets: Set<string>;
+  /** The same facts of the latest linked date only. */
+  last: BookingRow;
+}
+
+const bankKeyOf = (b: { bankRawPayee: string | null; bankRawText: string | null }): string => {
+  const key = counterpartyKey(b.bankRawPayee || b.bankRawText || '');
+  return looseKeyUsable(key) ? key : '';
+};
+
+function linkEvidence(tx: Executor, paymentIds: string[]): Map<string, LinkEvidence> {
+  const links = chunks(paymentIds).flatMap((ids) =>
+    tx
+      .select({
+        paymentId: expectedOccurrence.expectedPaymentId,
+        bookingId: expectedOccurrence.bookingId,
+      })
+      .from(expectedOccurrence)
+      .where(
+        and(
+          inArray(expectedOccurrence.expectedPaymentId, ids),
+          isNull(expectedOccurrence.deletedAt),
+          isNotNull(expectedOccurrence.bookingId),
+        ),
+      )
+      .orderBy(asc(expectedOccurrence.dueDate))
+      .all(),
+  );
+  const bookings = new Map(
+    chunks([...new Set(links.map((l) => l.bookingId!))])
+      .flatMap((ids) => loadBookingRows(tx, inArray(booking.id, ids)))
+      .map((b) => [b.id, b]),
+  );
+  const result = new Map<string, LinkEvidence>();
+  for (const link of links) {
+    const b = bookings.get(link.bookingId!);
+    if (!b) continue;
+    const seen = result.get(link.paymentId) ?? {
+      payees: new Set<string>(),
+      keys: new Set<string>(),
+      targets: new Set<string>(),
+      last: b,
+    };
+    seen.last = b;
+    if (b.payeeId) seen.payees.add(b.payeeId);
+    if (bankKeyOf(b)) seen.keys.add(bankKeyOf(b));
+    for (const id of b.facts.transferAccountIds ?? []) seen.targets.add(id);
+    result.set(link.paymentId, seen);
+  }
+  return result;
+}
+
+const provenBy = (evidence: LinkEvidence | undefined, b: BookingRow): boolean =>
+  !!evidence &&
+  (b.facts.transferLeg
+    ? (b.facts.transferAccountIds ?? []).some((id) => evidence.targets.has(id))
+    : evidence.keys.has(bankKeyOf(b)) || (b.payeeId !== null && evidence.payees.has(b.payeeId)));
+
 export function matchOccurrences(
   db: Executor,
   today: string,
   ctx: AuditContext = SYSTEM_ACTOR,
-  options: { autoOnly?: boolean } = {},
+  options: {
+    autoOnly?: boolean;
+    accountIds?: readonly string[];
+    /** Undo group of a booking just written: its link belongs to it and is undone with it. */
+    groupOfBooking?: ReadonlyMap<string, string>;
+  } = {},
 ): MatchSummary {
   const grouped = withGroup(ctx);
   return runInTransaction(db, (tx) => {
     const summary: MatchSummary = { received: 0, deviating: 0, missed: 0, proposed: 0, links: [] };
-    if (!options.autoOnly) {
+    // A write of one account has already refreshed its own links.
+    if (!options.autoOnly && !options.accountIds) {
       for (const { id, patch } of expectedLinkPatches(tx))
         updateTracked(tx, expectedOccurrence, [id], patch, grouped);
     }
+    // The card's bookings or statement changed: the amount of the next settlement follows first.
+    for (const payment of tx
+      .select()
+      .from(expectedPayment)
+      .where(
+        and(
+          isNull(expectedPayment.deletedAt),
+          ne(expectedPayment.amountSource, 'fixed'),
+          options.accountIds
+            ? or(
+                inArray(expectedPayment.accountId, [...options.accountIds]),
+                inArray(expectedPayment.targetAccountId, [...options.accountIds]),
+              )
+            : undefined,
+        ),
+      )
+      .all())
+      replanPayment(tx, payment, today, grouped);
     const openCandidates = tx
       .select({ occ: expectedOccurrence, payment: expectedPayment })
       .from(expectedOccurrence)
@@ -999,16 +1199,17 @@ export function matchOccurrences(
         and(
           isNull(expectedOccurrence.deletedAt),
           isNull(expectedPayment.deletedAt),
-          options.autoOnly
-            ? eq(expectedOccurrence.status, 'expected')
-            : or(
-                eq(expectedOccurrence.status, 'expected'),
-                and(
-                  eq(expectedOccurrence.status, 'missed'),
-                  isNull(expectedOccurrence.bookingId),
-                  gte(expectedOccurrence.dueDate, addDays(today, -MISSED_RECHECK_DAYS)),
-                ),
-              ),
+          or(
+            eq(expectedOccurrence.status, 'expected'),
+            and(
+              eq(expectedOccurrence.status, 'missed'),
+              isNull(expectedOccurrence.bookingId),
+              gte(expectedOccurrence.dueDate, addDays(today, -MISSED_RECHECK_DAYS)),
+            ),
+          ),
+          options.accountIds
+            ? inArray(expectedPayment.accountId, [...options.accountIds])
+            : undefined,
           options.autoOnly ? eq(expectedPayment.kind, 'outflow') : undefined,
           options.autoOnly ? isNull(expectedOccurrence.bookingId) : undefined,
         ),
@@ -1038,10 +1239,10 @@ export function matchOccurrences(
     ];
     const dues = open.map((r) => r.occ.dueDate).sort();
     const bookings = loadBookings(tx, accountIds, addDays(dues[0]!, -31), addDays(today, 62));
-    const debits = open.filter((r) => r.payment.kind === 'outflow');
+    const debits = open.some((r) => r.payment.kind === 'outflow');
     const rejected = rejectedLinkPairs(
       tx,
-      debits.map((r) => r.occ.id),
+      open.map((r) => r.occ.id),
     );
     const rejectedBookings = new Set([
       ...rejectedBookingIds(rejected),
@@ -1067,57 +1268,126 @@ export function matchOccurrences(
         (payment.categoryId === null || facts.facts.categoryIds.includes(payment.categoryId));
       return (
         transferFit ||
+        // Only a transfer into the planned account fits such a payment at all.
+        payment.targetAccountId !== null ||
         (payment.payeeId !== null && known.payeeId === payment.payeeId) ||
         (payment.contactId !== null && known.payeeContactId === payment.contactId)
       );
     };
-    const bankPayees = debits.length > 0 ? bankPayeeFacts(tx, bookings) : new Map<string, never>();
+    const claimed = liveClaimedBookings(tx);
+    // Reading a raw bank text costs the whole alias list: only for bookings a date could take.
+    const inReach = bookings.filter(
+      (b) =>
+        b.payeeId === null &&
+        !claimed.has(b.id) &&
+        open.some(
+          ({ occ, payment }) =>
+            payment.accountId === b.accountId &&
+            Math.abs(daysBetween(occ.dueDate, b.date)) <= payment.dateWindowDays,
+        ),
+    );
+    const bankPayees = debits ? bankPayeeFacts(tx, inReach) : new Map<string, never>();
     const debitFacts = (b: BookingRow): BookingFacts => ({ ...b.facts, ...bankPayees.get(b.id) });
 
-    const inputs: AssignInput[] = open.map(({ occ, payment }) => {
+    const inputOf = (
+      { occ, payment }: (typeof open)[number],
+      fits: typeof candidateFits,
+      rejectable: boolean,
+    ): AssignInput => {
       const version = versionOn(versions.get(payment.id) ?? [], occ.dueDate);
       const currency = version?.currency ?? 'EUR';
-      const planned = plannedOccurrence(occ, payment, version);
-      const target = {
-        accountId: payment.accountId,
-        payeeId: payment.payeeId,
-        contactId: payment.contactId,
-        categoryId: payment.categoryId,
-        incomeTypeId: payment.incomeTypeId,
-      };
       const debit = payment.kind === 'outflow';
       const candidates: MatchCandidate[] = bookings
         .filter(
           (b) =>
-            candidateFits(target, debit ? debitFacts(b) : b.facts) &&
-            !(debit && isRejectedPair(rejected, occ.id, b.id)),
+            fits(payment, debit ? debitFacts(b) : b.facts) &&
+            !(rejectable && isRejectedPair(rejected, occ.id, b.id)),
         )
         .map((b) => ({ id: b.id, date: b.date, amountCents: bookedAmountIn(b, currency) }));
       return {
         key: occ.id,
         group: payment.id,
         status: occ.status,
-        occurrence: planned,
+        occurrence: plannedOccurrence(occ, payment, version),
         candidates,
         toleranceCents: payment.amountToleranceCents,
         windowDays: payment.dateWindowDays,
       };
-    });
+    };
 
-    const matches = settleMatches(inputs, liveClaimedBookings(tx));
+    const inputs = open.map((row) => inputOf(row, candidateFits, row.payment.kind === 'outflow'));
+    const matches = settleMatches(inputs, claimed);
+    // Second look for dates nothing identified settles: a booking that nothing contradicts, at the
+    // exact amount. It is linked only when an earlier link of the payment proves its counterparty.
+    const settled = (row: (typeof open)[number]) => {
+      const match = matches.get(row.occ.id);
+      return !!match && (row.payment.kind === 'inflow' || match.status === 'received');
+    };
+    const unsettled = open.filter((row) => !settled(row));
+    const evidence = linkEvidence(tx, [...new Set(open.map((row) => row.payment.id))]);
+    const possible = unsettled.flatMap((row) => {
+      const input = inputOf(row, candidatePossible, true);
+      const candidates = input.candidates.filter(
+        (c) => amountGap(input.occurrence, c.amountCents) <= input.toleranceCents,
+      );
+      return candidates.length > 0 ? [{ ...input, candidates }] : [];
+    });
+    const taken = new Set([
+      ...claimed,
+      ...open.flatMap((row) => (settled(row) ? [matches.get(row.occ.id)!.candidate.id] : [])),
+    ]);
+    const proposals = new Set<string>();
+    for (const [key, match] of settleMatches(possible, taken)) {
+      matches.set(key, match);
+      proposals.add(key);
+    }
+    const inputByKey = new Map([...inputs, ...possible].map((input) => [input.key, input]));
+    /** Several bookings fit (#516): propose the one that looks like the last confirmed one. */
+    const lastConfirmed = (occ: OccurrenceRow, payment: Payment, match: SettledMatch) => {
+      const last = evidence.get(payment.id)?.last;
+      if (match.doubt !== 'several' || !last) return match.candidate;
+      const like: LinkEvidence = {
+        payees: new Set(last.payeeId ? [last.payeeId] : []),
+        keys: new Set([bankKeyOf(last)].filter((key) => key !== '')),
+        targets: new Set(last.facts.transferAccountIds),
+        last,
+      };
+      const input = inputByKey.get(occ.id)!;
+      const fits = input.candidates.filter(
+        (c) =>
+          !taken.has(c.id) &&
+          matchOccurrence(input.occurrence, [c], input.toleranceCents, input.windowDays)?.status ===
+            'received' &&
+          provenBy(like, bookingById.get(c.id)!),
+      );
+      return fits.some((c) => c.id === match.candidate.id)
+        ? match.candidate
+        : (fits[0] ?? match.candidate);
+    };
+
     for (const { occ, payment } of open) {
       const match = matches.get(occ.id);
       const debit = payment.kind === 'outflow';
+      const known =
+        !!match &&
+        ((!proposals.has(occ.id) && sameCounterparty(payment, match.candidate.id)) ||
+          provenBy(evidence.get(payment.id), bookingById.get(match.candidate.id)!));
       const needsOwner =
-        debit &&
+        (debit || proposals.has(occ.id)) &&
         !!match &&
         (match.doubt !== null ||
           rejectedBookings.has(match.candidate.id) ||
           rejectedOccurrences.has(occ.id) ||
-          !sameCounterparty(payment, match.candidate.id));
+          !known);
       if (match && !needsOwner) {
         // A recurring debit is one decision of its own: undoing it must not touch other links.
-        const linkCtx = debit ? withGroup({ actor: grouped.actor }) : grouped;
+        const groupId = options.groupOfBooking?.get(match.candidate.id);
+        const linkCtx =
+          groupId !== undefined
+            ? { ...grouped, groupId }
+            : debit
+              ? withGroup({ actor: grouped.actor })
+              : grouped;
         updateTracked(
           tx,
           expectedOccurrence,
@@ -1150,7 +1420,7 @@ export function matchOccurrences(
             occurrence: occ,
             payment,
             currency: version?.currency ?? 'EUR',
-            booking: match.candidate,
+            booking: lastConfirmed(occ, payment, match),
             reason:
               match.doubt === 'amount'
                 ? 'Betrag außerhalb der Toleranz'
@@ -1158,7 +1428,7 @@ export function matchOccurrences(
                   ? 'mehrere Zuordnungen möglich'
                   : rejectedBookings.has(match.candidate.id) || rejectedOccurrences.has(occ.id)
                     ? 'früher abgelehnt'
-                    : !sameCounterparty(payment, match.candidate.id)
+                    : !known
                       ? 'Empfänger nicht bestätigt'
                       : 'bitte bestätigen',
           },
@@ -1236,6 +1506,16 @@ export function linkOccurrence(
     updateTracked(tx, expectedOccurrence, [occurrenceId], { status, bookingId }, grouped);
     // The owner decided: proposals of this occurrence and this booking close in the same step.
     resolveLinkProposals(tx, { occurrenceId, bookingId }, RESOLUTION_LINKED, grouped);
+    // The link itself teaches the payment (`linkEvidence`); its payee learns the bank text as well,
+    // so the next line of this counterparty arrives with it.
+    const key = bankKeyOf(b);
+    const teaches =
+      payment.payeeId !== null &&
+      b.payeeId === null &&
+      b.transferId === null &&
+      getEntity(tx, payee, payment.payeeId)?.systemKind === null;
+    if (teaches && key && b.bankSourceId)
+      learnBankPayee(tx, b.bankSourceId, key, payment.payeeId!, grouped);
     return { occurrence: liveOccurrence(tx, occurrenceId).occ, groupId: grouped.groupId };
   });
 }
@@ -1500,6 +1780,8 @@ export interface UpcomingRow {
   contactShareCents: number;
   accountId: string | null;
   accountName: string | null;
+  /** The own account that receives the money of a planned transfer. */
+  targetAccountId: string | null;
   payeeId: string | null;
   payeeName: string | null;
   contactId: string | null;
@@ -1524,11 +1806,17 @@ export interface UpcomingRow {
  * Occurrences due in `from`..`to` of live payments, with everything a list needs. Skipped
  * (gestrichen) ones only with `includeSkipped`.
  */
+interface UpcomingOptions {
+  kind?: Payment['kind'];
+  includeSkipped?: boolean;
+  /** Only payments of these accounts. */
+  accountIds?: readonly string[];
+}
 export function upcoming(
   db: Executor,
   from: string,
   to: string,
-  options: { kind?: Payment['kind']; includeSkipped?: boolean } = {},
+  options: UpcomingOptions = {},
 ): UpcomingRow[] {
   return runInTransaction(db, (tx) => upcomingInSnapshot(tx, from, to, options));
 }
@@ -1536,7 +1824,7 @@ function upcomingInSnapshot(
   db: Executor,
   from: string,
   to: string,
-  options: { kind?: Payment['kind']; includeSkipped?: boolean },
+  options: UpcomingOptions,
 ): UpcomingRow[] {
   const rows = db
     .select({
@@ -1569,6 +1857,9 @@ function upcomingInSnapshot(
         gte(expectedOccurrence.dueDate, from),
         lte(expectedOccurrence.dueDate, to),
         options.kind ? eq(expectedPayment.kind, options.kind) : undefined,
+        options.accountIds
+          ? inArray(expectedPayment.accountId, [...options.accountIds])
+          : undefined,
         // Skipped (gestrichen) occurrences are out of the plan; only the plan view asks for them.
         options.includeSkipped ? undefined : ne(expectedOccurrence.status, 'skipped'),
       ),
@@ -1600,7 +1891,13 @@ function upcomingInSnapshot(
           ? mixedReceiptShareCents(db, r.occ.bookingId, r.payment, r.occ.id)
           : null;
       let suggestion: VersionSuggestion | null = null;
-      if (r.occ.status === 'deviating' && r.occ.bookingId !== null && r.bookingDate !== null) {
+      if (
+        r.occ.status === 'deviating' &&
+        r.occ.bookingId !== null &&
+        r.bookingDate !== null &&
+        // A settlement amount is no price of its own.
+        r.payment.amountSource === 'fixed'
+      ) {
         const booked =
           share ??
           bookedAmountIn(
@@ -1635,6 +1932,7 @@ function upcomingInSnapshot(
         contactShareCents: r.occ.contactShareCents,
         accountId: r.payment.accountId,
         accountName: r.accountName,
+        targetAccountId: r.payment.targetAccountId,
         payeeId: r.payment.payeeId,
         payeeName: r.payeeName,
         contactId: r.payment.contactId,

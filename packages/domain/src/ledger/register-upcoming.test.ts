@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { projectUpcomingRegister } from './register-upcoming';
 
-it('projects future bookings and only the next unbooked recurrence per account in cents', () => {
+it('projects future bookings and every unbooked recurrence in cents', () => {
   const rows = projectUpcomingRegister(
     [
       { id: 'future', accountId: 'a', date: '2026-10-27', amountCents: -1234, currency: 'EUR' },
@@ -70,6 +70,7 @@ it('projects future bookings and only the next unbooked recurrence per account i
     { id: 'next', kind: 'schedule', date: '2026-10-19', balanceAfterCents: 99797 },
     { id: 'other', kind: 'booking', date: '2026-10-20', balanceAfterCents: 5101 },
     { id: 'fx', kind: 'schedule', date: '2026-10-21', balanceAfterCents: null },
+    { id: 'later', kind: 'schedule', date: '2026-10-26', balanceAfterCents: null },
     { id: 'future', kind: 'booking', date: '2026-10-27', balanceAfterCents: null },
   ]);
 });
