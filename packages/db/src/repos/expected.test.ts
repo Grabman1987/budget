@@ -684,9 +684,9 @@ describe('monthIncomeBooked follow-ups (#1020)', () => {
     book('2026-03-05', 100_000, [split(100_000, INCOME_TYPES.side.id)]);
     book('2026-03-06', -30_000, [split(-30_000, INCOME_TYPES.side.id)]);
     const got = sameAsReport('2026-03');
-    // The ledger counts only positive income splits; the outflow is spending, so +1000 stays.
-    expect(got.receivedCents).toBe(100_000);
-    expect(got.byIncomeType[0]).toMatchObject({ receivedCents: 100_000 });
+    // F4 (#1499): an outflow with an income type lowers that income instead of being spending.
+    expect(got.receivedCents).toBe(70_000);
+    expect(got.byIncomeType[0]).toMatchObject({ receivedCents: 70_000 });
   });
 
   it('leaves a booking after today out of total and line, like the report', () => {

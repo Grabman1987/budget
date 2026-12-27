@@ -2,6 +2,7 @@ import './booking-edit.css';
 import { FormDialog } from '@budget/ui';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { CaptureBoundary } from './capture-boundary';
 import { CaptureForm } from './capture-form';
 import type { ListedBooking } from './types';
 import { AssignmentLearnOffer } from '../assignment/review';
@@ -251,23 +252,24 @@ export function BookingPanel({
               </div>
             </div>
           ) : (
-            <CaptureForm
-              key={`${shown.n}-${shown.key}`}
-              state={current}
-              initialUnlockReconciled={
-                (reconciled || reviewedOn.length > 0) && Boolean(shown.released)
-              }
-              initialUnlockContactLinked={!!linkedDates && Boolean(shown.released)}
-              initialUnlockLinkedRepayment={
-                !!protection?.reconciledRepayment && Boolean(shown.released)
-              }
-              reviewedBankBooking={reviewedOn.length > 0}
-              onDone={close}
-              onBankCategorized={offerBankRule}
-              dirtyRef={dirty}
-              requestClose={() => beforeClose() && close()}
-              discard={{ asking, keep: keepEditing, discard: close }}
-            />
+            <CaptureBoundary key={`${shown.n}-${shown.key}`} onClose={close}>
+              <CaptureForm
+                state={current}
+                initialUnlockReconciled={
+                  (reconciled || reviewedOn.length > 0) && Boolean(shown.released)
+                }
+                initialUnlockContactLinked={!!linkedDates && Boolean(shown.released)}
+                initialUnlockLinkedRepayment={
+                  !!protection?.reconciledRepayment && Boolean(shown.released)
+                }
+                reviewedBankBooking={reviewedOn.length > 0}
+                onDone={close}
+                onBankCategorized={offerBankRule}
+                dirtyRef={dirty}
+                requestClose={() => beforeClose() && close()}
+                discard={{ asking, keep: keepEditing, discard: close }}
+              />
+            </CaptureBoundary>
           ))}
       </FormDialog>
     </div>

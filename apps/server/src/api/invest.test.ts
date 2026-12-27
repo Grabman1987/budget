@@ -5,6 +5,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Hono } from 'hono';
+import { eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type AuthGate } from '../app';
 
@@ -1062,9 +1063,14 @@ describe('invest CRUD', () => {
         date,
         kind: 'buy',
         units: '1',
-        amountCents: 2_500_000_000_000_000,
+        amountCents: 100,
       });
     }
+    // The API refuses such an amount since #1499 (F20); an older row must still not be summed.
+    db.update(schema.trade)
+      .set({ amountCents: 2_500_000_000_000_000 })
+      .where(eq(schema.trade.securityId, sec.id))
+      .run();
 
     const res = await call('GET', '/portfolio?period=1J&history=contributions');
     expect(res.status).toBe(422);

@@ -40,8 +40,8 @@ export const incomeGroupOf = (typeId: string | null): IncomeGroup =>
  * - a categorised split of a spending category is spending (refunds are negative), of an income
  *   category positive income; card-payment and advance (Auslagen) categories only pass money on;
  * - an uncategorised inflow without a contact stays visible; only typed household inflows count.
- *   An uncategorised outflow is spending
- *   without a category;
+ *   An uncategorised outflow is spending without a category, with an income type it is that income
+ *   passed on: negative income (F4);
  * - the app's own payees (opening balance, balance corrections) are left out.
  */
 export function overviewData(db: Executor): OverviewData {
@@ -181,7 +181,7 @@ function readOverviewData(db: Executor): OverviewData {
       continue;
     }
     if (transferId !== null || r.contactId !== null) continue;
-    if (r.amountCents > 0)
+    if (r.amountCents > 0 || (r.amountCents < 0 && r.incomeTypeId !== null))
       splits.push({
         ...base,
         kind: 'income',

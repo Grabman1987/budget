@@ -33,7 +33,8 @@ vi.mock('../pwa/queue-store', async (original) => ({
 vi.mock('../pages/placeholder-page', () => ({
   PageFrame: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }));
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useParams: () => ({ id: 'k1' }),
   useSearch: () => ({ verlauf: 1 }),
   useLocation: () => ({ pathname: '/konten/kontakte/k1', searchStr: '?verlauf=1' }),

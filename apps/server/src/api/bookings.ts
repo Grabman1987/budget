@@ -1,4 +1,4 @@
-import { nextRepeatDate, todayInVienna, type Rhythm } from '@budget/domain';
+import { MAX_AMOUNT_CENTS, nextRepeatDate, todayInVienna, type Rhythm } from '@budget/domain';
 import {
   account,
   AmbiguousBankTransferError,
@@ -75,6 +75,23 @@ function assertContactPayeeAndNote(input: {
     );
 }
 
+/**
+ * A booking of 0 moves nothing. Only a split whose lines cancel out is meant (#1445). Internal zero
+ * bookings (earmark, gift, write-off), imports and operator runs do not use these routes.
+ */
+function assertNotZero(
+  amountCents: number | undefined,
+  splits: readonly { amountCents: number }[] | undefined,
+): void {
+  if (amountCents !== 0) return;
+  if ((splits ?? []).filter((s) => s.amountCents !== 0).length >= 2) return;
+  throw new ApiError(422, 'invalid', 'Der Buchungsbetrag darf nicht 0 sein.');
+}
+
+const beyondLimit = (issue: ZodError['issues'][number] | undefined) =>
+  (issue?.code === 'too_big' && Number(issue.maximum) >= MAX_AMOUNT_CENTS) ||
+  (issue?.code === 'too_small' && Number(issue.minimum) <= -MAX_AMOUNT_CENTS);
+
 /** Keep booking input messages local to its write routes. */
 async function readBookingBody<T>(c: Context, schema: ZodType<T>): Promise<T> {
   try {
@@ -85,6 +102,8 @@ async function readBookingBody<T>(c: Context, schema: ZodType<T>): Promise<T> {
     if (!(error instanceof ZodError)) throw error;
     const issue = error.issues[0];
     const field = issue?.path[0];
+    if (beyondLimit(issue))
+      throw new ApiError(422, 'invalid', 'Höchstens 1 Milliarde Euro je Betrag.');
     if (field === 'splits') {
       if (issue?.code === 'too_small' && issue.path.length === 1)
         throw new ApiError(422, 'invalid', 'Die Buchung braucht mindestens eine Aufteilung.');
@@ -174,7 +193,11 @@ export function bookingRoutes(db: Db, today = () => todayInVienna()): Hono {
         accountId: b.accountId,
         payeeId: b.payeeId,
         categoryId: b.amountCents < 0 ? (b.splits[0]?.categoryId ?? null) : null,
-        incomeTypeId: b.amountCents > 0 ? (b.splits[0]?.incomeTypeId ?? null) : null,
+        // An outflow plan is matched by its category; money passed on (F4) has only the income type.
+        incomeTypeId:
+          b.amountCents > 0 || !b.splits[0]?.categoryId
+            ? (b.splits[0]?.incomeTypeId ?? null)
+            : null,
         rhythm,
         dueDay: Number(b.date.slice(8)),
         dueMonth: rhythm === 'monthly' || rhythm === 'weekly' ? null : Number(next.slice(5, 7)),
@@ -356,6 +379,7 @@ export function bookingRoutes(db: Db, today = () => todayInVienna()): Hono {
         };
       } else {
         const { repeat, splits, categoryId, payeeName, ...columns } = withoutType(body);
+        assertNotZero(body.amountCents, splits);
         if (payeeName && columns.payeeId)
           throw new ApiError(400, 'invalid', 'Empfänger entweder als Name oder Auswahl senden.');
         if (payeeName) {
@@ -459,6 +483,7 @@ export function bookingRoutes(db: Db, today = () => todayInVienna()): Hono {
       };
       const previous = getBooking(tx, id);
       if (!previous) throw new ApiError(404, 'not_found', 'Die Buchung wurde nicht gefunden.');
+      if (previous.amountCents !== 0) assertNotZero(patch.amountCents, patch.splits);
       // Stable signal for the offline queue: the booking was settled elsewhere meanwhile.
       if (acceptInReview && previous.status !== 'pending' && patch.status === 'confirmed')
         throw new ApiError(

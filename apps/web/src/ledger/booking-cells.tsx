@@ -139,10 +139,11 @@ export function CategoryCell({
   if (
     !only?.categoryId &&
     (booking.amountCents > 0 ||
+      only?.incomeTypeId ||
       booking.payeeSystemKind === 'reconciliation_adjustment' ||
       booking.payeeSystemKind === 'manual_adjustment')
   ) {
-    // Explicit balance corrections can also take money out of Zu verteilen.
+    // Explicit balance corrections and money passed on (income type) also take money out of it.
     return (
       <span className="kcat">
         {showClass && <ClassSwatch kind="open" />}

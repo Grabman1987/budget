@@ -143,7 +143,8 @@ export function bookInputs(
       (s) =>
         s.day >= window.from &&
         s.day <= asOf &&
-        s.cents > 0 &&
+        // Side income passed on again lowers it (F4).
+        (s.cents > 0 || s.type === INCOME_TYPES.side.id) &&
         s.day >= (accounts.find((a) => a.id === s.accountId)?.openingDate ?? asOf),
     );
   const incomeOf = (type: string) =>

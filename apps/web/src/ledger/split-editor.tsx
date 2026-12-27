@@ -1,4 +1,4 @@
-﻿import { useAmountPrivacy, AmountInput, Button, maskMoneyText } from '@budget/ui';
+﻿import { useAmountPrivacy, AmountInput, Button, Field, Select, maskMoneyText } from '@budget/ui';
 import { consumeContactCredit, parseAmount, type ContactCreditPool } from '@budget/domain';
 import { ChevronDown, Plus, X, Info, Tag } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -11,6 +11,8 @@ import {
   distributeRest,
   expandBookingLines,
   halfShareAmount,
+  isPassedOn,
+  lineOf,
   type BookingDraft,
   type BookingLineDraft,
   type SplitDraft,
@@ -40,13 +42,16 @@ export interface SplitEditorProps {
   singleMetadata?: Partial<SplitDraft>;
   contactHost?: Element | null | undefined;
   compact?: boolean;
-  /** Only an existing, explicitly identified balance correction can use this expense target. */
+  /** A balance correction takes money out of „Zu verteilen“ without naming an income type. */
   allowReadyToAssign?: boolean;
   /**
    * Credit (cents) a contact already holds that a new share in this category would be settled
    * against (#1147); `undefined` while unknown or not applicable.
    */
   contactCredits?: (contactId: string) => ContactCreditPool[] | undefined;
+  /** A spend out of „Zu verteilen“ names the income it passes on (F4). */
+  incomeTypes?: ReadonlyArray<{ id: string; name: string }>;
+  incomeTypeError?: string | undefined;
 }
 
 /** Retain stored rows independently: the ledger does not store a gross-line grouping. */
@@ -99,6 +104,8 @@ export function SplitEditor({
   compact = false,
   allowReadyToAssign = false,
   contactCredits,
+  incomeTypes = [],
+  incomeTypeError,
 }: SplitEditorProps) {
   useAmountPrivacy();
   const editorRef = useRef<HTMLFieldSetElement>(null);
@@ -176,6 +183,7 @@ export function SplitEditor({
         type: 'contact',
         contactId: id.slice(10),
         categoryId: '',
+        incomeTypeId: null,
         toAccountId: '',
         shares: [],
       });
@@ -185,12 +193,19 @@ export function SplitEditor({
         toAccountId: id.slice(11),
         contactId: null,
         categoryId: '',
+        incomeTypeId: null,
         shares: [],
       });
     else
       change(line.key, {
         type: 'category',
         categoryId: id === '__none' ? '' : id,
+        ...(draft.kind === 'expense'
+          ? {
+              incomeTypeId:
+                id === '__none' && !allowReadyToAssign ? (line.incomeTypeId ?? '') : null,
+            }
+          : {}),
         contactId: null,
         toAccountId: '',
         // An advance share made by "50/50" follows the line's category as its purpose.
@@ -265,7 +280,8 @@ export function SplitEditor({
         const n = index + 1;
         const category = categories.find((c) => c.id === line.categoryId);
         const contact = contacts.find((c) => c.id === line.contactId);
-        const categoryAmount = parseAmount(line.amount);
+        const lineCents = lineOf(line.amount);
+        const passedOn = isPassedOn(draft.kind, line);
         const shareChange = (key: string, patch: Partial<BookingLineDraft['shares'][number]>) =>
           update((current) =>
             current.map((row) =>
@@ -280,6 +296,9 @@ export function SplitEditor({
             ),
           );
         const contactsLast = [
+          ...(draft.kind === 'expense' && !allowReadyToAssign
+            ? [{ id: '__none', label: 'Zu verteilen', group: 'Einnahme weitergeben' }]
+            : []),
           ...contacts.map((c) => ({
             id: `__contact:${c.id}`,
             label: `${draft.kind === 'income' ? 'Rückzahlung von Kontakt' : 'Für Kontakt auslegen'} → ${c.name}`,
@@ -307,13 +326,12 @@ export function SplitEditor({
             : line.type === 'transfer'
               ? `Umbuchung → ${accounts.find((a) => a.id === line.toAccountId)?.name ?? ''}`
               : (category?.name ??
-                ((draft.kind === 'income' || allowReadyToAssign) && !line.categoryId
+                ((draft.kind === 'income' || allowReadyToAssign || passedOn) && !line.categoryId
                   ? 'Zu verteilen'
                   : ''));
         let allCovered = line.shares.length > 0;
         let covered = 0;
-        const carriedOf = () =>
-          Math.max(0, (categoryAmount.ok ? categoryAmount.cents : 0) - covered);
+        const carriedOf = () => Math.max(0, (lineCents ?? 0) - covered);
         const shareFields = (
           <>
             {line.shares.map((share, shareIndex) => {
@@ -459,8 +477,8 @@ export function SplitEditor({
               category?.availableCents !== undefined && (
                 <p className="kavail" aria-live="polite">
                   Verfügbar: <strong>{eur(category.availableCents)}</strong>
-                  {draft.kind === 'expense' && categoryAmount.ok && (
-                    <> · danach {eur(category.availableCents - categoryAmount.cents)}</>
+                  {draft.kind === 'expense' && lineCents !== undefined && (
+                    <> · danach {eur(category.availableCents - lineCents)}</>
                   )}
                 </p>
               )}
@@ -525,6 +543,32 @@ export function SplitEditor({
                 </Button>
               )}
             </div>
+            {passedOn && (
+              <div className="bk-income-type">
+                <Field
+                  label={multiple ? `Einnahmeart ${n}` : 'Einnahmeart'}
+                  error={line.incomeTypeId ? undefined : incomeTypeError}
+                >
+                  {({ id, describedBy, invalid }) => (
+                    <Select
+                      id={id}
+                      value={line.incomeTypeId ?? ''}
+                      aria-required
+                      aria-describedby={describedBy}
+                      aria-invalid={invalid}
+                      onChange={(e) => change(line.key, { incomeTypeId: e.target.value })}
+                    >
+                      <option value="">Einnahmeart wählen</option>
+                      {incomeTypes.map((type) => (
+                        <option key={type.id} value={type.id}>
+                          {type.name}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+              </div>
+            )}
             {line.type === 'contact' && category && category.kind !== 'advance' && (
               <p className="khint">Ursprüngliche Kategorie: {category.name}</p>
             )}

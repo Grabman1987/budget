@@ -81,7 +81,7 @@ export function describeQueuedBooking(
         ? `Kategorie → ${category}`
         : id
           ? 'Kategorie geändert'
-          : amountCents && amountCents > 0
+          : splits[0]?.incomeTypeId || (amountCents && amountCents > 0)
             ? 'Zu verteilen'
             : 'Ohne Kategorie',
     );

@@ -100,7 +100,17 @@ export function BookingTable({
     if ((b.splits[0]?.categoryId ?? null) === categoryId) return;
     writes.patch.mutate({
       id: b.id,
-      patch: { splits: [keepSplit(b.splits[0], categoryId, b.amountCents)] },
+      patch: {
+        splits: [
+          keepSplit(
+            b.splits[0],
+            categoryId,
+            b.amountCents,
+            // A category replaces „Zu verteilen“ of money passed on, and with it the income type.
+            b.amountCents < 0 && categoryId && !b.splits[0]?.categoryId ? null : undefined,
+          ),
+        ],
+      },
     });
   };
   const all = variant === 'all';

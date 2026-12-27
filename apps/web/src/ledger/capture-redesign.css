@@ -150,10 +150,10 @@
   margin: 0;
   font-size: var(--fs-meta);
 }
-.bkform-redesign .bk-amount-primary .amount:has(.is-result) .amount-cur {
+.bkform-redesign .bk-amount-primary .amount.has-result .amount-cur {
   display: none;
 }
-.bkform-redesign .bk-amount-primary .amount:has(.is-result) .amount-input {
+.bkform-redesign .bk-amount-primary .amount.has-result .amount-input {
   padding-inline-end: 100px;
 }
 .bkform-redesign .bk-repeat-native {
@@ -917,6 +917,12 @@
   .bkform-redesign .bk-body .field-row:not(.amount):not(.bk-contact-line .field-row) {
     grid-template-columns: 76px minmax(0, 1fr);
   }
+  .bkform-redesign
+    .bk-body
+    .bk-income-type
+    .field-row:not(.amount):not(.bk-contact-line .field-row) {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
   .bkform-redesign .bk-status {
     justify-content: flex-start;
     border: 0;
@@ -1180,7 +1186,7 @@
     position: static;
     text-align: right;
   }
-  .bkform-redesign .bk-amount-primary .amount:has(.is-result) .amount-input {
+  .bkform-redesign .bk-amount-primary .amount.has-result .amount-input {
     padding-inline-end: 0;
   }
   .bkform-redesign .bk-form-actions {

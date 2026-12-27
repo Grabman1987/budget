@@ -315,7 +315,7 @@ function TradeForm({
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (saving.current || deleting || (trade && !changed) || (probable && !duplicateAck)) return;
-    const validated = validateTrade(draft);
+    const validated = validateTrade(draft, trade?.amountCents === 0);
     setErrors(validated.errors);
     if (!validated.values) return;
     saving.current = true;
@@ -394,7 +394,7 @@ function TradeForm({
       onBusy(false);
     }
   };
-  const preview = validateTrade(draft);
+  const preview = validateTrade(draft, trade?.amountCents === 0);
   const taxInput = parseAmount(draft.tax);
   const showTax = hasDeductions(draft.kind) || !taxInput.ok || taxInput.cents !== 0;
   const feeInput = parseAmount(draft.fee);

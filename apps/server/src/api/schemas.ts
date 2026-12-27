@@ -13,10 +13,15 @@ import {
   TARGET_KINDS,
 } from '@budget/db';
 import { z } from 'zod';
-import { ACCOUNT_PURPOSES, LIQUIDITY_HORIZONS, LIQUIDITY_LEVERS } from '@budget/domain';
+import {
+  ACCOUNT_PURPOSES,
+  LIQUIDITY_HORIZONS,
+  LIQUIDITY_LEVERS,
+  MAX_AMOUNT_CENTS,
+} from '@budget/domain';
 
-/** Integer cents. Amounts are never floats (SPEC §5). */
-export const cents = z.int();
+/** Integer cents. Amounts are never floats (SPEC §5); bounded so that sums stay safe integers. */
+export const cents = z.int().min(-MAX_AMOUNT_CENTS).max(MAX_AMOUNT_CENTS);
 export const day = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date as YYYY-MM-DD')
@@ -373,7 +378,8 @@ export const budgetMonthsQuery = budgetQuery.extend({
 export const assignBody = z.object({
   closeMonth: month.optional(),
   items: z
-    .array(z.object({ categoryId: id, assignedCents: cents }))
+    // Not a booked amount: the budget itself refuses an unsafe sum and rolls the group back (422).
+    .array(z.object({ categoryId: id, assignedCents: z.int() }))
     .min(1)
     .max(500),
 });
