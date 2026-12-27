@@ -30,6 +30,11 @@ type Planning = Pick<
 >;
 
 const CARD_SUBSCRIPTIONS = new Set(['streaming', 'ki1', 'ki2', 'cloud']);
+const TRANSFER_TARGETS: Record<string, string> = {
+  kreditrate: ACC.kredit,
+  sondertilgung: ACC.kredit,
+  investieren: ACC.depot,
+};
 
 /** Envelopes (plan per month), expected payments with versions, goals, events, rules, inbox, payslips, FX. */
 export function buildPlanning(): Planning {
@@ -91,6 +96,8 @@ export function buildPlanning(): Planning {
             : ACC.giro,
         payeeId: payeeId(c.payee as string),
         categoryId: catId(c.id),
+        // Booked as transfers, so the plan names the account that receives them (F19).
+        ...(TRANSFER_TARGETS[c.id] ? { targetAccountId: TRANSFER_TARGETS[c.id] } : {}),
         // The ETF plan is booked as one transfer per product account (depot 99 %, crypto 1 %):
         // the tolerance lets the depot leg count as the plan's payment.
         ...(c.id === 'investieren' ? { amountToleranceCents: 10_000 } : {}),

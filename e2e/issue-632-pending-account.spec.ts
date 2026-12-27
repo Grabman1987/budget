@@ -170,20 +170,21 @@ test('pending and confirmed account rows remain distinct, readable and read-only
   expect(historyReads.length).toBeGreaterThanOrEqual(2);
   expect(historyReads.every((url) => !url.searchParams.has('status'))).toBe(true);
 
-  // The planned occurrence remains separate and visible initially, never a pending booking.
+  // Both dates until the next payday + 30 days (#1499); a planned occurrence remains separate and visible initially, never a pending booking.
   const upcoming = page.locator('.kupcoming-toggle');
   await expect(upcoming).toHaveText(
     (await redesignLoaded(page))
-      ? `Kommend1 kommend · nächste: ${tag} geplant 20.10.`
-      : `1 kommend · nächste: ${tag} geplant 20.10.`,
+      ? `Kommend2 kommend · nächste: ${tag} geplant 20.10.`
+      : `2 kommend · nächste: ${tag} geplant 20.10.`,
   );
   await expect(upcoming).toHaveAttribute('aria-expanded', 'true');
   const planned = page.locator('.kupcoming [data-occurrence]');
-  await expect(planned).toHaveCount(1);
+  await expect(planned).toHaveCount(2);
   // The phone row (#1328) is one compact link without the repetition icon.
   if (page.viewportSize()!.width < 768)
-    await expect(planned.locator('.kschedule-m-main')).toBeVisible();
-  else await expect(planned.getByRole('img', { name: 'Nächste Wiederholung' })).toBeVisible();
+    await expect(planned.first().locator('.kschedule-m-main')).toBeVisible();
+  else
+    await expect(planned.first().getByRole('img', { name: 'Nächste Wiederholung' })).toBeVisible();
   await expect(page.locator('.kupcoming [data-booking]')).toHaveCount(0);
   await assertRows();
   await upcoming.click();

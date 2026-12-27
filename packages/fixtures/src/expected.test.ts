@@ -20,12 +20,11 @@ beforeAll(() => {
   seedDatabase(db);
   refreshOccurrences(db, TODAY);
   matchOccurrences(db, TODAY);
-  // Savings transfer legs have no counterparty evidence. The owner confirms their proposals;
+  // The ETF plan and the loan payments name the account that receives them and link on their own (F19).
+  // The savings transfer names none: no counterparty evidence. The owner confirms its proposals;
   // keep the sample's paid-payment assertions without restoring unsafe automatic matching.
-  const transfers = upcoming(db, '2026-08-01', TODAY).filter(
-    (row) => row.name === 'Investieren (ETF-Sparplan)' || row.name === 'Notgroschen',
-  );
-  expect(transfers).toHaveLength(4);
+  const transfers = upcoming(db, '2026-08-01', TODAY).filter((row) => row.name === 'Notgroschen');
+  expect(transfers).toHaveLength(2);
   for (const row of transfers) {
     expect(row.bookingId).toBeNull();
     const proposal = db
