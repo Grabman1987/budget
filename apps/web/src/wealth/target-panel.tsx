@@ -301,9 +301,8 @@ export function TargetEditor({
       });
       if (sums[i] !== 10000)
         nextErrors[dynamic ? 'sum:' + i : 'sum'] =
-          'Stufe ' +
-          (i + 1) +
-          ': Die Sollquoten ergeben ' +
+          (dynamic ? 'Stufe ' + (i + 1) + ': ' : '') +
+          'Die Sollquoten ergeben ' +
           bpText(sums[i]!) +
           ' %. Erforderlich sind genau 100,00 %.';
       let fromCents = 0;
