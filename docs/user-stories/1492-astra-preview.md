@@ -8,4 +8,4 @@ Als Nutzer möchte ich die neue Astra-Darstellung ohne Zusatz in der Adresse seh
 - Die Darstellung ändert nur das Aussehen. Zahlen, Buchungen, Plan und Einstellungen bleiben gleich.
 - Auf dem iPhone speichern Safari und die installierte App getrennt. Der Zusatz in Safari wirkt daher nicht in der installierten App.
 
-Status: in Umsetzung
+Status: live (Nutzerabnahme offen)
