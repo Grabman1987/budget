@@ -98,7 +98,7 @@ test('a spend out of Zu verteilen needs an Einnahmeart and lowers the money to a
   isolatedLedger,
 }) => {
   const { send, open, bookings } = await ledger(page, isolatedLedger.origin);
-  const toAssign = async () => JSON.stringify(await send('get', '/budget?month=2026-10'));
+  const toAssign = async () => (await send('get', '/budget/2026-10')).summary.toBeAssignedCents;
   const before = await toAssign();
   const dialog = await open();
   await dialog.getByLabel('Betrag', { exact: true }).fill('120');
@@ -107,7 +107,8 @@ test('a spend out of Zu verteilen needs an Einnahmeart and lowers the money to a
   await category.fill('Zu ver');
   await category.press('Enter');
   await expect(category).toHaveValue('Zu verteilen');
-  await captureSaveControl(dialog).click();
+  // The phone keeps „Speichern“ disabled until the entry is complete; the keyboard names the reason.
+  await dialog.getByLabel('Betrag', { exact: true }).press('Control+Enter');
   await expect(dialog.getByText(/Bitte eine Einnahmeart wählen/)).toBeVisible();
   await shot(page, 'f4-passed-on-missing');
   await dialog.getByLabel('Einnahmeart', { exact: true }).selectOption({ label: 'Geschenke' });
@@ -117,7 +118,7 @@ test('a spend out of Zu verteilen needs an Einnahmeart and lowers the money to a
   const [stored] = await bookings();
   expect(stored).toMatchObject({ amountCents: -12_000, splits: [{ categoryId: null }] });
   expect(stored.splits[0].incomeTypeId).toBeTruthy();
-  expect(await toAssign()).not.toBe(before);
-  await expect(page.getByText('Zu verteilen', { exact: true }).first()).toBeVisible();
+  expect((await toAssign()) - before).toBe(-12_000);
+  await expect(page.getByText('Zu verteilen').filter({ visible: true }).first()).toBeVisible();
   await shot(page, 'f4-register');
 });

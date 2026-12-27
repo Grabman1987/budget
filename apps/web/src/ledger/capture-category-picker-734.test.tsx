@@ -124,7 +124,7 @@ it('keeps the contact and contact creation reachable after sixty-one categories'
   const field = screen.getByRole('combobox', { name: 'Kategorie' });
   await user.click(field);
   await user.clear(field);
-  await user.keyboard('{ArrowDown>63/}{Enter}');
+  await user.keyboard('{ArrowDown>64/}{Enter}');
   expect(screen.getByLabelText('Name des neuen Kontakts')).toBeTruthy();
 });
 

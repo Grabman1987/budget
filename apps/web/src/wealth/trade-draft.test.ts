@@ -85,7 +85,10 @@ describe('manual source trade entry', () => {
 
 describe('odd amounts at the field (#1499, F20)', () => {
   const draft: TradeDraft = {
-    ...tradeDraft('security', 'depot', '2026-10-01'),
+    ...tradeDraft('', '', ''),
+    securityId: 'security',
+    accountId: 'depot',
+    date: '2026-10-01',
     kind: 'buy',
     units: '1',
     amount: '10',
