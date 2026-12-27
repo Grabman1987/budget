@@ -76,7 +76,7 @@ import { randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { ACTOR, ApiError, defined, readBody, readQuery } from './http';
-import { day, month } from './schemas';
+import { cents, day, month } from './schemas';
 
 const id = z.string().min(1).max(64);
 const text = z.string().max(500);
@@ -458,9 +458,9 @@ const tradeCreate = z
     date: day,
     kind: z.enum(TRADE_KINDS),
     ...unitsFields,
-    amountCents: z.int().min(0),
-    feeCents: z.int().min(0).optional(),
-    taxCents: z.int().min(0).optional(),
+    amountCents: cents.min(0),
+    feeCents: cents.min(0).optional(),
+    taxCents: cents.min(0).optional(),
     importKey: z.string().min(1).max(200).nullable().optional(),
     /** Verrechnungskonto: the trade is written together with its counter booking (#1099). */
     settlementAccountId: id.nullable().optional(),
@@ -473,9 +473,9 @@ const tradePatch = z
     date: day,
     kind: z.enum(TRADE_KINDS),
     ...unitsFields,
-    amountCents: z.int().min(0),
-    feeCents: z.int().min(0),
-    taxCents: z.int().min(0),
+    amountCents: cents.min(0),
+    feeCents: cents.min(0),
+    taxCents: cents.min(0),
     note: text.nullable(),
   })
   .partial()
