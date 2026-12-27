@@ -109,7 +109,7 @@ test('a spend out of Zu verteilen needs an Einnahmeart and lowers the money to a
   await expect(category).toHaveValue('Zu verteilen');
   // The phone keeps „Speichern“ disabled until the entry is complete; the keyboard names the reason.
   await dialog.getByLabel('Betrag', { exact: true }).press('Control+Enter');
-  await expect(dialog.getByText(/Bitte eine Einnahmeart wählen/)).toBeVisible();
+  await expect(dialog.getByText(/Bitte eine Einnahmeart wählen/).first()).toBeVisible();
   await shot(page, 'f4-passed-on-missing');
   await dialog.getByLabel('Einnahmeart', { exact: true }).selectOption({ label: 'Geschenke' });
   await shot(page, 'f4-passed-on');
