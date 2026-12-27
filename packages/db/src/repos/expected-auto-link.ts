@@ -164,7 +164,18 @@ export function rejectedLinkPairs(tx: Executor, occurrenceIds: readonly string[]
       if (pair) rejected.add(pairKey(pair.occurrenceId, pair.bookingId));
     }
   }
-  return rejected;
+  // A booking that was undone or deleted says nothing about the date: its corrected entry may link.
+  const live = new Set(
+    chunks([...rejectedBookingIds(rejected)]).flatMap((part) =>
+      tx
+        .select({ id: booking.id })
+        .from(booking)
+        .where(and(inArray(booking.id, part), isNull(booking.deletedAt)))
+        .all()
+        .map((row) => row.id),
+    ),
+  );
+  return new Set([...rejected].filter((pair) => live.has(pair.slice(pair.indexOf(':') + 1))));
 }
 
 /**

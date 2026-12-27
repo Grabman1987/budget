@@ -5,14 +5,29 @@ import type { Rhythm } from './schedule';
 const PROCESSOR_PREFIX =
   /^(?:paypal|sumup|sq|zettle_?|stripe|adyen|mollie|klarna|payone|worldline)\s*\*\s*/u;
 
+/** "AT 12,30 POS 11.03.26 18:04 K1, SHOP 1010 WIEN,": country, amount, kind, date, time, card. */
+const CARD_HEAD =
+  /^[a-z]{2}\s+[\d.]+,\d{2}\s+\S+\s+\d{2}\.\d{2}\.\d{2,4}\s+\d{2}:\d{2}\s+[a-z]\d+,\s*/u;
+/** "SHOP 4711 0012 K1 11.03.UM 18:04,": terminal, card, date and time behind the merchant. */
+const CARD_TAIL = /\s+(?:\d+\s+)?[a-z]\d+\s+\d{2}\.\d{2}\.um\s+\d{2}:\d{2},?.*$/u;
+
+/** Merchant of a card line; behind it come shop number, postcode and city. Else the text itself. */
+function cardMerchant(text: string): string {
+  const body = text.replace(CARD_HEAD, '');
+  if (body === text) return text.replace(CARD_TAIL, '');
+  const words = body.split(' ');
+  const place = words.findIndex((word, i) => i > 0 && /^[a-z]{0,2}\d{2,}/u.test(word));
+  return (place < 0 ? words : words.slice(0, place)).join(' ').replace(/,$/u, '');
+}
+
 /**
  * Stable counterparty key of a bank line: lower-case, whitespace collapsed, processor prefix and
- * volatile digit runs (card/reference/date noise) removed. Idempotent, so the key of a stored key
- * is that key. Falls back to the plain key when nothing else would be left.
+ * volatile digit runs (card/reference/date noise) removed; of a card line only the merchant stays.
+ * Idempotent, so the key of a stored key is that key. Falls back to the plain key when nothing else would be left.
  */
 export function counterpartyKey(raw: string): string {
   const plain = raw.normalize('NFKC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('de-AT');
-  let text = plain;
+  let text = cardMerchant(plain);
   for (let before = ''; before !== text;) {
     before = text;
     text = text.replace(PROCESSOR_PREFIX, '');
