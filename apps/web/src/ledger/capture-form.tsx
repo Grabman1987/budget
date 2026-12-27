@@ -17,6 +17,8 @@ import {
   useToast,
 } from '@budget/ui';
 import {
+  cents,
+  formatDecimal,
   manualTransferStatus,
   parseAmount,
   todayInVienna,
@@ -41,8 +43,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
   type KeyboardEvent,
   type MutableRefObject,
+  type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
 import { ApiError, request } from '../api/http';
@@ -58,6 +62,8 @@ import {
   type BookingDeletePreview,
 } from './api';
 import {
+  amountOf,
+  amountProblem,
   buildCreate,
   contactEntryErrors,
   hasContactShare,
@@ -147,6 +153,39 @@ export interface DiscardAsk {
   asking: boolean;
   keep: () => void;
   discard: () => void;
+}
+
+/**
+ * Growing note field. React copies the value of a controlled textarea into its child text node; that
+ * DOM change makes Chromium re-check the page-wide `:root:has(…)` rules and restyle the whole page on
+ * every key (F21). So the element keeps its own value and only a value set elsewhere is written back.
+ */
+function NoteInput({
+  ref,
+  value,
+  onValue,
+  ...rest
+}: Omit<ComponentProps<'textarea'>, 'ref' | 'value' | 'onChange'> & {
+  ref: RefObject<HTMLTextAreaElement | null>;
+  value: string;
+  onValue: (value: string) => void;
+}) {
+  useLayoutEffect(() => {
+    const note = ref.current;
+    if (!note) return;
+    if (note.value !== value) note.value = value;
+    note.style.height = 'auto';
+    note.style.height = `${note.scrollHeight + note.offsetHeight - note.clientHeight}px`;
+  }, [ref, value]);
+  return (
+    <textarea
+      ref={ref}
+      className="input bk-note"
+      rows={1}
+      onChange={(e) => onValue(e.target.value)}
+      {...rest}
+    />
+  );
 }
 
 /**
@@ -301,12 +340,6 @@ export function CaptureForm({
             ...(state.mode === 'create' ? state.prefill : {}),
           },
   );
-  useEffect(() => {
-    const note = noteRef.current;
-    if (!note) return;
-    note.style.height = 'auto';
-    note.style.height = `${note.scrollHeight + note.offsetHeight - note.clientHeight}px`;
-  }, [draft.memo]);
   const [errors, setErrors] = useState<DraftErrors & { form?: string }>({});
   const [saveAttempted, setSaveAttempted] = useState(false);
   const [offlineChoices, setOfflineChoices] = useState<CaptureChoices>();
@@ -802,15 +835,37 @@ export function CaptureForm({
         kind,
         incomeNextMonth: kind === 'income' ? d.incomeNextMonth : false,
         categoryId: kind === 'transfer' || !valid ? '' : d.categoryId,
-        incomeTypeId: kind === 'income' ? d.incomeTypeId : '',
+        incomeTypeId:
+          kind !== 'income'
+            ? ''
+            : (d.kind === 'expense' && d.lines?.find((line) => line.incomeTypeId)?.incomeTypeId) ||
+              d.incomeTypeId,
         contactId: kind === 'transfer' ? '' : d.contactId,
         splitOn: kind === 'transfer' ? false : d.splitOn,
       };
+      // „Zu verteilen“ with an income type means the same money on a spend: passed on (F4).
+      if (kind === 'expense' && d.kind === 'income' && (d.incomeTypeId || d.lines)) {
+        next.lines = captureLines(d, singleMetadata).map((line) => ({
+          ...line,
+          incomeTypeId:
+            line.type === 'category' && !line.categoryId
+              ? line.incomeTypeId || d.incomeTypeId || null
+              : null,
+        }));
+        if (next.lines.some((line) => line.incomeTypeId)) categoryChosen.current = true;
+      }
       if (kind === 'transfer') delete next.lines;
       else if (!valid && next.lines)
         next.lines = next.lines.map((line) => ({ ...line, categoryId: '' }));
       return next;
     });
+  };
+
+  /** One click out of a negative amount: the other kind, the amount without its minus. */
+  const switchSign = () => {
+    changeKind(draft.kind === 'income' ? 'expense' : 'income');
+    setDraft((d) => ({ ...d, amount: formatDecimal(cents(amountOf(d.amount) ?? 0)) }));
+    formRef.current?.querySelector<HTMLInputElement>('.amount-input')?.focus();
   };
 
   const typedPayee = () => {
@@ -1140,12 +1195,16 @@ export function CaptureForm({
       REDESIGN_ENABLED &&
       !mobileRedesign &&
       !isTransfer &&
-      (e.target instanceof HTMLInputElement || e.target === noteRef.current)
+      (e.target instanceof HTMLInputElement ||
+        e.target === noteRef.current ||
+        (e.target instanceof HTMLSelectElement && e.target.closest('.bk-income-type')))
     ) {
       const form = formRef.current;
-      const target = e.target as HTMLInputElement | HTMLTextAreaElement;
+      const target = e.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
       const lineInputs = Array.from(
-        form?.querySelectorAll<HTMLInputElement>('.bk-col-lines input') ?? [],
+        form?.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+          '.bk-col-lines input, .bk-income-type select',
+        ) ?? [],
       ).filter((el) => !el.disabled && !['checkbox', 'radio', 'hidden', 'file'].includes(el.type));
       const payeeInput = form?.querySelector<HTMLInputElement>('.bk-payee input');
       const amountInput = form?.querySelector<HTMLInputElement>('.bk-amount-primary .amount-input');
@@ -1157,10 +1216,12 @@ export function CaptureForm({
             ? amountInput
             : null
           : target.closest('.bk-amount-primary') && !target.closest('.amount-ops')
-            ? // With a payee the amount is the last field of the path: on to saving.
-              payeeInput?.value.trim()
-              ? form?.querySelector<HTMLButtonElement>('button[type="submit"]')
-              : dateRef.current
+            ? form?.querySelector('.bk-switch-sign')
+              ? null
+              : // With a payee the amount is the last field of the path: on to saving.
+                payeeInput?.value.trim()
+                ? form?.querySelector<HTMLButtonElement>('button[type="submit"]')
+                : dateRef.current
             : target === dateRef.current
               ? payeeInput
               : target === payeeInput && !offersCreate
@@ -1337,6 +1398,8 @@ export function CaptureForm({
       advanceCategoryId={advanceCategoryId}
       locked={splitLocked}
       error={splitError ?? errors.category}
+      incomeTypes={lookups.data?.incomeTypes ?? offlineChoices?.incomeTypes ?? []}
+      incomeTypeError={errors.incomeType}
       singleMetadata={singleMetadata}
       contactHost={REDESIGN_ENABLED ? contactHost : undefined}
       compact={REDESIGN_ENABLED && isPhone}
@@ -1395,6 +1458,10 @@ export function CaptureForm({
       {!REDESIGN_ENABLED && closeControl}
     </div>
   );
+  const amountIssue = amountProblem(isTransfer ? 'transfer' : draft.kind, draft.amount);
+  const negative = received.ok && received.cents < 0 && amountOf(draft.amount) !== undefined;
+  // A save error about the amount is over as soon as the amount is usable.
+  const amountError = amountIssue ?? (amountOf(draft.amount) ? undefined : errors.amount);
   const amountField = (
     <AmountInput
       label="Betrag"
@@ -1425,7 +1492,14 @@ export function CaptureForm({
         set('amount', value);
       }}
       sign={isTransfer ? null : draft.kind === 'income' ? '+' : '−'}
-      error={errors.amount}
+      error={amountError}
+      errorAction={
+        negative && !isTransfer ? (
+          <Button variant="secondary" size="sm" className="bk-switch-sign" onClick={switchSign}>
+            Ja, umstellen
+          </Button>
+        ) : undefined
+      }
     />
   );
 
@@ -1718,7 +1792,7 @@ export function CaptureForm({
                     value={draft.payee}
                     placeholder={mobileRedesign ? 'Empfänger wählen' : 'Suchen oder neu anlegen'}
                     captureOverlay={mobileRedesign}
-                    pickSingle
+                    pickFirst
                     onChange={(text) => {
                       accountRequest.current++;
                       categoryRequest.current++;
@@ -1870,15 +1944,13 @@ export function CaptureForm({
             <div className="bk-col-memo">
               <Field label="Notiz" error={errors.memo ?? contactHints.memo}>
                 {({ id }) => (
-                  <textarea
+                  <NoteInput
                     ref={noteRef}
                     id={id}
-                    className="input bk-note"
-                    rows={1}
                     value={draft.memo}
                     placeholder={hasContactShare(lineDraft) ? 'Pflicht bei Kontakt' : 'Optional'}
                     autoComplete="off"
-                    onChange={(e) => set('memo', e.target.value)}
+                    onValue={(memo) => set('memo', memo)}
                   />
                 )}
               </Field>

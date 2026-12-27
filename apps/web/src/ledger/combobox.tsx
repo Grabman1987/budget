@@ -41,10 +41,11 @@ export interface ComboboxProps {
   /** Text the list is filtered by when it differs from what the field shows (default: the value). */
   filter?: string;
   onFocusChange?: (focused: boolean) => void;
-  /** With text typed, the first match is highlighted, so Enter picks it (category search). */
+  /**
+   * With text typed, the option named exactly like it, else the first match, is highlighted and
+   * Enter picks it. Esc or Tab keeps the typed text (a new payee whose name starts like another).
+   */
   pickFirst?: boolean;
-  /** Booking payees: Enter accepts an unambiguous suggestion without selecting among several. */
-  pickSingle?: boolean;
   /** Column heading above the right-aligned hints ("Verfügbar"); shown with the list. */
   hintHeading?: string;
   /** Capture categories retain their caller's group order and expose the entire scrollable list. */
@@ -96,7 +97,6 @@ export function Combobox({
   filter,
   onFocusChange,
   pickFirst = false,
-  pickSingle = false,
   hintHeading,
   captureCategory = false,
   captureOverlay = false,
@@ -264,14 +264,15 @@ export function Combobox({
     };
   }, [captureCategory, overlayCapture, overlayAvoid, open, listId, shown.length]);
   const optionId = (index: number) => `${listId}-${index}`;
-  // Without arrow keys, `pickFirst` highlights the first match once something is typed.
+  // Without arrow keys, `pickFirst` highlights the exact, else the first match once something is typed.
   const activeIndex =
     active >= 0
       ? Math.min(active, shown.length - 1)
-      : (pickFirst || (pickSingle && shown.length === 1)) &&
-          fold(filter ?? value) !== '' &&
-          shown.length > 0
-        ? 0
+      : pickFirst && fold(filter ?? value) !== '' && shown.length > 0
+        ? Math.max(
+            0,
+            shown.findIndex((o) => fold(o.label) === fold(filter ?? value)),
+          )
         : -1;
   useLayoutEffect(() => {
     if ((!captureCategory && !overlayCapture) || !open || activeIndex < 0) return;

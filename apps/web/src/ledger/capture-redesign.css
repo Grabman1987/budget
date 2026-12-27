@@ -150,10 +150,10 @@
   margin: 0;
   font-size: var(--fs-meta);
 }
-.bkform-redesign .bk-amount-primary .amount:has(.is-result) .amount-cur {
+.bkform-redesign .bk-amount-primary .amount.has-result .amount-cur {
   display: none;
 }
-.bkform-redesign .bk-amount-primary .amount:has(.is-result) .amount-input {
+.bkform-redesign .bk-amount-primary .amount.has-result .amount-input {
   padding-inline-end: 100px;
 }
 .bkform-redesign .bk-repeat-native {
@@ -1180,7 +1180,7 @@
     position: static;
     text-align: right;
   }
-  .bkform-redesign .bk-amount-primary .amount:has(.is-result) .amount-input {
+  .bkform-redesign .bk-amount-primary .amount.has-result .amount-input {
     padding-inline-end: 0;
   }
   .bkform-redesign .bk-form-actions {
