@@ -9,7 +9,7 @@ export async function openPruefenPart(page: Page, part: 'Umsätze' | 'Aufgaben')
   const redesign = await redesignLoaded(page);
   const button = page
     .getByRole('group', { name: 'Teil von Prüfen' })
-    .getByRole('button', { name: new RegExp(`^${part}${redesign ? ' ' : ' · '}\\d+$`) });
+    .getByRole('button', { name: redesign ? part : new RegExp(`^${part} · \\d+$`), exact: true });
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 }
@@ -22,7 +22,7 @@ export async function openPruefenSource(
   const redesign = await redesignLoaded(page);
   const part = page
     .getByRole('group', { name: 'Teil von Prüfen' })
-    .getByRole('button', { name: redesign ? /^Aufgaben \d+$/ : /^Aufgaben · \d+$/ });
+    .getByRole('button', { name: redesign ? 'Aufgaben' : /^Aufgaben · \d+$/, exact: true });
   // Re-selecting the active part intentionally clears the product's `gruppe` URL state.
   // Preserve that state when opening its source after returning from a warning detail.
   if ((await part.getAttribute('aria-pressed')) !== 'true') await part.click();
@@ -34,6 +34,9 @@ export async function openPruefenSource(
         ? new RegExp(`^(Prüfen|Zuordnen|Schließen) · ${source}$`)
         : new RegExp(`^${source} (öffnen|schließen)$`),
     });
+  // An open filter popover lies over the source actions; close it like a user does.
+  const filter = page.locator('.konten-inbox-filters-slot .konten-menu[open] > summary');
+  if (await filter.isVisible()) await filter.click();
   if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
 }

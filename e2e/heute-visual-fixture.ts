@@ -75,7 +75,7 @@ export async function freezeHeuteVisual(page: Page) {
 }
 
 export async function expectHeuteVisualReady(page: Page) {
-  const redesign = (await page.locator('[data-budget-redesign="1"]').count()) === 1;
+  const redesign = (await page.locator('.app[data-budget-redesign="1"]').count()) === 1;
   if (redesign) {
     await expect(page.getByTestId('heute-lead-value')).toHaveText('−1.549,21 €');
     await expect(page.locator('.hv-grid .bp-section-no')).toHaveText(['1', '2', '3', '4', '5']);

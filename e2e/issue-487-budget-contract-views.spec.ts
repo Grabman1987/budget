@@ -3,7 +3,7 @@ import {
   retainBudgetCostInflationReaders,
   chooseBudgetCostInflationView,
 } from './budget-cost-inflation-controls';
-import { redesignReportsOn, revealReportDetail } from './report-frame';
+import { redesignReportsOn, reportStatement, revealReportDetail } from './report-frame';
 import { withShellControls } from './shell-actions';
 import AxeBuilder from '@axe-core/playwright';
 import { createBooking, openDatabase, schema } from '@budget/db';
@@ -83,9 +83,9 @@ async function privacy(page: Page, hidden: boolean) {
 async function masked(page: Page, bodyId: string, clearAmount: RegExp, clearVerdict: string) {
   await expect(page.getByTestId(bodyId)).toContainText('••• €');
   await revealReportDetail(page);
-  await expect(page.getByTestId('report-verdict')).toContainText('•••');
+  await expect(await reportStatement(page)).toContainText('•••');
   await revealReportDetail(page);
-  await expect(page.getByTestId('report-verdict')).not.toHaveText(clearVerdict);
+  await expect(await reportStatement(page)).not.toHaveText(clearVerdict);
   const exposed = await page.locator('body').evaluate((body) => {
     const attributes = [body, ...body.querySelectorAll('*')].flatMap((element) =>
       [...element.attributes]
@@ -153,13 +153,13 @@ test('Budgettreue retains exact plan, forecast API facts and retired bookmark in
   await expect(page.getByTestId('budget-adherence')).toHaveText(budget, { useInnerText: true });
   await expect(page.getByTestId('budget-adherence')).toContainText('300,01 €');
   await revealReportDetail(page);
-  const budgetVerdict = await page.getByTestId('report-verdict').innerText();
+  const budgetVerdict = await (await reportStatement(page)).innerText();
   await privacy(page, true);
   await masked(page, 'budget-adherence', /300[,.]01/, budgetVerdict);
   await privacy(page, false);
   await expect(page.getByTestId('budget-adherence')).toHaveText(budget, { useInnerText: true });
   await revealReportDetail(page);
-  await expect(page.getByTestId('report-verdict')).toHaveText(budgetVerdict, {
+  await expect(await reportStatement(page)).toHaveText(budgetVerdict, {
     useInnerText: true,
   });
 });
@@ -202,7 +202,7 @@ test('Verträge und Kosten retains separate source periods, subtotal coverage an
   await expect(page.getByTestId('bc-total')).toHaveText('6,91 €');
   const bankBody = await page.getByTestId('bank-costs-report').innerText();
   await revealReportDetail(page);
-  const verdict = await page.getByTestId('report-verdict').innerText();
+  const verdict = await (await reportStatement(page)).innerText();
   await page.goto(
     '/reports/abos?monat=2020-01&zeitraum=1M&darstellung=bankkosten&ansicht=saved-id&exakt=true&projektUngueltig=true',
   );
@@ -216,7 +216,7 @@ test('Verträge und Kosten retains separate source periods, subtotal coverage an
     );
   }
   await revealReportDetail(page);
-  await expect(page.getByTestId('report-verdict')).toHaveText(verdict, { useInnerText: true });
+  await expect(await reportStatement(page)).toHaveText(verdict, { useInnerText: true });
   await expect(page.getByTestId('bc-components')).toContainText(
     'Gebucht: 6,91 € · aus Konditionen geschätzt: 0,00 €',
   );
@@ -271,7 +271,7 @@ test('Verträge und Kosten retains separate source periods, subtotal coverage an
 
   await expect(page.getByTestId('bc-total')).toHaveText('6,91 €');
   await revealReportDetail(page);
-  await expect(page.getByTestId('report-verdict')).toContainText('6,91 €');
+  await expect(await reportStatement(page)).toContainText('6,91 €');
   await privacy(page, true);
   await expect(page.getByTestId('bc-total')).toHaveText('••• €');
   await masked(page, 'bank-costs-report', /6[,.]91/, verdict);
@@ -305,7 +305,7 @@ test('Verträge und Kosten retains separate source periods, subtotal coverage an
   await expect(page.getByTestId('bc-total')).toHaveText('6,91 €');
   await expect(page.getByTestId('bank-costs-report')).toHaveText(bankBody, { useInnerText: true });
   await revealReportDetail(page);
-  await expect(page.getByTestId('report-verdict')).toHaveText(verdict, { useInnerText: true });
+  await expect(await reportStatement(page)).toHaveText(verdict, { useInnerText: true });
 });
 
 test.beforeEach(async ({ page }) => retainBudgetCostInflationReaders(page));

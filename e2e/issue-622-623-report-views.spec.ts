@@ -183,7 +183,9 @@ test('622 fixed-period payee cents, refund/detail and filters survive canonical 
       document.documentElement.dataset['theme'] = value;
     }, theme);
     await expect(page.getByTestId('sa-consumption')).toHaveText('295,00 €');
-    await expect(page.getByTestId('report-verdict')).toContainText('Konsum');
+    await expect(
+      page.getByTestId((await redesignReportsOn(page)) ? 'report-calculation' : 'report-verdict'),
+    ).toContainText('Konsum');
     await inspect(page, info, `spending-groups-${theme}`);
     await chooseReportView(page, 'Ansicht der Ausgabenanalyse', 'Empfänger');
     await expect(page.getByTestId('payee-total')).toHaveText('295,00 €');

@@ -82,7 +82,7 @@ for (const theme of ['light', 'dark']) {
     }, theme);
     const dock = page.locator('.tabbar');
     if (isMobile) {
-      await expect(dock).toHaveCSS('height', '78px');
+      await expect(dock).toHaveCSS('height', '86px');
       await expect(dock).toHaveCSS('padding-bottom', '34px');
       await expect(dock.locator('a[aria-current="page"]')).toHaveText('Konten');
       expect((await page.locator('.m-head').boundingBox())!.y).toBe(47);
@@ -100,17 +100,19 @@ for (const theme of ['light', 'dark']) {
         }),
       );
       expect(links).toHaveLength(5);
+      // Capture sits at the end of the dock, beside the five areas and above the home area.
+      const fab = (await page.locator('.fab').boundingBox())!;
+      expect(fab.y).toBeGreaterThanOrEqual((await dock.boundingBox())!.y);
+      expect(fab.y + fab.height).toBeLessThanOrEqual(810);
       for (const box of links) {
-        expect(box.x).toBeGreaterThanOrEqual(12);
-        expect(box.x + box.width).toBeLessThanOrEqual(378);
+        expect(box.x).toBeGreaterThanOrEqual(4);
+        expect(box.x + box.width).toBeLessThanOrEqual(fab.x);
         expect(box.y + box.height).toBeLessThanOrEqual(810);
         expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
         expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET_PX);
         expect(box.fontSize).toBe('11px');
         expect(box.iconWidth).toBe(22);
       }
-      const fab = (await page.locator('.fab').boundingBox())!;
-      expect(fab.y + fab.height).toBeLessThanOrEqual((await dock.boundingBox())!.y - 16);
       await expect(page.locator('.kregister-day').first()).toBeVisible();
     } else {
       await expect(dock).toBeHidden();

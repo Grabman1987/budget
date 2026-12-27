@@ -34,8 +34,15 @@ test.describe('UX-3a phone shell', () => {
       else {
         const box = (await fab.boundingBox())!;
         const bar = (await page.locator('.tabbar').boundingBox())!;
-        expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width - 16);
-        expect(bar.y - box.y - box.height).toBe(16);
+        if ((await page.locator('.app').getAttribute('data-budget-redesign')) === '1') {
+          // Capture sits inside the dock, so it never covers an amount.
+          expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width - 8);
+          expect(box.y).toBeGreaterThanOrEqual(bar.y);
+          expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
+        } else {
+          expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width - 16);
+          expect(bar.y - box.y - box.height).toBe(16);
+        }
       }
       await search.tap();
       const input = page.getByRole('combobox', { name: 'Suchen', exact: true });
@@ -160,7 +167,9 @@ test.describe('UX-3a phone shell', () => {
         path === '/vermoegen/portfolio' &&
         (await page.locator('.app').getAttribute('data-budget-redesign')) === '1';
       // Wealth retains its extra Undo clearance above the current dock and FAB size.
-      expect(clearance, path).toBe(wealthOn ? 117 : 16);
+      // Capture sits inside the dock there, 48 px lower than the slot the page keeps free above it.
+      const inDock = (await page.locator('.app').getAttribute('data-budget-redesign')) === '1';
+      expect(clearance, path).toBe((wealthOn ? 117 : 16) + (inDock ? 48 : 0));
       // The FAB is fixed: measure its slot before it hides on the way down (#468).
       const fabTop = await page.locator('.fab').evaluate((el) => el.getBoundingClientRect().top);
       // Reveal after reaching the bottom: the retained padding must also clear a visible FAB.

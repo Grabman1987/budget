@@ -213,8 +213,8 @@ for (const theme of ['light', 'dark'] as const) {
             const tabbar = (await page.locator('.tabbar').boundingBox())!;
             const fab = (await page.locator('.fab').boundingBox())!;
             expect(dock.y + dock.height).toBeLessThanOrEqual(tabbar.y);
-            // Side by side with the capture button, never underneath it.
-            expect(dock.x + dock.width).toBeLessThanOrEqual(fab.x);
+            // The capture button sits in the tab bar: the action ends above it, never underneath.
+            expect(dock.y + dock.height).toBeLessThanOrEqual(fab.y);
           }
           // The bottom clamp must not turn a collapse into an endless expand/collapse loop.
           await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

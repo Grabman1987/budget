@@ -22,8 +22,10 @@ for (const [name, route, heading] of pages) {
     const investment = page.locator('.wealth-investment > summary');
     await expect(investment).toBeVisible();
     const investmentBox = (await investment.boundingBox())!;
-    expect(investmentBox.width).toBeGreaterThanOrEqual(44);
-    expect(investmentBox.height).toBeGreaterThanOrEqual(44);
+    // 44 px on touch; the compact desktop toolbar uses the 36 px pointer height.
+    const target = info.project.name === 'mobile' ? 44 : 36;
+    expect(investmentBox.width).toBeGreaterThanOrEqual(target);
+    expect(investmentBox.height).toBeGreaterThanOrEqual(target);
     expect(investmentBox.x).toBeGreaterThanOrEqual(0);
     expect(investmentBox.x + investmentBox.width).toBeLessThanOrEqual(page.viewportSize()!.width);
     await page.waitForLoadState('networkidle');

@@ -33,7 +33,9 @@ for (const theme of ['light', 'dark'] as const) {
         const header = page.locator('.page-header');
         await expect(header.locator('.page-header-title')).toHaveText(title);
         await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-        await expect(header.getByRole('link', { name: /^Prüfen, \d+ offen$/ })).toBeVisible();
+        await expect(
+          header.getByRole('link', { name: 'Prüfen, offene Einträge', exact: true }),
+        ).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         const elements = [
           header.locator('.page-header-title'),

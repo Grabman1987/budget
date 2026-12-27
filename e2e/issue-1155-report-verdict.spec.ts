@@ -1,6 +1,9 @@
 import { sampleTest as test, expect } from './sample';
 import { redesignReportsOn } from './report-frame';
 
+/** Reports whose assessment only repeats their headline with the sample ledger. */
+const REPEATED = new Set(['vergleich', 'explorer', 'pdepots', 'ausgaben', 'budgettreue']);
+
 for (const path of [
   'onepager?monat=2026-08',
   'jahresreport',
@@ -36,6 +39,19 @@ for (const path of [
       await expect(frame.locator('.report-verdict')).toHaveCount(0);
       await expect(frame.locator('.redesign-report-detail')).toHaveCount(0);
       await expect(frame.getByText('Berechnung und Einordnung')).toHaveCount(0);
+      return;
+    }
+    if (REPEATED.has(path)) {
+      // Astra states a result once: the headline stays, the sentence repeating it goes.
+      const result = frame.getByTestId('report-frame-result');
+      await expect(frame.getByTestId('report-frame-basis')).not.toHaveText('wird geladen');
+      await expect(result).toHaveText(/\d/);
+      await expect(frame.locator('.report-verdict')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      await page.keyboard.press('Control+Shift+h');
+      await expect(result).not.toHaveText(/\d/);
       return;
     }
     const verdict = frame.locator(':scope > .report-verdict');

@@ -8,7 +8,7 @@ test('Astra keeps capture reachable by keyboard and restores the original shell'
   isMobile,
 }) => {
   const app = page.locator('.app');
-  await page.goto('/');
+  await page.goto('/?astra=0');
   await expect(app).toBeVisible();
   const original = await app.getAttribute('data-budget-redesign');
   await expect(page.locator('[data-budget-astra]')).toHaveCount(0);
@@ -43,6 +43,24 @@ test('Astra keeps capture reachable by keyboard and restores the original shell'
   expect(await app.getAttribute('data-budget-redesign')).toBe(original);
 });
 
+test('Astra is the standard design and the way back survives an app restart', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('.app')).toHaveAttribute('data-budget-astra', '2');
+  await page.goto('/?astra=0');
+  await expect(page.locator('.app')).toBeVisible();
+  await page.close();
+  // A new tab has no session storage, like an installed app after a restart.
+  const restarted = await context.newPage();
+  await restarted.goto('/plan/monat');
+  await expect(restarted.locator('.app')).toHaveAttribute('data-budget-redesign', '1');
+  await expect(restarted.locator('[data-budget-astra]')).toHaveCount(0);
+  await restarted.goto('/plan/monat?astra=1');
+  await expect(restarted.locator('.app')).toHaveAttribute('data-budget-astra', '2');
+});
+
 test('Astra keeps the spent and committed portions visible in dark mode', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/?astra=1');
@@ -71,7 +89,7 @@ test('Astra marks waiting work only on the occupied sample segment and the heade
   }
 });
 
-test('Astra covers a standalone page only while opted in', async ({ page }) => {
+test('Astra covers a standalone page unless opted out', async ({ page }) => {
   await page.goto('/missing-test-route?astra=1');
   const standalone = page.locator('main.not-found');
   await expect(standalone).toBeVisible();

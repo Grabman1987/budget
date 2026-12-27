@@ -189,7 +189,7 @@ test('capture rows, native calendar and dropdowns keep the draft on desktop and 
     const save = captureSaveControl(dialog);
     await expect(save).toHaveCSS(
       'background-color',
-      theme === 'light' ? 'rgb(23, 71, 166)' : 'rgb(208, 244, 255)',
+      theme === 'light' ? 'rgb(21, 77, 178)' : 'rgb(145, 194, 255)',
     );
     await expect(save).toHaveCSS(
       'color',

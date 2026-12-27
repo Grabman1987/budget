@@ -93,10 +93,20 @@ test('one synthetic month has the same overspent count in Heute, Plan, inbox and
   const redesign = (await page.locator('.app').getAttribute('data-budget-redesign')) === '1';
   await expect(
     page.locator(phone ? (redesign ? '.m-head' : '.m-status') : '.topbar').getByRole('link', {
-      name: phone && !redesign ? `${badge.count} zu prüfen` : `Prüfen, ${badge.count} offen`,
+      name: redesign
+        ? 'Prüfen, offene Einträge'
+        : phone
+          ? `${badge.count} zu prüfen`
+          : `Prüfen, ${badge.count} offen`,
     }),
   ).toHaveText(
-    phone ? (redesign ? `${badge.count}` : `${badge.count} zu prüfen`) : `Prüfen · ${badge.count}`,
+    redesign
+      ? phone
+        ? ''
+        : 'Prüfen'
+      : phone
+        ? `${badge.count} zu prüfen`
+        : `Prüfen · ${badge.count}`,
   );
   for (const theme of ['light', 'dark']) {
     await page.evaluate((value) => (document.documentElement.dataset['theme'] = value), theme);

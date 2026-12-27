@@ -216,7 +216,10 @@ test('four exact successful reads survive offline reload, stay read-only and wip
         true,
       );
       for (const button of await page.locator('.offline-nav button').all())
-        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        // 44 px on touch, 36 px for the mouse.
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(
+          info.project.name === 'desktop' ? 36 : 44,
+        );
       await page.screenshot({
         path: `test-results/offline-558-${info.project.name}-${name}-${scheme}.png`,
         fullPage: true,

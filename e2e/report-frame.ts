@@ -12,6 +12,20 @@ export async function revealReportDetail(page: Page) {
   }
 }
 
+/**
+ * The assessment of a loaded report. Astra states a result once: an assessment that would only
+ * repeat the headline is left out, so the headline carries the statement there.
+ */
+export async function reportStatement(page: Page) {
+  const verdict = page.getByTestId('report-verdict');
+  if (!(await redesignReportsOn(page))) return verdict;
+  await expect(page.getByTestId('report-frame-basis')).not.toHaveText('wird geladen', {
+    timeout: 45_000,
+  });
+  await page.waitForLoadState('networkidle');
+  return (await verdict.count()) ? verdict : page.getByTestId('report-frame-result');
+}
+
 export async function openPaperView(page: Page) {
   if (await redesignReportsOn(page)) {
     const yearly = new URL(page.url()).pathname === '/reports/jahresreport';

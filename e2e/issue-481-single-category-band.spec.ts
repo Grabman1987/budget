@@ -91,6 +91,9 @@ async function expectCompactBandContents(page: Page, phone: boolean) {
       return {
         id: row.id,
         redesigned,
+        // A mouse gets one control plus the 4 px bar; touch keeps 44 px targets and 8 px below.
+        dense: matchMedia('(min-width: 768px) and (pointer: fine)').matches,
+        control: Number.parseFloat(getComputedStyle(row).getPropertyValue('--control-height')),
         categoryCount: category.length,
         parentCount: parent.length,
         categoryHeight: height([...category, ...categoryControls]),
@@ -113,10 +116,12 @@ async function expectCompactBandContents(page: Page, phone: boolean) {
     expect(band.parentCount, band.id).toBe(4);
     expect(band.parentBottom, band.id).toBeLessThanOrEqual(band.childTop);
     if (band.redesigned) {
-      expect(band.nameHeight, band.id).toBeGreaterThanOrEqual(44);
+      expect(band.nameHeight, band.id).toBeGreaterThanOrEqual(band.dense ? band.control : 44);
       expect(band.barHeight, band.id).toBe(4);
-      expect(phone ? band.rowPadding : band.bottomPadding, band.id).toBe(8);
-      expect(band.categoryHeight, JSON.stringify(band)).toBeGreaterThanOrEqual(56);
+      expect(phone ? band.rowPadding : band.bottomPadding, band.id).toBe(band.dense ? 0 : 8);
+      expect(band.categoryHeight, JSON.stringify(band)).toBeGreaterThanOrEqual(
+        band.dense ? band.control : 56,
+      );
       expect(band.categoryHeight, JSON.stringify(band)).toBeLessThanOrEqual(phone ? 76 : 104);
       expect(band.wholeHeight, JSON.stringify(band)).toBeLessThanOrEqual(phone ? 152 : 140);
     } else {

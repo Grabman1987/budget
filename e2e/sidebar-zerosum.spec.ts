@@ -59,7 +59,7 @@ test('Z4: account list, remembered collapse, active selection and light/dark acc
             el.classList.contains('is-pill') ||
             !document.querySelector("[data-budget-redesign='1']");
           const probe = document.createElement('span');
-          probe.style.color = red ? 'var(--red)' : 'var(--ink-2)';
+          probe.style.color = red ? 'var(--red)' : 'var(--ink)';
           el.append(probe);
           const color = getComputedStyle(probe).color;
           probe.remove();
@@ -81,11 +81,15 @@ test('Z4: account list, remembered collapse, active selection and light/dark acc
     await expect(alpha).toHaveAttribute('aria-current', 'page');
     const styles = (el: Element) => {
       const css = getComputedStyle(el);
-      return [css.backgroundColor, css.borderColor, css.fontWeight, css.boxShadow];
+      return { background: css.backgroundColor, border: css.borderColor };
     };
-    expect(await alpha.evaluate(styles)).toEqual(
-      await sidebar.locator('.sheetlist a[aria-current="page"]').evaluate(styles),
-    );
+    // The section is filled; the account inside it shares its outline on a visible tint.
+    const section = await sidebar.locator('.sheetlist a[aria-current="page"]').evaluate(styles);
+    const current = await alpha.evaluate(styles);
+    const other = await sidebar.getByRole('link', { name: /^Bravo/ }).evaluate(styles);
+    expect(current.border).toBe(section.border);
+    expect(current.border).not.toBe(other.border);
+    expect(current.background).not.toBe(other.background);
     const fold = sidebar.getByRole('button', { name: 'Budget-Konten', exact: true });
     await fold.click();
     await expect(alpha).toBeHidden();

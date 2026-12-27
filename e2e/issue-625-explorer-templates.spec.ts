@@ -100,7 +100,7 @@ async function theme(page: Page, value: 'light' | 'dark') {
         .first()
         .evaluate((element) => getComputedStyle(element).color),
     )
-    .toBe(value === 'dark' ? 'rgb(238, 246, 252)' : 'rgb(11, 27, 51)');
+    .toBe(value === 'dark' ? 'rgb(241, 245, 251)' : 'rgb(20, 33, 49)');
 }
 async function inspect(
   page: Page,

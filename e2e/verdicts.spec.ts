@@ -1,4 +1,4 @@
-import { openPaperView, revealReportDetail } from './report-frame';
+import { openPaperView, reportStatement, revealReportDetail } from './report-frame';
 import { openHeuteReview } from './heute-visual-fixture';
 import { paymentView, redesignEnabled, goalView } from './plan-redesign-controls';
 import AxeBuilder from '@axe-core/playwright';
@@ -233,9 +233,11 @@ for (const group of REPORT_GROUPS) {
         continue;
       }
       await revealReportDetail(page);
-      const verdict = page
-        .getByTestId(report.id === 'gesamtuebersicht' ? 'whole-verdict' : 'report-verdict')
-        .first();
+      const verdict = (
+        report.id === 'gesamtuebersicht'
+          ? page.getByTestId('whole-verdict')
+          : await reportStatement(page)
+      ).first();
       await expect(verdict, report.id).toBeVisible({ timeout: 45_000 });
       const text = await verdict.textContent();
       expect(text!.length, report.id).toBeLessThanOrEqual(140);
@@ -258,7 +260,9 @@ for (const group of REPORT_GROUPS) {
       await page.evaluate((value) => {
         document.documentElement.dataset['theme'] = value;
       }, theme);
-      const result = await new AxeBuilder({ page }).include('.report-verdict').analyze();
+      const result = await new AxeBuilder({ page })
+        .include('.report-verdict, [data-testid="report-frame-result"]')
+        .analyze();
       expect(result.violations).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,

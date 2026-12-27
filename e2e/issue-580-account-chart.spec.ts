@@ -50,7 +50,8 @@ test('account history chart is collapsed by default, compact and remembered', as
   await chartOptions(page);
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(chart).toBeVisible();
-  expect((await chart.boundingBox())!.height).toBeLessThanOrEqual(140);
+  // The drawing keeps 140 px; the low-point label has its own 24 px lane above it.
+  expect((await chart.boundingBox())!.height).toBeLessThanOrEqual(redesign ? 164 : 140);
   const control = page.getByRole('group', { name: 'Saldoverlauf Zeitraum' });
   await expect(control).toHaveCount(1);
   await expect(control.getByRole('button')).toHaveText(

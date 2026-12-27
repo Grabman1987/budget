@@ -80,7 +80,7 @@ async function paintedRoles(page: Page, phone: boolean) {
       redesign
         ? [
             ['.plan-class-lead span', '--ink-2'],
-            [".prow[data-plan-state='met'] .col-avail .pill", '--ink-2'],
+            [".prow[data-plan-state='met'] .col-avail .pill", '--ink'],
             [".prow[data-plan-state='overspent'] .col-avail .pill", '--red'],
           ]
         : [
@@ -126,9 +126,17 @@ const THEME_ROLES = {
     semantic: ['rgb(143, 180, 209)', 'rgb(168, 230, 192)', 'rgb(255, 139, 123)'],
   },
 } as const;
-const REDESIGN_SEMANTIC = {
-  light: ['rgb(58, 78, 110)', 'rgb(58, 78, 110)', 'rgb(196, 42, 31)'],
-  dark: ['rgb(185, 208, 227)', 'rgb(185, 208, 227)', 'rgb(255, 149, 134)'],
+const ASTRA_ROLES = {
+  light: {
+    ink: 'rgb(20, 33, 49)',
+    ground: 'rgb(237, 241, 245)',
+    semantic: ['rgb(54, 76, 98)', 'rgb(20, 33, 49)', 'rgb(176, 38, 36)'],
+  },
+  dark: {
+    ink: 'rgb(241, 245, 251)',
+    ground: 'rgb(16, 23, 32)',
+    semantic: ['rgb(192, 206, 222)', 'rgb(241, 245, 251)', 'rgb(255, 153, 139)'],
+  },
 } as const;
 
 for (const profile of ['desktop', 'phone'] as const) {
@@ -192,10 +200,7 @@ for (const profile of ['desktop', 'phone'] as const) {
           }
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
           expect(await page.evaluate(() => localStorage.getItem('budget-theme'))).toBe(theme);
-          const expected = {
-            ...THEME_ROLES[theme],
-            semantic: redesign ? REDESIGN_SEMANTIC[theme] : THEME_ROLES[theme].semantic,
-          };
+          const expected = (redesign ? ASTRA_ROLES : THEME_ROLES)[theme];
           let beforeCapture = await paintedRoles(page, phone);
           // Require actual inherited text, surfaces and semantic roles before the first capture.
           // The previous universal positive duration left native color transitions pending.
@@ -246,7 +251,9 @@ for (const profile of ['desktop', 'phone'] as const) {
             expect(role.expected, role.selector).toBe(expected.semantic[index]);
             expect(role.color, role.selector).toBe(role.expected);
             expect(role.textFill, role.selector).toBe(role.expected);
-            expect(role.color, role.selector).not.toBe(afterCapture.expectedInk);
+            // A funded category shows its amount in ink; every other role stays distinct from it.
+            if (role.expected !== expected.ink)
+              expect(role.color, role.selector).not.toBe(afterCapture.expectedInk);
           }
           expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
           writeFileSync(

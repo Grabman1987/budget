@@ -44,12 +44,12 @@ for (const theme of ['light', 'dark'] as const) {
 
     if (isMobile) {
       const header = page.locator('.m-head');
-      const review = header.getByRole('link', { name: /^Prüfen, \d+ offen$/ });
+      const review = header.getByRole('link', { name: 'Prüfen, offene Einträge', exact: true });
       await expect(review).toBeVisible();
       await expect(header.getByRole('button', { name: 'Suchen' })).toBeVisible();
       await expect(header.locator('.avatar')).toBeVisible();
       await expect(page.locator('.m-status')).toHaveCount(0);
-      await expect(page.locator('.hv-lead-value')).toHaveCSS('font-size', '40px');
+      await expect(page.locator('.hv-lead-value')).toHaveCSS('font-size', '24px');
       const top = (await header.boundingBox())!.y;
       const lead = (await page.getByTestId('heute-lead-value').boundingBox())!;
       // #1342: the Monat / Bis Gehalt switch wraps onto its own row inside the tile (was 140).
@@ -62,7 +62,7 @@ for (const theme of ['light', 'dark'] as const) {
       expect(tabs.x + tabs.width).toBeLessThanOrEqual(tile.x + tile.width);
       await expect(page.locator('.hv-head-phone .month-name')).toHaveText('September 2026');
       await expect(page.locator('.hv-head-phone .month-name')).toHaveCSS('font-size', '16px');
-      await expect(page.locator('.hv-chain-bar')).toHaveCSS('height', '1px');
+      await expect(page.locator('.hv-chain-bar')).toHaveCSS('height', '12px');
 
       const dock = page.locator('.tabbar');
       for (const safe of [0, 34]) {
@@ -71,7 +71,7 @@ for (const theme of ['light', 'dark'] as const) {
             document.documentElement.style.setProperty('--mobile-safe-bottom', `${bottom}px`),
           safe,
         );
-        await expect(dock).toHaveCSS('height', safe ? '78px' : '52px');
+        await expect(dock).toHaveCSS('height', safe ? '86px' : '60px');
         const dockBox = (await dock.boundingBox())!;
         const links = await dock.getByRole('link').evaluateAll((items) =>
           items.map((el) => ({

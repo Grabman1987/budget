@@ -204,7 +204,10 @@ async function record(page: Page, info: TestInfo, phase: string) {
 
 async function containedFigure(cell: Locator) {
   const bounds = await cell.evaluate((element) => {
-    const parent = element.getBoundingClientRect();
+    const cell = element.getBoundingClientRect();
+    // On a group row the source marker hangs left of the cell so that all totals share one edge;
+    // it stays inside its row. Amounts never leave their cell.
+    const row = element.closest('.overview-group')?.getBoundingClientRect();
     return [
       ...element.querySelectorAll(
         '[data-testid="account-value"], [data-testid="account-group-value"], button',
@@ -212,6 +215,7 @@ async function containedFigure(cell: Locator) {
     ].flatMap((child) => {
       const range = document.createRange();
       range.selectNodeContents(child);
+      const parent = row && child.matches('button') ? row : cell;
       return [child.getBoundingClientRect(), ...range.getClientRects()].map((rect) => ({
         left: rect.left,
         right: rect.right,

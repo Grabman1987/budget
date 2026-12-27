@@ -97,7 +97,7 @@ async function setTheme(page: Page, theme: 'dark' | 'light') {
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   await expect(
     nameButton(page, (await page.locator('.pname').first().getAttribute('data-category-id'))!),
-  ).toHaveCSS('color', theme === 'dark' ? 'rgb(238, 246, 252)' : 'rgb(11, 27, 51)');
+  ).toHaveCSS('color', theme === 'dark' ? 'rgb(241, 245, 251)' : 'rgb(20, 33, 49)');
 }
 /** Retain complete role/control/tick unions for separate parent/category pairs. */
 async function assertCompactBands(page: Page, phone: boolean, info: TestInfo, stage: string) {
@@ -204,8 +204,8 @@ async function assertCompactBands(page: Page, phone: boolean, info: TestInfo, st
     expect(band.categoryHeight).toBeGreaterThan(0);
     expect(band.parentHeight).toBeGreaterThan(0);
     if (redesigned) {
-      expect(band.categoryHeight).toBeGreaterThanOrEqual(56);
-      // Desktop retains the 44px name target and spacing below the spending bar.
+      // Phone keeps the 44px targets and spacing below the bar; a mouse gets 36px plus the bar.
+      expect(band.categoryHeight).toBeGreaterThanOrEqual(phone ? 56 : 36);
       expect(band.categoryHeight).toBeLessThanOrEqual(phone ? 76 : 104);
       expect(band.wholeHeight).toBeLessThanOrEqual(phone ? 152 : 140);
     } else {

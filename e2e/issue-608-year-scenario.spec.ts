@@ -134,7 +134,7 @@ test('calendar-year scenario: literal December parity, dated inspection and comp
       .click({
         trial: true,
       });
-    await page.getByRole('button', { name: 'Geplante Gutschrift bearbeiten' }).click({
+    await page.getByRole('button', { name: /^Geplante Gutschrift .*bearbeiten$/ }).click({
       trial: true,
     });
     await page.locator('.year-events > summary').click();
