@@ -7,7 +7,14 @@ import {
   shareOf,
 } from '@budget/domain';
 import type { ListedBooking } from '../ledger/types';
-import type { DateShift, ExpectedKind, ExpectedPayment, PaymentFields, Rhythm } from './api';
+import type {
+  AmountSource,
+  DateShift,
+  ExpectedKind,
+  ExpectedPayment,
+  PaymentFields,
+  Rhythm,
+} from './api';
 
 /** Text state of the payment form and its reading into API fields (pure, unit-tested). */
 
@@ -17,6 +24,8 @@ export interface PaymentDraft {
   accountId: string;
   /** Planned transfer: the own account that receives the money. */
   targetAccountId: string;
+  /** Transfer to a credit card: where the amount of the next date comes from. */
+  amountSource: AmountSource;
   payeeId: string;
   contactId: string;
   categoryId: string;
@@ -47,6 +56,7 @@ export const emptyDraft = (today: string): PaymentDraft => ({
   kind: 'outflow',
   accountId: '',
   targetAccountId: '',
+  amountSource: 'fixed',
   payeeId: '',
   contactId: '',
   categoryId: '',
@@ -92,6 +102,7 @@ export function draftFromPayment(p: ExpectedPayment): PaymentDraft {
     kind: p.kind,
     accountId: p.accountId ?? '',
     targetAccountId: p.targetAccountId ?? '',
+    amountSource: p.amountSource ?? 'fixed',
     payeeId: p.payeeId ?? '',
     contactId: p.contactId ?? '',
     categoryId: p.categoryId ?? '',
@@ -214,6 +225,7 @@ export function changeDraft<K extends DraftField>(
   nextDue: () => string,
 ): PaymentDraft {
   const next = { ...draft, [key]: value };
+  if (key === 'targetAccountId') next.amountSource = 'fixed';
   if (key === 'rhythm' && next.rhythm !== 'monthly') next.intervalMonths = '1';
   if (key === 'intervalMonths' && needsMonthStart(next) && !next.startDate)
     next.startDate = nextDue();
@@ -321,6 +333,7 @@ export function readDraft(d: PaymentDraft, creating: boolean, original?: Payment
     kind: d.kind,
     accountId: d.accountId || null,
     targetAccountId,
+    amountSource: targetAccountId ? d.amountSource : 'fixed',
     payeeId: d.payeeId || null,
     contactId: d.contactId || null,
     categoryId: inflow ? null : d.categoryId || null,
@@ -346,7 +359,8 @@ export function readDraft(d: PaymentDraft, creating: boolean, original?: Payment
 export function changedFields(p: ExpectedPayment, next: PaymentFields): Partial<PaymentFields> {
   const patch: Partial<PaymentFields> = {};
   for (const key of Object.keys(next) as Array<keyof PaymentFields>) {
-    if (next[key] !== (p[key] ?? null)) (patch as Record<string, unknown>)[key] = next[key];
+    if (next[key] !== (p[key] ?? (key === 'amountSource' ? 'fixed' : null)))
+      (patch as Record<string, unknown>)[key] = next[key];
   }
   return patch;
 }

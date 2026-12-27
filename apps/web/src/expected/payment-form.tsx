@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { AccountOptions } from '../ledger/account-options';
 import { accountsQuery, lookupsQuery, payeesQuery } from '../ledger/queries';
-import type { DateShift, ExpectedKind, Rhythm } from './api';
+import type { AmountSource, DateShift, ExpectedKind, Rhythm } from './api';
 import {
   DATE_PRESETS,
   applyDatePreset,
@@ -31,6 +31,11 @@ const SHIFTS: ReadonlyArray<{ value: DateShift; label: string }> = [
   { value: 'before', label: 'auf den Werktag davor' },
   { value: 'after', label: 'auf den Werktag danach' },
 ];
+const AMOUNT_SOURCES: ReadonlyArray<{ value: AmountSource; label: string }> = [
+  { value: 'fixed', label: 'fix' },
+  { value: 'card_balance', label: 'Kartensaldo' },
+  { value: 'statement', label: 'letzte Abrechnung' },
+];
 const MONTHS = [
   'Jänner',
   'Februar',
@@ -55,11 +60,14 @@ export function PaymentForm({
   draft,
   errors,
   creating,
+  statementMissing = false,
   onChange,
 }: {
   draft: PaymentDraft;
   errors: DraftErrors;
   creating: boolean;
+  /** The payment asks for a statement, but none of this card is confirmed. */
+  statementMissing?: boolean;
   onChange: <K extends DraftField>(key: K, value: PaymentDraft[K]) => void;
 }) {
   useAmountPrivacy();
@@ -169,6 +177,12 @@ export function PaymentForm({
             'Keine Umbuchung',
             <AccountOptions accounts={accounts} />,
           )}
+        {!inflow &&
+          accounts.find((a) => a.id === draft.targetAccountId)?.type === 'credit_card' &&
+          pick('amountSource', 'Betrag', AMOUNT_SOURCES)}
+        {statementMissing && draft.amountSource === 'statement' && (
+          <p className="field-hint">Noch keine bestätigte Abrechnung: es gilt der fixe Betrag.</p>
+        )}
         {pick(
           'payeeId',
           inflow ? 'Absender' : 'Empfänger',

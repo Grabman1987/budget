@@ -48,7 +48,7 @@ import {
   type SinkingFund,
   type Rhythm,
 } from '@budget/domain';
-import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm';
 import {
   account,
   assetClass,
@@ -123,8 +123,11 @@ export interface RuleFacts {
    * deliberate plan change) and `missed` (ausgefallen). See `isPlannedOccurrence`.
    */
   planMarks: Map<string, PlanMark>;
-  /** Dates the owner moved (#1360), by payment and rule date. */
-  planChanges?: Map<string, Map<string, { dueDate: string }>>;
+  /**
+   * Open dates that differ from the rule, by payment and rule date: a date the owner moved (#1360)
+   * and the amount of a card settlement (`cents`, #1499).
+   */
+  planChanges?: Map<string, Map<string, { dueDate: string; cents: number | null }>>;
   plannedEvents: (typeof plannedEvent.$inferSelect)[];
   securities: Map<string, typeof security.$inferSelect>;
   classNames: Record<string, string>;
@@ -227,17 +230,23 @@ function readFacts(db: Executor, upTo: string, ledger: ReturnType<typeof budgetL
       paymentId: expectedOccurrence.expectedPaymentId,
       ruleDate: expectedOccurrence.plannedDueDate,
       dueDate: expectedOccurrence.dueDate,
+      cents: expectedOccurrence.expectedAmountCents,
+      source: expectedPayment.amountSource,
     })
     .from(expectedOccurrence)
+    .innerJoin(expectedPayment, eq(expectedPayment.id, expectedOccurrence.expectedPaymentId))
     .where(
       and(
         isNull(expectedOccurrence.deletedAt),
-        isNotNull(expectedOccurrence.plannedDueDate),
+        or(isNotNull(expectedOccurrence.plannedDueDate), ne(expectedPayment.amountSource, 'fixed')),
       ),
     )
     .all()) {
     const changes = planChanges.get(o.paymentId) ?? new Map();
-    changes.set(o.ruleDate!, { dueDate: o.dueDate });
+    changes.set(o.ruleDate ?? o.dueDate, {
+      dueDate: o.dueDate,
+      cents: o.source === 'fixed' ? null : o.cents,
+    });
     planChanges.set(o.paymentId, changes);
   }
   // A booking linked to several occurrences (#1336) forecasts its cash once: every occurrence gets
@@ -504,7 +513,7 @@ export function scheduled(
       const change = changes?.get(planned.dueDate);
       const occ = {
         dueDate: change?.dueDate ?? planned.dueDate,
-        amountCents: planned.amountCents,
+        amountCents: change?.cents ?? planned.amountCents,
       };
       if (occ.dueDate < from || occ.dueDate > to) continue;
       if (replaced.has(p.id + '|' + occ.dueDate)) continue;

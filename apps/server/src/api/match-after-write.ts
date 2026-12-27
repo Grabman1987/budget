@@ -4,13 +4,16 @@ import type { MiddlewareHandler } from 'hono';
 // The account before the change counts too: a moved booking no longer pays there.
 const TOUCHED = `WITH changed AS (
    SELECT entity_type, entity_id, before_json, group_id FROM audit_log
-   WHERE rowid > ? AND entity_type IN ('booking', 'booking_split')
+   WHERE rowid > ? AND entity_type IN ('booking', 'booking_split', 'statement_settlement')
  )
  SELECT b.id AS booking, b.account_id AS account, c.group_id AS grouped
    FROM changed c JOIN booking b ON b.id = c.entity_id WHERE c.entity_type = 'booking'
  UNION
  SELECT b.id, b.account_id, c.group_id FROM changed c JOIN booking_split s ON s.id = c.entity_id
    JOIN booking b ON b.id = s.booking_id WHERE c.entity_type = 'booking_split'
+ UNION
+ SELECT NULL, t.card_account_id, NULL FROM changed c
+   JOIN statement_settlement t ON t.id = c.entity_id WHERE c.entity_type = 'statement_settlement'
  UNION
  SELECT NULL, json_extract(before_json, '$.account_id'), NULL FROM changed
    WHERE entity_type = 'booking' AND before_json IS NOT NULL`;

@@ -27,6 +27,7 @@ import {
 } from '@budget/domain';
 import { randomUUID } from 'node:crypto';
 import { learnBankPayee } from './assignment-rules';
+import { cardSettlement, latestCardStatement } from './card-settlement';
 import { assertStatementExpectedLink, statementOwnedBookingIds } from './statement-settlement-read';
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, type SQL } from 'drizzle-orm';
 import {
@@ -218,10 +219,19 @@ function replanPayment(
   const { from, to } = occurrenceHorizon(today);
   const versions = liveVersions(tx, payment.id);
   const lifecycle = suppliedLifecycle ?? readPaymentLifecycles(tx, [payment.id]).get(payment.id);
-  const desired =
+  const dated =
     payment.deletedAt === null
       ? occurrences(schedulePayment(payment, lifecycle), versions.map(scheduleVersion), from, to)
       : [];
+  const settlement = cardSettlement(
+    tx,
+    payment,
+    dated.map((occ) => occ.dueDate),
+    today,
+  );
+  const desired = dated.map((occ) =>
+    occ.dueDate === settlement?.ruleDate ? { ...occ, amountCents: -settlement.cents } : occ,
+  );
   const existing = new Map(
     tx
       .select()
@@ -237,6 +247,25 @@ function replanPayment(
     wanted.add(occ.dueDate);
     if (lifecycleOnly) continue;
     const row = existing.get(occ.dueDate);
+    if (settlement?.ruleDate === occ.dueDate && row && row.deletedAt === null) {
+      // The amount and, for a statement, the debit day; a settlement already booked is linked.
+      const patch = {
+        expectedAmountCents: occ.amountCents,
+        dueDate: settlement.dueDate,
+        plannedDueDate: settlement.dueDate === occ.dueDate ? null : occ.dueDate,
+        ...(settlement.bookingId
+          ? { bookingId: settlement.bookingId, status: 'received' as const }
+          : {}),
+      };
+      if (
+        (settlement.bookingId || settlement.dueDate >= today) &&
+        Object.entries(patch).some(([key, value]) => row[key as keyof typeof patch] !== value)
+      ) {
+        updateTracked(tx, expectedOccurrence, [row.id], patch, ctx);
+        result.updated++;
+      }
+      continue;
+    }
     if (!row) {
       // A new phase cannot backfill history or claim the chosen day of a moved row.
       if (lifecycle?.intervalChanged && (occ.dueDate < today || occupied.has(occ.dueDate)))
@@ -248,6 +277,11 @@ function replanPayment(
           id: randomUUID(),
           expectedPaymentId: payment.id,
           dueDate: occ.dueDate,
+          ...(settlement?.ruleDate === occ.dueDate &&
+          settlement.dueDate !== occ.dueDate &&
+          settlement.dueDate >= today
+            ? { dueDate: settlement.dueDate, plannedDueDate: occ.dueDate }
+            : {}),
           expectedAmountCents: occ.amountCents,
           contactShareCents: occ.contactShareCents,
           status: 'expected',
@@ -444,7 +478,13 @@ function normalizeShare<
 
 /** A planned transfer leaves one own account for another one in the same currency. */
 function checkTransferTarget(tx: Executor, payment: Payment): void {
-  if (payment.targetAccountId === null) return;
+  if (payment.targetAccountId === null) {
+    if (payment.amountSource !== 'fixed')
+      throw new ConflictError(
+        'Kartensaldo und Abrechnung brauchen eine Kreditkarte als Zielkonto.',
+      );
+    return;
+  }
   if (payment.kind !== 'outflow' || payment.accountId === null)
     throw new ConflictError('Ein Zielkonto braucht eine Ausgabe mit Konto.');
   if (payment.targetAccountId === payment.accountId)
@@ -455,6 +495,8 @@ function checkTransferTarget(tx: Executor, payment: Payment): void {
   if (!to || to.deletedAt !== null) throw new ConflictError('Dieses Zielkonto gibt es nicht mehr.');
   if (!from || from.deletedAt !== null) throw new ConflictError('Dieses Konto gibt es nicht mehr.');
   if (to.closedAt !== null) throw new ConflictError('Das Zielkonto ist geschlossen.');
+  if (payment.amountSource !== 'fixed' && to.type !== 'credit_card')
+    throw new ConflictError('Kartensaldo und Abrechnung brauchen eine Kreditkarte als Zielkonto.');
   const versions = tx
     .select({ currency: expectedPaymentVersion.currency })
     .from(expectedPaymentVersion)
@@ -569,7 +611,32 @@ export function updateExpectedPayment(
     );
     const clean = shared.name === undefined ? shared : { ...shared, name: cleanName(shared.name) };
     const payment = updateEntity(tx, expectedPayment, id, clean, grouped);
-    if (['kind', 'accountId', 'targetAccountId', 'contactId'].some((key) => key in patch))
+    // Without the statement its debit days go back to the rule.
+    if (before.amountSource === 'statement' && payment.amountSource !== 'statement')
+      for (const row of tx
+        .select()
+        .from(expectedOccurrence)
+        .where(
+          and(
+            eq(expectedOccurrence.expectedPaymentId, id),
+            isNull(expectedOccurrence.deletedAt),
+            eq(expectedOccurrence.status, 'expected'),
+            isNotNull(expectedOccurrence.plannedDueDate),
+          ),
+        )
+        .all())
+        updateTracked(
+          tx,
+          expectedOccurrence,
+          [row.id],
+          { dueDate: row.plannedDueDate!, plannedDueDate: null },
+          grouped,
+        );
+    if (
+      ['kind', 'accountId', 'targetAccountId', 'contactId', 'amountSource'].some(
+        (key) => key in patch,
+      )
+    )
       checkTransferTarget(tx, payment);
     if (payment.rhythm === 'weekly' && !payment.startDate)
       throw new ConflictError('Wöchentliche Zahlungen brauchen ein Startdatum.');
@@ -715,6 +782,8 @@ export interface ExpectedPaymentListing extends Payment {
   version: Pick<Version, 'id' | 'validFrom' | 'amountCents' | 'amountMaxCents' | 'currency'> | null;
   /** Signed amount of the version (outflow negative). */
   amountCents: number | null;
+  /** The amount should come from a card statement, but none is confirmed: the fixed one holds. */
+  statementMissing: boolean;
   nextDueDate: string | null;
   monthlyEquivalentCents: number | null;
   yearlyEquivalentCents: number | null;
@@ -774,6 +843,7 @@ function listExpectedPaymentsInSnapshot(
         currency: current.currency,
       },
       amountCents: signed,
+      statementMissing: p.amountSource === 'statement' && !latestCardStatement(db, p),
       nextDueDate: next?.dueDate ?? null,
       monthlyEquivalentCents:
         signed === null
@@ -1103,6 +1173,24 @@ export function matchOccurrences(
       for (const { id, patch } of expectedLinkPatches(tx))
         updateTracked(tx, expectedOccurrence, [id], patch, grouped);
     }
+    // The card's bookings or statement changed: the amount of the next settlement follows first.
+    for (const payment of tx
+      .select()
+      .from(expectedPayment)
+      .where(
+        and(
+          isNull(expectedPayment.deletedAt),
+          ne(expectedPayment.amountSource, 'fixed'),
+          options.accountIds
+            ? or(
+                inArray(expectedPayment.accountId, [...options.accountIds]),
+                inArray(expectedPayment.targetAccountId, [...options.accountIds]),
+              )
+            : undefined,
+        ),
+      )
+      .all())
+      replanPayment(tx, payment, today, grouped);
     const openCandidates = tx
       .select({ occ: expectedOccurrence, payment: expectedPayment })
       .from(expectedOccurrence)
@@ -1803,7 +1891,13 @@ function upcomingInSnapshot(
           ? mixedReceiptShareCents(db, r.occ.bookingId, r.payment, r.occ.id)
           : null;
       let suggestion: VersionSuggestion | null = null;
-      if (r.occ.status === 'deviating' && r.occ.bookingId !== null && r.bookingDate !== null) {
+      if (
+        r.occ.status === 'deviating' &&
+        r.occ.bookingId !== null &&
+        r.bookingDate !== null &&
+        // A settlement amount is no price of its own.
+        r.payment.amountSource === 'fixed'
+      ) {
         const booked =
           share ??
           bookedAmountIn(

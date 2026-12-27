@@ -28,12 +28,14 @@ it('0063 adds a nullable monthly interval without touching payments and rolls ba
       INSERT INTO expected_payment_version (id,expected_payment_id,valid_from,amount_cents) VALUES ('v','p','2026-01-01',1234);
     `);
     const rows = () => opened.sqlite.prepare('SELECT * FROM expected_payment ORDER BY id').all();
+    // Columns of later migrations, with their defaults.
+    const later = { amount_source: 'fixed' };
     const versions = () => opened.sqlite.prepare('SELECT * FROM expected_payment_version').all();
     const before = rows() as Record<string, unknown>[];
     const beforeVersions = versions();
     migrateDatabase(opened.db);
     migrateDatabase(opened.db);
-    expect(rows()).toEqual(before.map((r) => ({ ...r, interval_months: null })));
+    expect(rows()).toEqual(before.map((r) => ({ ...r, interval_months: null, ...later })));
     expect(versions()).toEqual(beforeVersions);
     expect(opened.sqlite.pragma('foreign_key_check')).toEqual([]);
     expect(() => opened.sqlite.exec('UPDATE expected_payment SET interval_months = 1')).toThrow(
@@ -50,9 +52,9 @@ it('0063 adds a nullable monthly interval without touching payments and rolls ba
       opened.sqlite.exec("UPDATE expected_payment SET rhythm='weekly', interval_months = 2"),
     ).toThrow(/CHECK/);
     // Roll back newer migrations first, as required by the 0063 guard.
-    for (const later of journal.entries.filter((e) => e.idx > added.idx).reverse())
+    for (const newer of journal.entries.filter((e) => e.idx > added.idx).reverse())
       opened.sqlite.transaction(() =>
-        opened.sqlite.exec(readFileSync(join(folder, 'rollback', `${later.tag}.sql`), 'utf8')),
+        opened.sqlite.exec(readFileSync(join(folder, 'rollback', `${newer.tag}.sql`), 'utf8')),
       )();
     const rollback = readFileSync(join(folder, 'rollback', `${TAG}.sql`), 'utf8');
     const roll = () => opened.sqlite.transaction(() => opened.sqlite.exec(rollback))();
@@ -64,7 +66,7 @@ it('0063 adds a nullable monthly interval without touching payments and rolls ba
     expect(versions()).toEqual(beforeVersions);
     expect(opened.sqlite.pragma('foreign_key_check')).toEqual([]);
     migrateDatabase(opened.db);
-    expect(rows()).toEqual(before.map((r) => ({ ...r, interval_months: null })));
+    expect(rows()).toEqual(before.map((r) => ({ ...r, interval_months: null, ...later })));
   } finally {
     opened.close();
     rmSync(root, { recursive: true, force: true });

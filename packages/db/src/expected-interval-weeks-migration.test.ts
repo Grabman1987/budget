@@ -36,6 +36,7 @@ it('expected-interval-weeks migration only adds a nullable column and keeps stor
         contact_share_cents: null,
         target_account_id: null,
         interval_months: null,
+        amount_source: 'fixed',
       })),
     );
     opened.sqlite.exec("UPDATE expected_payment SET interval_weeks=2 WHERE id='w'");

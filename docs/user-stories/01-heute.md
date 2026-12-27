@@ -74,6 +74,7 @@ Bereich: Startseite „Heute“ (Route `/`). Status und Verweise wie in `docs/US
   2. Die Kurve endet am Gehalts- bzw. Monatsende plus zwei Tage.
   3. Ohne Budget-Konto steht „Ohne Budget-Konto gibt es keine Kontoprognose.“
   4. Fehlt die gespeicherte Prognose, steht „Die gespeicherte 35-Tage-Prognose ist nicht verfügbar.“
+  5. (#1499) Die Kontowarnung nennt das erste Unterschreiten des Dispolimits (ohne Limit: null) mit dem tiefsten Stand des Tages; ein Konto im Dispo erscheint als ruhige Zeile. Der Dispo zählt weiterhin nie als freies Geld.
 - **Status:** live — **Verweis:** Report R07 (FEATURES)
 
 ### H-05 – Heute am Telefon

@@ -18,6 +18,9 @@ export interface ExpectedPayment {
   kind: ExpectedKind;
   accountId: string | null;
   targetAccountId?: string | null;
+  amountSource?: AmountSource;
+  /** The amount should come from a card statement, but none is confirmed. */
+  statementMissing?: boolean;
   payeeId: string | null;
   contactId: string | null;
   categoryId: string | null;
@@ -170,6 +173,8 @@ export interface MonthIncome {
   byPayment: MonthIncomeLine[];
 }
 
+export type AmountSource = 'fixed' | 'card_balance' | 'statement';
+
 /** Fields of a payment that can be written (no amounts; those live in versions). */
 export interface PaymentFields {
   name: string;
@@ -177,6 +182,8 @@ export interface PaymentFields {
   accountId: string | null;
   /** Planned transfer: the own account that receives the money. */
   targetAccountId: string | null;
+  /** Transfer to a credit card: where the amount of the next date comes from. */
+  amountSource: AmountSource;
   payeeId: string | null;
   contactId: string | null;
   categoryId: string | null;

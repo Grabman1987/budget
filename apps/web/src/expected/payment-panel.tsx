@@ -947,7 +947,13 @@ function EditSection({
           void save();
         }}
       >
-        <PaymentForm draft={draft} errors={errors} creating={false} onChange={set} />
+        <PaymentForm
+          draft={draft}
+          errors={errors}
+          creating={false}
+          statementMissing={p.statementMissing === true}
+          onChange={set}
+        />
         <div className="panel-actions">
           <Button variant="primary" type="submit" disabled={busy}>
             Speichern

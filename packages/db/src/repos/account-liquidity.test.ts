@@ -411,7 +411,7 @@ it('loads ten account paths in a bounded statement count and performs no per-day
   expect(prepare.mock.calls.length).toBe(statementCount);
   // Three more than before #1456: the schedule of the three averaged months, read once.
   // One more for planned transfers: receipts already booked on a target account, read once.
-  // One more for open dates that differ from their rule: moved (#1499).
+  // One more for open dates that differ from their rule: moved, or a card settlement (#1499).
   expect(statementCount).toBeLessThanOrEqual(17);
   expect(daysBetween(today, result.withoutExpectedInflows.household.days.at(-1)!.day)).toBe(60);
   prepare.mockRestore();
