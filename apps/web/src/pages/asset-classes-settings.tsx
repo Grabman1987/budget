@@ -20,7 +20,12 @@ import {
   bpText,
   type EditorControls,
 } from '../wealth/target-panel';
-import { targetVersionsQuery, type TargetVersion } from '../wealth/allocation-api';
+import {
+  targetVersionsQuery,
+  type PortfolioAllocationView,
+  type TargetVersion,
+} from '../wealth/allocation-api';
+import { accountsQuery } from '../ledger/queries';
 import { InstrumentForm } from '../wealth/instrument-form';
 import '../wealth/allocation.css';
 import './asset-classes-settings.css';
@@ -324,6 +329,32 @@ export function AssetClassesSettingsPage() {
 function InlineTargets() {
   const query = useQuery(assetSettingsQuery());
   const versions = useQuery(targetVersionsQuery());
+  const accounts = useQuery(accountsQuery());
+  const classCell = (cls: PortfolioAllocationView['classes'][number]) => {
+    const names = [
+      ...(accounts.data?.accounts ?? [])
+        .filter(
+          (a) =>
+            a.allocationAssetClassId === cls.id &&
+            !a.closedAt &&
+            query.data?.allocation.universe.accountIds.includes(a.id),
+        )
+        .map((a) => a.name),
+      ...(cls.assignedSecurities ?? []).filter((s) => s.held).map((s) => s.name),
+    ];
+    const text =
+      names.slice(0, 2).join(', ') + (names.length > 2 ? ` + ${names.length - 2} weitere` : '');
+    return (
+      <>
+        <SettingsPanelLink panel="anlageklasse" klasse={cls.id}>
+          {cls.name}
+        </SettingsPanelLink>
+        <small className="settings-class-holdings" title={names.join(', ')}>
+          {text || 'Kein offenes Konto, kein Bestand'}
+        </small>
+      </>
+    );
+  };
   const [dirty, setDirty] = useState(false),
     [busy, setBusy] = useState(false),
     [epoch, setEpoch] = useState(0);
@@ -338,14 +369,17 @@ function InlineTargets() {
     <section className="settings-targets-v2" aria-labelledby="settings-target-title">
       <div className="settings-primary-head">
         <h2 id="settings-target-title">Zielallokation und Stufen</h2>
-        <Button
-          variant="primary"
-          type="submit"
-          form="settings-target-form"
-          disabled={busy || !dirty}
-        >
-          {busy ? 'Speichert …' : 'Speichern'}
-        </Button>
+        <div className="settings-row-actions">
+          <SettingsPanelLink panel="anlageklasse">Anlageklasse anlegen</SettingsPanelLink>
+          <Button
+            variant="primary"
+            type="submit"
+            form="settings-target-form"
+            disabled={busy || !dirty}
+          >
+            {busy ? 'Speichert …' : 'Speichern'}
+          </Button>
+        </div>
       </div>
       <p className="settings-source-stamp">
         Lege fest, wie sich dein investiertes Vermögen aufteilen soll. Stufen gelten automatisch ab
@@ -354,8 +388,7 @@ function InlineTargets() {
       {(query.isPending || versions.isPending) && <LoadingNote what="Zielallokation" />}
       {query.data && query.data.allocation.classes.length === 0 && (
         <p role="status">
-          Noch keine Anlageklassen. Lege zuerst eine Anlageklasse an, um Zielquoten festzulegen.{' '}
-          <SettingsPanelLink panel="anlageklasse">Anlageklasse anlegen</SettingsPanelLink>
+          Noch keine Anlageklassen. Lege zuerst eine Anlageklasse an, um Zielquoten festzulegen.
         </p>
       )}
       {query.isError && (
@@ -373,6 +406,7 @@ function InlineTargets() {
         <TargetEditor
           key={epoch}
           presentation="settings"
+          classCell={classCell}
           view={query.data.allocation}
           versions={versions.data.versions}
           onDirty={setDirty}

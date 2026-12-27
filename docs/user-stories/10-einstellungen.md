@@ -74,6 +74,7 @@ Einstellungen erreicht der Nutzer über die Navigation „Einstellungen“. Die 
   4. Änderungen sind rückgängig machbar.
 - **Status:** teilweise — **Verweis:** FEATURES KPIs (PR4)
   Fehlt noch: Abnahme durch den Nutzer; Editor und Betriebsstatus sind laut Katalog nur teilweise belegt.
+- **Ergänzung Zielallokation und Stufen:** Unter „Speichern“ stehen die laufende Summe (z. B. „Summe 88,50 % · es fehlen 11,50 %“, bei Stufen je abweichender Stufe) und jeder Formularfehler; ein abgewiesenes Speichern springt zum Fehler. In der einfachen Tabelle nennt eine Zeile unter jeder Klasse offene Konten und gehaltene Wertpapiere; der Klassenname öffnet den Klassendialog (umbenennen, archivieren), „Anlageklasse anlegen“ steht oben auf der Seite. — **Status:** umgesetzt, noch nicht veröffentlicht (Nutzerabnahme offen)
 
 ### E-04 – Bankverbindung mit klaren Fehler- und Wiederaufnahme-Zuständen
 - **Story:** Als Nutzer möchte ich bei einer Bankverbindung genau sehen, was schiefging und wie es weitergeht, damit ich den Abruf mit einem Klick wieder zum Laufen bringe, statt zu raten.
