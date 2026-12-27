@@ -16,7 +16,8 @@
         inset: 0;
       }
       & .bk-focus-scope dialog.overlay.modal:has(.bkform-redesign) .overlay-inner {
-        height: min(calc(var(--touch) * 13), calc(100dvh - var(--space-section)));
+        /* Two booking lines fit without scrolling inside the card. */
+        height: min(calc(var(--touch) * 16), calc(100dvh - var(--space-section)));
       }
       & .bkform-redesign .bk-body {
         gap: var(--space-md) var(--space-xl);
@@ -34,6 +35,10 @@
       & .bkform-redesign .bk-editor-titlebar > .kmore {
         grid-column: 3;
         grid-row: 1;
+      }
+      /* The menu opens from the third column; reach under the close button to stay on screen. */
+      & .bkform-redesign .bk-editor-titlebar > .kmore > .kform {
+        inset-inline-end: calc(-1 * var(--touch));
       }
       & .bkform-redesign .bk-editor-titlebar > .bk-close {
         grid-column: 4;

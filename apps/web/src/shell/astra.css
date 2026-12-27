@@ -188,8 +188,12 @@
       --fab-size: var(--touch);
       --fab-gap: 0px;
 
-      & .page-header-row:not(:has(.page-header-profile)) {
-        grid-template-columns: minmax(0, 1fr) var(--touch) auto;
+      /* A long action in an empty state wraps instead of widening a 320 px page. */
+      & .rev-empty .btn {
+        height: auto;
+        min-height: var(--touch);
+        max-width: 100%;
+        white-space: normal;
       }
 
       & .tabbar {

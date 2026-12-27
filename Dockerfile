@@ -22,7 +22,7 @@ COPY apps apps
 COPY packages packages
 # The web build reads the self-hosted fonts from the design prototype.
 COPY design/prototype/fonts design/prototype/fonts
-RUN VITE_BUDGET_REDESIGN=1 npm run build
+RUN VITE_BUDGET_REDESIGN=1 VITE_BUDGET_ASTRA=1 npm run build
 
 # ---- litestream: pinned release, checksum-verified, one binary per target architecture ----
 FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS litestream
@@ -103,7 +103,7 @@ CMD ["node", "server.js"]
 FROM build AS preview-build
 COPY scripts/db-seed.ts scripts/db-seed.ts
 RUN npx tsx scripts/db-seed.ts --file /tmp/preview.sqlite
-RUN VITE_BUDGET_PREVIEW=1 VITE_BUDGET_REDESIGN=1 npm run build -w @budget/web
+RUN VITE_BUDGET_PREVIEW=1 VITE_BUDGET_REDESIGN=1 VITE_BUDGET_ASTRA=1 npm run build -w @budget/web
 
 FROM runtime AS preview
 COPY --from=preview-build /tmp/preview.sqlite /app/preview.sqlite

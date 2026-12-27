@@ -1,6 +1,6 @@
 /**
  * Design screenshots of every route against the seeded sample ledger (synthetic data only).
- * Usage: VITE_BUDGET_REDESIGN=1 npm run build:e2e, then
+ * Usage: VITE_BUDGET_REDESIGN=1 VITE_BUDGET_ASTRA=1 npm run build:e2e, then
  *   npx tsx scripts/design/screenshots.ts [outDir=docs/design/before] [port=4520] [routes]
  * `routes` (comma-separated paths) captures only these pages and does not follow links.
  * Writes <route>-1440.png and <route>-390.png plus routes.json. Never point this at a real ledger.
