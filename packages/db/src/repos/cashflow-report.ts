@@ -115,8 +115,9 @@ export function cashflowReport(
   const last = range[range.length - 1] as string;
   for (const s of rows) {
     const month = monthOf(s.date);
-    if (s.cents <= 0 || month < first || month > last || (period.includes('..') && s.date > today))
-      continue;
+    if (month < first || month > last || (period.includes('..') && s.date > today)) continue;
+    // Capital income passed on again (F4) lowers it, as in the shared figures; other outflows do not.
+    if (s.cents <= 0 && !(s.onBudget && s.categoryId === null)) continue;
     if (s.incomeTypeId === INCOME_TYPES.capital.id) {
       // Dividends and interest count wherever they were booked, but never as household income.
       capital.set(month, (capital.get(month) ?? 0) + s.cents);
