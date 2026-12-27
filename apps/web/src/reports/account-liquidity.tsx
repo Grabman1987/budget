@@ -37,27 +37,35 @@ export function AccountLiquidityAlerts({
   const outside = result?.offBudget?.incomplete
     ? []
     : (result?.offBudget?.withoutExpectedInflows.accounts ?? []);
-  const noted = [...accounts, ...outside]
-    .flatMap((account) => {
-      const note = accountLimitNote(account);
-      return note ? [{ account, note: { ...note, limitCents: account.limitCents } }] : [];
-    })
-    .sort(
-      (a, b) =>
-        a.note.kind.localeCompare(b.note.kind) ||
-        (a.note.kind === 'breach'
-          ? a.note.day.localeCompare(b.note.day)
-          : a.note.cents - b.note.cents) ||
-        a.account.accountId.localeCompare(b.account.accountId),
-    );
-  const first = noted[0];
-  if (!first) return null;
+  // The most urgent line of the budget accounts and, apart from it, of the accounts outside.
+  const noted = [accounts, outside].flatMap(
+    (group) =>
+      group
+        .flatMap((account) => {
+          const note = accountLimitNote(account);
+          return note ? [{ account, note: { ...note, limitCents: account.limitCents } }] : [];
+        })
+        .sort(
+          (a, b) =>
+            a.note.kind.localeCompare(b.note.kind) ||
+            (a.note.kind === 'breach'
+              ? a.note.day.localeCompare(b.note.day)
+              : a.note.cents - b.note.cents) ||
+            a.account.accountId.localeCompare(b.account.accountId),
+        )[0] ?? [],
+  );
+  if (noted.length === 0) return null;
   // Below zero inside the agreed line is no shortfall, but it stays visible.
-  if (first.note.kind === 'overdraft')
-    return <AccountLimitLine name={first.account.name} note={first.note} />;
+  const calm = noted
+    .filter(({ note }) => note.kind === 'overdraft')
+    .map(({ account, note }) => (
+      <AccountLimitLine key={account.accountId} name={account.name} note={note} />
+    ));
+  const breaches = noted.filter(({ note }) => note.kind === 'breach');
+  if (breaches.length === 0) return <div>{calm}</div>;
   return (
     <section className="account-liquidity-alerts" aria-label="Konten mit Engpass">
-      {[first].map(({ account, note }) => {
+      {breaches.map(({ account, note }) => {
         const source = accounts
           .filter((other) => other.accountId !== account.accountId)
           .map((other) => ({
@@ -100,6 +108,7 @@ export function AccountLiquidityAlerts({
           </div>
         );
       })}
+      {calm}
       <LazyBookingPanel state={draft} onClose={() => setDraft(null)} />
     </section>
   );
