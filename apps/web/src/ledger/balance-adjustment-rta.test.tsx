@@ -133,7 +133,7 @@ it('keeps an ordinary expense with the same payee text visibly uncategorized', (
   expect(screen.queryByText('Zu verteilen')).toBeNull();
 });
 it.each([true, false])(
-  'offers Zu verteilen only when editing an explicit correction (%s)',
+  'shows Zu verteilen as chosen only for an explicit correction; a plain expense may pick it (%s)',
   async (explicit) => {
     const done = vi.fn();
     render(
@@ -158,7 +158,9 @@ it.each([true, false])(
     const category = await screen.findByRole('combobox', { name: 'Kategorie' });
     expect((category as HTMLInputElement).value).toBe(explicit ? 'Zu verteilen' : '');
     fireEvent.focus(category);
-    expect(screen.queryByRole('option', { name: 'Zu verteilen' }) !== null).toBe(explicit);
+    expect(screen.getAllByRole('option', { name: 'Zu verteilen' })).toHaveLength(1);
+    // A correction needs no income type, and an untouched expense is not asked for one (F4).
+    expect(screen.queryByLabelText('Einnahmeart')).toBeNull();
     fireEvent.change(screen.getByLabelText('Notiz'), { target: { value: 'Synthetische Notiz' } });
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     await waitFor(() => expect(done).toHaveBeenCalledOnce());

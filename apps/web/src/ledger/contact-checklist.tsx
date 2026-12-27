@@ -150,7 +150,8 @@ export function useContactChecklist({
     .filter((r) => r.kind !== 'credit')
     .map((r) => ({ ...r, amountCents: net.get(r.id) ?? r.amountCents }))
     .filter((r) => r.amountCents > 0);
-  const plan = planContactChecklist(planned, receivedCents);
+  // The amount is still being typed: a minus on the way to the final value plans nothing (F20).
+  const plan = planContactChecklist(planned, Math.max(0, receivedCents));
   const rest = plan.restCents;
   const paidCash = (id: string) => plan.paid.find((p) => p.id === id)?.amountCents ?? 0;
   const applied = (row: (typeof rows)[number]) =>

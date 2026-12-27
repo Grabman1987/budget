@@ -126,7 +126,8 @@ export function draftFromBooking(b: ListedBooking, today: string): PaymentDraft 
     accountId: b.accountId,
     payeeId: b.payeeId ?? '',
     categoryId: outflow ? (split?.categoryId ?? '') : '',
-    incomeTypeId: outflow ? '' : (split?.incomeTypeId ?? ''),
+    // An outflow has one only as money passed on: without a category, out of „Zu verteilen“ (F4).
+    incomeTypeId: outflow && split?.categoryId ? '' : (split?.incomeTypeId ?? ''),
     dueDay: String(Number(b.date.slice(8, 10))),
     startDate: b.date,
     amount: formatDecimal(toCents(Math.abs(b.amountCents))),
@@ -214,6 +215,7 @@ export function changeDraft<K extends DraftField>(
   nextDue: () => string,
 ): PaymentDraft {
   const next = { ...draft, [key]: value };
+  if (key === 'kind') next.incomeTypeId = '';
   if (key === 'rhythm' && next.rhythm !== 'monthly') next.intervalMonths = '1';
   if (key === 'intervalMonths' && needsMonthStart(next) && !next.startDate)
     next.startDate = nextDue();
@@ -324,7 +326,7 @@ export function readDraft(d: PaymentDraft, creating: boolean, original?: Payment
     payeeId: d.payeeId || null,
     contactId: d.contactId || null,
     categoryId: inflow ? null : d.categoryId || null,
-    incomeTypeId: inflow ? d.incomeTypeId || null : null,
+    incomeTypeId: inflow || !d.categoryId ? d.incomeTypeId || null : null,
     contactShareBp: 0,
     contactShareCents: shareCents,
     amountToleranceCents: tolerance ?? 0,

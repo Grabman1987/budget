@@ -539,7 +539,15 @@ export function moneyFlow(input: {
   capitalCents: number;
   classes: ReadonlyArray<FlowClassInput>;
 }): MoneyFlow {
-  const earned = input.income.filter((t) => t.cents > 0);
+  // Income passed on again can leave a type below zero: it lowers the largest types, never the pool twice.
+  const net = input.income.map((t) => ({ ...t }));
+  let passedOn = net.reduce((a, t) => a + Math.max(0, -t.cents), 0);
+  for (const t of [...net].sort((a, b) => b.cents - a.cents)) {
+    const taken = Math.min(passedOn, Math.max(0, t.cents));
+    t.cents -= taken;
+    passedOn -= taken;
+  }
+  const earned = net.filter((t) => t.cents > 0);
   const earnedCents = earned.reduce((a, t) => a + t.cents, 0);
   const capitalCents = Math.max(0, input.capitalCents);
   const classes = CLASS_ORDER.flatMap((c) => {

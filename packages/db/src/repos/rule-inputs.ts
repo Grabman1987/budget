@@ -281,7 +281,7 @@ function readFacts(db: Executor, upTo: string, ledger: ReturnType<typeof budgetL
       return !cashless.has(s.bookingId) &&
         isIncomeCategorySplit(s.categoryId, kind) &&
         s.incomeTypeId !== null &&
-        s.cents > 0
+        s.cents !== 0
         ? [
             {
               day: s.day,
@@ -1327,7 +1327,13 @@ export function ruleInputs(
   const salaryDays = [
     ...new Set(
       f.incomeSplits
-        .filter((s) => s.incomeTypeId === INCOME_TYPES.salary.id && s.day >= since && s.day <= asOf)
+        .filter(
+          (s) =>
+            s.incomeTypeId === INCOME_TYPES.salary.id &&
+            s.cents > 0 &&
+            s.day >= since &&
+            s.day <= asOf,
+        )
         .map((s) => s.day),
     ),
   ].sort();
@@ -1460,7 +1466,7 @@ export function ruleInputs(
     const splits = f.incomeSplits.filter((s) => monthOf(s.day) === month && s.day <= asOf);
     const wind = splits.filter((s) => windfallTypes.has(s.incomeTypeId));
     const windfallCents = wind.reduce((s, x) => s + x.cents, 0);
-    if (windfallCents === 0) return [];
+    if (windfallCents <= 0) return [];
     const lastDay = wind.reduce((d, s) => (s.day > d ? s.day : d), '');
     // Income that arrived after the windfall (the salary at month end) cannot be distributed yet.
     const laterIncome = splits.filter((s) => s.day > lastDay).reduce((a, s) => a + s.cents, 0);

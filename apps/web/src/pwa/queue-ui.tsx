@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { authStatusQuery } from '../auth/status-query';
+import { CaptureBoundary } from '../ledger/capture-boundary';
 import { CaptureForm } from '../ledger/capture-form-lazy';
 import { longDay, nativeCurrency } from '../ledger/format';
 import { useLedgerWrites } from '../ledger/mutations';
@@ -188,14 +189,16 @@ export function QueueCapture({ item, onClose }: { item?: QueuedBooking; onClose:
       onClose={onClose}
       beforeClose={beforeClose}
     >
-      <CaptureForm
-        state={{ mode: 'create' }}
-        {...(item ? { queued: item } : {})}
-        onDone={onClose}
-        dirtyRef={dirty}
-        requestClose={() => beforeClose() && onClose()}
-        discard={{ asking, keep: () => setAsking(false), discard: onClose }}
-      />
+      <CaptureBoundary onClose={onClose}>
+        <CaptureForm
+          state={{ mode: 'create' }}
+          {...(item ? { queued: item } : {})}
+          onDone={onClose}
+          dirtyRef={dirty}
+          requestClose={() => beforeClose() && onClose()}
+          discard={{ asking, keep: () => setAsking(false), discard: onClose }}
+        />
+      </CaptureBoundary>
     </FormDialog>
   );
 }

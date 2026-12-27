@@ -8,6 +8,7 @@ import {
   type Cents,
   type TradeConfirmationIntake,
 } from '@budget/domain';
+import { TOO_HIGH, tooHigh } from '../ledger/booking-model';
 import { unitsText } from './portfolio-format';
 import type { ManualTrade, TradeRow } from './trade-api';
 export type TradeDraft = {
@@ -91,7 +92,11 @@ export function applyTradePrefill(
 }
 
 /** Entry validation only; settlement and all analytics use shared domain rules. */
-export function validateTrade(draft: TradeDraft): {
+export function validateTrade(
+  draft: TradeDraft,
+  /** A stored trade without an amount (imported free units) stays editable. */
+  allowZero = false,
+): {
   errors: TradeErrors;
   values?: ManualTrade;
   settlement?: number;
@@ -125,7 +130,16 @@ export function validateTrade(draft: TradeDraft): {
   const money = { amount: 0, fee: 0, tax: 0 };
   for (const key of ['amount', 'fee', 'tax'] as const) {
     const result = parseAmount(draft[key]);
-    if (!result.ok || result.cents < 0) errors[key] = 'Betrag ab 0 eingeben.';
+    if (tooHigh(draft[key])) errors[key] = TOO_HIGH;
+    else if (!result.ok || result.cents < 0) errors[key] = 'Betrag ab 0 eingeben.';
+    // A sale of 0 writes a worthless position off; free units come in as Einlieferung.
+    else if (
+      key === 'amount' &&
+      result.cents === 0 &&
+      !allowZero &&
+      ['buy', 'dividend', 'interest', 'fee', 'tax'].includes(draft.kind)
+    )
+      errors[key] = 'Betrag über 0 eingeben.';
     else money[key] = result.cents;
   }
   const values: ManualTrade = {

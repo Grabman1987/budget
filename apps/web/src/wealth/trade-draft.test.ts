@@ -82,3 +82,33 @@ describe('manual source trade entry', () => {
     ).toBeUndefined();
   });
 });
+
+describe('odd amounts at the field (#1499, F20)', () => {
+  const draft: TradeDraft = {
+    ...tradeDraft('', '', ''),
+    securityId: 'security',
+    accountId: 'depot',
+    date: '2026-10-01',
+    kind: 'buy',
+    units: '1',
+    amount: '10',
+  };
+  it.each(['-5', '', 'x', '9007199254740991', '99999999999999999999'])(
+    'refuses %j in every amount field without throwing',
+    (value) => {
+      for (const key of ['amount', 'fee', 'tax'] as const) {
+        const result = validateTrade({ ...draft, [key]: value });
+        expect(result.errors[key]).toBeTruthy();
+        expect(result.values).toBeUndefined();
+      }
+      expect(validateTrade({ ...draft, units: value }).errors.units).toBeTruthy();
+    },
+  );
+
+  it('needs an amount above 0 for a buy, not for a worthless sale or a stored free position', () => {
+    expect(validateTrade(draft).errors).toEqual({});
+    expect(validateTrade({ ...draft, amount: '0' }).errors.amount).toMatch(/über 0/);
+    expect(validateTrade({ ...draft, amount: '0' }, true).errors.amount).toBeUndefined();
+    expect(validateTrade({ ...draft, kind: 'sell', amount: '0' }).errors.amount).toBeUndefined();
+  });
+});

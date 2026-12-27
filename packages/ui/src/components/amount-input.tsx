@@ -4,7 +4,7 @@ import {
   formatPrivateEuro as formatEuro,
 } from '../amount-privacy';
 import { formatDecimal, hasOperator, parseAmount, type Cents } from '@budget/domain';
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { cx } from './cx';
 
 export interface AmountInputProps {
@@ -21,6 +21,8 @@ export interface AmountInputProps {
   sign?: '−' | '+' | null;
   /** Field-level error (Rotstift text below the field). */
   error?: string | undefined;
+  /** One click that resolves the error, shown beside it. */
+  errorAction?: ReactNode;
   autoFocus?: boolean;
   disabled?: boolean;
 }
@@ -49,6 +51,7 @@ export function AmountInput({
   onCommit,
   sign = null,
   error,
+  errorAction,
   autoFocus,
   disabled,
 }: AmountInputProps) {
@@ -94,7 +97,7 @@ export function AmountInput({
   }
 
   return (
-    <div className="field-row amount">
+    <div className={cx('field-row amount', calculating && result.ok && 'has-result')}>
       <label htmlFor={id}>{label}</label>
       <div className={cx('amount-box', (invalid || error) && 'is-invalid')}>
         {showOperators && (
@@ -162,6 +165,7 @@ export function AmountInput({
           {maskMoneyText(error)}
         </p>
       )}
+      {error && errorAction}
     </div>
   );
 }

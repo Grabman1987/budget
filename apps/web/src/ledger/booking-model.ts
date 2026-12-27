@@ -1,4 +1,10 @@
-import { bookingLineShares, formatDecimal, cents as toCents, parseAmount } from '@budget/domain';
+import {
+  bookingLineShares,
+  formatDecimal,
+  cents as toCents,
+  MAX_AMOUNT_CENTS,
+  parseAmount,
+} from '@budget/domain';
 import type { BookingCreate, BookingPatch, SplitInput } from './api';
 import type { Rhythm } from '../expected/api';
 import type { BookingFlag, ListedBooking } from './types';
@@ -18,8 +24,12 @@ export interface SplitDraft {
   toAccountId: string;
   amount: string;
   memo: string;
-  /** Not edited in the panel, but kept: an edit must not drop the income type or contact share. */
+  /** Not edited in the panel, but kept: an edit must not drop the contact share. */
   contactId: string | null;
+  /**
+   * On an expense line without category: what income is passed on, booked to „Zu verteilen“;
+   * `''` = „Zu verteilen“ chosen, income type still missing; `null` = nothing chosen (F4).
+   */
   incomeTypeId: string | null;
   /** Advance ("Auslagen") lines only: what it was for (an expense category). */
   purposeCategoryId?: string | null | undefined;
@@ -43,10 +53,10 @@ export interface BookingDraft {
   /** Transfers only: the account the money goes to. */
   toAccountId: string;
   date: string;
-  /** Always positive as typed; the kind decides the sign. */
+  /** As typed; a negative amount is refused (`amountProblem`), the kind decides the sign. */
   amount: string;
   payee: string;
-  /** `''` = no category ("Zu verteilen" on an income). */
+  /** `''` = no category ("Zu verteilen" on an income, see `incomeTypeId` of a line on a spend). */
   categoryId: string;
   /** Income only: what kind of income this is (Gehalt, Sonderzahlung, …); `''` = none. */
   incomeTypeId: string;
@@ -71,6 +81,7 @@ export type DraftErrors = Partial<
     | 'date'
     | 'splits'
     | 'category'
+    | 'incomeType'
     | 'contact'
     | 'payee'
     | 'memo',
@@ -162,19 +173,45 @@ export function draftFromBooking(b: ListedBooking): BookingDraft {
   };
 }
 
+export const TOO_HIGH = 'Höchstens 1 Milliarde Euro je Betrag.';
+export const tooHigh = (text: string) => {
+  const parsed = parseAmount(text);
+  return parsed.ok ? Math.abs(parsed.cents) > MAX_AMOUNT_CENTS : parsed.error === 'too-large';
+};
+
+/** What is wrong with the typed total, shown while typing; `undefined` when empty or usable. */
+export function amountProblem(kind: BookingKind, text: string): string | undefined {
+  if (tooHigh(text)) return TOO_HIGH;
+  const parsed = parseAmount(text);
+  if (!parsed.ok || parsed.cents >= 0) return undefined;
+  if (kind === 'income') return 'Negativer Betrag: als Ausgabe erfassen?';
+  if (kind === 'expense') return 'Negativer Betrag: als Einnahme erfassen?';
+  return 'Der Betrag einer Umbuchung muss über 0 liegen. Für die Gegenrichtung die Konten tauschen.';
+}
+
+/** Expense line that takes money out of „Zu verteilen“ instead of a category (F4). */
+export const isPassedOn = (
+  kind: BookingKind,
+  line: Pick<SplitDraft, 'type' | 'categoryId' | 'incomeTypeId'>,
+): boolean =>
+  kind === 'expense' &&
+  line.type === 'category' &&
+  !line.categoryId &&
+  typeof line.incomeTypeId === 'string';
+
 /** Absolute cents of an amount field (the kind decides the sign); `undefined` if unreadable. */
 export const amountOf = (text: string): number | undefined => {
   const parsed = parseAmount(text);
-  return parsed.ok ? Math.abs(parsed.cents) : undefined;
+  return parsed.ok && !tooHigh(text) ? Math.abs(parsed.cents) : undefined;
 };
 
 /**
  * Cents of a split line as typed, relative to the booking: a plain number goes the booking's way,
  * a minus takes it back (a −10 refund line inside a 50 spend). The sum of the lines is the total.
  */
-const lineOf = (text: string): number | undefined => {
+export const lineOf = (text: string): number | undefined => {
   const parsed = parseAmount(text);
-  return parsed.ok ? parsed.cents : undefined;
+  return parsed.ok && !tooHigh(text) ? parsed.cents : undefined;
 };
 
 function expandLine(line: BookingLineDraft): SplitDraft[] {
@@ -259,6 +296,7 @@ function splitProblem(
     return draft.lines
       ? 'Eine Aufteilung braucht gültige Zeilen.'
       : 'Eine Aufteilung braucht mindestens zwei Zeilen.';
+  if (draft.splits.some((s) => tooHigh(s.amount))) return TOO_HIGH;
   if (draft.splits.some((s) => (lineOf(s.amount) ?? 0) === 0))
     return 'Jede Zeile braucht einen Betrag.';
   for (const s of draft.splits) {
@@ -275,7 +313,8 @@ function splitProblem(
       s.type === 'category' &&
       options.requireCategory &&
       draft.kind === 'expense' &&
-      !s.categoryId
+      !s.categoryId &&
+      !isPassedOn(draft.kind, s)
     )
       return 'Jede Zeile einer Ausgabe braucht eine Kategorie.';
   }
@@ -311,7 +350,7 @@ function splitInput(draft: BookingDraft, s: SplitDraft, options: ValidateOptions
     };
   }
   const incomeTypeId =
-    s.incomeTypeId ?? (draft.kind === 'income' ? draft.incomeTypeId || null : null);
+    s.incomeTypeId || (draft.kind === 'income' ? draft.incomeTypeId || null : null);
   return {
     categoryId: s.categoryId || null,
     amountCents,
@@ -376,7 +415,9 @@ function validate(
 } {
   const errors: DraftErrors = {};
   const abs = amountOf(draft.amount);
-  if (abs === undefined || (abs === 0 && !zeroTotalSplit(draft)))
+  const problem = amountProblem(draft.kind, draft.amount);
+  if (problem) errors.amount = problem;
+  else if (abs === undefined || (abs === 0 && !zeroTotalSplit(draft)))
     errors.amount = 'Bitte einen Betrag ungleich 0 eintragen.';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) errors.date = 'Bitte ein Datum wählen.';
   if (!draft.accountId) errors.account = 'Bitte ein Konto wählen.';
@@ -393,9 +434,12 @@ function validate(
         'Umbuchungen auf Tracking-Konten brauchen eine Kategorie, z. B. Investieren.';
   }
   let splits: SplitInput[] | undefined;
-  if (draft.splitOn && draft.kind !== 'transfer') {
-    const problem = splitProblem(draft, abs, options);
-    if (problem) errors.splits = problem;
+  // The lines are read against a usable total only, so a refused amount is reported once.
+  if (draft.splitOn && draft.kind !== 'transfer' && !problem) {
+    if (draft.splits.some((s) => isPassedOn(draft.kind, s) && !s.incomeTypeId))
+      errors.incomeType = 'Welche Einnahme gibst du weiter? Bitte eine Einnahmeart wählen.';
+    const wrong = splitProblem(draft, abs, options);
+    if (wrong) errors.splits = wrong;
     else splits = draft.splits.map((s) => splitInput(draft, s, options));
   }
   return { errors, ...(abs !== undefined ? { abs } : {}), ...(splits ? { splits } : {}) };

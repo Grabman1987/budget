@@ -74,7 +74,7 @@ function paidSpecialCents(
       if (usual && regular.grossCents >= usual * 1.5)
         special = mulDivRound(regular.netCents, regular.grossCents - usual, regular.grossCents);
     }
-    total += Math.min(Math.max(special, 0), cents);
+    total += Math.min(Math.max(special, 0), Math.max(cents, 0));
   }
   return total;
 }
@@ -165,7 +165,6 @@ export function allocationMonth(
         s.contactId === null &&
         s.date >= s.openingDate &&
         incomeBudgetMonth(s.date, s.incomeNextMonth) === month &&
-        s.cents > 0 &&
         s.incomeTypeId !== INCOME_TYPES.special.id &&
         householdIncomeCents(s.cents, s.incomeTypeId, incomeGroupOf(s.incomeTypeId)) !== 0,
     );
