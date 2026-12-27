@@ -44,6 +44,7 @@ import { EmptyNote, ErrorNote, LoadingNote } from './states';
 import type { AccountRow } from './types';
 import { useLiquiditySelection } from '../reports/liquidity-selection';
 import { AppLink } from '../shell/app-link';
+import { AccountLimitLine } from '../reports/account-limit-line';
 import { DepotBody } from './depot-page';
 import { useStoredFlag } from '../shell/use-stored-flag';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
@@ -532,6 +533,8 @@ function AccountBody({ account, bankReview }: { account: AccountRow; bankReview?
                           <td>{kind}</td>
                           <td>
                             {valuedCurrency(point.balanceCents, account.currency, point.valuation)}
+                            {point.worstCents !== undefined &&
+                              ` · tief ${nativeCurrency(point.worstCents, account.currency)}`}
                           </td>
                         </tr>
                       ))}
@@ -551,6 +554,13 @@ function AccountBody({ account, bankReview }: { account: AccountRow; bankReview?
           />
         )}
         {!REDESIGN_ENABLED && coverageNote}
+        {series.data?.limitNote && (
+          <AccountLimitLine
+            name={account.name}
+            note={series.data.limitNote}
+            currency={account.currency}
+          />
+        )}
         <div id="account-chart-body" data-testid="account-chart-body" hidden={!chartOpen}>
           {chartOpen && series.data && (
             <>

@@ -1,20 +1,28 @@
-import { cents, formatDecimal, type AccountLiquidityResult } from '@budget/domain';
+import {
+  accountLimitNote,
+  cents,
+  formatDecimal,
+  type AccountLiquidityResult,
+} from '@budget/domain';
 import { Button, SectionCard, maskMoneyText, useAmountPrivacy } from '@budget/ui';
 import { Fragment, useState } from 'react';
-import { TriangleAlert } from 'lucide-react';
 import { ReportTable } from './report-table';
 import type { BookingPanelState } from '../ledger/booking-panel';
 import { LazyBookingPanel } from '../ledger/booking-panel-lazy';
 import { eur, shortDay } from '../ledger/format';
 import { AppLink } from '../shell/app-link';
+import { AccountLimitLine } from './account-limit-line';
 import './account-liquidity.css';
+
+/** The paths of the budget accounts and, apart, of outside accounts with a credit line. */
+export type AccountLiquidityView = AccountLiquidityResult & { offBudget?: AccountLiquidityResult };
 
 /** Conservative cash paths drive actions; expected receipts remain a labelled forecast. */
 export function AccountLiquidityAlerts({
   result,
   today,
 }: {
-  result: AccountLiquidityResult | null | undefined;
+  result: AccountLiquidityView | null | undefined;
   today: string;
 }) {
   useAmountPrivacy();
@@ -26,21 +34,30 @@ export function AccountLiquidityAlerts({
       </p>
     );
   const accounts = result?.withoutExpectedInflows.accounts.filter((a) => a.paymentAccount) ?? [];
-  const short = accounts
-    .filter(
-      (account) =>
-        account.firstBelowZero &&
-        (!account.nextSafeInflowDay || account.firstBelowZero.day < account.nextSafeInflowDay),
-    )
+  const outside = result?.offBudget?.incomplete
+    ? []
+    : (result?.offBudget?.withoutExpectedInflows.accounts ?? []);
+  const noted = [...accounts, ...outside]
+    .flatMap((account) => {
+      const note = accountLimitNote(account);
+      return note ? [{ account, note: { ...note, limitCents: account.limitCents } }] : [];
+    })
     .sort(
       (a, b) =>
-        a.firstBelowZero!.day.localeCompare(b.firstBelowZero!.day) ||
-        a.accountId.localeCompare(b.accountId),
+        a.note.kind.localeCompare(b.note.kind) ||
+        (a.note.kind === 'breach'
+          ? a.note.day.localeCompare(b.note.day)
+          : a.note.cents - b.note.cents) ||
+        a.account.accountId.localeCompare(b.account.accountId),
     );
-  if (short.length === 0) return null;
+  const first = noted[0];
+  if (!first) return null;
+  // Below zero inside the agreed line is no shortfall, but it stays visible.
+  if (first.note.kind === 'overdraft')
+    return <AccountLimitLine name={first.account.name} note={first.note} />;
   return (
     <section className="account-liquidity-alerts" aria-label="Konten mit Engpass">
-      {short.slice(0, 1).map((account) => {
+      {[first].map(({ account, note }) => {
         const source = accounts
           .filter((other) => other.accountId !== account.accountId)
           .map((other) => ({
@@ -48,17 +65,17 @@ export function AccountLiquidityAlerts({
             free: Math.max(0, other.low.cents - (other.bufferCents ?? 0)),
           }))
           .sort((a, b) => b.free - a.free || a.accountId.localeCompare(b.accountId))[0];
-        const low = account.lowBeforeSafeInflow!;
         return (
           <div className="account-liquidity-alert" key={account.accountId}>
-            <p>
-              <TriangleAlert size={16} aria-hidden="true" />
-              Konto {maskMoneyText(account.name)} rutscht am {shortDay(account.firstBelowZero!.day)}{' '}
-              auf {eur(account.firstBelowZero!.cents)}
-              {account.nextSafeInflowDay
-                ? ` · bis zum nächsten sicheren Eingang am ${shortDay(account.nextSafeInflowDay)}`
-                : ` · ohne sicheren Eingang bis ${shortDay(account.days.at(-1)!.day)}`}
-            </p>
+            <AccountLimitLine
+              name={account.name}
+              note={note}
+              suffix={
+                account.nextSafeInflowDay
+                  ? ` · bis zum nächsten sicheren Eingang am ${shortDay(account.nextSafeInflowDay)}`
+                  : ` · ohne sicheren Eingang bis ${shortDay(account.days.at(-1)!.day)}`
+              }
+            />
             <Button
               variant="ghost"
               disabled={!source || source.free <= 0}
@@ -70,7 +87,9 @@ export function AccountLiquidityAlerts({
                     kind: 'transfer',
                     accountId: source.accountId,
                     toAccountId: account.accountId,
-                    amount: formatDecimal(cents(Math.min(source.free, -low.cents))),
+                    amount: formatDecimal(
+                      cents(Math.min(source.free, -account.worstUntilSafeInflow.cents)),
+                    ),
                     date: today,
                   },
                 })
@@ -89,7 +108,7 @@ export function AccountLiquidityAlerts({
 export function AccountLiquidityTable({
   result,
 }: {
-  result: AccountLiquidityResult | null | undefined;
+  result: AccountLiquidityView | null | undefined;
 }) {
   useAmountPrivacy();
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -105,7 +124,20 @@ export function AccountLiquidityTable({
         <p role="alert">Kontoliquidität unvollständig: Wechselkurs fehlt.</p>
       </SectionCard>
     );
-  const accounts = result.withoutExpectedInflows.accounts;
+  const rows = [result, ...(result.offBudget ? [result.offBudget] : [])].flatMap((paths) =>
+    paths.withoutExpectedInflows.accounts.map((account) => ({
+      account,
+      outside: paths !== result,
+      // Debits before credits of a day, when that leads below zero.
+      low:
+        account.worst.cents < 0 && account.worst.cents < account.low.cents
+          ? account.worst
+          : account.low,
+      forecast: paths.withExpectedInflows.accounts.find(
+        (row) => row.accountId === account.accountId,
+      ),
+    })),
+  );
   return (
     <SectionCard
       no={2}
@@ -131,10 +163,7 @@ export function AccountLiquidityTable({
           </tr>
         </thead>
         <tbody>
-          {accounts.map((account) => {
-            const forecast = result.withExpectedInflows.accounts.find(
-              (row) => row.accountId === account.accountId,
-            );
+          {rows.map(({ account, outside, low, forecast }) => {
             const open = expanded === account.accountId;
             return (
               <Fragment key={account.accountId}>
@@ -148,16 +177,15 @@ export function AccountLiquidityTable({
                     >
                       {maskMoneyText(account.name)}
                       {!account.paymentAccount && ' (kein Zahlungskonto)'}
+                      {outside && ' (außerhalb des Budgets)'}
                     </button>
                   </td>
                   <td data-label="Stand heute">{eur(account.balanceTodayCents)}</td>
-                  <td data-label="Tiefster Stand ohne erwartete Eingänge">
-                    {eur(account.low.cents)}
-                  </td>
-                  <td data-label="Tiefpunkt am">{shortDay(account.low.day)}</td>
+                  <td data-label="Tiefster Stand ohne erwartete Eingänge">{eur(low.cents)}</td>
+                  <td data-label="Tiefpunkt am">{shortDay(low.day)}</td>
                   {account.paymentAccount ? (
                     <td data-label="Engpass ab">
-                      {account.firstBelowZero ? shortDay(account.firstBelowZero.day) : '–'}
+                      {account.firstBreach ? shortDay(account.firstBreach.day) : '–'}
                     </td>
                   ) : (
                     // A credit card is no payment account: no shortfall is reported for it.
