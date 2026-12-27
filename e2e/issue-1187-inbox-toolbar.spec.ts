@@ -45,7 +45,8 @@ for (const theme of ['light', 'dark'] as const) {
       [back, menu, segments, filter, toolbar, recap].map((item) => item.boundingBox()),
     );
     const [b, m, s, f, t, r] = boxes.map((box) => box!);
-    expect(b.x).toBe(t.x);
+    // The toolbar is a bordered surface: the first control starts at its padding, 8 px (phone 4 px).
+    expect(b.x - t.x).toBe(page.viewportSize()!.width < 768 ? 5 : 9);
     expect(r.x).toBe(t.x);
     if (page.viewportSize()!.width >= 1440) {
       expect(m.x).toBeGreaterThanOrEqual(b.x + b.width);

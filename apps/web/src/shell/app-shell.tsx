@@ -39,18 +39,20 @@ export function AppShell() {
   const page = useActivePage();
   const pathname = useLocation({ select: (location) => location.pathname });
   const analysis = useLocation({ select: (location) => location.search['ansicht'] === 'analyse' });
-  // Migrated Wealth frames own their h1; retained analyses and Freiheit use the phone title.
+  // Migrated Wealth frames own their h1; retained analyses use the phone title. Freiheit and the
+  // contacts sit in the shared frames only with Astra.
   const wealthPageHeading =
     REDESIGN_ENABLED &&
     page?.area === 'vermoegen' &&
-    page.register !== 'freiheit' &&
+    (ASTRA_PREVIEW || page.register !== 'freiheit') &&
     pathname !== '/vermoegen/portfolio/kennzahlen' &&
     !(
       analysis &&
       (pathname === '/vermoegen/nettovermoegen' || pathname === '/vermoegen/portfolio')
     );
   const heuteControls = pathname === '/' || pathname.startsWith('/heute/details/');
-  const kontenPageHeading = page?.area === 'konten' && !pathname.startsWith('/konten/kontakte');
+  const contactsPage = pathname.startsWith('/konten/kontakte');
+  const kontenPageHeading = page?.area === 'konten' && !contactsPage;
   // Report frames carry their own visible heading on desktop and phone.
   const reportPageHeading = page?.area === 'reports' && !!findReport(pathname.split('/')[2] ?? '');
   // Reports: the report switcher sits in the page header (desktop); the phone keeps it in the frame.
@@ -119,6 +121,7 @@ export function AppShell() {
                   (!TITLE_ON_MOBILE_AREAS.has(page.area) &&
                     !wealthPageHeading &&
                     !kontenPageHeading &&
+                    !(ASTRA_PREVIEW && contactsPage) &&
                     !reportPageHeading)
                 }
                 controls={headerControls}

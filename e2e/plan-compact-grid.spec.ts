@@ -297,8 +297,8 @@ test('compact groups retain cent totals, add controls, keyboard and multiple mon
       expect(pair.parentBottom).toBeLessThanOrEqual(pair.childTop);
     if (redesigned) {
       for (const pair of dimensions.pairs) {
-        expect(pair.height).toBeGreaterThanOrEqual(80);
-        expect(pair.height).toBeLessThanOrEqual(140);
+        expect(pair.height).toBeGreaterThanOrEqual(72);
+        expect(pair.height).toBeLessThanOrEqual(100);
       }
     } else expect(Math.max(...dimensions.bandHeights)).toBeLessThanOrEqual(76);
     await info.attach('compact-grid-dimensions', {
@@ -311,9 +311,9 @@ test('compact groups retain cent totals, add controls, keyboard and multiple mon
       expect(first!.y + first!.height).toBeLessThanOrEqual(900);
     } else expect(dimensions.beforeGrid).toBeLessThanOrEqual(120);
     if (redesigned) {
-      expect(Math.min(...dimensions.heights)).toBeGreaterThanOrEqual(56);
-      // Name and hint share the 44px target line, with the bar and bottom spacing below.
-      expect(Math.max(...dimensions.heights)).toBeLessThanOrEqual(64);
+      expect(Math.min(...dimensions.heights)).toBeGreaterThanOrEqual(36);
+      // Name and hint share one 36px mouse line with the bar directly below.
+      expect(Math.max(...dimensions.heights)).toBeLessThanOrEqual(48);
     } else expect(Math.max(...dimensions.heights)).toBeLessThanOrEqual(40);
     expect(Math.max(...dimensions.groups)).toBeLessThanOrEqual(36);
     // The compact OFF worksheet retains its original density. The ON canvas exposes

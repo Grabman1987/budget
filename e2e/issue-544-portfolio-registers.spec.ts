@@ -141,7 +141,8 @@ for (const [label, path] of registers) {
         const box = (await link.boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-        expect(box.height).toBeGreaterThanOrEqual(44);
+        // 44 px on touch, 36 px for the mouse.
+        expect(box.height).toBeGreaterThanOrEqual(info.project.name === 'desktop' ? 36 : 44);
         expect(await link.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
           true,
         );

@@ -97,7 +97,7 @@ async function setTheme(page: Page, theme: 'dark' | 'light') {
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   await expect(
     nameButton(page, (await page.locator('.pname').first().getAttribute('data-category-id'))!),
-  ).toHaveCSS('color', theme === 'dark' ? 'rgb(238, 246, 252)' : 'rgb(11, 27, 51)');
+  ).toHaveCSS('color', theme === 'dark' ? 'rgb(241, 245, 251)' : 'rgb(20, 33, 49)');
 }
 /** Retain complete role/control/tick unions for separate parent/category pairs. */
 async function assertCompactBands(page: Page, phone: boolean, info: TestInfo, stage: string) {
@@ -204,8 +204,8 @@ async function assertCompactBands(page: Page, phone: boolean, info: TestInfo, st
     expect(band.categoryHeight).toBeGreaterThan(0);
     expect(band.parentHeight).toBeGreaterThan(0);
     if (redesigned) {
-      expect(band.categoryHeight).toBeGreaterThanOrEqual(56);
-      // Desktop retains the 44px name target and spacing below the spending bar.
+      // Phone keeps the 44px targets and spacing below the bar; a mouse gets 36px plus the bar.
+      expect(band.categoryHeight).toBeGreaterThanOrEqual(phone ? 56 : 36);
       expect(band.categoryHeight).toBeLessThanOrEqual(phone ? 76 : 104);
       expect(band.wholeHeight).toBeLessThanOrEqual(phone ? 152 : 140);
     } else {
@@ -603,6 +603,7 @@ test('trusted native hold/release enters selection, real cancel and movement can
       targetIsExactOverlay: boolean;
       overlayUnderPoint: boolean;
       targetIsSelectionToggle: boolean;
+      targetIsGroupName: boolean;
     };
   }[] = [];
   const protocolAcknowledgments: {
@@ -790,6 +791,8 @@ test('trusted native hold/release enters selection, real cancel and movement can
                 // The selection toggles mount under the held finger as the list reflows (#1007).
                 targetIsSelectionToggle:
                   element !== null && element.closest('.plan-select-toggle') !== null,
+                // Astra puts the group name first, so the reflowed heading's name is under the finger.
+                targetIsGroupName: element !== null && element.closest('.grp-toggle') !== null,
                 targetIsExactOverlay:
                   element !== null && element === document.querySelector('.plan-selection-bar'),
                 overlayUnderPoint:
@@ -866,8 +869,15 @@ test('trusted native hold/release enters selection, real cancel and movement can
     expect(
       (up?.origin.targetIsOriginalCategory && up.category === down?.category) ||
         (up?.origin.targetIsExactOverlay && up.origin.overlayUnderPoint) ||
-        up?.origin.targetIsSelectionToggle,
+        up?.origin.targetIsSelectionToggle ||
+        up?.origin.targetIsGroupName,
     ).toBe(true);
+    // Releasing over the group name selects the held category only; the group stays open.
+    await expect(page.locator('.pgroup .grp-toggle').first()).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
     await expect
       .poll(
         () =>

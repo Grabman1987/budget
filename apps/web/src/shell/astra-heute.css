@@ -105,6 +105,10 @@
       & .app .hv-lead {
         padding: var(--space-sm) var(--space-md);
       }
+      /* Relative, so enlarged text grows the row instead of overlapping its next line. */
+      & .hv-lead-value {
+        line-height: 1.1;
+      }
       & .hv-lead-label {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;

@@ -346,12 +346,18 @@ for (const theme of ['light', 'dark'] as const) {
           const nameButton = row.locator('.pname');
           await expect(nameButton).toHaveAccessibleName('Synthetic monthly target');
           const nameBox = (await nameButton.boundingBox())!;
-          const hintBox = (await row.locator('.spending-status').boundingBox())!;
+          const hint = row.locator('.spending-status');
+          const hintBox = (await hint.boundingBox())!;
           expect((await name.boundingBox())!.width).toBeGreaterThan(0);
-          expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(hintBox.x);
-          expect(
-            Math.abs(nameBox.y + nameBox.height / 2 - hintBox.y - hintBox.height / 2),
-          ).toBeLessThanOrEqual(0.5);
+          // Beside the inspector a narrow table keeps the hint for assistive technology only.
+          if ((await hint.evaluate((el) => getComputedStyle(el).position)) === 'absolute')
+            await expect(hint).toHaveCSS('clip-path', 'inset(50%)');
+          else {
+            expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(hintBox.x);
+            expect(
+              Math.abs(nameBox.y + nameBox.height / 2 - hintBox.y - hintBox.height / 2),
+            ).toBeLessThanOrEqual(0.5);
+          }
           for (const column of ['.col-assign', '.col-act', '.col-avail']) {
             // #1355: Zugewiesen/Aktivität are 112px, Verfügbar keeps 128px.
             expect((await row.locator(column).boundingBox())!.width).toBeCloseTo(

@@ -93,7 +93,7 @@ test('year events: create, edit recurrence, scenario without writes, off/delete 
   await expect(page.getByRole('tooltip')).toHaveCount(0);
   if (!(await page.locator('.year-events').evaluate((el) => (el as HTMLDetailsElement).open)))
     await page.locator('.year-events > summary').click();
-  await page.getByRole('button', { name: 'Urlaub bearbeiten', exact: true }).click();
+  await page.getByRole('button', { name: /^Urlaub .*bearbeiten$/ }).click();
   panel = page.getByRole('dialog', { name: 'Ereignis bearbeiten' });
   await panel.getByLabel('Datum / Beginn', { exact: true }).fill('2026-10-31');
   await panel.getByLabel('Betrag je Termin', { exact: true }).fill('100,01');
@@ -103,7 +103,7 @@ test('year events: create, edit recurrence, scenario without writes, off/delete 
   await panel.getByRole('button', { name: 'Ereignis speichern' }).click();
   await expect(panel).not.toBeVisible();
   await expect(page.getByTestId('scenario-year-end')).toHaveText('9.699,97 €');
-  await expect(page.getByRole('button', { name: 'Urlaub bearbeiten', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: /^Urlaub .*bearbeiten$/ })).toBeFocused();
   await expect(page.getByTestId('scenario-year-effect')).toHaveText('−300,03 €');
   if (page.viewportSize()!.width <= 767) {
     await expect(page.locator('.year-event-list > li')).toContainText('Reisen');
@@ -126,7 +126,7 @@ test('year events: create, edit recurrence, scenario without writes, off/delete 
   page.off('request', listener);
   expect(scenarioWrites).toEqual([]);
   await inspect(page, info, 'year-events');
-  await page.getByRole('button', { name: 'Urlaub bearbeiten', exact: true }).click();
+  await page.getByRole('button', { name: /^Urlaub .*bearbeiten$/ }).click();
   await panel.getByLabel('Ereignis eingeschaltet').uncheck();
   await panel.getByRole('button', { name: 'Ereignis speichern' }).click();
   await expect(page.getByTestId('scenario-year-end')).toHaveText('10.000,00 €');
@@ -134,13 +134,13 @@ test('year events: create, edit recurrence, scenario without writes, off/delete 
   await expect(page.getByTestId('scenario-year-end')).toHaveText('9.699,97 €');
   await page.getByRole('button', { name: 'Wiederholen', exact: true }).click();
   await expect(page.getByTestId('scenario-year-end')).toHaveText('10.000,00 €');
-  await page.getByRole('button', { name: 'Urlaub bearbeiten', exact: true }).click();
+  await page.getByRole('button', { name: /^Urlaub .*bearbeiten$/ }).click();
   await panel.getByLabel('Ereignis eingeschaltet').check();
   await panel.getByRole('button', { name: 'Ereignis speichern' }).click();
-  await page.getByRole('button', { name: 'Urlaub bearbeiten', exact: true }).click();
+  await page.getByRole('button', { name: /^Urlaub .*bearbeiten$/ }).click();
   await panel.getByRole('button', { name: 'Ereignis entfernen' }).click();
   await panel.getByRole('button', { name: 'Entfernen bestätigen' }).click();
-  await expect(page.getByRole('button', { name: 'Urlaub bearbeiten' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Urlaub .*bearbeiten$/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
   await expect(page.getByTestId('scenario-year-end')).toHaveText('9.699,97 €');
   const report = await page.request.get('/api/liquidity?horizon=6m');

@@ -48,6 +48,7 @@ async function readableControl(control: Locator, scroll: boolean) {
       [box.right - insetX, box.bottom - insetY],
     ];
     return {
+      touch: matchMedia('(pointer: coarse)').matches,
       html: element.outerHTML,
       box: { x: box.x, y: box.y, width: box.width, height: box.height },
       text,
@@ -64,7 +65,7 @@ async function readableControl(control: Locator, scroll: boolean) {
     };
   });
   expect(result.box.width, result.html).toBeGreaterThanOrEqual(MIN_TARGET_PX);
-  expect(result.box.height, result.html).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+  expect(result.box.height, result.html).toBeGreaterThanOrEqual(result.touch ? MIN_TARGET_PX : 36);
   for (const text of result.text) {
     expect(text.x, result.html).toBeGreaterThanOrEqual(result.box.x);
     expect(text.x + text.width, result.html).toBeLessThanOrEqual(result.box.x + result.box.width);
@@ -88,7 +89,7 @@ test('same-context focus refresh preserves money only in the redesign and clears
     const budget = page.locator('[data-kennzahl="zu-verteilen"]');
     const low = page.locator('.heute-forecast-low');
     await expect(net).toBeVisible();
-    await expect(page.locator('[data-budget-redesign="1"]')).toHaveCount(redesign ? 1 : 0);
+    await expect(page.locator('.app[data-budget-redesign="1"]')).toHaveCount(redesign ? 1 : 0);
     await expect(budget).toBeVisible();
     await expect(low).toBeVisible();
     const netText = await net.textContent();
@@ -147,7 +148,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   }, info) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto('/?monat=2026-09&period=month');
-    await expect(page.locator('[data-budget-redesign="1"]')).toHaveCount(redesign ? 1 : 0);
+    await expect(page.locator('.app[data-budget-redesign="1"]')).toHaveCount(redesign ? 1 : 0);
     if (!redesign) {
       await expect(page.locator('.heute-screen')).toHaveCount(0);
       await expect(page.getByRole('heading', { name: 'Zu verteilen', exact: true })).toBeVisible();
@@ -185,7 +186,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     for (const control of await page.locator('.heute-screen :is(a, button):visible').all()) {
       const box = (await control.boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET_PX);
-      expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+      expect(box.height).toBeGreaterThanOrEqual(
+        info.project.name === 'desktop' ? 36 : MIN_TARGET_PX,
+      );
     }
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
     await page.evaluate(() => window.scrollTo(0, 0));

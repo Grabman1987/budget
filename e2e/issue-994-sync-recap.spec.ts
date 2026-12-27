@@ -160,7 +160,7 @@ for (const theme of ['light', 'dark']) {
       });
       void recapSource;
       await page.goto('/konten/pruefen?teil=umsaetze');
-      await expect(page.locator('[data-budget-redesign="1"]')).toBeVisible();
+      await expect(page.locator('.app[data-budget-redesign="1"]')).toBeVisible();
       const recap = page.locator('.kinbox-bank-v1');
       await expect(recap).toContainText('3 abgerufen · 0 verknüpft · 2 neu vorgemerkt');
       await expect(recap).toContainText('Synthetisches Zweitkonto');

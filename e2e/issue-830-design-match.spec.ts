@@ -76,7 +76,8 @@ test('Heute matches the numbered compact overview and preserves expanded drilldo
       const pace = (await page.locator('.hv-pace').boundingBox())!;
       const work = (await page.locator('.hv-tasks').boundingBox())!;
       expect(work.x).toBeGreaterThan(pace.x + pace.width);
-      expect(pace.width / work.width).toBeGreaterThan(1.8);
+      // Three fifths for the chart, two fifths for the tasks.
+      expect(pace.width / work.width).toBeGreaterThan(1.4);
       // The pace chart is 240 px tall since the 25.11 review (was 160 px) and the period switch sits in
       // the lead tile at 44 px: the forecast card ends lower than the old 900 px fold.
       expect(

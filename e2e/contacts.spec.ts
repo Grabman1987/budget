@@ -138,7 +138,7 @@ test('contact statement: edited allocation, excess credit, undo and retained bal
   });
   await page.emulateMedia({ colorScheme: 'dark' });
   await setTheme(page, 'dark');
-  await expect(page.locator('html')).toHaveCSS('--ground', '#0b3152');
+  await expect(page.locator('html')).toHaveCSS('--ground', '#101720');
   const darkAxe = await new AxeBuilder({ page }).analyze();
   expect(
     darkAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),

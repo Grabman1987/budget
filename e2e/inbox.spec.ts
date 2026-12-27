@@ -95,14 +95,21 @@ test('actual inbox: confirm, categorize, resolve warning, undo and keyboard navi
   const inboxTrigger = page
     .locator(info.project.name === 'mobile' ? (redesign ? '.m-head' : '.m-status') : '.topbar')
     .getByRole('link', {
-      name: info.project.name === 'mobile' && !redesign ? /\d+ zu prüfen/ : /Prüfen, \d+ offen/,
+      name: redesign
+        ? 'Prüfen, offene Einträge'
+        : info.project.name === 'mobile'
+          ? /\d+ zu prüfen/
+          : /Prüfen, \d+ offen/,
     });
+  expect(count).toBeGreaterThan(0);
   await expect(inboxTrigger).toHaveText(
-    info.project.name === 'mobile'
-      ? redesign
-        ? String(count)
-        : `${count} zu prüfen`
-      : `Prüfen · ${count}`,
+    redesign
+      ? info.project.name === 'mobile'
+        ? ''
+        : 'Prüfen'
+      : info.project.name === 'mobile'
+        ? `${count} zu prüfen`
+        : `Prüfen · ${count}`,
   );
   const row = page.getByTestId('inbox-row').filter({ hasText: tag }).filter({ hasText: '12,00' });
   await expect(row).toContainText('vorgemerkt');
@@ -162,7 +169,8 @@ test('actual inbox: confirm, categorize, resolve warning, undo and keyboard navi
   }
   // Since #561 the page opens on "Umsätze"; the stored warning belongs to "Aufgaben".
   const aufgaben = page.getByRole('group', { name: 'Teil von Prüfen' }).getByRole('button', {
-    name: (await redesignLoaded(page)) ? /^Aufgaben \d+$/ : /^Aufgaben · \d+$/,
+    name: (await redesignLoaded(page)) ? 'Aufgaben' : /^Aufgaben · \d+$/,
+    exact: true,
   });
   await aufgaben.click();
   await expect(aufgaben).toHaveAttribute('aria-pressed', 'true');
@@ -204,13 +212,12 @@ test('actual inbox: confirm, categorize, resolve warning, undo and keyboard navi
   }
   try {
     await page.goto('/konten');
-    await expect(inboxTrigger).toHaveText(
-      info.project.name === 'mobile'
-        ? redesign
-          ? /^[1-9]\d*$/
-          : /^[1-9]\d* zu prüfen$/
-        : /^Prüfen · [1-9]\d*$/,
-    );
+    // The accessible name in the locator already asserts that work is waiting.
+    if (redesign) await expect(inboxTrigger).toBeVisible();
+    else
+      await expect(inboxTrigger).toHaveText(
+        info.project.name === 'mobile' ? /^[1-9]\d* zu prüfen$/ : /^Prüfen · [1-9]\d*$/,
+      );
     await inboxTrigger.click();
     await expect(page).toHaveURL(/\/konten\/pruefen/);
     await expect(page.getByRole('dialog', { name: 'Posteingang', exact: true })).toHaveCount(0);
@@ -357,10 +364,10 @@ for (const segment of ['aufgaben', 'umsaetze'] as const) {
         name:
           segment === 'aufgaben'
             ? (await redesignLoaded(page))
-              ? 'Aufgaben 1'
+              ? 'Aufgaben'
               : 'Aufgaben · 1'
             : (await redesignLoaded(page))
-              ? 'Umsätze 1'
+              ? 'Umsätze'
               : 'Umsätze · 1',
         exact: true,
       }),

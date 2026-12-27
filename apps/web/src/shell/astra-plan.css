@@ -198,6 +198,13 @@
       }
     }
     @media (max-width: 767px) {
+      /* The dock is lower here: feedback fits the band between it and the selection bar. */
+      & .app:has(.plan-month-v2):has(.plan-selection-bar) ~ .toast {
+        bottom: var(--tabbar-h);
+        & .toast-body {
+          padding-block: var(--space-xs);
+        }
+      }
       /* Handle and selection follow the group name, so names inside a group start further in. */
       & .plan-month-frame .plan-month-v2 .ptable-zero {
         & .pgroup:not(.prow) .group-heading > :not(.grp-toggle) {

@@ -1,4 +1,4 @@
-import { minimumControlHeight } from './control-geometry';
+import { compactControls, minimumControlHeight } from './control-geometry';
 import AxeBuilder from '@axe-core/playwright';
 import { openDatabase, schema } from '@budget/db';
 import { eq } from 'drizzle-orm';
@@ -102,7 +102,10 @@ async function hit(target: Locator, minimum: number) {
       owned: owner === element || (owner !== null && element.contains(owner)),
     };
   });
-  expect(bounds.width).toBeGreaterThanOrEqual(minimum);
+  // Count-free chips are narrower for the mouse; touch keeps the full target.
+  expect(bounds.width).toBeGreaterThanOrEqual(
+    (await compactControls(target.page())) ? 36 : minimum,
+  );
   expect(bounds.height).toBeGreaterThanOrEqual(await minimumControlHeight(target, minimum));
   expect(bounds.left).toBeGreaterThanOrEqual(0);
   expect(bounds.right).toBeLessThanOrEqual(bounds.viewportWidth);

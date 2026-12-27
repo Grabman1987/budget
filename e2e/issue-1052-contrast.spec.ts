@@ -117,6 +117,13 @@ for (const theme of ['light', 'dark'] as const) {
           .filter({ hasText: /\S/ });
         expect(await sentinels.count()).toBeGreaterThan(0);
         for (const sentinel of await sentinels.all()) {
+          // A heading that repeats the page header is kept for assistive technology only.
+          const hidden = await sentinel.evaluate((el) => {
+            for (let node: Element | null = el; node; node = node.parentElement)
+              if (getComputedStyle(node).clipPath === 'inset(50%)') return true;
+            return false;
+          });
+          if (hidden) continue;
           await expect(sentinel).toBeInViewport();
           expect(
             await sentinel.evaluate(

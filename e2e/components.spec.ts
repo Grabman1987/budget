@@ -38,22 +38,22 @@ test.describe('design system page /dev/bauteile', () => {
     page,
   }) => {
     await open(page, 'light');
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(242, 245, 249)');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(237, 241, 245)');
 
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(11, 49, 82)');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 23, 32)');
 
     await page.getByRole('button', { name: 'Hell', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(242, 245, 249)');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(237, 241, 245)');
 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(242, 245, 249)');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(237, 241, 245)');
 
     await page.getByRole('button', { name: 'System', exact: true }).click();
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(11, 49, 82)');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 23, 32)');
   });
 
   test('amount field evaluates arithmetic and commits cents', async ({ page }) => {

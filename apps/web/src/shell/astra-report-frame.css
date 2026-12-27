@@ -127,6 +127,10 @@
           text-align: right;
         }
       }
+      /* The summary sheet stays white paper in the dark theme, so its table head does too. */
+      & .period-paper {
+        --surface-2: color-mix(in srgb, var(--rule) 30%, var(--surface));
+      }
       & .report-verdict {
         padding: var(--space-sm) var(--space-md);
         margin: 0;

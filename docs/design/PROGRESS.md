@@ -33,7 +33,7 @@ repository; the commands below rebuild them.
 Rebuild everything:
 
 ```sh
-VITE_BUDGET_REDESIGN=1 npm run build:e2e
+VITE_BUDGET_REDESIGN=1 VITE_BUDGET_ASTRA=1 npm run build:e2e
 node scripts/design/inventory.mjs
 npx tsx scripts/design/screenshots.ts docs/design/before 4520
 npx tsx scripts/design/audit-dom.ts docs/design/inventory/dom-audit.json 4530

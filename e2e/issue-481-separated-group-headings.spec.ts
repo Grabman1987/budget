@@ -161,6 +161,9 @@ for (const profile of ['configured', 'desktop', 'phone-tall'] as const) {
               dpr: devicePixelRatio,
               rawTouchPoints: navigator.maxTouchPoints,
               coarse: matchMedia('(pointer: coarse)').matches,
+              control: Number.parseFloat(
+                getComputedStyle(element).getPropertyValue('--control-height'),
+              ),
               parents: Array.from(
                 element.querySelectorAll('tbody > .pgroup:not(.psingle)'),
                 (row) => ({
@@ -225,14 +228,15 @@ for (const profile of ['configured', 'desktop', 'phone-tall'] as const) {
           expect(geometry.parents).toHaveLength(phoneHeadings ? 19 : 8);
           expect(geometry.categories).toHaveLength(phoneHeadings ? 36 : 25);
           const phone = geometry.viewport.width < 768;
+          // A mouse gets one control plus the 4 px bar; touch keeps 44 px targets and 8 px below.
+          const dense = !phone && !geometry.coarse;
           for (const parent of geometry.parents) {
             expect(parent.height, parent.id).toBeGreaterThan(0);
             expect(parent.height, parent.id).toBeLessThanOrEqual(phone ? 76 : 36);
             expect(parent.bottom, parent.id).toBeLessThanOrEqual(parent.first.top);
             const combinedHeight = parent.first.bottom - parent.top;
             if (geometry.redesigned) {
-              expect(combinedHeight, parent.id).toBeGreaterThanOrEqual(80);
-              // Desktop retains full-size category targets and spacing below the bar.
+              expect(combinedHeight, parent.id).toBeGreaterThanOrEqual(dense ? 72 : 80);
               expect(combinedHeight, parent.id).toBeLessThanOrEqual(phone ? 152 : 140);
             } else expect(combinedHeight, parent.id).toBeLessThanOrEqual(phone ? 152 : 76);
             expect(parent.controls.length, parent.id).toBeGreaterThan(0);
@@ -245,10 +249,10 @@ for (const profile of ['configured', 'desktop', 'phone-tall'] as const) {
           for (const category of geometry.categories) {
             expect(category.height).toBeGreaterThan(0);
             if (geometry.redesigned) {
-              expect(category.nameHeight).toBeGreaterThanOrEqual(44);
+              expect(category.nameHeight).toBeGreaterThanOrEqual(dense ? geometry.control : 44);
               expect(category.barHeight).toBe(4);
-              expect(phone ? category.rowPadding : category.bottomPadding).toBe(8);
-              expect(category.height).toBeGreaterThanOrEqual(56);
+              expect(phone ? category.rowPadding : category.bottomPadding).toBe(dense ? 0 : 8);
+              expect(category.height).toBeGreaterThanOrEqual(dense ? geometry.control + 4 : 56);
               expect(category.height).toBeLessThanOrEqual(phone ? 76 : 104);
             } else expect(category.height).toBeLessThanOrEqual(phone ? 76 : 40);
           }

@@ -38,6 +38,10 @@
         }
       }
       @media (max-width: 767px) {
+        /* Lets a long account name end in its ellipsis instead of widening the page. */
+        & .overview-account-link > span {
+          max-width: 100%;
+        }
         & .overview-lead {
           display: flex;
           flex-wrap: wrap;
@@ -145,7 +149,10 @@
         grid-template-columns: minmax(0, 1fr) var(--touch);
         align-items: center;
         gap: 0;
+        /* A long name grows its own row instead of covering the next contact. */
         & .btn {
+          height: auto;
+          min-height: var(--touch);
           padding-inline: 0;
           white-space: normal;
           overflow-wrap: anywhere;

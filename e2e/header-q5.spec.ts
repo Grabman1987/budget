@@ -1,5 +1,6 @@
 import { controlBoxes } from './control-geometry';
 import AxeBuilder from '@axe-core/playwright';
+import { redesignLoaded } from './ledger-helpers';
 import { sampleTest as test, expect } from './sample';
 import type { BudgetMonthView } from '../apps/web/src/budget/budget-api';
 
@@ -58,7 +59,10 @@ test('one review pill on desktop; three phone header items and linked status bel
   } else {
     const header = page.locator('.topbar');
     await expect(header.locator('.review-pill')).toHaveCount(1);
-    await expect(header.locator('.review-pill')).toHaveText('Prüfen · 4');
+    if (redesign) {
+      await expect(header.locator('.review-pill')).toHaveText('Prüfen');
+      await expect(header.locator('.review-pill')).toHaveAccessibleName('Prüfen, offene Einträge');
+    } else await expect(header.locator('.review-pill')).toHaveText('Prüfen · 4');
     await expect(header.locator('.overspent-chip, .count')).toHaveCount(0);
     await expect(header.getByText(/überzogen/)).toHaveCount(0);
     await header.locator('.review-pill').click();
@@ -157,9 +161,15 @@ test('offline writes have a separate neutral chip and never inflate Prüfen', as
   isMobile,
 }) => {
   await page.goto('/plan/monat?monat=2026-09');
-  await expect(page.locator(isMobile ? '.m-status' : '.review-pill')).toContainText(
-    isMobile ? '4 zu prüfen' : 'Prüfen · 4',
-  );
+  const redesign = await redesignLoaded(page);
+  // Astra marks waiting work on the desktop pill without a number; the phone line keeps it.
+  const unchanged = async () => {
+    const status = page.locator(isMobile ? '.m-status' : '.review-pill');
+    if (isMobile) await expect(status).toContainText('4 zu prüfen');
+    else await expect(status).toHaveText(redesign ? 'Prüfen' : 'Prüfen · 4');
+    if (!isMobile && redesign) await expect(status).toHaveAccessibleName('Prüfen, offene Einträge');
+  };
+  await unchanged();
   // Populate the existing device queue while the page remains online. No booking endpoint is called.
   await page.evaluate(async () => {
     await new Promise<void>((resolve, reject) => {
@@ -214,9 +224,7 @@ test('offline writes have a separate neutral chip and never inflate Prüfen', as
   });
   const chip = page.locator('.offline-chip');
   await expect(chip).toHaveText('3 offline gespeichert');
-  await expect(page.locator(isMobile ? '.m-status' : '.review-pill')).toContainText(
-    isMobile ? '4 zu prüfen' : 'Prüfen · 4',
-  );
+  await unchanged();
   await expect(page.locator('.sidebar .count, .tabbar .count')).toHaveCount(0);
   expect(
     await chip.evaluate((el) => {

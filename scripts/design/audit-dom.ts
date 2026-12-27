@@ -2,7 +2,7 @@
  * Rendered-state design audit of every route against the seeded sample ledger (synthetic data).
  * Measures what the stylesheet inventory cannot: primary buttons per page, colour of negative
  * amounts, position numbers, link arrows, pills, target sizes, overflow at 390/320 px and axe
- * (WCAG 2.2 A/AA) results. Usage after `VITE_BUDGET_REDESIGN=1 npm run build:e2e`:
+ * (WCAG 2.2 A/AA) results. Usage after `VITE_BUDGET_REDESIGN=1 VITE_BUDGET_ASTRA=1 npm run build:e2e`:
  *   npx tsx scripts/design/audit-dom.ts [out=docs/design/inventory/dom-audit.json] [port=4530]
  */
 import { execFileSync, spawn } from 'node:child_process';

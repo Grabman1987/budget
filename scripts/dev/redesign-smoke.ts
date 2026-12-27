@@ -49,6 +49,8 @@ function build(
         ...process.env,
         NODE_ENV: 'production',
         VITE_BUDGET_REDESIGN: mode === 'on' ? '1' : '0',
+        // Proves the design behind ?astra=0; e2e/astra-preview.spec.ts covers the default.
+        VITE_BUDGET_ASTRA: '0',
         VITE_BUDGET_PREVIEW: mode === 'on' ? '1' : '0',
       },
       stdio: 'inherit',

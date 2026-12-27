@@ -61,9 +61,11 @@ test('rename retains contact bookings and supports undo from list and statement'
   await page.getByRole('button', { name: `${tag} Neu umbenennen`, exact: true }).click();
   await dialog.getByLabel('Name', { exact: true }).fill(`${tag} Seite`);
   await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
-  // The updated contact name appears once, in the detail heading; the area remains Konten.
+  // The updated contact name appears once, in the detail heading; the page heading stays.
   await expect(page.getByRole('heading', { name: `${tag} Seite`, exact: true })).toHaveCount(1);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Konten');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    info.project.name === 'mobile' ? 'Kontakte' : 'Konten',
+  );
   await expect(page.locator('.contacts-balance')).toContainText('23,00 €');
   const saved = await (await request.get(`/api/bookings/${booking.id}`)).json();
   expect(saved.booking.splits[0].contactId).toBe(contact.id);

@@ -18,7 +18,7 @@ I compared both builds at 1440 × 900 and 390 × 844 in light and dark with the 
 
 The Astra links below include the [picture review updates](COVERAGE.md#picture-review). The [earlier comparison pairs](COVERAGE.md#december-review-with-long-labels) document the long-label and zoom checks. In one-month Plan, repeated status text yields to the name and amounts before the panel loses space. Keep the existing overdraft eligibility and mark those balances with a red outline and a minus sign. Route headings still receive focus for announcements. The visible focus ring belongs on interactive controls. Chart keys repeat the actual line, outline or point, including in dark mode.
 
-Open `/?astra=1` in the local sample app. The tab remembers the choice through reloads. Open `/?astra=0` to restore the build default. The shared `data-budget-redesign="1"` marker supplies the primitives. Only `data-budget-astra="2"` enables the extra rules. Print keeps the existing styles.
+Astra is the standard design. Production and the CI e2e builds set `VITE_BUDGET_ASTRA=1`; a build without the flag starts with the previous design. Open `/?astra=0` to return to the previous design and `/?astra=1` to bring Astra back. The choice stays on the device in `localStorage` (`budget.astra`). An iPhone Home Screen app has its own storage, so a choice made in Safari does not reach it. The shared `data-budget-redesign="1"` marker supplies the primitives. Only `data-budget-astra="2"` enables the extra rules. Print keeps the existing styles.
 
 Synthetic Chromium viewports, 17 September 2026. **Off** and **On** are the two original builds at `fdec7633`. **Astra** is the proposal. The last row uses the existing `/reports/vermoegen-schulden` route, titled “Vermögensreport” in On.
 

@@ -279,7 +279,11 @@ test.describe('routes', () => {
       await first.hover();
       const colors = await first.evaluate((row) => ({
         row: getComputedStyle(row).backgroundColor,
-        cells: Array.from(row.children, (cell) => getComputedStyle(cell).backgroundColor),
+        // The number is a filled badge; every other cell must show the row's own hover.
+        cells: Array.from(
+          row.querySelectorAll(':scope > :not(.report-hub-number)'),
+          (cell) => getComputedStyle(cell).backgroundColor,
+        ),
       }));
       expect(colors.row).not.toBe('rgba(0, 0, 0, 0)');
       expect(colors.cells.every((color) => color === 'rgba(0, 0, 0, 0)')).toBe(true);
@@ -288,9 +292,8 @@ test.describe('routes', () => {
       );
       await page.screenshot({ path: info.outputPath(`catalog-${theme}.png`), fullPage: true });
     }
-    await page
-      .locator('.report-hub-list > li > a[href="/reports/geldfluss"] .report-hub-question')
-      .click();
+    // The question stays readable for assistive technology only; the row is the target.
+    await page.locator('.report-hub-list > li > a[href="/reports/geldfluss"]').click();
     await expect(page).toHaveURL(/\/reports\/geldfluss$/);
   });
 });
@@ -408,18 +411,24 @@ sampleTest(
       await expect(sidebar).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await sidebar.screenshot({ path: info.outputPath(`sidebar-${name}.png`) });
+      const redesign = (await page.locator('.app').getAttribute('data-budget-redesign')) === '1';
       const brand = sidebar.locator('.brand-name');
       await expect(brand).toHaveText('Budget');
       await expect(brand).toHaveCSS('text-transform', 'none');
-      await expect(brand).toHaveCSS('font-size', '16px');
+      await expect(brand).toHaveCSS('font-size', redesign ? '20px' : '16px');
       for (const [id, text] of [
         ['planliste', 'Planliste'],
         ['acct-tree-label', 'Konten'],
       ] as const) {
         const label = sidebar.locator(`#${id}`);
         await expect(label).toHaveText(text);
-        await expect(label).toBeVisible();
-        await expect(label).toHaveCSS('clip-path', 'none');
+        // The area list needs no visible caption beside its five links; the account tree keeps one.
+        if (id === 'planliste' && redesign)
+          await expect(label).toHaveCSS('clip-path', 'inset(50%)');
+        else {
+          await expect(label).toBeVisible();
+          await expect(label).toHaveCSS('clip-path', 'none');
+        }
       }
       await page.setViewportSize(viewport);
     }
@@ -441,6 +450,7 @@ test.describe('desktop shell', () => {
     expect(Math.round(search?.width ?? 0)).toBeLessThanOrEqual(460);
     await expect(page.locator('.tabbar')).toBeHidden();
     await expect(page.locator('.m-head')).toBeHidden();
+    const redesign = (await page.locator('.app').getAttribute('data-budget-redesign')) === '1';
     const items = page.locator('.sheetlist li');
     await expect(items).toHaveCount(5);
     await expect(items.locator('.sheet-no')).toHaveCount(0);
@@ -452,7 +462,7 @@ test.describe('desktop shell', () => {
       'Vermögen',
       'Reports',
     ]);
-    expect(Math.round((await items.first().boundingBox())?.height ?? 0)).toBe(42);
+    expect(Math.round((await items.first().boundingBox())?.height ?? 0)).toBe(redesign ? 36 : 42);
   });
 
   test('top bar content ends where the page column ends (the page gutter)', async ({ page }) => {
@@ -553,11 +563,11 @@ test.describe('phone shell', () => {
     await expect(tabs).toHaveText(['Heute', 'Plan', 'Konten', 'Vermögen', 'Reports']);
     const redesign = (await page.locator('.app').getAttribute('data-budget-redesign')) === '1';
     const bar = await page.locator('.tabbar').boundingBox();
-    // With no home indicator, ON reserves 44px targets plus 8px bottom padding.
-    expect(Math.round(bar?.height ?? 0)).toBe(redesign ? 52 : 64);
+    // With no home indicator, ON reserves 44px targets plus 8px above and below.
+    expect(Math.round(bar?.height ?? 0)).toBe(redesign ? 60 : 64);
     const fab = await page.locator('.fab').boundingBox();
-    expect(Math.round(fab?.width ?? 0)).toBe(58);
-    expect(Math.round(fab?.height ?? 0)).toBe(58);
+    expect(Math.round(fab?.width ?? 0)).toBe(redesign ? 44 : 58);
+    expect(Math.round(fab?.height ?? 0)).toBe(redesign ? 44 : 58);
     // The header names the area; the month (with its switch) sits in the strip below.
     await expect(page.locator('.m-head .m-title-text')).toHaveText('Heute');
     await expect(

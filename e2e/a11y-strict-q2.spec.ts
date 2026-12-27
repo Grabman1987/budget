@@ -58,14 +58,14 @@ for (const theme of ['light', 'dark'] as const) {
           expect(counts[shown]).toBeGreaterThan(0);
           if (shown === 'aufgaben') await openPruefenSource(page, 'Weitere Aufgaben');
           await expect(page.getByTestId('inbox-row').first()).toBeVisible();
-          // The segment control has accessible names with the server counters and exactly one pressed part.
+          // The segment control has accessible names and exactly one pressed part.
           const group = page.getByRole('group', { name: 'Teil von Prüfen' });
           const umsaetze = group.getByRole('button', {
-            name: `Umsätze${(await redesignLoaded(page)) ? '' : ' ·'} ${counts.umsaetze}`,
+            name: (await redesignLoaded(page)) ? 'Umsätze' : `Umsätze · ${counts.umsaetze}`,
             exact: true,
           });
           const aufgaben = group.getByRole('button', {
-            name: `Aufgaben${(await redesignLoaded(page)) ? '' : ' ·'} ${counts.aufgaben}`,
+            name: (await redesignLoaded(page)) ? 'Aufgaben' : `Aufgaben · ${counts.aufgaben}`,
             exact: true,
           });
           await expect(group.getByRole('button')).toHaveCount(2);

@@ -83,6 +83,7 @@ for (const theme of ['light', 'dark'] as const)
               checkboxCenter: checkbox.top + checkbox.height / 2,
               blockCenter: (name.top + bar.bottom) / 2,
               statusPosition: statusStyle.position,
+              statusClip: statusStyle.clipPath,
               statusColor: statusStyle.color,
               secondaryColor: getComputedStyle(row).getPropertyValue('--ink-2').trim(),
               amounts: ['.col-assign', '.col-act', '.col-avail'].map((selector) => ({
@@ -98,31 +99,34 @@ for (const theme of ['light', 'dark'] as const)
           }),
         );
         expect(rows.length).toBeGreaterThan(1);
-        expect(rows.some((row) => row.hintTruncated)).toBe(true);
         for (const row of rows) {
           expect(row.barStart).toBeCloseTo(row.nameStart, 0);
           expect(row.barEnd).toBeCloseTo(row.nameCellEnd, 0);
-          expect(row.statusEnd).toBeCloseTo(row.barEnd, 0);
-          expect(row.nameHeight).toBe(44);
+          expect(row.nameHeight).toBe(36);
           expect(row.nameWidth).toBeGreaterThan(0);
-          expect(row.nameCenter).toBeCloseTo(row.statusCenter, 0);
-          expect(row.nameEnd).toBeLessThanOrEqual(row.statusStart);
-          expect(row.statusHeight).toBeLessThanOrEqual(20);
           expect(row.statusWhiteSpace).toBe('nowrap');
           expect(row.statusOverflow).toBe('ellipsis');
           expect(row.statusFigures).toBe('tabular-nums');
           expect(row.fullHint).toBe(row.hintText);
           expect(row.hintText).not.toContain('€');
-          expect(row.statusBottom).toBeLessThanOrEqual(row.barTop);
           if (row.addStart !== null) expect(row.nameEnd).toBeLessThanOrEqual(row.addStart);
-          if (row.addEnd !== null) expect(row.addEnd).toBeLessThanOrEqual(row.statusStart);
-          if (row.addLabelEnd !== null)
-            expect(row.addLabelEnd).toBeLessThanOrEqual(row.statusStart);
-          expect(row.belowBar).toBeGreaterThanOrEqual(8);
+          // Beside the inspector a narrow table keeps the hint for assistive technology and as
+          // tooltip only; a visible hint sits on the name line, right of the name.
+          if (row.statusPosition === 'static') {
+            expect(row.statusEnd).toBeCloseTo(row.barEnd, 0);
+            expect(row.nameCenter).toBeCloseTo(row.statusCenter, 0);
+            expect(row.nameEnd).toBeLessThanOrEqual(row.statusStart);
+            expect(row.statusHeight).toBeLessThanOrEqual(20);
+            expect(row.statusBottom).toBeLessThanOrEqual(row.barTop);
+            if (row.addEnd !== null) expect(row.addEnd).toBeLessThanOrEqual(row.statusStart);
+            if (row.addLabelEnd !== null)
+              expect(row.addLabelEnd).toBeLessThanOrEqual(row.statusStart);
+          } else expect(row.statusClip).toBe('inset(50%)');
+          // Dense mouse rows end with the bar.
+          expect(row.belowBar).toBeGreaterThanOrEqual(0);
           expect(row.checkboxSize).toEqual([16, 16]);
           expect(row.checkboxInkSize).toBe('16px');
           expect(row.checkboxCenter).toBeCloseTo(row.blockCenter, 0);
-          expect(row.statusPosition).toBe('static');
           expect(row.amounts).toEqual(
             // #1355: Zugewiesen/Aktivität 112px, Verfügbar 128px.
             [112, 112, 128].map((width) => ({ width, align: 'right', figures: 'tabular-nums' })),

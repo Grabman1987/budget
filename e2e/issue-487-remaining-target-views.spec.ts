@@ -1,6 +1,6 @@
 import { chooseReportView, openR8BodyDetails } from './income-spending-controls';
 import { selectWealthReportView, expectWealthReportView } from './wealth-report-controls';
-import { redesignReportsOn, revealReportDetail } from './report-frame';
+import { redesignReportsOn, reportStatement, revealReportDetail } from './report-frame';
 import { withShellControls } from './shell-actions';
 import AxeBuilder from '@axe-core/playwright';
 import { createBooking, INCOME_TYPES, openDatabase } from '@budget/db';
@@ -10,10 +10,10 @@ import { sampleTest } from './sample';
 
 async function portfolioTitleVisible(page: Page, info: TestInfo) {
   const on = await redesignReportsOn(page);
-  const title =
-    info.project.name === 'desktop'
-      ? page.locator(on ? '.redesign-report-title h1' : '.titleblock-report h1')
-      : page.locator('.m-title-text');
+  // The redesigned report shows its title once, in its own head, on every viewport.
+  const title = on
+    ? page.locator('.redesign-report-title h1')
+    : page.locator(info.project.name === 'desktop' ? '.titleblock-report h1' : '.m-title-text');
   await expect(title).toBeVisible();
   await title.scrollIntoViewIfNeeded();
   await expect(title).toHaveText('Portfolio-Auswertung');
@@ -175,7 +175,7 @@ async function noClearMoney(page: Page, amount: RegExp) {
     );
   expect(exposed).not.toMatch(amount);
   await revealReportDetail(page);
-  await expect(page.getByTestId('report-verdict')).toContainText('•••');
+  await expect(await reportStatement(page)).toContainText('•••');
 }
 
 test('487 global project results retain literal August cents and require an explicit scope change', async ({
@@ -238,7 +238,7 @@ test('487 global project results retain literal August cents and require an expl
   await openR8BodyDetails(page);
   const body = await page.getByTestId('projects-report').innerText();
   await revealReportDetail(page);
-  const verdict = await page.getByTestId('report-verdict').innerText();
+  const verdict = await (await reportStatement(page)).innerText();
   await page.goto(
     `/reports/einnahmen-ausgaben?monat=2026-08&zeitraum=${period}&darstellung=income&projekt=a&ansicht=saved-id&exakt=true`,
   );
@@ -254,7 +254,7 @@ test('487 global project results retain literal August cents and require an expl
   await openR8BodyDetails(page);
   await expect(page.getByTestId('projects-report')).toHaveText(body, { useInnerText: true });
   await revealReportDetail(page);
-  await expect(page.getByTestId('report-verdict')).toHaveText(verdict, { useInnerText: true });
+  await expect(await reportStatement(page)).toHaveText(verdict, { useInnerText: true });
   await expect(page.getByTestId('projects-report')).toContainText('Synthetic B · archiviert');
   await expect(page.getByTestId('projects-report')).toContainText('3.500,06 €');
   await expect(page.getByTestId('projects-report')).toContainText('500,03 €');
@@ -302,7 +302,7 @@ for (const [view, legacy, bodySelector] of [
       const body = page.locator(bodySelector);
       await expect(body).toBeVisible();
       await revealReportDetail(page);
-      await expect(page.getByTestId('report-verdict')).toBeVisible();
+      await expect(await reportStatement(page)).toBeVisible();
       // Wait for the existing reader, rather than snapshotting its loading placeholder.
       await expect(body.locator('section')).not.toHaveCount(0);
       if (view === 'rendite') {
@@ -312,13 +312,13 @@ for (const [view, legacy, bodySelector] of [
       if (view === 'einzahlungen') await monthlyTableReachable(page, info);
       const content = await body.innerText();
       await revealReportDetail(page);
-      const verdict = await page.getByTestId('report-verdict').innerText();
+      const verdict = await (await reportStatement(page)).innerText();
       await page.goto(
         `/reports/pallocation?zeitraum=1J&darstellung=${view}&ansicht=saved-id&exakt=true&projekt=retained-id&trend=true`,
       );
       await expect(body).toHaveText(content, { useInnerText: true });
       await revealReportDetail(page);
-      await expect(page.getByTestId('report-verdict')).toHaveText(verdict, { useInnerText: true });
+      await expect(await reportStatement(page)).toHaveText(verdict, { useInnerText: true });
       await expect(page).toHaveTitle(/Portfolio-Auswertung/);
       await portfolioTitleVisible(page, info);
       if (view === 'einzahlungen') await monthlyTableReachable(page, info);
@@ -412,7 +412,7 @@ test('487 Portfolio switching preserves literal performance and contribution amo
     'Quellenhinweise unvollständig',
   );
   await revealReportDetail(page);
-  const verdict = await page.getByTestId('report-verdict').innerText();
+  const verdict = await (await reportStatement(page)).innerText();
   await privacy(page, true);
   await noClearMoney(page, /300[,.]03|1[.\s]?500[,.]06|6[,.]91/);
   await selectWealthReportView(page, 'Einzahlungen und Wert');
@@ -432,7 +432,7 @@ test('487 Portfolio switching preserves literal performance and contribution amo
   await expect(page.getByTestId('period-ttwror')).toHaveText('+12,3 %');
   await expect(page.getByTestId('realized-gain')).toHaveText('+6,91 €');
   await revealReportDetail(page);
-  await expect(page.getByTestId('report-verdict')).toHaveText(verdict, { useInnerText: true });
+  await expect(await reportStatement(page)).toHaveText(verdict, { useInnerText: true });
   for (const [key, value] of Object.entries({
     ansicht: 'saved-id',
     exakt: 'true',

@@ -19,7 +19,6 @@ const reference = readFileSync('design/claude-design-20261030/redesign/v2-buchun
 const captureLayout = {
   desktopWidth: Number(reference.match(/role="dialog"[^\n]*?width:(\d+)/)![1]),
   noteHeight: Number(reference.match(/const note=[^\n]*?height:(\d+)/)![1]),
-  desktopInset: 48,
 };
 
 async function choose(scope: Locator, label: string, search: string, option: RegExp | string) {
@@ -221,7 +220,9 @@ for (const scenario of ['category', 'outlay', 'percent', 'amount', 'several'] as
       expect(betrag!.y).toBeLessThan(empfaenger!.y);
       expect(empfaenger!.y).toBeLessThan(kategorie!.y);
       expect(Math.abs(notiz!.height - captureLayout.noteHeight)).toBeLessThanOrEqual(0.1);
-      expect(Math.abs(dialogBox.y - captureLayout.desktopInset)).toBeLessThanOrEqual(0.1);
+      // The card is centred in the viewport.
+      const below = page.viewportSize()!.height - dialogBox.y - dialogBox.height;
+      expect(Math.abs(dialogBox.y - below)).toBeLessThanOrEqual(1);
     } else {
       // Left column: Betrag, Empfänger, Bezahlt von, Datum, Notiz share one left edge and stack.
       // (the amount input itself starts after its sign, so Empfänger is the reference edge)

@@ -226,7 +226,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
           expect(box.y + box.height).toBeLessThanOrEqual(
             page.viewportSize()!.height - (isMobile ? 64 : 0),
           );
-          expect(box.height).toBeGreaterThanOrEqual(44);
+          // 44 px on touch, 36 px rows for the mouse.
+          expect(box.height).toBeGreaterThanOrEqual(isMobile ? 44 : 36);
           expect(box.width).toBeGreaterThanOrEqual(44);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(

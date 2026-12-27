@@ -42,7 +42,8 @@ test('everyday terms keep function routes, data kinds and global actions distinc
       .getByRole('group', { name: 'Seiten', exact: true })
       .getByRole('option', { name: new RegExp(label!) });
     await expect(option).toBeVisible();
-    expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // 44 px on touch, 36 px for the mouse.
+    expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(mobile ? 44 : 36);
     await option.click();
     await expect.poll(() => new URL(page.url()).pathname).toBe(path);
     if (view) expect(new URL(page.url()).searchParams.get('darstellung')).toBe(view);

@@ -16,7 +16,7 @@ for (const theme of ['light', 'dark']) {
     page,
   }, info) => {
     await page.goto('/dev/bauteile');
-    await expect(page.locator('[data-budget-redesign="1"]')).toBeVisible();
+    await expect(page.locator('[data-budget-redesign="1"]').first()).toBeVisible();
     const basics = page.locator('section#grundbausteine');
     const button = basics.getByRole('button', { name: 'Buchung', exact: true });
     const secondary = basics.getByRole('button', { name: 'Posteingang', exact: true });
@@ -32,14 +32,14 @@ for (const theme of ['light', 'dark']) {
     await expect(field).toHaveCSS('height', compact ? '38px' : '44px');
     await expect(secondary).toHaveCSS('border-color', 'rgba(0, 0, 0, 0)');
     await expect(field).toHaveCSS('border-width', '1px');
-    await expect(field).toHaveCSS('border-radius', '8px');
+    await expect(field).toHaveCSS('border-radius', '4px');
     await expect(basics.getByRole('textbox', { name: 'Kategorie', exact: true })).toHaveCSS(
       'border-color',
-      theme === 'light' ? 'rgb(196, 42, 31)' : 'rgb(255, 149, 134)',
+      theme === 'light' ? 'rgb(176, 38, 36)' : 'rgb(255, 153, 139)',
     );
     await expect(field).toHaveCSS(
       'border-color',
-      theme === 'light' ? 'rgb(103, 134, 172)' : 'rgb(73, 135, 188)',
+      theme === 'light' ? 'rgb(102, 124, 146)' : 'rgb(120, 148, 175)',
     );
     await expect(segments).toHaveCSS('height', compact ? '38px' : '48px');
     await segments.getByRole('button', { name: '1J', exact: true }).focus();
@@ -110,7 +110,7 @@ test('a page primary action makes the global capture action secondary', async ({
       'rgba(0, 0, 0, 0)',
     );
   }
-  await expect(create).toHaveCSS('background-color', 'rgb(23, 71, 166)');
+  await expect(create).toHaveCSS('background-color', 'rgb(21, 77, 178)');
 });
 
 test('Today retains its desktop side column and the phone dock clears safe areas', async ({
@@ -134,7 +134,7 @@ test('Today retains its desktop side column and the phone dock clears safe areas
     if (phone) {
       const dock = page.locator('.tabbar');
       await expect(dock).toHaveCSS('padding-bottom', '8px');
-      await expect(dock).toHaveCSS('height', '52px');
+      await expect(dock).toHaveCSS('height', '60px');
       for (const link of await dock.getByRole('link').all()) {
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
       }
@@ -142,18 +142,21 @@ test('Today retains its desktop side column and the phone dock clears safe areas
         'overflow-wrap',
         'break-word',
       );
+      // Capture sits inside the dock, so nothing above the dock is covered by either of them.
+      const dockBox = (await dock.boundingBox())!;
       const fab = (await page.locator('.fab').boundingBox())!;
+      expect(fab.y).toBeGreaterThanOrEqual(dockBox.y);
       for (const action of await page.locator('.hv-revisions td:last-child a').all()) {
+        await action.evaluate((element) => element.scrollIntoView({ block: 'center' }));
         const box = (await action.boundingBox())!;
-        expect(
-          box.x + box.width <= fab.x || box.y + box.height <= fab.y || box.y >= fab.y + fab.height,
-        ).toBe(true);
+        expect(box.y + box.height).toBeLessThanOrEqual(dockBox.y);
       }
+      await page.evaluate(() => window.scrollTo(0, 0));
       await page.evaluate(() =>
         document.documentElement.style.setProperty('--mobile-safe-bottom', '34px'),
       );
       await expect(dock).toHaveCSS('padding-bottom', '34px');
-      await expect(dock).toHaveCSS('height', '78px');
+      await expect(dock).toHaveCSS('height', '86px');
       await page.evaluate(() =>
         document.documentElement.style.removeProperty('--mobile-safe-bottom'),
       );
@@ -163,7 +166,7 @@ test('Today retains its desktop side column and the phone dock clears safe areas
         'height',
         '36px',
       );
-      await expect(page.locator('.topbar .month-switch')).toHaveCSS('border-radius', '8px');
+      await expect(page.locator('.topbar .month-switch')).toHaveCSS('border-radius', '4px');
       await expect(page.locator('.topbar .btn-primary')).toHaveCount(1);
       const aside = page.locator('.hv-aside');
       await expect(aside).toBeVisible();

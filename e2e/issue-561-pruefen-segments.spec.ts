@@ -58,11 +58,20 @@ for (const theme of ['light', 'dark'] as const) {
     const group = page.getByRole('group', { name: 'Teil von Prüfen' });
     const redesign = await redesignLoaded(page);
     await expect(
-      group.getByRole('button', { name: redesign ? 'Umsätze 0' : 'Umsätze · 0' }),
+      group.getByRole('button', { name: redesign ? 'Umsätze' : 'Umsätze · 0', exact: true }),
     ).toHaveAttribute('aria-pressed', 'false');
     await expect(
-      group.getByRole('button', { name: redesign ? 'Aufgaben 2' : 'Aufgaben · 2' }),
+      group.getByRole('button', { name: redesign ? 'Aufgaben' : 'Aufgaben · 2', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
+    if (redesign) {
+      // Astra marks waiting work with a dot and a description instead of a count.
+      await expect(
+        group.getByRole('button', { name: 'Umsätze', exact: true }),
+      ).toHaveAccessibleDescription('');
+      await expect(
+        group.getByRole('button', { name: 'Aufgaben', exact: true }),
+      ).toHaveAccessibleDescription('Offene Einträge');
+    }
     await expect(page.getByTestId('inbox-row')).toHaveCount(2);
 
     // Type icons carry accessible names; no revision column, no overspent row.
@@ -75,9 +84,13 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByText('Gehaltszettel hochladen')).toHaveCount(0);
 
     // Switching to Umsätze shows the empty part, the counters stay.
-    await group.getByRole('button', { name: redesign ? 'Umsätze 0' : 'Umsätze · 0' }).click();
+    await group
+      .getByRole('button', { name: redesign ? 'Umsätze' : 'Umsätze · 0', exact: true })
+      .click();
     await expect(page.getByText('Keine offenen Umsätze.')).toBeVisible();
-    await group.getByRole('button', { name: redesign ? 'Aufgaben 2' : 'Aufgaben · 2' }).click();
+    await group
+      .getByRole('button', { name: redesign ? 'Aufgaben' : 'Aufgaben · 2', exact: true })
+      .click();
     await expect(page.getByTestId('inbox-row')).toHaveCount(2);
 
     // No horizontal page scroll, touch targets of at least 44 px on the phone.
