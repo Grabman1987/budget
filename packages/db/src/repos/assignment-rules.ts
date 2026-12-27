@@ -319,6 +319,8 @@ export function suggestedBankPayee(
         isNull(bankPayeeAlias.deletedAt),
       ),
     )
+    // The latest decision about a merchant wins over older lines of it.
+    .orderBy(desc(bankPayeeAlias.updatedAt), asc(bankPayeeAlias.id))
     .all();
   // A learned alias of this very source wins; merged-payee aliases hold for every source.
   const aliasKey = bankAliasKey(rawPayee || rawText);

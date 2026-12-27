@@ -1,9 +1,6 @@
 import { isLiquidityAccount } from './liquidity-account';
 import {
   addDays,
-  daysBetween,
-  nextPayday,
-  accountLiquidityForecast,
   horizonDays,
   liquidityReport,
   liquidityPlan,
@@ -20,6 +17,7 @@ import {
   type LiquidityReport,
   type RepaymentTarget,
 } from '@budget/domain';
+import { accountLiquidityView, type AccountLiquidityView } from './account-upcoming';
 import { asc, isNull } from 'drizzle-orm';
 import {
   INCOME_TYPES,
@@ -77,7 +75,7 @@ export interface PlannedEventView {
 
 export interface LiquidityReportView {
   whatIf?: LiquidityPlan | null;
-  accountLiquidity: ReturnType<typeof accountLiquidityForecast> | null;
+  accountLiquidity: AccountLiquidityView | null;
   repaymentComparison?: {
     funding: ReturnType<typeof investableAmountAsOf>;
     debts: RepaymentTarget[];
@@ -395,12 +393,7 @@ export function liquidityReportView(
     horizon: options.horizon,
     levers: options.levers,
   });
-  const accountLiquidity = inputs.accountLiquidity.accounts.some((a) => a.paymentAccount)
-    ? accountLiquidityForecast(
-        inputs.accountLiquidity,
-        daysBetween(asOf, addDays(nextPayday(asOf).day, 30)),
-      )
-    : null;
+  const accountLiquidity = accountLiquidityView(db, inputs.accountLiquidity, asOf);
   const repaymentComparison =
     options.includeRepaymentComparison && accountLiquidity && !accountLiquidity.incomplete
       ? {

@@ -73,14 +73,19 @@
   gap: var(--space-xs) var(--space-sm);
   min-width: 0;
 }
-.account-liquidity-alert p {
-  flex: 1 1 160px;
+.account-limit-line {
   margin: 0;
-  color: var(--red);
+  color: var(--ink-2);
   font-size: var(--fs-label);
   overflow-wrap: anywhere;
 }
-.account-liquidity-alert p svg {
+.account-limit-line.is-breach {
+  color: var(--red);
+}
+.account-liquidity-alert p {
+  flex: 1 1 160px;
+}
+.account-limit-line svg {
   vertical-align: middle;
   margin-right: var(--space-xs);
 }

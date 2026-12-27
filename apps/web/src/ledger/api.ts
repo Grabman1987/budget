@@ -2,6 +2,7 @@ import type { Rhythm } from '../expected/api';
 import type { AccountPurpose, LiquidityHorizon, LiquidityLeverId } from '@budget/domain';
 import { queryString, request } from '../api/http';
 import type {
+  AccountLimitNote,
   AccountList,
   AccountRow,
   AccountSeriesBatch,
@@ -55,6 +56,8 @@ export const fetchSeries = (
     points: SeriesPoint[];
     previewPoints?: SeriesPoint[];
     unavailableCurrencies?: string[];
+    /** What the account dips to before its next safe inflow, by its credit line. */
+    limitNote?: AccountLimitNote;
     previewCoverage?: {
       partial: boolean;
       variableMonthlyCents: number;

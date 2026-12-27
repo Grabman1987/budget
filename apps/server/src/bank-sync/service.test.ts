@@ -1382,6 +1382,40 @@ describe('matching bank lines against existing bookings', () => {
     expect(bookings()).toHaveLength(2);
     expect(bookings().filter((b) => b.source === 'bank')).toHaveLength(1);
   });
+  it('links eight hand-entered bookings dated a day early instead of duplicating them (#1499)', async () => {
+    service.setPolicy(consentId, true);
+    // Two amounts are ten cents apart; every booking is one day before its bank value date.
+    const amounts = [-1_250, -1_260, -3_499, -7_010, -820, -15_000, -249, -61_300];
+    const entered = amounts.map((amountCents, i) => ({
+      id: existing(`2026-09-${20 + Math.floor(i / 2)}`, amountCents),
+      amountCents,
+      date: `2026-09-${20 + Math.floor(i / 2)}`,
+      valueDate: `2026-09-${21 + Math.floor(i / 2)}`,
+    }));
+    const balance = () => accountBalances(opened.db, '2026-10-01');
+    const before = balance();
+    vi.mocked(provider.transactions).mockResolvedValue(
+      batch(
+        entered.map((b, i) => ({
+          ...row,
+          reference: `value-${i}`,
+          date: b.valueDate,
+          amountCents: b.amountCents,
+          memo: `Muster Händler ${'abcdefgh'[i]}`,
+        })),
+      ),
+    );
+    await service.tick();
+    expect(bookings()).toHaveLength(8);
+    expect(balance()).toEqual(before);
+    for (const b of entered) {
+      const stored = bookings().find((x) => x.id === b.id)!;
+      // The owner's date stays; the bank value date is kept with the bank line.
+      expect(stored).toMatchObject({ date: b.date, source: 'manual', bankSourceId: linkId });
+      const line = candidates().find((c) => 'bank-sync:' + c.dedupeKey === stored.importKey)!;
+      expect(line).toMatchObject({ date: b.valueDate, amountCents: b.amountCents });
+    }
+  });
   it('links a locked migrated booking without touching its import key or status', async () => {
     service.setPolicy(consentId, true);
     const id = existing('2026-09-30');

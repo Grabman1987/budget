@@ -51,7 +51,7 @@ export function forecastLowIndex(
   const days: ForecastDay[] = points.slice(forecastStart).map((p, index) => ({
     day: p.date,
     index,
-    balanceCents: p.balanceCents,
+    balanceCents: p.worstCents ?? p.balanceCents,
     variableCents: 0,
     items: [],
   }));
@@ -165,7 +165,8 @@ function Drawing({
   const known = values.filter((v): v is number => v !== null);
   if (known.length === 0) return <p className="kmeta">EUR-Bewertung: Kurs fehlt</p>;
   const limit = !eurMode && limitCents !== null ? -limitCents : null;
-  const lo = Math.min(...known, ...(limit === null ? [] : [limit]));
+  const dips = eurMode ? [] : points.flatMap((p) => p.worstCents ?? []);
+  const lo = Math.min(...known, ...dips, ...(limit === null ? [] : [limit]));
   const hi = Math.max(...known, ...(limit === null ? [] : [limit]));
   const pad = (hi - lo) * 0.08 || 10_000;
   const y0 = lo - pad;
@@ -206,13 +207,15 @@ function Drawing({
   const hasForecast = forecastStart < points.length - 1;
   const low = eurMode ? -1 : forecastLowIndex(points, forecastStart);
   const lowPoint = low >= 0 ? (points[low] as SeriesPoint) : undefined;
+  // Debits come before credits: the day's worst case is the low point when it is below zero.
+  const lowCents = lowPoint ? (lowPoint.worstCents ?? lowPoint.balanceCents) : 0;
   // Give the annotation its own strip outside the plot, keeping all data coordinates intact.
   const labelSpace = ASTRA_PREVIEW && lowPoint ? 2 * top : 0;
-  const lowDir = lowPoint && y(lowPoint.balanceCents) - 15 < top + 8 ? 1 : -1;
+  const lowDir = lowPoint && y(lowCents) - 15 < top + 8 ? 1 : -1;
   const summary =
     `Saldoverlauf ${windowLabel} · ${currency}: von ${values[0] == null ? 'Kurs fehlt' : nativeCurrency(values[0], currency)} auf ${lastValue == null ? 'Kurs fehlt' : nativeCurrency(lastValue, currency)}` +
     (lowPoint
-      ? `, Tiefpunkt ${valuedCurrency(lowPoint.balanceCents, currency, lowPoint.valuation)}`
+      ? `, Tiefpunkt ${valuedCurrency(lowCents, currency, lowPoint.worstCents === undefined ? lowPoint.valuation : undefined)}`
       : '') +
     '.';
 
@@ -270,17 +273,17 @@ function Drawing({
         <g className="fade-in" data-testid="balance-chart-low">
           {/* Marker above the point; below it when the point sits so high that the label would leave the plot. */}
           <path
-            d={`M${x(low) - 5},${y(lowPoint.balanceCents) + lowDir * 11} L${x(low) + 5},${y(lowPoint.balanceCents) + lowDir * 11} L${x(low)},${y(lowPoint.balanceCents) + lowDir * 3} Z`}
+            d={`M${x(low) - 5},${y(lowCents) + lowDir * 11} L${x(low) + 5},${y(lowCents) + lowDir * 11} L${x(low)},${y(lowCents) + lowDir * 3} Z`}
             className="kote"
           />
           <text
             x={
               labelSpace ? width - right : Math.max(left + 70, Math.min(x(low), width - right - 70))
             }
-            y={labelSpace ? -top / 2 : y(lowPoint.balanceCents) + (lowDir === -1 ? -15 : 22)}
+            y={labelSpace ? -top / 2 : y(lowCents) + (lowDir === -1 ? -15 : 22)}
             textAnchor={labelSpace ? 'end' : 'middle'}
             className="svg-label-strong"
-          >{`Tiefpunkt ${nativeCurrency(lowPoint.balanceCents, currency)}`}</text>
+          >{`Tiefpunkt ${nativeCurrency(lowCents, currency)}`}</text>
         </g>
       )}
       <rect
@@ -365,6 +368,9 @@ function Drawing({
             className="svg-label-strong"
           >
             {values[hover] == null ? 'Kurs fehlt' : nativeCurrency(values[hover]!, currency)}
+            {!eurMode && points[hover]!.worstCents !== undefined
+              ? ` · tief ${nativeCurrency(points[hover]!.worstCents!, currency)}`
+              : ''}
           </text>
         </g>
       )}

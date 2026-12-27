@@ -39,11 +39,13 @@ function names(filter: BookingFilter) {
   });
   client.setQueryData(futureBookingsQuery({ accountId: 'synthetic-account' }, today).queryKey, []);
   client.setQueryData(futureBookingsQuery(filter, today).queryKey, []);
-  client.setQueryData(registerOccurrencesQuery(today).queryKey, [
-    occurrence('soon', '2026-12-15'),
-    occurrence('edge', '2026-12-26'),
-    occurrence('later', '2027-06-15'),
-  ]);
+  // Payday is 15 December: the period ends on 14 January.
+  for (const to of [undefined, filter.to])
+    client.setQueryData(registerOccurrencesQuery(today, to).queryKey, [
+      occurrence('soon', '2026-12-15'),
+      occurrence('edge', '2027-01-14'),
+      occurrence('later', '2027-01-15'),
+    ]);
   function Register() {
     const { model } = useUpcomingRegister(filter, today, 'account');
     return <output>{model?.schedules.map((s) => s.name).join(',')}</output>;
@@ -59,7 +61,7 @@ function names(filter: BookingFilter) {
   return text;
 }
 
-it('lists planned occurrences only for the next 31 days unless a later "bis" filter is set', () => {
+it('lists planned occurrences only up to the next payday plus 30 days unless a later "bis" filter is set', () => {
   expect(names({ accountId: 'synthetic-account' })).toBe('soon,edge');
   expect(names({ accountId: 'synthetic-account', to: '2027-12-31' })).toBe('soon,edge,later');
 });

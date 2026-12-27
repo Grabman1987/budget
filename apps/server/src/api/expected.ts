@@ -31,6 +31,8 @@ import {
   unskipOccurrence,
   moveOccurrence,
   unbookedAccountOccurrences,
+  accountHorizonEnd,
+  registerOccurrences,
   unlinkedTransferCredits,
   occurrenceHorizon,
   updateExpectedPayment,
@@ -53,6 +55,7 @@ import {
   expectedLinkBody,
   expectedListQuery,
   expectedOccurrencesQuery,
+  registerNextQuery,
   expectedPatch,
   expectedSkipBody,
   expectedVersionCreate,
@@ -99,18 +102,11 @@ export function expectedRoutes(db: Db, today: () => string): Hono {
   // Fixed paths before `/:id`.
   app.get('/register-next', (c) => {
     const now = today();
-    const to = occurrenceHorizon(now).to;
-    const payments = listExpectedPayments(db, now);
-    const accountIds = [...new Set(payments.flatMap((p) => (p.accountId ? [p.accountId] : [])))];
-    const seen = new Set<string>();
-    const occurrences = accountIds
-      .flatMap((id) => unbookedAccountOccurrences(db, id, now, now, to))
-      .filter((o) => {
-        if (seen.has(o.paymentId)) return false;
-        seen.add(o.paymentId);
-        return true;
-      });
-    return c.json({ occurrences });
+    // Next payday plus 30 days, as in the chart and on Heute; a longer "bis" filter widens it.
+    const { to } = readQuery(c, registerNextQuery);
+    const end = [accountHorizonEnd(now), to ?? ''].sort().at(-1)!;
+    const last = occurrenceHorizon(now).to;
+    return c.json({ occurrences: registerOccurrences(db, now, end < last ? end : last) });
   });
   app.get('/year-preview', (c) => c.json(readPaymentsPreview(db, today())));
   // Detected recurring bookings without an expected payment: read-only until accepted.

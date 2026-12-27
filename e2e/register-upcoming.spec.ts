@@ -9,7 +9,7 @@ import { test } from './isolated-ledger';
 test.use({ ledgerToday: '2026-10-13' });
 test.describe.configure({ timeout: 90_000 });
 
-test('separates future captures and next weekly occurrence, projects cents and undoes both actions', async ({
+test('separates future captures and weekly occurrences, projects cents and undoes both actions', async ({
   page,
   request,
   baseURL,
@@ -62,8 +62,8 @@ test('separates future captures and next weekly occurrence, projects cents and u
     const summary = page.locator('.kupcoming-toggle');
     await expect(summary).toHaveText(
       (await redesignLoaded(page))
-        ? 'Kommend2 kommend · nächste: Wöchentlich Muster 19.10.'
-        : '2 kommend · nächste: Wöchentlich Muster 19.10.',
+        ? 'Kommend5 kommend · nächste: Wöchentlich Muster 19.10.'
+        : '5 kommend · nächste: Wöchentlich Muster 19.10.',
     );
     // One table: the section shares header and columns with the history below.
     await expect(page.locator('.ktable')).toHaveCount(1);
@@ -74,9 +74,11 @@ test('separates future captures and next weekly occurrence, projects cents and u
       await summary.click();
     }
     await expect(summary).toHaveAttribute('aria-expanded', 'true');
-    const scheduled = section.locator('[data-occurrence]');
+    // Every weekly date up to the next payday plus 30 days (#1499).
+    const occurrences = section.locator('[data-occurrence]');
+    const scheduled = occurrences.first();
     const booked = section.locator(`[data-booking="${future.id}"]`);
-    await expect(scheduled).toHaveCount(1);
+    await expect(occurrences).toHaveCount(4);
     const phone = info.project.name === 'mobile';
     // The phone shows planned occurrences and future captures as the same compact two-line
     // rows (#1328): amount, date and the projected balance on the right.
@@ -100,7 +102,7 @@ test('separates future captures and next weekly occurrence, projects cents and u
       await expect(booked.locator('.kx-date')).toContainText('27.10.');
       await expect(booked.locator('.kx-date')).not.toContainText('Tagen');
     }
-    await expect(booked.locator('.kx-run')).toContainText('983,60');
+    await expect(booked.locator('.kx-run')).toContainText('981,57');
     for (const row of phone ? [] : [scheduled, booked]) {
       const date = await row.locator('.kx-date').boundingBox();
       const payee = await row.locator('.kx-payee').boundingBox();
@@ -195,7 +197,7 @@ test('separates future captures and next weekly occurrence, projects cents and u
   await registerContext(page);
   await expect(page.getByTestId('register-today')).toContainText('997,97');
   await registerContext(page, false);
-  const scheduled = page.locator('.kupcoming [data-occurrence]');
+  const scheduled = page.locator('.kupcoming [data-occurrence]').first();
   await scheduled.getByRole('link', { name: /Wöchentlich Muster/ }).click();
   await expect(page).toHaveURL(/\/plan\/erwartet\/[^?]+/);
   await expect(

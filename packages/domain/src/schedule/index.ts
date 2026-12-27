@@ -13,6 +13,7 @@ export {
   amountGap,
   assignMatches,
   candidateFits,
+  candidatePossible,
   matchOccurrence,
   monthlyEquivalent,
   occurrenceStatus,

@@ -80,11 +80,11 @@ function parse(row: Snapshot): Entry {
     !(row.undo_of_id === null || typeof row.undo_of_id === 'string')
   )
     throw new Error('Invalid lifecycle history');
-  // Before 0063 the absent column had the same meaning as NULL today.
+  // Before 0063 and 0065 the absent columns had the same meaning as their defaults today.
   const readSnapshot = (raw: unknown) => {
     const value = snapshot(raw);
     return value && row.entity_type === 'expected_payment'
-      ? { interval_months: null, ...value }
+      ? { interval_months: null, amount_source: 'fixed', ...value }
       : value;
   };
   return {

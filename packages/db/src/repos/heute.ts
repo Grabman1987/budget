@@ -2,8 +2,6 @@ import {
   plannedEventOccurrences,
   type PlannedEventOccurrence,
   addDays,
-  daysBetween,
-  accountLiquidityForecast,
   addMonths,
   changeBp,
   freeUntilBoundary,
@@ -39,6 +37,7 @@ import {
   type PaceSpending,
   type Payday,
 } from '@budget/domain';
+import { accountLiquidityView, type AccountLiquidityView } from './account-upcoming';
 import { and, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 import {
   booking,
@@ -173,7 +172,7 @@ export function availableSection<T>(read: () => T): T | HeuteUnavailable {
 }
 
 export interface Heute {
-  accountLiquidity: ReturnType<typeof accountLiquidityForecast> | null;
+  accountLiquidity: AccountLiquidityView | null;
   monthResult: ReturnType<typeof monthResultRead>;
   budgetAnswer: {
     spentCents: number;
@@ -924,12 +923,7 @@ export function heute(db: Executor, query: HeuteQuery): Heute {
   const goal = listGoals(db, monthOf(today)).find((g) => g.remainingCents > 0);
   return {
     monthResult: monthResultRead(db, today, monthOf(today)),
-    accountLiquidity: inputs.accountLiquidity.accounts.some((a) => a.paymentAccount)
-      ? accountLiquidityForecast(
-          inputs.accountLiquidity,
-          daysBetween(today, addDays(payday.day, 30)),
-        )
-      : null,
+    accountLiquidity: accountLiquidityView(db, inputs.accountLiquidity, today),
     budgetAnswer: {
       spentCents: currentPace.figures.spentCents,
       plannedCents: currentPace.figures.limitCents,

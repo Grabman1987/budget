@@ -19,7 +19,12 @@ import { forecastInputs, loadFacts, scheduled } from './rule-inputs';
 import { scenarioBaseline } from './scenario-baseline';
 import { liquidityReportView } from './liquidity-report';
 import { readPaymentsPreview } from './payments-preview';
-import { createExpectedPayment, upcoming } from './expected';
+import {
+  createExpectedPayment,
+  listExpectedPayments,
+  matchOccurrences,
+  upcoming,
+} from './expected';
 
 const FUND = '72700000-0000-4000-8000-000000000001';
 const CARD = '72700000-0000-4000-8000-000000000002';
@@ -633,4 +638,66 @@ it('counts an overdue open settlement only when its debit leaves the cash scope'
     evaluate(scenarioBaseline(opened.db, day), { through: day }).outcomes[0]!.withExpectedInflows
       .household.series[0]!.cents,
   ).toBe(40000);
+});
+
+it('a planned card transfer takes amount and day of the statement and replaces its forecast legs (#1499)', () => {
+  const statement = fixture();
+  const plan = () =>
+    createExpectedPayment(
+      opened.db,
+      {
+        name: 'Synthetic settlement',
+        accountId: FUND,
+        targetAccountId: CARD,
+        amountSource: 'statement',
+        rhythm: 'monthly',
+        dueDay: 12,
+        startDate: '2026-10-01',
+      },
+      { validFrom: '2026-10-01', amountCents: 7_000 },
+      ctx,
+      '2026-10-02',
+    ).payment;
+  const dates = () =>
+    upcoming(opened.db, '2026-10-02', '2026-11-30').map((o) => [
+      o.dueDate,
+      o.amountCents,
+      o.status,
+    ]);
+  const listed = () => listExpectedPayments(opened.db, '2026-10-02')[0]!.statementMissing;
+  plan();
+  // Without a confirmed statement the fixed amount holds, and the list says so.
+  expect(dates()).toEqual([
+    ['2026-10-12', -7_000, 'expected'],
+    ['2026-11-12', -7_000, 'expected'],
+  ]);
+  expect(listed()).toBe(true);
+  const accepted = statement.accept();
+  matchOccurrences(opened.db, '2026-10-02', ctx);
+  expect(dates()).toEqual([
+    ['2026-10-10', -10_000, 'expected'],
+    ['2026-11-12', -7_000, 'expected'],
+  ]);
+  expect(listed()).toBe(false);
+  expect(legs('2026-10-02', [FUND, CARD])).toEqual([]);
+  expect(accountPreview(opened.db, FUND, 'EUR', '2026-10-09', 1).points.at(-1)!.balanceCents).toBe(
+    40_000,
+  );
+  expect(
+    household('2026-10-09')
+      .items.filter((i) => i.day <= '2026-10-31')
+      .map((i) => i.cents),
+  ).toEqual([-10_000, 10_000]);
+  action({
+    operation: 'create_transfer',
+    key: 'synthetic-1499-transfer',
+    ...accepted,
+    status: 'confirmed',
+  });
+  matchOccurrences(opened.db, '2026-10-02', ctx);
+  expect(dates()[0]).toEqual(['2026-10-10', -10_000, 'received']);
+  // Booked ahead: the transfer still counts exactly once.
+  expect(accountPreview(opened.db, FUND, 'EUR', '2026-10-09', 1).points.at(-1)!.balanceCents).toBe(
+    40_000,
+  );
 });

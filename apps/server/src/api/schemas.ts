@@ -7,6 +7,7 @@ import {
   CATEGORY_CLASSES,
   CATEGORY_KINDS,
   DATE_SHIFTS,
+  AMOUNT_SOURCES,
   EXPECTED_KINDS,
   RHYTHMS,
   TARGET_KINDS,
@@ -422,6 +423,8 @@ const expectedFields = {
   accountId: id.nullable(),
   /** Planned transfer: the own account that receives the money. */
   targetAccountId: id.nullable(),
+  /** Transfer to a credit card: where the amount of the next date comes from. */
+  amountSource: z.enum(AMOUNT_SOURCES),
   payeeId: id.nullable(),
   contactId: id.nullable(),
   categoryId: id.nullable(),
@@ -475,6 +478,7 @@ export const expectedOccurrencesQuery = z.object({
   kind: z.enum(EXPECTED_KINDS).optional(),
   includeSkipped: z.enum(['0', '1']).optional(),
 });
+export const registerNextQuery = z.object({ to: day.optional() });
 export const expectedIncomeQuery = z.object({ month });
 export const expectedLinkBody = z.object({ bookingId: id });
 export const expectedSkipBody = z.object({ dueDate: day });

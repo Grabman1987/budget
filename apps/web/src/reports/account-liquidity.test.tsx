@@ -42,6 +42,27 @@ it('shows the earliest shortfall in a single compact warning', () => {
   expect(screen.getAllByRole('button', { name: 'Umbuchung vorbereiten' })).toHaveLength(1);
 });
 
+it('keeps an account inside its credit line and a broker account beside the first shortfall (#1499)', () => {
+  const inside = fixture();
+  Object.assign(inside.withoutExpectedInflows.accounts[0]!, {
+    limitCents: 10_000,
+    firstBreach: null,
+  });
+  const { container } = render(<AccountLiquidityAlerts result={inside} today="2026-01-30" />);
+  expect(screen.queryByRole('region')).toBeNull();
+  expect(container.textContent).toContain('tiefster Stand −50,01 € am 01.02. · im Dispo');
+  cleanup();
+  const result = fixture();
+  const offBudget = fixture();
+  offBudget.withoutExpectedInflows.accounts = offBudget.withoutExpectedInflows.accounts
+    .slice(0, 1)
+    .map((a) => ({ ...a, accountId: 'broker', name: 'Testkonto Broker' }));
+  render(<AccountLiquidityAlerts result={{ ...result, offBudget }} today="2026-01-30" />);
+  const region = screen.getByRole('region', { name: 'Konten mit Engpass' });
+  expect(region.textContent).toContain('Testkonto Rechnungen rutscht');
+  expect(region.textContent).toContain('Testkonto Broker rutscht');
+});
+
 function fixture() {
   return accountLiquidityForecast(
     {

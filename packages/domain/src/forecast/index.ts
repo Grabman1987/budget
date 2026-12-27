@@ -3,6 +3,7 @@ export {
   liquidityForecast,
   budgetLiquidityForecast,
   accountLiquidityForecast,
+  accountLimitNote,
   lowPoint,
   variablePeak,
   type ForecastDay,

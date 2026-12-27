@@ -109,7 +109,17 @@ export interface AccountList extends WithValuationNotes {
 export interface SeriesPoint {
   date: string;
   balanceCents: number;
+  /** Forecast days only: below zero on the way, before the credits of the day. */
+  worstCents?: number;
   valuation?: CashValuation;
+}
+
+export interface AccountLimitNote {
+  /** `breach`: beyond the agreed limit; `overdraft`: below zero but inside it. */
+  kind: 'breach' | 'overdraft';
+  day: string;
+  cents: number;
+  limitCents: number;
 }
 
 /** Explicit quality=1 sibling data, from the same snapshot as its account/date series point. */

@@ -7,7 +7,7 @@ import { test } from './isolated-ledger';
 
 test.use({ ledgerToday: '2026-10-13' });
 
-// 18 future captures plus the next weekly occurrence = 19 upcoming payments.
+// 18 future captures plus the four weekly dates until the next payday + 30 days = 22 (#1499).
 test('collapses "Kommend" to one row with hover-only actions and a full, keyboard-reachable list', async ({
   page,
   request,
@@ -69,12 +69,12 @@ test('collapses "Kommend" to one row with hover-only actions and a full, keyboar
   // Account future rows are visible initially; the explicit collapse keeps the compact history view.
   await expect(toggle).toHaveText(
     (await redesignLoaded(page))
-      ? 'Kommend19 kommend · nächste: Wöchentlich Muster 19.10.'
-      : '19 kommend · nächste: Wöchentlich Muster 19.10.',
+      ? 'Kommend22 kommend · nächste: Wöchentlich Muster 19.10.'
+      : '22 kommend · nächste: Wöchentlich Muster 19.10.',
   );
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('.kupcoming [data-booking]')).toHaveCount(18);
-  await expect(scheduled).toHaveCount(1);
+  await expect(scheduled).toHaveCount(4);
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('.kupcoming [data-booking], .kupcoming [data-occurrence]')).toHaveCount(
@@ -83,27 +83,27 @@ test('collapses "Kommend" to one row with hover-only actions and a full, keyboar
   const first = page.locator('[data-booking]:not(.is-upcoming)').first();
   await expect(first).toBeVisible();
   // The page head and chart sit above the register; with the register at the top of the
-  // viewport, the first booked row follows the one-line section instead of 19 payments.
+  // viewport, the first booked row follows the one-line section instead of 22 payments.
   await page.locator('.ktable').evaluate((el) => el.scrollIntoView());
   const box = (await first.boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   expect(box.y - (await toggle.boundingBox())!.y).toBeLessThan(150);
   await page.screenshot({ path: info.outputPath('collapsed.png') });
 
-  // Expanding shows all 19 rows.
+  // Expanding shows all 22 rows.
   await toggle.focus();
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('.kupcoming [data-booking]')).toHaveCount(18);
-  await expect(scheduled).toHaveCount(1);
+  await expect(scheduled).toHaveCount(4);
 
   // Kommend is a read-only preview: no book/skip actions in the row; the name opens the payment.
   await expect(scheduled.getByRole('button')).toHaveCount(0);
-  const link = scheduled.getByRole('link', { name: /Wöchentlich Muster/ });
+  const link = scheduled.first().getByRole('link', { name: /Wöchentlich Muster/ });
   await expect(link).toBeVisible();
   if (touch) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
-  await scheduled.scrollIntoViewIfNeeded();
+  await scheduled.first().scrollIntoViewIfNeeded();
   for (const theme of ['light', 'dark']) {
     await page.evaluate((value) => {
       document.documentElement.dataset['theme'] = value;

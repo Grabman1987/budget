@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import {
   statementCandidateQuerySchema,
   type StatementCandidateQuery,
@@ -6,7 +6,15 @@ import {
   type StatementCandidate,
   type StatementCandidateOmission,
 } from '@budget/domain';
-import { account, booking, statementSettlement, statementBonus, INCOME_TYPES } from '../schema';
+import {
+  account,
+  booking,
+  expectedOccurrence,
+  expectedPayment,
+  statementSettlement,
+  statementBonus,
+  INCOME_TYPES,
+} from '../schema';
 import {
   hasStatementSettlementFamily,
   statementActive,
@@ -83,6 +91,47 @@ export type StatementForecastLeg = {
   kind: 'settlement' | 'bonus';
   counterpartyAccountId?: string;
 };
+/**
+ * Settlements of confirmed statements that a planned transfer already carries: their own
+ * forecast legs would count the same debit twice, before and after it is booked.
+ */
+function plannedStatementIds(
+  db: Executor,
+  settlements: ReturnType<typeof statementSettlementRead>['settlements'],
+): Set<string> {
+  if (settlements.length === 0) return new Set();
+  const dates = db
+    .select({
+      from: expectedPayment.accountId,
+      to: expectedPayment.targetAccountId,
+      day: expectedOccurrence.dueDate,
+      cents: expectedOccurrence.expectedAmountCents,
+    })
+    .from(expectedOccurrence)
+    .innerJoin(expectedPayment, eq(expectedPayment.id, expectedOccurrence.expectedPaymentId))
+    .where(
+      and(
+        eq(expectedPayment.amountSource, 'statement'),
+        isNull(expectedPayment.deletedAt),
+        isNull(expectedOccurrence.deletedAt),
+        inArray(expectedOccurrence.status, ['expected', 'received', 'deviating']),
+      ),
+    )
+    .all();
+  return new Set(
+    settlements
+      .filter((s) =>
+        dates.some(
+          (d) =>
+            d.from === s.fundingAccountId &&
+            d.to === s.cardAccountId &&
+            d.day === s.debitDate &&
+            d.cents === -s.payableCents,
+        ),
+      )
+      .map((s) => s.id),
+  );
+}
 export function statementForecastLegs(
   db: Executor,
   from: string | null,
@@ -123,7 +172,9 @@ export function statementForecastLegs(
       ...(counterpartyAccountId ? { counterpartyAccountId } : {}),
     });
   };
+  const planned = plannedStatementIds(db, facts.settlements);
   for (const r of facts.settlements) {
+    if (planned.has(r.id)) continue;
     if (r.state === 'open')
       for (const [accountId, cents] of [
         [r.fundingAccountId, -r.payableCents],
