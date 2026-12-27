@@ -416,11 +416,38 @@
     grid-column: 1;
     grid-row: 1;
   }
+  /* A transfer flows through the same two columns: accounts, then date beside note. A category,
+     when needed, sits beside the date and the note takes the full row below. */
   .bkform-redesign:not(.bk-split-cols) .bk-body {
-    grid-template-areas: 'kind amount' 'context context' 'lines memo';
+    grid-template-areas: 'kind amount';
+  }
+  .bkform-redesign:not(.bk-split-cols) .bk-body:has(> .kdiff) {
+    grid-template-areas: 'guard guard' 'kind amount';
+  }
+  .bkform-redesign:not(.bk-split-cols) :is(.bk-context, .bk-context-fields) {
+    display: contents;
   }
   .bkform-redesign:not(.bk-split-cols) .bk-context-fields > .kform-pair {
     grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: normal;
+  }
+  .bkform-redesign:not(.bk-split-cols) :is(.bk-col-lines, .bk-col-memo) {
+    grid-area: auto;
+    align-content: start;
+  }
+  .bkform-redesign:not(.bk-split-cols) .bk-col-lines:empty {
+    display: none;
+  }
+  .bkform-redesign:not(.bk-split-cols) .bk-col-lines:not(:empty) + .bk-col-memo {
+    grid-column: 1 / -1;
+  }
+  .bkform-redesign:not(.bk-split-cols) .bk-col-lines input.input {
+    min-height: var(--touch);
+  }
+  /* The cash pair shows its states in the form, so the amount takes the whole column. */
+  .bkform-redesign:not(.bk-split-cols) .bk-amount-primary:not(:has(> .bk-status)) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
