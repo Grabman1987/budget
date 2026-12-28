@@ -4,7 +4,7 @@ Brief: the owner's local prompt `depot-check-claude-code-prompt.md`. The reposit
 amounts, holdings or account ids here. The bridge with amounts is in the owner's local folder
 `C:\FinanzApp_local\codex-queue\depot-check\bridge.md`.
 
-**Status: Phase 3 built, Phase 4 dry run done, STOP 3. Next: the owner's decision on release and correction.**
+**Status: live since 2026-12-28, correction applied. Open: the owner's first quantity check.**
 
 ## Data flow
 
@@ -137,3 +137,11 @@ account whose other leg is that account, and confirms the depot side in one undo
 - A second run finds nothing; undo restores the previous state.
 - The quantity check runs on all three depots of the copy and changes no balance.
 - The copy is from 2026-12-27; the live run repeats the dry run on the current data first.
+
+## Phase 5: release and correction
+
+- 2026-12-28: released as pull request 1505 with migration 0066. The backup was restored and
+  migrated locally before the release; all balances were identical before and after it.
+- 2026-12-28: after the owner's approval the 11 legs were confirmed in production, in one undo group.
+  Only the confirmed cash of the two depots changed, to zero. A second run finds nothing.
+- No depot was marked as checked; the owner does the first quantity check.
