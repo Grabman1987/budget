@@ -442,7 +442,7 @@
 }
 :root:has([data-budget-redesign='1']) .settings-class-holdings {
   display: block;
-  max-width: 40ch;
+  max-width: 32ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
