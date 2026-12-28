@@ -567,7 +567,7 @@ function BankCandidateForm({
               <span>
                 Bereinigter Empfänger:{' '}
                 {review.data.cleanup.payeeName ??
-                  (readableBankPayee(review.data.cleanup.cleaned) || 'nicht erkannt')}
+                  (readableBankPayee(review.data.cleanup.cleaned ?? '') || 'nicht erkannt')}
                 {review.data.cleanup.learned ? ' · gemerkter Alias' : ''}
               </span>
               {!!review.data.suggestions.length && (
