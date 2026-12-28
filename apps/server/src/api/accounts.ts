@@ -64,6 +64,7 @@ import {
   reconcileUnitsBody,
   seriesBatchQuery,
   seriesQuery,
+  valuationsBody,
 } from './schemas';
 
 // Only the explicit enriched read is strict; existing batch parsing/default JSON stay unchanged.
@@ -138,49 +139,91 @@ export function accountRoutes(db: Db, today: () => string): Hono {
   const app = new Hono();
   app.get('/reminders', (c) => c.json({ reminders: accountReminders(db, today()) }));
 
+  /**
+   * The one write of a manual value, for one account or a whole table: day, account kind, lock and
+   * product rules, then the audited create, update or restore of the value of that day.
+   */
+  const writeValuation = (
+    tx: Executor,
+    id: string,
+    input: { date: string; valueCents: number },
+    ctx: { actor: string; groupId: string },
+  ) => {
+    const acct = accounts.get(tx, id);
+    if (!acct) throw new ApiError(404, 'not_found', 'Konto nicht gefunden.');
+    if (input.date > today() || input.date < acct.openingDate)
+      throw new ApiError(
+        422,
+        'invalid',
+        'Bitte einen Stichtag zwischen Kontoeröffnung und heute wählen.',
+      );
+    if (acct.closedAt || !['p2p', 'other_asset'].includes(acct.type))
+      throw new ApiError(422, 'invalid', 'Dieses Konto verwendet keine manuelle Bewertung.');
+    if (listReconciliations(tx, id).some((r) => r.date >= input.date))
+      throw new ApiError(409, 'reconciled_locked', 'Der Stichtag ist bereits festgeschrieben.');
+    const holdings = holdingValuationAsOf(tx, input.date);
+    if (
+      [...holdings.values, ...holdings.missingPricePositions, ...holdings.missingFxPositions].some(
+        (h) => h.accountId === id,
+      )
+    )
+      throw new ApiError(422, 'invalid', 'Dieses Konto wird über seine Produkte bewertet.');
+    const current = tx
+      .select()
+      .from(valuation)
+      .where(and(eq(valuation.accountId, id), eq(valuation.date, input.date)))
+      .get();
+    if (current?.deletedAt) restoreEntity(tx, valuation, current.id, ctx);
+    if (current)
+      updateEntity(
+        tx,
+        valuation,
+        current.id,
+        { valueCents: input.valueCents, source: 'manual' },
+        ctx,
+      );
+    else createEntity(tx, valuation, { accountId: id, ...input, source: 'manual' }, ctx);
+  };
+
   app.put('/:id/valuation', async (c) => {
-    const id = c.req.param('id');
     const input = await readBody(c, z.strictObject({ date: day, valueCents: cents.min(0) }));
     const ctx = { actor: ACTOR, groupId: randomUUID() };
-    db.transaction((tx) => {
-      const acct = accounts.get(tx, id);
-      if (!acct) throw new ApiError(404, 'not_found', 'Konto nicht gefunden.');
-      if (input.date > today() || input.date < acct.openingDate)
-        throw new ApiError(
-          422,
-          'invalid',
-          'Bitte einen Stichtag zwischen Kontoeröffnung und heute wählen.',
-        );
-      if (acct.closedAt || !['p2p', 'other_asset'].includes(acct.type))
-        throw new ApiError(422, 'invalid', 'Dieses Konto verwendet keine manuelle Bewertung.');
-      if (listReconciliations(tx, id).some((r) => r.date >= input.date))
-        throw new ApiError(409, 'reconciled_locked', 'Der Stichtag ist bereits festgeschrieben.');
-      const holdings = holdingValuationAsOf(tx, input.date);
-      if (
-        [
-          ...holdings.values,
-          ...holdings.missingPricePositions,
-          ...holdings.missingFxPositions,
-        ].some((h) => h.accountId === id)
-      )
-        throw new ApiError(422, 'invalid', 'Dieses Konto wird über seine Produkte bewertet.');
-      const current = tx
-        .select()
-        .from(valuation)
-        .where(and(eq(valuation.accountId, id), eq(valuation.date, input.date)))
-        .get();
-      if (current?.deletedAt) restoreEntity(tx, valuation, current.id, ctx);
-      if (current)
-        updateEntity(
-          tx,
-          valuation,
-          current.id,
-          { valueCents: input.valueCents, source: 'manual' },
-          ctx,
-        );
-      else createEntity(tx, valuation, { accountId: id, ...input, source: 'manual' }, ctx);
-    });
+    db.transaction((tx) => writeValuation(tx, c.req.param('id'), input, ctx));
     return c.json({ groupId: ctx.groupId });
+  });
+
+  /** The current manual value of an account: the latest one, else its booked balance. */
+  const manualValue = (
+    row: { id: string; balanceCents: number },
+    latest: { date: string; valueCents: number } | undefined,
+  ) => ({ valueCents: latest?.valueCents ?? row.balanceCents, date: latest?.date ?? null });
+
+  /** "Werte aktualisieren" (F25): several values of one day, all or none, one undo. */
+  app.put('/valuations', async (c) => {
+    const input = await readBody(c, valuationsBody);
+    if (new Set(input.values.map((v) => v.accountId)).size !== input.values.length)
+      throw new ApiError(422, 'invalid', 'Ein Konto ist doppelt angegeben.');
+    const ctx = { actor: ACTOR, groupId: randomUUID() };
+    db.transaction((tx) => {
+      const { accounts: rows, latestValuations } = accountReviewSummaries(tx, today());
+      for (const { accountId, valueCents, previousValueCents, previousDate } of input.values) {
+        const row = rows.find((a) => a.id === accountId);
+        const seen = row && manualValue(row, latestValuations.get(accountId));
+        if (seen && (seen.valueCents !== previousValueCents || seen.date !== previousDate))
+          throw new ApiError(
+            409,
+            'conflict',
+            `${row.name}: Der bisherige Wert hat sich inzwischen geändert. Es wurde nichts gespeichert.`,
+          );
+        try {
+          writeValuation(tx, accountId, { date: input.date, valueCents }, ctx);
+        } catch (error) {
+          if (!(error instanceof ApiError) || !row) throw error;
+          throw new ApiError(error.status, error.code, `${row.name}: ${error.message}`);
+        }
+      }
+    });
+    return c.json({ groupId: ctx.groupId, count: input.values.length });
   });
 
   const accountList = (asOf: string) => {
@@ -198,7 +241,7 @@ export function accountRoutes(db: Db, today: () => string): Hono {
       missingPriceSecurityIds: netWorth.missingPriceSecurityIds,
       accounts: reviewModel.accounts.map((a) => {
         const manual = a.type === 'p2p' || a.type === 'other_asset';
-        const latest = a.openingDate <= asOf ? latestValues.get(a.id) : undefined;
+        const latest = manualValue(a, a.openingDate <= asOf ? latestValues.get(a.id) : undefined);
         const bankBalance =
           a.closedAt || asOf !== today() ? null : bankBalanceForAccount(db, a.id, today());
         return {
@@ -209,8 +252,8 @@ export function accountRoutes(db: Db, today: () => string): Hono {
           }),
           reviewStatus: reviewModel.reviews.get(a.id)!,
           valuationSources: provenance.sources.filter((source) => source.accountId === a.id),
-          lastValuedOn: manual ? (latest?.date ?? null) : null,
-          manualValueCents: manual ? (latest?.valueCents ?? a.balanceCents) : null,
+          lastValuedOn: manual ? latest.date : null,
+          manualValueCents: manual ? latest.valueCents : null,
           hasHoldings:
             Object.hasOwn(netWorth.holdingsByAccount, a.id) ||
             Boolean(netWorth.missingPriceByAccount[a.id]?.length),

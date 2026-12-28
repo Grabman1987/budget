@@ -448,6 +448,17 @@ export const reconcileAccounts = (input: {
     input,
   );
 
+/** "Werte aktualisieren": several manual values of one day, all or none; `previous…` is on screen. */
+export const saveValuations = (input: {
+  date: string;
+  values: {
+    accountId: string;
+    valueCents: number;
+    previousValueCents: number;
+    previousDate: string | null;
+  }[];
+}) => request<{ groupId: string; count: number }>('PUT', '/api/accounts/valuations', input);
+
 /** Check of a depot with a settlement account by quantity (1e-8 units). */
 export const reconcileUnits = (
   accountId: string,

@@ -5,6 +5,35 @@ import { z } from 'zod';
 import { request } from '../api/http';
 import { useBudgetWrite } from '../budget/use-category-writes';
 
+/** Why a manual value cannot be stored for `date`, in the order of the server's rules. */
+export function manualDayReason(
+  date: string,
+  today: string,
+  account: { openingDate: string; lastReconciledOn: string | null },
+): string | null {
+  return !z.iso.date().safeParse(date).success
+    ? 'Bitte einen gültigen Stichtag eingeben.'
+    : date > today
+      ? 'Stichtag liegt in der Zukunft.'
+      : date < account.openingDate
+        ? 'Stichtag liegt vor der Kontoeröffnung.'
+        : account.lastReconciledOn && date <= account.lastReconciledOn
+          ? 'Der Stichtag ist bereits festgeschrieben.'
+          : null;
+}
+
+/** Why a typed value cannot be stored; an empty field is its own case. */
+export function manualValueReason(text: string): string | null {
+  const amount = parseAmount(text);
+  return text.trim() === ''
+    ? 'Bitte einen Wert eingeben.'
+    : !amount.ok
+      ? 'Bitte einen gültigen Wert eingeben.'
+      : amount.cents < 0
+        ? 'Der Wert darf nicht negativ sein.'
+        : null;
+}
+
 /** The same audited value entry on the account page and during month close. */
 export function ManualValue({
   accountId,
@@ -35,21 +64,8 @@ export function ManualValue({
   const amount = parseAmount(text);
   const reason =
     blockedReason ??
-    (!z.iso.date().safeParse(date).success
-      ? 'Bitte einen gültigen Stichtag eingeben.'
-      : date > today
-        ? 'Stichtag liegt in der Zukunft.'
-        : date < openingDate
-          ? 'Stichtag liegt vor der Kontoeröffnung.'
-          : lastReconciledOn && date <= lastReconciledOn
-            ? 'Der Stichtag ist bereits festgeschrieben.'
-            : text.trim() === ''
-              ? 'Bitte einen Wert eingeben.'
-              : !amount.ok
-                ? 'Bitte einen gültigen Wert eingeben.'
-                : amount.cents < 0
-                  ? 'Der Wert darf nicht negativ sein.'
-                  : null);
+    manualDayReason(date, today, { openingDate, lastReconciledOn }) ??
+    manualValueReason(text);
   return (
     <form
       className="kform"

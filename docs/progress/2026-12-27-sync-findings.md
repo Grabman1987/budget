@@ -37,7 +37,7 @@ and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/s
 | F22 | UX friction        | built, not live | The headline leaves out pending bookings; the placeholder shows the confirmed balance; transfers carry no counter account.                               | M      | 4     |
 | F23 | Feature gap        | built, not live | The month close has such a list, only inside a close.                                                                                                     | M      | 4     |
 | F24 | Feature gap        | built, not live | No quantity check and no trade kind for fees in kind.                                                                                                     | L      | 5     |
-| F25 | Feature gap        | confirmed      | The valuation API takes one account at a time.                                                                                                            | S–M    | 5     |
+| F25 | Feature gap        | built, not live | The valuation API takes one account at a time.                                                                                                            | S–M    | 5     |
 | F26 | Display bug + gap  | confirmed      | The register label looks at the category only, not at the income type; no suggestion for distributions.                                                  | S–M    | 5     |
 | F27 | Bug                | proven by test | The inline category is a native select that saves on first change and drops the focus, so a shortcut opens capture.                                       | M      | 6     |
 | F28 | Bug                | live | Fixed: the exact, else the first payee match is highlighted and Enter takes it without saving; Esc or Tab keeps a new name. | S      | 6     |
@@ -112,6 +112,9 @@ the account list.
   lowers and a reward raises the return, cost leaves in proportion, a reward costs 0, no cash moves. Known effect,
   left as it is: any delivery of a depot sets `basisKnown` to false in the project index (`project-index.ts`), so a
   project tagged on transfers to that depot no longer gets a result there. No migration.
+- 2026-12-28: F25 built on `feat/investment-checks`, not live. "Werte aktualisieren" is one table for all open
+  manually valued accounts; the write of the single value is shared, so date, lock and product rules are the same.
+  All or none, one undo, 409 when an old value or its day changed meanwhile. No migration.
 
 ## Next action
 

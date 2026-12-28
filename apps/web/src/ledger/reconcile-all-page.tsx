@@ -15,6 +15,7 @@ import { isReady, reconcileAllGroups, type ReconcileAllRow } from './reconcile-a
 import { ReconcilePanel } from './reconcile-panel';
 import { EmptyNote, ErrorNote, LoadingNote } from './states';
 import type { AccountRow } from './types';
+import { ValueTableDialog } from './value-table';
 import './reconcile-all.css';
 
 const pluralAccounts = (count: number) => (count === 1 ? '1 Konto' : `${count} Konten`);
@@ -41,6 +42,8 @@ export function ReconcileAllPage() {
   const [checking, setChecking] = useState<AccountRow | null>(null);
   /** The list the owner is asked to confirm; the server refuses it when anything changed. */
   const [bulk, setBulk] = useState<ReconcileAllRow[] | null>(null);
+  /** "Werte aktualisieren", with the account whose row was used. */
+  const [valuing, setValuing] = useState<{ focusId?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // After a dialog the focus returns to its button; a finished row loses that button, then the
@@ -104,9 +107,26 @@ export function ReconcileAllPage() {
       : null;
   const ready = groups?.flatMap((group) => group.rows).filter(isReady) ?? [];
 
+  // One account alone keeps its own dialog on the account page.
+  const valued = groups?.flatMap((group) => group.rows).filter((row) => row.kind === 'value') ?? [];
+
   const action = (row: ReconcileAllRow) => {
     const { account } = row;
     if (row.kind === 'none') return null;
+    if (row.kind === 'value' && valued.length > 1)
+      return (
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={`Wert aktualisieren: ${maskMoneyText(account.name)}`}
+          onClick={(event) => {
+            returnTo.current = { opener: event.currentTarget, fallbackId: nameId(account.id) };
+            setValuing({ focusId: account.id });
+          }}
+        >
+          Wert
+        </Button>
+      );
     if (row.kind === 'value')
       return (
         <AppLink
@@ -156,6 +176,17 @@ export function ReconcileAllPage() {
           <h2 id={HEADING} tabIndex={-1} className={phone ? 'sr-only' : undefined}>
             Alle Konten abgleichen
           </h2>
+          {valued.length > 1 && (
+            <Button
+              variant="ghost"
+              onClick={(event) => {
+                returnTo.current = { opener: event.currentTarget, fallbackId: HEADING };
+                setValuing({});
+              }}
+            >
+              Werte aktualisieren
+            </Button>
+          )}
           <Button
             variant="primary"
             disabled={busy || ready.length === 0}
@@ -286,6 +317,14 @@ export function ReconcileAllPage() {
           open
           initialBalance={texts[checking.id]}
           onClose={() => setChecking(null)}
+        />
+      )}
+      {valuing && accounts.data && (
+        <ValueTableDialog
+          accounts={accounts.data.accounts}
+          today={date}
+          focusId={valuing.focusId}
+          onClose={() => setValuing(null)}
         />
       )}
       <AccountFormDialog

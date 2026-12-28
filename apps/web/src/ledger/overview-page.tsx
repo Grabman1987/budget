@@ -46,6 +46,7 @@ import { EmptyNote, ErrorNote, LoadingNote } from './states';
 import { treePositionsQuery, treeValues, type TreeValue } from './tree-values';
 import { ValuationSourceHint, type ValuationSource } from './valuation-hint';
 import type { AccountRow, AccountSeriesBatch, AccountSeriesDayQuality, SeriesPoint } from './types';
+import { isManuallyValued, ValueTableDialog } from './value-table';
 import './overview.css';
 
 const WINDOW_DAYS = 30;
@@ -110,6 +111,7 @@ export function OverviewPage() {
   const accounts = useQuery(accountsQuery());
   const [creating, setCreating] = useState(false);
   const [ordering, setOrdering] = useState(false);
+  const [valuing, setValuing] = useState(false);
   const ordered = useOrderedAccounts(accounts.data?.accounts);
   const positions = useQuery(treePositionsQuery(ordered.accounts));
   const valuesLoading = positions.isPending && treePositionsQuery(ordered.accounts).enabled;
@@ -147,6 +149,13 @@ export function OverviewPage() {
           {ordering ? 'Fertig' : 'Reihenfolge ändern'}
         </Button>
       )}
+      {asOf &&
+        presentation &&
+        presentation.visible.filter((account) => isManuallyValued(account, asOf)).length > 1 && (
+          <Button size="sm" variant="ghost" onClick={() => setValuing(true)}>
+            Werte aktualisieren
+          </Button>
+        )}
       <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
         <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
         Konto anlegen
@@ -279,6 +288,13 @@ export function OverviewPage() {
           </>
         )}
       </div>
+      {valuing && accounts.data && (
+        <ValueTableDialog
+          accounts={accounts.data.accounts}
+          today={accounts.data.asOf}
+          onClose={() => setValuing(false)}
+        />
+      )}
       <AccountFormPanel open={creating} onClose={() => setCreating(false)} />
     </KontenFrame>
   );

@@ -319,6 +319,21 @@ export const reconcileUnitsBody = z.strictObject({
     )
     .max(1000),
 });
+/** Values of several manually valued accounts on one day; `previous…` is what the owner saw. */
+export const valuationsBody = z.strictObject({
+  date: day,
+  values: z
+    .array(
+      z.strictObject({
+        accountId: id,
+        valueCents: cents.min(0),
+        previousValueCents: cents,
+        previousDate: day.nullable(),
+      }),
+    )
+    .min(1)
+    .max(200),
+});
 export const reconcileBody = z.object({
   date: day,
   statementBalanceCents: cents,

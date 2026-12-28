@@ -3,6 +3,7 @@ import { groupAccounts } from './account-groups';
 import type { ReconcileOverview } from './api';
 import { canReconcile, type AccountGroup } from './labels';
 import type { AccountRow } from './types';
+import { isManuallyValued } from './value-table';
 
 /** One account on "Alle Konten abgleichen". Amounts are native cents; `null` is never a zero. */
 export interface ReconcileAllRow {
@@ -40,7 +41,7 @@ export function reconcileAllRow(
   };
   if (isSettledDepot(account)) return { ...base, kind: 'units', appCents: null };
   if (!canReconcile(account))
-    return (account.type === 'p2p' || account.type === 'other_asset') && !account.hasHoldings
+    return isManuallyValued(account, overview.date)
       ? { ...base, kind: 'value', appCents: account.manualValueCents ?? null }
       : { ...base, kind: 'none', appCents: account.balanceCents };
   const app = overview.accounts.find((row) => row.accountId === account.id);

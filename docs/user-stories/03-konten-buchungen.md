@@ -203,6 +203,20 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   4. Die Seite ist nur mit der Tastatur bedienbar; nach dem Dialog steht der Fokus wieder in der Zeile. Bei 375 px gibt es kein seitliches Scrollen.
 - **Status:** gebaut, noch nicht live — **Verweis:** F23, #1499
 
+### K-06c – Werte mehrerer Konten in einer Tabelle aktualisieren (F25)
+- **Story:** Als Nutzer möchte ich die Werte meiner Kreditplattformen und Sachwerte in einer Tabelle eintragen, damit ich nicht jedes Konto einzeln öffnen muss.
+- **Ausgangslage:** Mindestens zwei offene Konten (P2P oder sonstiger Vermögenswert) werden von Hand bewertet und haben keine Wertpapiere.
+- **Ablauf:**
+  1. Ich öffne „Werte aktualisieren“ auf „Alle Konten abgleichen“ oder in der Kontenübersicht. „Wert“ in einer Zeile öffnet dieselbe Tabelle beim passenden Konto.
+  2. Je Konto steht eine Zeile: Konto, bisheriger Wert, sein Tag, neuer Wert (leer) und Änderung. Ein Stichtag gilt für alle, vorgegeben ist heute.
+  3. „n Werte speichern“ speichert die ausgefüllten Zeilen; leere Zeilen bleiben unverändert.
+- **Ergebnis:** Alle eingegebenen Werte sind gespeichert; ein „Rückgängig“ nimmt alle zurück.
+- **Abnahmekriterien:**
+  1. Es gelten dieselben Regeln wie beim einzelnen Wert: kein Tag in der Zukunft, vor der Kontoeröffnung oder in einem festgeschriebenen Zeitraum, kein negativer Wert.
+  2. Ist eine Zeile ungültig oder hat sich ein bisheriger Wert inzwischen geändert, wird nichts gespeichert und das Konto genannt.
+  3. Mit nur einem solchen Konto bleibt der bisherige Dialog „Wert aktualisieren“.
+- **Status:** gebaut, noch nicht live — **Verweis:** F25
+
 ### K-07 – Zuordnungsregeln („Immer so zuordnen“)
 - **Story:** Als Nutzer möchte ich Zuordnungsregeln pflegen, damit wiederkehrende Bankbuchungen automatisch dem richtigen Empfänger und der richtigen Kategorie zugeordnet werden und ich sie nicht jeden Monat neu zuordne.
 - **Ausgangslage:** Dieselbe Abbuchung taucht jeden Monat unter „Prüfen“ auf.
