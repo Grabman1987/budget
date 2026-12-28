@@ -1,4 +1,4 @@
-import { schema, type Db } from '@budget/db';
+import { isManualTradeKey, schema, type Db } from '@budget/db';
 import {
   parseTradeConfirmation,
   tradeProposalFromConfirmation,
@@ -89,8 +89,10 @@ export function tradeConfirmationIntake(
     // Keyless trades (by hand, confirmed savings plan executions) record this confirmation.
     // A trade with a key from another confirmation (`wpa:`) is another execution; a trade with
     // any other key (import) is probably the same execution and needs the owner's decision.
-    live = same.find((row) => row.importKey === null);
-    probable = same.find((row) => row.importKey !== null && !row.importKey.startsWith('wpa:'));
+    live = same.find((row) => isManualTradeKey(row.importKey));
+    probable = same.find(
+      (row) => !isManualTradeKey(row.importKey) && !row.importKey!.startsWith('wpa:'),
+    );
   }
   const ref = (row: { id: string; securityId: string; date: string } | undefined) =>
     row ? { tradeId: row.id, securityId: row.securityId, date: row.date } : null;

@@ -49,6 +49,8 @@ export interface DepotColumn {
 export interface DepotHistoryPoint {
   date: string;
   valueCents: number;
+  /** Paid in: value at the window start plus the net flows up to this day. */
+  investedCents: number;
   /** Base 100; `null` where the depot has no positive capital to measure a return against. */
   index: number | null;
 }
@@ -345,11 +347,7 @@ export function depotComparison(
       ? undefined
       : historyValues
         ? historyOf(
-            series.days,
-            historyValues,
-            performanceReportSeries(inputOf(historyValues, [options.historyFor]), effective)
-              .dailyIndex,
-            effective,
+            performanceReportSeries(inputOf(historyValues, [options.historyFor]), effective),
           )
         : [];
   return {
@@ -372,16 +370,14 @@ export function depotComparison(
   };
 }
 
-function historyOf(
-  days: ReadonlyArray<string>,
-  values: ReadonlyArray<number>,
-  dailyIndex: ReadonlyArray<{ date: string; portfolio: number | null }>,
-  window: { from: string; to: string },
-): DepotHistoryPoint[] {
+function historyOf({
+  dailyValues,
+  dailyIndex,
+}: ReturnType<typeof performanceReportSeries>): DepotHistoryPoint[] {
   const level = new Map(dailyIndex.map((point) => [point.date, point.portfolio]));
-  return days.flatMap((date, i) =>
-    date >= window.from && date <= window.to
-      ? [{ date, valueCents: values[i] ?? 0, index: level.get(date) ?? null }]
-      : [],
-  );
+  let investedCents = dailyValues[0]?.valueCents ?? 0;
+  return dailyValues.map(({ date, valueCents, depositsCents, withdrawalsCents }) => {
+    investedCents += depositsCents - withdrawalsCents;
+    return { date, valueCents, investedCents, index: level.get(date) ?? null };
+  });
 }

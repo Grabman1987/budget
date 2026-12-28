@@ -6,7 +6,7 @@ Findings F15–F31 from the owner's full account sync, continuing
 person names here.
 
 Work stops at each STOP until the owner decides. **Now: F4, F18, F19, F20, F21 and F28 are live. Next:
-the owner's decision on F16 and F17.**
+releasing F17, then building F16.**
 
 Evidence: a local read-only copy of the production database (2026-12-27), a static read of the code
 and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/sync-2026-12-27`.
@@ -87,6 +87,11 @@ the account list.
   counter booking exists on the server and is offered only for broker confirmations; all existing depots
   are settled to zero, so no existing trade needs a change.
 
+- 2026-12-28: owner decided (STOP 1): F17 books trade and transfer in one step, F16 gets both the named
+  cause and the balance comparison at migrations. F17 built: a new trade of a depot with a settlement
+  account preselects it, unless the depot already holds the money; editing the trade moves its transfer
+  along, undo takes both back. Existing trades are untouched, no migration.
+
 ## Next action
 
-Owner's decision on F16 and F17 (STOP 1).
+Release F17 after the green full run (approved by the owner), then build F16.

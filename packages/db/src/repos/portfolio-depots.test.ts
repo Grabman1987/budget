@@ -147,6 +147,17 @@ describe('depotComparison (report 4.1)', () => {
     expect(result.history!.length).toBeGreaterThan(1);
     expect(result.history!.at(-1)?.valueCents).toBe(depot.valueCents);
     expect(result.history![0]?.date).toBe(result.window!.from);
+    // The paid-in line starts at the start value and ends at start value plus net contributions,
+    // so its distance to the value line is the gain of the depot comparison.
+    const performance = depot.performance!;
+    expect(performance.contributionsCents).not.toBe(0);
+    expect(result.history![0]?.investedCents).toBe(performance.startValueCents);
+    expect(result.history!.at(-1)?.investedCents).toBe(
+      performance.startValueCents + performance.contributionsCents,
+    );
+    expect(result.history!.at(-1)!.valueCents - result.history!.at(-1)!.investedCents).toBe(
+      performance.gainCents,
+    );
     expect(depotComparison(opened.db, { today: REPORT_TODAY, period: 'Alles' }).history).toBe(
       undefined,
     );

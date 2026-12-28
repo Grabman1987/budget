@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TradeRow } from './trade-api';
-import { tradeDraft, validateTrade, type TradeDraft } from './trade-draft';
+import { depotCovers, tradeDraft, validateTrade, type TradeDraft } from './trade-draft';
 const buy = (): TradeDraft => ({
   ...tradeDraft('2026-01-02', 'security', 'account'),
   units: '10',
@@ -110,5 +110,16 @@ describe('odd amounts at the field (#1499, F20)', () => {
     expect(validateTrade({ ...draft, amount: '0' }).errors.amount).toMatch(/über 0/);
     expect(validateTrade({ ...draft, amount: '0' }, true).errors.amount).toBeUndefined();
     expect(validateTrade({ ...draft, kind: 'sell', amount: '0' }).errors.amount).toBeUndefined();
+  });
+});
+
+describe('money already at the depot (#1499)', () => {
+  it('covers a buy paid in before and a sale taken out before', () => {
+    expect(depotCovers(10_000, -10_000)).toBe(true);
+    expect(depotCovers(9_999, -10_000)).toBe(false);
+    expect(depotCovers(0, -1)).toBe(false);
+    expect(depotCovers(-10_000, 10_000)).toBe(true);
+    expect(depotCovers(0, 10_000)).toBe(false);
+    expect(depotCovers(0, 0)).toBe(false);
   });
 });

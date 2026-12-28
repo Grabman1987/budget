@@ -141,12 +141,6 @@ button.depot-link {
   .depot-table small {
     flex-basis: 100%;
   }
-  .depot-trades td:last-child {
-    display: block;
-  }
-  .depot-trades td:last-child::before {
-    margin-right: var(--space-sm);
-  }
 }
 
 /* Depot v1 derives its lead and density from the account sheet, with the native depot tabs. */
@@ -219,5 +213,75 @@ button.depot-link {
 @media (max-width: 767px) {
   .account-detail-redesign .depot-v1-head {
     margin-inline-start: 0;
+  }
+}
+
+/* Trades: one line per row; fees and taxes give way first and stay in the edit panel. */
+.depot .depot-trades :is(th, td) {
+  white-space: nowrap;
+  padding-block: 0;
+}
+.depot .depot-trades :is(th, td):nth-child(-n + 3) {
+  text-align: start;
+}
+.depot-trades tbody tr {
+  cursor: pointer;
+}
+.depot-trades tbody tr:hover {
+  background: var(--tint);
+}
+.depot .depot-trades tbody th {
+  width: 100%;
+  max-width: 0;
+}
+.depot .depot-trades .depot-link {
+  display: block;
+  width: 100%;
+  padding-inline: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .depot-trades :is(th, td):nth-child(n + 7) {
+    display: none;
+  }
+}
+/* Phone: name and amount, then date, kind, units and price. */
+@media (max-width: 600px) {
+  .depot .depot-trades tbody tr {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    column-gap: var(--space-sm);
+    padding: 0 var(--space-sm) var(--space-xs);
+  }
+  .depot .depot-trades tbody :is(th, td) {
+    display: block;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .depot .depot-trades tbody :is(th, td)::before {
+    content: none;
+  }
+  .depot .depot-trades tbody th {
+    grid-area: 1 / 1 / 2 / 4;
+  }
+  .depot .depot-trades tbody td:nth-child(6) {
+    grid-area: 1 / 4;
+    align-self: center;
+  }
+  .depot .depot-trades tbody td:not(:nth-child(6)) {
+    grid-row: 2;
+    color: var(--ink-2);
+    font-size: var(--fs-label);
+  }
+  .depot .depot-trades tbody td:nth-child(4) {
+    text-align: end;
+  }
+  .depot .depot-trades tbody td:nth-child(n + 7) {
+    display: none;
   }
 }

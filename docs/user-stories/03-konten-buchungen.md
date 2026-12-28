@@ -350,12 +350,15 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   2. Die Grafik „Depotentwicklung“ zeigt standardmäßig 1 Jahr. Mit „Wert“ und „Rendite“ wechsle ich zwischen Tageswert in EUR und zeitgewichteter Rendite; mit 3 M, YTD, 1 J, 3 J, Alles ändere ich den Zeitraum.
   3. Die Registerkarten Bestände, Trades und Verrechnung lassen sich per Tippen oder mit den Pfeiltasten (Links, Rechts, Pos1, Ende) wählen; die Auswahl steht in der Adresse (`?depot=…`) und bleibt nach dem Neuladen erhalten.
   4. Der Zurück-Pfeil steht links neben dem Titel und überdeckt ihn nicht.
+  5. Über der Grafik stehen Wert, Eingezahlt, Gewinn im Zeitraum und zeitgewichtete Rendite, bei „Rendite“ auch der größte Rückgang. Die Grafik hat eine beschriftete Wert- und Datumsachse; „Wert“ zeigt zusätzlich die Linie „Eingezahlt“ und Punkte für Zu- und Abflüsse, „Rendite“ die 0-%-Linie. Mit Maus, Finger oder Pfeiltasten lese ich jeden Tag ab.
+  6. Unter „Trades“ steht je Trade eine Zeile mit Datum, Wertpapier, Art, Stück, Kurs, Betrag, Gebühren und Steuern (am Telefon zwei Zeilen ohne Gebühren und Steuern). Ein Klick auf die Zeile öffnet „Handel bearbeiten“ mit allen Angaben samt Notiz.
 - **Ergebnis:** Die Seite zeigt Wert, Verlauf und Rendite desselben Depots mit derselben Bewertung wie der Depotvergleich (Report 4.1).
 - **Abnahmekriterien:**
   1. Die Grafik nutzt dieselbe Tagesbewertung und dieselbe zeitgewichtete Rendite wie der Depotvergleich; der letzte Wert entspricht dem Depotwert.
   2. Unter den Registerkarten steht keine doppelte Überschrift mit demselben Namen.
   3. Ohne Verrechnungskonto entfällt dessen Anzeige; ohne eigenes Bargeld entfällt die Zeile „Bargeld im Depotkonto“.
   4. Auf dem Telefon bleiben alle Bedienelemente mindestens 44 px groß, es gibt kein seitliches Scrollen.
+  5. Der Abstand zwischen Wert und Eingezahlt am letzten Tag ist genau der Gewinn im Zeitraum des Depotvergleichs. Hält das Depot am ersten Tag schon Werte, heißt die Linie „Eingezahlt inkl. Startwert“.
 - **Status:** live (Stand 26.11.2026: alle verknüpften Issues erledigt; Nutzerabnahme offen) — **Verweis:** #1346
 
 ### K-17 – Kommend im Konto: nächster Monat, Saldo daneben
