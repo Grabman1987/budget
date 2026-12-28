@@ -1,4 +1,5 @@
 export * from './client';
+export * from './balance-guard';
 export * from './paths';
 export * from './write-lock';
 export * from './repos';
