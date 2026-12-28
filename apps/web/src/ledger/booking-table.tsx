@@ -7,7 +7,13 @@ import { keepSplit } from './booking-model';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, Info, Pencil } from 'lucide-react';
 import { Fragment, useId, useRef, useState, type ReactNode } from 'react';
-import { CategoryCell, PayeeCell, StatusCell, useCategoryClasses } from './booking-cells';
+import {
+  CategoryCell,
+  PayeeCell,
+  StatusCell,
+  useCategoryClasses,
+  useOffBudgetLabel,
+} from './booking-cells';
 import { BookingLegend } from './booking-legend';
 import {
   dayHeading,
@@ -590,6 +596,7 @@ function Row({
   const flashing = useFlashing(b.id);
   const [editing, setEditing] = useState(false);
   const [creatingCategory, setCreatingCategory] = useState(false);
+  const offBudget = useOffBudgetLabel(b.accountId);
   const categoryTrigger = useRef<HTMLButtonElement>(null);
   const checked = selection?.selected.has(b.id) ?? false;
   const selectionMode = selection?.mode === true;
@@ -792,7 +799,7 @@ function Row({
               onCategory(b, e.target.value || null);
             }}
           >
-            <option value="">ohne Kategorie</option>
+            <option value="">{offBudget ?? 'ohne Kategorie'}</option>
             {groups.map((g) => (
               <optgroup key={g.id} label={g.name}>
                 {categories

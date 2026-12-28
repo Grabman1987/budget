@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import type { BankCandidatePreparation } from '@budget/db';
+import type { BankCandidatePreparation, DistributionProposal } from '@budget/db';
 import {
   infiniteQueryOptions,
   notifyManager,
@@ -112,7 +112,8 @@ export interface InboxEnvelope {
   detail: string;
   urgent: true;
 }
-export type InboxEntry = InboxBooking | InboxStored | InboxEnvelope | SavingsExecutionProposal;
+export type InboxEntry =
+  InboxBooking | InboxStored | InboxEnvelope | SavingsExecutionProposal | DistributionProposal;
 /** A fetch-failure warning the market run closed by itself after a successful fetch. */
 export interface AutoResolvedWarning {
   id: string;

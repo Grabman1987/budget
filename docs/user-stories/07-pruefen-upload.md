@@ -96,6 +96,19 @@ Bildschirm Prüfen: `/konten/pruefen` (Konten › Prüfen). Zähler: „Umsätze
 - **Status:** live (Stand 26.11.2026: alle verknüpften Issues erledigt; Nutzerabnahme offen) — **Verweis:** Y16, #1081, #1101
   Allgemeine Aufgaben sind live. Die Ursachenansicht und Quellvorschau für Kurswarnungen sind in PR #1112 umgesetzt; sichere Währungsbelege je Vorschauquelle sind im zweiten Schritt ergänzt. Gespeicherte historische Fehlerbelege, weitere verbleibende Kriterien und private Abnahme siehe V-14. Selbstschließende Abrufwarnungen mit Verlauf (#1101) sind umgesetzt, private Abnahme offen.
 
+### I-01f – Fehlende Ausschüttung erkennen (F26)
+- **Story:** Als Nutzer möchte ich unter Prüfen sehen, wenn eine regelmäßige Ausschüttung eines gehaltenen Wertpapiers noch nicht erfasst ist, damit im Portfolio kein Ertrag fehlt.
+- **Ausgangslage:** Für ein gehaltenes Wertpapier (keine Kryptowährung) sind mindestens drei Ausschüttungen im gleichen Abstand erfasst: monatlich, viertel-, halbjährlich oder jährlich.
+- **Ablauf:**
+  1. Fünf Tage nach dem erwarteten Tag steht unter Prüfen › Weitere Aufgaben „Ausschüttung erwartet · <Wertpapier>“ mit Tag, Depot, letzter Ausschüttung und Abstand.
+  2. „Ausschüttung erfassen“ öffnet das Handelsformular mit Handelsart, Depot, Wertpapier und Tag. Den Betrag trage ich aus der Abrechnung ein.
+- **Ergebnis:** Die Ausschüttung ist erfasst und der Hinweis verschwunden.
+- **Abnahmekriterien:**
+  1. Die App bucht nie selbst und schlägt keinen Betrag vor.
+  2. Der Hinweis verschwindet auch, wenn rund um den Tag ein Kapitalertrag am Depot oder Verrechnungskonto gebucht ist, und spätestens 45 Tage nach dem erwarteten Tag.
+  3. Bei unregelmäßigen Abständen oder ohne Bestand erscheint kein Hinweis. Ein Monatsabschluss wird durch ihn nicht aufgehalten.
+- **Status:** gebaut, noch nicht live — **Verweis:** F26
+
 ### I-01e – Zuordnungsregeln aus bestätigten Umsätzen automatisch lernen
 - **Story:** Als Nutzer möchte ich, dass die App aus meinen Bestätigungen Regeln lernt und eigene Konten erkennt, damit gleichartige Bankumsätze (auch über Zahlungsdienste) von selbst Empfänger, Kategorie oder Umbuchung vorgeschlagen bekommen.
 - **Ausgangslage:** Ein Bankumsatz kommt ohne Empfänger, Kategorie oder Umbuchungsvorschlag, obwohl ähnliche Umsätze schon bestätigt wurden.

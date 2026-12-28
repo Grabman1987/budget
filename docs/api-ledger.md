@@ -43,7 +43,7 @@ unavailable `financeCheck` / `netWorth` (missing exchange rate) as
 | `POST /accounts/:id/close` `{ force? }`, `/reopen` | Close needs balance 0 and nothing pending or scheduled unless `force`; a closed account takes no bookings |
 | `GET /accounts/:id/series?from&to` | End-of-day balance for every day (at most 401 days) |
 | `GET /accounts/series?from&to[&ids=a,b]` | The same for every live account (or `ids`) in one answer: `{ series: { [accountId]: <answer of /:id/series> } }`; Konten reads all sparklines with it instead of one call per account |
-| `GET /bookings?…` | Filters `accountId, from, to, categoryId ('none' = uncategorised), payeeId, status, flag ('none'), q` (memo, split memo, payee, category, account; case-insensitive incl. umlauts), `ids`; sort `date, amount, payee, account` with `direction`; `limit` (≤ 200) and `cursor` (keyset, stable while data changes). Answers `items, nextCursor, total, sumCents`; each item has splits with category names, payee, the other account of a transfer and, when filtered to one account, `balanceAfterCents` |
+| `GET /bookings?…` | Filters `accountId, from, to, categoryId ('none' = uncategorised, budget accounts only), payeeId, status, flag ('none'), q` (memo, split memo, payee, category, account; case-insensitive incl. umlauts), `ids`; sort `date, amount, payee, account` with `direction`; `limit` (≤ 200) and `cursor` (keyset, stable while data changes). Answers `items, nextCursor, total, sumCents`; each item has splits with category names, payee, the other account of a transfer and, when filtered to one account, `balanceAfterCents` |
 | `POST /bookings` | `type: 'booking'` (splits, or `categoryId` for one; foreign currency fields; status `pending` or `confirmed`) or `type: 'transfer'` (two legs, category only between budget and tracking account) |
 | `PATCH /bookings/:id`, `DELETE /bookings/:id` | Edit / soft-delete (both legs of a transfer go together). Reconciled bookings: only `flag` and `memo` are free; everything else needs `unlockReconciled: true` (`?unlock=1` on delete). A booking moves only to an account in its own currency (`invariant` otherwise) |
 | `POST /bookings/bulk` | `update` (`set: { categoryId, flag, status }`) or `delete` for many ids in one group. A booking that cannot take the change is skipped and listed in `skipped` as `{ id, reason, message }` with `reason` one of `split`, `transfer`, `transfer_pair` (both legs selected), `reconciled_locked`, `not_found`, `invalid`. `transferPairs` counts transfers with both legs in the selection; a delete takes such a pair once and reports both legs as `changed` |
@@ -303,6 +303,12 @@ nonzero split lacking both category and income type. Transfers, tracking account
 and zero splits are excluded. A task carries the booking ID, actual amount/date/account/payee/memo,
 status and number of unclassified splits. Stored unresolved non-`uncategorized` inbox items appear
 as `stored` tasks. Legacy stored uncategorized summaries are replaced by actual ledger work.
+
+A `distribution` entry (F26) is computed on every read and never stored: a held, non-crypto security whose
+latest three or four dividend trades in a depot follow one interval (`months` 1, 3, 6 or 12), from 5 to 45 days
+after the expected day `date`, with `lastDate`, `securityId` and `accountId`. A dividend trade of that security
+or other capital income on the depot or its settlement account near the day removes it. It counts in Prüfen,
+not in the month close.
 
 Categorize or confirm via the existing booking PATCH API; confirmation alone does not remove a
 classification task. `POST /inbox/:id/resolve {}` acknowledges an existing stored warning in one

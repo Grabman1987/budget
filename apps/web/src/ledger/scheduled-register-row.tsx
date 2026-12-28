@@ -4,6 +4,7 @@ import { Repeat2 } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { type RegisterOccurrence } from '../expected/api';
 import { AppLink } from '../shell/app-link';
+import { useOffBudgetLabel } from './booking-cells';
 import { nativeCurrency, upcomingDate } from './format';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { cx } from '@budget/ui';
@@ -34,6 +35,7 @@ export function ScheduledRegisterRow({
 }) {
   useAmountPrivacy();
   const navigate = useNavigate();
+  const offBudget = useOffBudgetLabel(s.accountId);
   const payment = s.eventId === undefined;
   // Planned events open the year plan; an open card settlement has no page of its own.
   const link = payment
@@ -46,11 +48,13 @@ export function ScheduledRegisterRow({
     s.categoryName ??
     (s.targetAccountId
       ? 'Umbuchung'
-      : s.kind === 'inflow'
-        ? 'Zu verteilen'
-        : payment
-          ? 'ohne Kategorie'
-          : '–');
+      : payment && offBudget
+        ? (s.incomeTypeName ?? offBudget)
+        : s.kind === 'inflow'
+          ? 'Zu verteilen'
+          : payment
+            ? 'ohne Kategorie'
+            : '–');
   const marker = (
     <span
       className="kstatus-btn kschedule-m-status"

@@ -6,7 +6,7 @@ import { bookingCounterparty } from './booking-counterparty';
 import { STATUS_LABEL } from './labels';
 import { accountsQuery, lookupsQuery } from './queries';
 import { depotTradesQuery } from './depot-queries';
-import type { BookingStatus, ListedBooking } from './types';
+import type { AccountRow, BookingStatus, ListedBooking } from './types';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
 import { CategoryIcon } from '../budget/category-icon';
 
@@ -68,6 +68,19 @@ export function useCategoryClasses(): Map<string, SwatchKind> {
   return map;
 }
 
+/** What a booking without a category shows on an account outside the budget: nothing is missing. */
+export function useOffBudgetLabel(accountId: string | null): string | null {
+  return offBudgetLabel(
+    useQuery(accountsQuery()).data?.accounts.find((account) => account.id === accountId),
+  );
+}
+const offBudgetLabel = (account: AccountRow | undefined): string | null =>
+  !account || account.onBudget
+    ? null
+    : account.role === 'investment'
+      ? 'Investment'
+      : 'Außerhalb des Budgets';
+
 /**
  * Category of a booking: name with class swatch, "Aufgeteilt" for several splits, the other
  * account for a transfer, and a plain marker when nothing is assigned yet (needs action).
@@ -83,9 +96,13 @@ export function CategoryCell({
   showClass?: boolean;
 }) {
   const accounts = useQuery(accountsQuery());
-  const lookups = useQuery({ ...lookupsQuery(), enabled: REDESIGN_ENABLED });
-  const investment =
-    accounts.data?.accounts.find((a) => a.id === booking.accountId)?.role === 'investment';
+  const account = accounts.data?.accounts.find((a) => a.id === booking.accountId);
+  const offBudget = offBudgetLabel(account);
+  const lookups = useQuery({
+    ...lookupsQuery(),
+    enabled: REDESIGN_ENABLED || (offBudget !== null && !!booking.splits[0]?.incomeTypeId),
+  });
+  const investment = account?.role === 'investment';
   const missingExpenseSplit = booking.splits.some(
     (split) =>
       split.amountCents < 0 &&
@@ -102,6 +119,7 @@ export function CategoryCell({
   if (booking.splits.length > 1) {
     const missingCategory =
       REDESIGN_ENABLED &&
+      offBudget === null &&
       !booking.transferId &&
       booking.amountCents <= 0 &&
       booking.payeeSystemKind !== 'reconciliation_adjustment' &&
@@ -133,6 +151,15 @@ export function CategoryCell({
       <span className="kcat">
         <ArrowLeftRight className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />
         Umbuchung {booking.amountCents < 0 ? 'auf' : 'von'} {other}
+      </span>
+    );
+  }
+  if (offBudget !== null && !only?.categoryId) {
+    const income = lookups.data?.incomeTypes.find((type) => type.id === only?.incomeTypeId)?.name;
+    const settlement = trades.data?.trades.some((t) => t.bookingId === booking.id);
+    return (
+      <span className="kcat">
+        {income ?? (investment && settlement ? 'Trade · Verrechnung' : offBudget)}
       </span>
     );
   }

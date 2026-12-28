@@ -38,7 +38,7 @@ and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/s
 | F23 | Feature gap        | built, not live | The month close has such a list, only inside a close.                                                                                                     | M      | 4     |
 | F24 | Feature gap        | built, not live | No quantity check and no trade kind for fees in kind.                                                                                                     | L      | 5     |
 | F25 | Feature gap        | built, not live | The valuation API takes one account at a time.                                                                                                            | S–M    | 5     |
-| F26 | Display bug + gap  | confirmed      | The register label looks at the category only, not at the income type; no suggestion for distributions.                                                  | S–M    | 5     |
+| F26 | Display bug + gap  | built, not live | The register label looks at the category only, not at the income type; no suggestion for distributions.                                                  | S–M    | 5     |
 | F27 | Bug                | proven by test | The inline category is a native select that saves on first change and drops the focus, so a shortcut opens capture.                                       | M      | 6     |
 | F28 | Bug                | live | Fixed: the exact, else the first payee match is highlighted and Enter takes it without saving; Esc or Tab keeps a new name. | S      | 6     |
 | F29 | UX friction        | read from CSS  | Fixed columns and the detail panel leave no room for the name; the transfer text has no title. Not measured yet.                                         | M      | 6     |
@@ -115,7 +115,13 @@ the account list.
 - 2026-12-28: F25 built on `feat/investment-checks`, not live. "Werte aktualisieren" is one table for all open
   manually valued accounts; the write of the single value is shared, so date, lock and product rules are the same.
   All or none, one undo, 409 when an old value or its day changed meanwhile. No migration.
+- 2026-12-28: F26 built on `feat/investment-checks`, not live. A booking outside the budget shows its income type,
+  "Investment" or "Außerhalb des Budgets" instead of a missing category; the filter "ohne Kategorie" lists budget
+  accounts only. Prüfen, Heute and the counts already left those accounts out, now covered by a test. A regular
+  distribution that is overdue is a computed hint in Prüfen; it books nothing and never holds a month open.
+  No migration.
 
 ## Next action
 
 Review and release of F22 and F23 together; no migration.
+Then review and release of F24, F25 and F26 (`feat/investment-checks`); no migration.

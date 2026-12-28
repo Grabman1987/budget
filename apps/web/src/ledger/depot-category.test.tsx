@@ -3,7 +3,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it } from 'vitest';
 import { CategoryCell } from './booking-cells';
-import { accountsQuery } from './queries';
+import { accountsQuery, lookupsQuery } from './queries';
 import { depotTradesQuery } from './depot-queries';
 import type { AccountRow, ListedBooking } from './types';
 import type { TradeRow } from '../wealth/trade-api';
@@ -30,7 +30,13 @@ const booking: ListedBooking = {
   splits: [],
   balanceAfterCents: -2600,
 };
-function show(role: AccountRow['role'], linked: boolean, category = false, amountCents = -2600) {
+function show(
+  role: AccountRow['role'],
+  linked: boolean,
+  category = false,
+  amountCents = -2600,
+  incomeTypeId?: string,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
@@ -94,6 +100,14 @@ function show(role: AccountRow['role'], linked: boolean, category = false, amoun
     missingFxCurrencies: [],
     missingPriceSecurityIds: [],
   });
+  client.setQueryData(lookupsQuery().queryKey, {
+    groups: [],
+    categories: [],
+    projects: [],
+    incomeTypes: [{ id: 'income-capital', name: 'Kapitalerträge' }],
+    contacts: [],
+    institutions: [],
+  });
   client.setQueryData(depotTradesQuery().queryKey, {
     trades: linked ? [trade] : [],
   });
@@ -117,7 +131,24 @@ function show(role: AccountRow['role'], linked: boolean, category = false, amoun
                   },
                 ],
               }
-            : { ...booking, amountCents }
+            : {
+                ...booking,
+                amountCents,
+                splits: incomeTypeId
+                  ? [
+                      {
+                        id: 'split',
+                        categoryId: null,
+                        categoryName: null,
+                        amountCents,
+                        memo: null,
+                        contactId: null,
+                        incomeTypeId,
+                        transferId: null,
+                      },
+                    ]
+                  : [],
+              }
         }
         classes={new Map()}
       />
@@ -130,17 +161,34 @@ it('suppresses only the warning for an actual trade settlement on an investment 
   expect(screen.getByText('Trade · Verrechnung')).toBeTruthy();
 });
 it.each([
-  ['investment', false],
+  ['budget', false],
   ['budget', true],
 ] as const)('keeps uncategorized warnings for %s with linked=%s', (role, linked) => {
   show(role, linked);
   expect(screen.getByText('ohne Kategorie').classList.contains('is-none')).toBe(true);
 });
+it.each([
+  ['investment', 'Investment'],
+  ['debt', 'Außerhalb des Budgets'],
+] as const)('names an unassigned %s booking without a warning (F26)', (role, label) => {
+  for (const amount of [-2600, 2600]) {
+    show(role, false, false, amount);
+    expect(screen.getByText(label).classList.contains('is-none')).toBe(false);
+    cleanup();
+  }
+});
+it('shows the income type outside the budget and keeps "Zu verteilen" on a budget account (F26)', () => {
+  show('investment', true, false, 2600, 'income-capital');
+  expect(screen.getByText('Kapitalerträge')).toBeTruthy();
+  cleanup();
+  show('budget', false, false, 2600, 'income-capital');
+  expect(screen.getByText('Zu verteilen')).toBeTruthy();
+});
 it('preserves the assigned category on a trade settlement', () => {
   show('investment', true, true);
   expect(screen.getByText('Testkategorie')).toBeTruthy();
 });
-it('preserves the existing unassigned inflow label because it has no warning', () => {
+it('names a settlement inflow like a settlement outflow; nothing is to be assigned there', () => {
   show('investment', true, false, 2600);
-  expect(screen.getByText('Zu verteilen')).toBeTruthy();
+  expect(screen.getByText('Trade · Verrechnung')).toBeTruthy();
 });

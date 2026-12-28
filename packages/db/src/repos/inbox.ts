@@ -52,6 +52,7 @@ import { runInTransaction, type Executor } from './types';
 import { readSourceDisplayDetail, readSourceMappings } from './read-source';
 import { listReceipts } from './receipts';
 import { accountReminders } from './account-reminders';
+import { distributionProposals, type DistributionProposal } from './expected-distributions';
 import { savingsExecutionProposals, type SavingsExecutionProposal } from './savings-plans';
 import { candidateMatches } from './bank-followups';
 import {
@@ -160,7 +161,8 @@ export interface InboxEnvelope {
   detail: string;
   urgent: true;
 }
-export type InboxEntry = InboxBooking | InboxStored | InboxEnvelope | SavingsExecutionProposal;
+export type InboxEntry =
+  InboxBooking | InboxStored | InboxEnvelope | SavingsExecutionProposal | DistributionProposal;
 export interface InboxOptions {
   excludeOverspent?: boolean;
 }
@@ -714,6 +716,7 @@ export function readInbox(
             ...(options.excludeOverspent ? [] : envelopeTasks(tx, today)),
             ...bookings,
             ...savingsExecutionProposals(tx, today),
+            ...distributionProposals(tx, today),
             ...reconciliationTasks(tx, today),
             ...stored,
           ];
@@ -811,6 +814,7 @@ export function readInboxCount(db: Executor, today: string, options: InboxOption
         stored +
         listReceipts(tx).length +
         savingsExecutionProposals(tx, today).length +
+        distributionProposals(tx, today).length +
         reconciliationTasks(tx, today, { countOnly: true }).length +
         accountReminders(tx, today).length,
     };

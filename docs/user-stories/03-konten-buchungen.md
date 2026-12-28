@@ -40,6 +40,8 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   7. Jede Änderung ist protokolliert und rückgängig machbar. Eine Empfängeränderung übernimmt keine Standardkategorie und ändert weder Betrag noch Saldo.
 - **Status:** live (Stand 26.11.2026: alle verknüpften Issues erledigt; Nutzerabnahme offen) — **Verweis:** Y02, #1098, #1190
 
+- **Ergänzung Konten außerhalb des Budgets (F26):** gebaut, noch nicht live. Eine Buchung auf einem Konto außerhalb des Budgets braucht keine Kategorie. Statt der Warnung „ohne Kategorie“ steht dort die Einnahmeart, sonst „Investment“ (Anlagekonto) oder „Außerhalb des Budgets“; das gilt auch für geplante Zahlungen und aufgeteilte Buchungen. Eine gesetzte Kategorie bleibt sichtbar. Der Filter „ohne Kategorie“ zeigt nur Budgetkonten, für die sich nichts ändert.
+
 ### K-03 – Saldenverlauf mit Vorschau
 - **Story:** Als Nutzer möchte ich in einem Konto den Saldoverlauf mit Vorschau auf Geplantes sehen, damit ich künftige Kontostände abschätze und merke, wenn ein Limit berührt wird.
 - **Ausgangslage:** Ich will wissen, wie sich ein Konto in den nächsten Wochen entwickelt.
