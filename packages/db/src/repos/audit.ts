@@ -725,6 +725,8 @@ export function undo(
           .get()
       )
         throw new AuditError('Gehaltszettel-Aufnahme nur als gesamte Aktion rückgängig machen.');
+      if (entry.entityType === 'account_reconciliation_unit')
+        throw new AuditError('Eine Depotprüfung nur als gesamte Aktion rückgängig machen.');
       // #1066: a reading and its lines only exist together.
       if (['payslip_wage_read', 'payslip_wage_line'].includes(entry.entityType))
         throw new AuditError('Gehaltszeilen nur als gesamte Aktion rückgängig machen.');

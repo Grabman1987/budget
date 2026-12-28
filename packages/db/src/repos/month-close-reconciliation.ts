@@ -1,4 +1,4 @@
-import { lastDayOfMonth, todayInVienna } from '@budget/domain';
+import { isSettledDepot, lastDayOfMonth, todayInVienna } from '@budget/domain';
 import { and, desc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import {
@@ -93,6 +93,7 @@ export function previewMonthCloseReconciliation(
       if (
         seed.manual ||
         seed.hasHoldings ||
+        isSettledDepot(row) ||
         row.closedAt ||
         row.openingDate > asOf ||
         ![
@@ -126,7 +127,7 @@ export function previewMonthCloseReconciliation(
         omit('already_done');
         continue;
       }
-      const prior = checks.find((check) => check.date <= asOf);
+      const prior = checks.find((check) => check.kind === 'cash' && check.date <= asOf);
       if (!prior) {
         omit('no_prior_check');
         continue;

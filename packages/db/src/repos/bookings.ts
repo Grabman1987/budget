@@ -10,7 +10,7 @@ import { actualContactMovements, savedContactSettlements } from './contact-invar
 import { contactCreditRecords, saveContactCreditRecord } from './contact-credit';
 import { resolveContactForWrite } from './contact-label';
 import { ensureAdvanceCategory } from './categories';
-import { manualTransferStatus, type ManualBankStatus } from '@budget/domain';
+import { isSettledDepot, manualTransferStatus, type ManualBankStatus } from '@budget/domain';
 import { assertContactBookingWrite, assertContactSettlementInvariants } from './contact-invariants';
 import {
   assertStatementBookingWrite,
@@ -806,6 +806,13 @@ export function createTransfer(
       );
     }
     const legs = categoryLegs(from, to, input.categoryId);
+    // No bank line ever confirms the depot side of a transfer with its own settlement account.
+    const depotLeg = (depot: typeof from, other: typeof from) =>
+      isSettledDepot(depot) &&
+      depot.referenceAccountId === other.id &&
+      input.status !== 'reconciled'
+        ? { status: 'confirmed' as const }
+        : {};
     const transferId = randomUUID();
     tx.insert(transfer).values({ id: transferId }).run();
     const common = {
@@ -822,6 +829,7 @@ export function createTransfer(
         ...common,
         ...(manual ? { status: manual.fromStatus } : {}),
         ...(bankLegs ? bankLegs.from : {}),
+        ...depotLeg(from, to),
         accountId: input.fromAccountId,
         amountCents: -input.amountCents,
         importKey: input.importKey ?? null,
@@ -836,6 +844,7 @@ export function createTransfer(
         ...common,
         ...(manual ? { status: manual.toStatus } : {}),
         ...(bankLegs ? bankLegs.to : {}),
+        ...depotLeg(to, from),
         accountId: input.toAccountId,
         amountCents: input.amountCents,
         importKey: input.toImportKey ?? input.importKey ?? null,

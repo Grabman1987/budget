@@ -463,6 +463,13 @@
       "when": 1798387200000,
       "tag": "0065_card_settlement_amount",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "6",
+      "when": 1798455439888,
+      "tag": "0066_depot_units_check",
+      "breakpoints": true
     }
   ]
 }

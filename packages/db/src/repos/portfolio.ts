@@ -181,6 +181,54 @@ function holdingValuationRead(db: Executor, asOf: string, options: ValuationOpti
   );
 }
 
+/**
+ * Units per security of one account on a day: the quantities of `holdingValuationAsOf` (latest
+ * snapshot plus later trades, live securities, no zero units) without prices. The rule of
+ * `unitsHeld` is summed in SQL because the depot check warning runs on every Prüfen/Heute read.
+ */
+export function accountUnitsAsOf(
+  db: Executor,
+  accountId: string,
+  asOf: string,
+): Map<string, number> {
+  const units = new Map<string, number>();
+  for (const row of db
+    .select({ securityId: holding.securityId, unitsE8: holding.unitsE8 })
+    .from(holding)
+    .innerJoin(security, eq(security.id, holding.securityId))
+    .where(
+      and(
+        eq(holding.accountId, accountId),
+        lte(holding.asOf, asOf),
+        isNull(holding.deletedAt),
+        isNull(security.deletedAt),
+      ),
+    )
+    .orderBy(holding.asOf)
+    .all())
+    units.set(row.securityId, row.unitsE8);
+  for (const row of db
+    .select({ securityId: trade.securityId, unitsE8: sql<number>`SUM(${trade.unitsE8})` })
+    .from(trade)
+    .innerJoin(security, eq(security.id, trade.securityId))
+    .where(
+      and(
+        eq(trade.accountId, accountId),
+        lte(trade.date, asOf),
+        isNull(trade.deletedAt),
+        isNull(security.deletedAt),
+        sql`${trade.date} > COALESCE((SELECT MAX(h.as_of) FROM holding h
+          WHERE h.security_id = ${trade.securityId} AND h.account_id = ${accountId}
+            AND h.as_of <= ${asOf} AND h.deleted_at IS NULL), '')`,
+      ),
+    )
+    .groupBy(trade.securityId)
+    .all())
+    units.set(row.securityId, (units.get(row.securityId) ?? 0) + row.unitsE8);
+  for (const [id, held] of units) if (held === 0) units.delete(id);
+  return units;
+}
+
 /** Every live trade with its account currency, in booking order; read once per request. */
 function valuationTrades(db: Executor) {
   return memoizedShared(db, 'valuationTrades', () =>

@@ -74,9 +74,14 @@ test('inline payee and category retain cents, undo, locks and selection in both 
     // The payee's default category must not silently recategorize this booking.
     await expect.poll(read).toMatchObject({ ...original, payeeId: payee.id });
     await expect(row.locator('.kname-btn')).toContainText(payee.name);
-    const nameBox = (await row.locator('.kname-btn').boundingBox())!;
-    const pencilBox = (await trigger.boundingBox())!;
-    expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(pencilBox.x + 1);
+    // The pencil shows, and the name makes room for it, only while the row is hovered. The save
+    // re-renders the row, so point at it and measure until it has settled; a lasting overlap fails.
+    await expect(async () => {
+      await row.hover();
+      const nameBox = (await row.locator('.kname-btn').boundingBox())!;
+      const pencilBox = (await trigger.boundingBox())!;
+      expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(pencilBox.x + 1);
+    }).toPass({ timeout: 5000 });
     await info.attach(route.endsWith('/buchungen') ? 'inline-payee-all' : 'inline-payee-account', {
       body: await row.screenshot(),
       contentType: 'image/png',

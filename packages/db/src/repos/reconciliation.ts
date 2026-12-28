@@ -1,14 +1,23 @@
-import { todayInVienna } from '@budget/domain';
+import { formatScaled, isSettledDepot, todayInVienna } from '@budget/domain';
 import { and, asc, eq, gt, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import {
   account,
   accountReconciliation,
+  accountReconciliationUnit,
   auditLog,
   booking,
   payee,
+  security,
   SYSTEM_PAYEE_IDS,
 } from '../schema';
-import { insertTracked, updateTracked, withGroup, type AuditContext } from './audit';
+import {
+  insertManyTracked,
+  insertTracked,
+  updateTracked,
+  withGroup,
+  type AuditContext,
+  type GroupedContext,
+} from './audit';
 import { createBooking, deleteBooking } from './bookings';
 import {
   BookingInvariantError,
@@ -16,6 +25,7 @@ import {
   EntityNotFoundError,
   ReconciledLockedError,
 } from './errors';
+import { accountUnitsAsOf } from './portfolio';
 import { runInTransaction, type Executor } from './types';
 
 /**
@@ -162,7 +172,8 @@ export function reconciliationChangesSince(
     .from(accountReconciliation)
     .where(and(eq(accountReconciliation.id, checkId), isNull(accountReconciliation.deletedAt)))
     .get();
-  if (!check) return null;
+  // A check by quantity has no statement balance to explain.
+  if (!check || check.kind === 'units') return null;
   const acct = liveAccount(db, check.accountId);
   const counts = (b: BookingSnapshot | null) =>
     Boolean(
@@ -384,6 +395,34 @@ export interface ReconcileResult {
   reconciledCount: number;
 }
 
+/** Every confirmed booking of the account up to the day becomes `reconciled`; returns the count. */
+function stampConfirmed(
+  tx: Executor,
+  acct: typeof account.$inferSelect,
+  date: string,
+  ctx: GroupedContext,
+): number {
+  const toStamp = tx
+    .select({ id: booking.id })
+    .from(booking)
+    .where(
+      and(
+        eq(booking.accountId, acct.id),
+        isNull(booking.deletedAt),
+        eq(booking.status, 'confirmed'),
+        gte(booking.date, acct.openingDate),
+        lte(booking.date, date),
+      ),
+    )
+    .all();
+  for (const { id } of toStamp) updateTracked(tx, booking, [id], { status: 'reconciled' }, ctx);
+  return toStamp.length;
+}
+
+/** Why a depot with a settlement account takes no cash check. */
+export const UNITS_CHECK_ONLY =
+  'Dieses Depot hat ein Verrechnungskonto und wird nach Stückzahlen geprüft.';
+
 /**
  * Confirm a Kontostand prüfen in one transaction and one audit group (one undo): remove the
  * chosen duplicates, confirm the chosen pending bookings, book the Ausgleich if asked, stamp every
@@ -398,6 +437,7 @@ export function reconcileAccount(
   const grouped = withGroup(ctx);
   return runInTransaction(db, (tx) => {
     const acct = liveAccount(tx, input.accountId);
+    if (isSettledDepot(acct)) throw new ConflictError(UNITS_CHECK_ONLY);
     if (!isDay(input.date) || input.date < acct.openingDate)
       throw new BookingInvariantError(`Date "${input.date}" is not valid for this account`);
     assertNotFuture(input.date, input.today ?? todayInVienna());
@@ -460,21 +500,7 @@ export function reconcileAccount(
       );
     }
 
-    const toStamp = tx
-      .select({ id: booking.id })
-      .from(booking)
-      .where(
-        and(
-          eq(booking.accountId, acct.id),
-          isNull(booking.deletedAt),
-          eq(booking.status, 'confirmed'),
-          gte(booking.date, acct.openingDate),
-          lte(booking.date, input.date),
-        ),
-      )
-      .all();
-    for (const { id } of toStamp)
-      updateTracked(tx, booking, [id], { status: 'reconciled' }, grouped);
+    const reconciledCount = stampConfirmed(tx, acct, input.date, grouped);
 
     if (bookedBalance(tx, acct.id, input.date) !== input.statementBalanceCents)
       throw new BookingInvariantError('The reconciled balance does not match the bank balance');
@@ -497,7 +523,133 @@ export function reconcileAccount(
       groupId: grouped.groupId,
       differenceCents: difference,
       adjustmentBookingId,
-      reconciledCount: toStamp.length,
+      reconciledCount,
+    };
+  });
+}
+
+export interface UnitsCheckInput {
+  accountId: string;
+  /** Today (Europe/Vienna); anything else means the quantities on screen are outdated. */
+  date: string;
+  today?: string;
+  /** Units at the provider, one line per security. */
+  units: readonly { securityId: string; unitsE8: number }[];
+}
+
+export interface UnitsDifference {
+  name: string;
+  /** Checked at the provider; `null` when the provider list has no such line. */
+  unitsE8: number | null;
+  /** In the app; `null` when the app holds nothing. */
+  appUnitsE8: number | null;
+}
+
+/** Every security whose quantity differs or that only one side has, by name. */
+function unitsDifferences(
+  db: Executor,
+  checked: ReadonlyMap<string, number>,
+  app: ReadonlyMap<string, number>,
+): UnitsDifference[] {
+  return [...new Set([...checked.keys(), ...app.keys()])]
+    .filter((id) => checked.get(id) !== app.get(id))
+    .map((id) => ({
+      name:
+        db.select({ name: security.name }).from(security).where(eq(security.id, id)).get()?.name ??
+        'Unbekannter Wert',
+      unitsE8: checked.get(id) ?? null,
+      appUnitsE8: app.get(id) ?? null,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const unitsText = (value: number | null) => formatScaled(value ?? 0, 8);
+
+/** Quantities of a stored `units` check that the app no longer shows for the checked day. */
+export function unitsCheckDifferences(
+  db: Executor,
+  check: { id: string; accountId: string; date: string },
+): UnitsDifference[] {
+  const stored = db
+    .select()
+    .from(accountReconciliationUnit)
+    .where(eq(accountReconciliationUnit.reconciliationId, check.id))
+    .all();
+  return unitsDifferences(
+    db,
+    new Map(stored.map((line) => [line.securityId, line.unitsE8])),
+    accountUnitsAsOf(db, check.accountId, check.date),
+  );
+}
+
+/**
+ * Check a depot with a settlement account by quantity: the app quantities of today are recomputed
+ * here, and any difference (or a security only one side has) refuses the check with nothing
+ * written. When all agree, the check with its lines is stored and the confirmed bookings up to the
+ * day are stamped `reconciled`, in one audit group (one undo). Cash is never compared or balanced:
+ * the stored balances are the booked cash of the depot.
+ */
+export function reconcileUnits(
+  db: Executor,
+  input: UnitsCheckInput,
+  ctx: AuditContext,
+): ReconcileResult {
+  const grouped = withGroup(ctx);
+  return runInTransaction(db, (tx) => {
+    const acct = liveAccount(tx, input.accountId);
+    if (!isSettledDepot(acct) || acct.closedAt)
+      throw new BookingInvariantError(
+        'Nach Stückzahlen wird nur ein offenes Depot mit Verrechnungskonto geprüft.',
+      );
+    if (input.date !== (input.today ?? todayInVienna()))
+      throw new ConflictError('Der Tag hat gewechselt. Bitte die Stückzahlen neu vergleichen.');
+    if (input.date < acct.openingDate)
+      throw new BookingInvariantError('Das Depot ist noch nicht eröffnet.');
+    const checked = new Map(input.units.map((line) => [line.securityId, line.unitsE8]));
+    if (checked.size !== input.units.length)
+      throw new ConflictError('Ein Wert ist doppelt angegeben. Es wurde nichts gespeichert.');
+    const app = accountUnitsAsOf(tx, acct.id, input.date);
+    const differences = unitsDifferences(tx, checked, app);
+    if (differences.length > 0)
+      throw new ConflictError(
+        `Die Stückzahlen stimmen nicht überein: ${differences
+          .map(
+            (d) => `${d.name} (App ${unitsText(d.appUnitsE8)}, Anbieter ${unitsText(d.unitsE8)})`,
+          )
+          .join('; ')}. Es wurde nichts gespeichert.`,
+      );
+    const cash = bookedBalance(tx, acct.id, input.date);
+    const reconciledCount = stampConfirmed(tx, acct, input.date, grouped);
+    const row = insertTracked(
+      tx,
+      accountReconciliation,
+      {
+        id: crypto.randomUUID(),
+        accountId: acct.id,
+        date: input.date,
+        statementBalanceCents: cash,
+        clearedBalanceCents: cash,
+        kind: 'units',
+      },
+      grouped,
+    );
+    insertManyTracked(
+      tx,
+      accountReconciliationUnit,
+      [...checked].map(([securityId, unitsE8]) => ({
+        reconciliationId: row.id,
+        securityId,
+        unitsE8,
+        appUnitsE8: app.get(securityId)!,
+      })),
+      grouped,
+    );
+    return {
+      reconciliationId: row.id,
+      groupId: grouped.groupId,
+      differenceCents: 0,
+      adjustmentBookingId: null,
+      reconciledCount,
     };
   });
 }

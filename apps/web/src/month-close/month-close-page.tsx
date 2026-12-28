@@ -1,6 +1,6 @@
 import { useCoverAllPreview } from '../budget/cover-all-preview';
 import { useAmountPrivacy, Button, Field, TextInput, TitleBlock } from '@budget/ui';
-import { todayInVienna, type CloseWork } from '@budget/domain';
+import { isSettledDepot, todayInVienna, type CloseWork } from '@budget/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useBlocker, useParams } from '@tanstack/react-router';
 import { ApiError } from '../api/http';
@@ -18,6 +18,7 @@ import { eur, longDay, nativeCurrency } from '../ledger/format';
 import { LEDGER_KEY, accountsQuery } from '../ledger/queries';
 import { ManualValue } from '../ledger/manual-value';
 import { ReconcileFlow } from '../ledger/reconcile-panel';
+import { UnitsCheck } from '../ledger/units-check';
 import { BankLockButton } from '../ledger/bank-balance';
 import { ErrorNote, LoadingNote } from '../ledger/states';
 import { monthLabel } from '../nav/month';
@@ -370,10 +371,10 @@ function CloseFlow({
                     (d) => d.step === 2 && d.id === a.id && d.fingerprint === work.fingerprint,
                   );
                 const historicalAccount = accounts.data?.accounts.find((r) => r.id === a.id);
+                const currentAccount = currentAccounts.data?.accounts.find((r) => r.id === a.id);
                 const account = historicalAccount && {
                   ...historicalAccount,
-                  bankBalance:
-                    currentAccounts.data?.accounts.find((r) => r.id === a.id)?.bankBalance ?? null,
+                  bankBalance: currentAccount?.bankBalance ?? null,
                 };
                 const bank = !a.manual && account?.bankBalance;
                 const matchingBank =
@@ -453,7 +454,9 @@ function CloseFlow({
                               ? 'Einklappen'
                               : a.manual
                                 ? 'Wert aktualisieren'
-                                : 'Kontostand prüfen'}
+                                : isSettledDepot(a)
+                                  ? 'Bestände prüfen'
+                                  : 'Kontostand prüfen'}
                           </Button>
                           {work && !decision && (
                             <Button
@@ -481,6 +484,14 @@ function CloseFlow({
                           currency={a.currency}
                           onDone={() => setSelected(null)}
                         />
+                      ) : isSettledDepot(a) ? (
+                        currentAccount && (
+                          <UnitsCheck
+                            key={a.id}
+                            account={currentAccount}
+                            onDone={() => setSelected(null)}
+                          />
+                        )
                       ) : (
                         account && (
                           <ReconcileFlow

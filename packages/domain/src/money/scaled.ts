@@ -1,3 +1,5 @@
+import { MINUS } from './format';
+
 /**
  * Exact decimal text to scaled integers, for market data (prices and FX rates in micro-units).
  * Hand-written on BigInt: a quote never passes through a float, so what the provider printed is
@@ -27,6 +29,37 @@ export function parseScaledDecimal(text: string, decimals: number): number {
   const value = Number(sign === '-' ? -scaled : scaled);
   if (!Number.isSafeInteger(value)) throw new RangeError('Number too large');
   return value;
+}
+
+/**
+ * Scaled integer as German text: `1.234,5` for 123450000000 at 8 digits. Trailing zeros are left
+ * out down to `minimum` decimals.
+ */
+export function formatScaled(value: number, digits: number, minimum = 0): string {
+  const raw = BigInt(value);
+  const absolute = raw < 0n ? -raw : raw;
+  const scale = 10n ** BigInt(digits);
+  const whole = (absolute / scale).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  let fraction = (absolute % scale).toString().padStart(digits, '0');
+  while (fraction.length > minimum && fraction.endsWith('0')) fraction = fraction.slice(0, -1);
+  return `${raw < 0n ? MINUS : ''}${whole}${fraction ? `,${fraction}` : ''}`;
+}
+
+/**
+ * Units typed the German way as integers of 1e-8, or `null` for anything else (also more than
+ * eight decimals). As in `parseAmount`, dots before groups of three digits separate thousands
+ * (`1.234` = 1234); any other single dot is a decimal point.
+ */
+export function parseUnits(text: string): number | null {
+  const raw = text.replace(/\s/g, '');
+  const grouped = /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(raw);
+  const plain = (grouped ? raw.replaceAll('.', '') : raw).replace(',', '.');
+  if (!/^\d+(\.\d{1,8})?$/.test(plain)) return null;
+  try {
+    return parseScaledDecimal(plain, 8);
+  } catch {
+    return null;
+  }
 }
 
 /** A price or rate as micro-units (1,234567 = 1234567). */

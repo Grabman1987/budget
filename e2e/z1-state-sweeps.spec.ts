@@ -187,6 +187,25 @@ test('failed reads show an explicit alert with retry and never a zero amount, th
           body: '{"error":"synthetic"}',
         })
       : route.continue();
+  // Every document starts like a new device: the app keeps the last answers about a second after a
+  // read (`query-persist.ts`) and would rightly show those balances beside the alert.
+  await page.addInitScript(() => {
+    const open = IDBFactory.prototype.open;
+    const own = crypto.randomUUID();
+    IDBFactory.prototype.open = function (name, version) {
+      return open.call(this, name === 'budget-query-cache' ? `${name}-${own}` : name, version);
+    };
+  });
+  // The bank review filter takes account UUIDs only, which the sample account ids are not: ask for
+  // an account without bank rows instead, else the page rightly reports a refused read.
+  await page.route(
+    (url) => url.pathname === '/api/inbox' && url.searchParams.has('bankAccountId'),
+    (route) => {
+      const url = new URL(route.request().url());
+      url.searchParams.set('bankAccountId', '00000000-0000-4000-8000-000000000000');
+      return route.continue({ url: url.href });
+    },
+  );
   const failures: Record<string, string> = {};
   for (const path of FAILED_READ_PAGES) {
     await page.route(isRead, failing);
