@@ -94,7 +94,8 @@ test('inline payee and category retain cents, undo, locks and selection in both 
       await row.getByRole('combobox').press('Escape');
       expect(await read()).toMatchObject(original);
       await row.getByRole('button', { name: /^Kategorie ändern/ }).click();
-      await row.getByRole('combobox').selectOption(category.id);
+      await row.getByRole('combobox').fill('Inline Musterk');
+      await row.getByRole('combobox').press('Enter');
       await expect.poll(read).toMatchObject({
         ...original,
         splits: [{ categoryId: category.id, amountCents: -1234 }],

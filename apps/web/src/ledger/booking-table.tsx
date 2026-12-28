@@ -1,7 +1,8 @@
 import { useAmountPrivacy, cx, type SwatchKind } from '@budget/ui';
 import { usePhoneRows } from './use-phone-rows';
 import { InlineBookingCell } from './inline-booking-cell';
-import { CREATE_CATEGORY, CreatePickerCategory } from './create-picker-category';
+import { InlineCategoryCell } from './inline-category-cell';
+import { CreatePickerCategory } from './create-picker-category';
 import type { BookingPatch } from './api';
 import { keepSplit } from './booking-model';
 import { useQuery } from '@tanstack/react-query';
@@ -591,6 +592,7 @@ function Row({
   const [editing, setEditing] = useState(false);
   const [creatingCategory, setCreatingCategory] = useState(false);
   const categoryTrigger = useRef<HTMLButtonElement>(null);
+  const restoreCategoryFocus = useRef(false);
   const checked = selection?.selected.has(b.id) ?? false;
   const selectionMode = selection?.mode === true;
   const label = `${b.payeeName ?? 'Buchung'} am ${shortDay(b.date)}`;
@@ -767,55 +769,34 @@ function Row({
           />
         )}
         {editing && !selectionMode ? (
-          <select
-            className="select select-sm"
-            aria-label={`Kategorie für ${label}`}
-            // Opened by the user's click on the category; focus belongs in the field.
-            // eslint-disable-next-line jsx-a11y/no-autofocus
-            autoFocus
-            defaultValue={b.splits[0]?.categoryId ?? ''}
-            onBlur={() => setEditing(false)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                e.stopPropagation();
-                setEditing(false);
-              }
+          <InlineCategoryCell
+            label={`Kategorie für ${label}`}
+            categories={categories}
+            groups={groups}
+            selectedName={b.splits[0]?.categoryName ?? ''}
+            onSelect={(id) => {
+              if (id !== (b.splits[0]?.categoryId ?? null)) flashRows([b.id]);
+              onCategory(b, id);
             }}
-            onChange={(e) => {
+            onCreate={() => {
               setEditing(false);
-              if (e.target.value === CREATE_CATEGORY) {
-                setCreatingCategory(true);
-                return;
-              }
-              flashRows([b.id]);
-              onCategory(b, e.target.value || null);
+              setCreatingCategory(true);
             }}
-          >
-            <option value="">ohne Kategorie</option>
-            {groups.map((g) => (
-              <optgroup key={g.id} label={g.name}>
-                {categories
-                  .filter((c) => c.groupId === g.id)
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-            {categories
-              .filter((c) => !c.groupId)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            <option value={CREATE_CATEGORY}>Neue Kategorie …</option>
-          </select>
+            onClose={(focus) => {
+              restoreCategoryFocus.current = focus;
+              setEditing(false);
+            }}
+          />
         ) : canEditCategory(b) && !selectionMode ? (
           <button
-            ref={categoryTrigger}
+            ref={(el) => {
+              categoryTrigger.current = el;
+              // In the same commit that removes the field: no key may land on the page between.
+              if (el && restoreCategoryFocus.current) {
+                restoreCategoryFocus.current = false;
+                el.focus();
+              }
+            }}
             type="button"
             className="kcat-btn"
             onClick={() => setEditing(true)}

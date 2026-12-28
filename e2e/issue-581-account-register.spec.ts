@@ -201,7 +201,8 @@ test('inline writes keep exact cents, undo and reconciled locks', async ({
     await change(
       async () => {
         await row.getByRole('button', { name: /^Kategorie ändern/ }).click();
-        await row.getByRole('combobox').selectOption(category.id);
+        await row.getByRole('combobox').fill(category.name);
+        await row.getByRole('combobox').press('Enter');
       },
       { splits: [{ categoryId: category.id, amountCents: -1234 }] },
     );
