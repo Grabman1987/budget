@@ -212,10 +212,11 @@ Bildschirm Prüfen: `/konten/pruefen` (Konten › Prüfen). Zähler: „Umsätze
   4. Zum Neu-Abgleichen öffnet „Kontostand prüfen“ den normalen Ablauf.
 - **Ergebnis:** Die Differenz ist erklärt; es wird nichts automatisch gebucht oder angepasst.
 - **Abnahmekriterien:**
-  1. Die Summe der Wirkungen entspricht der Differenz; bleibt ein Rest, nennt die App ihn als „nicht durch Buchungsänderungen erklärt“.
+  1. Die Summe der Wirkungen entspricht der Differenz; bleibt ein Rest, nennt die App ihn als „nicht protokollierte Änderung“.
   2. Buchungen nach dem Prüftag oder auf anderen Konten erscheinen nicht.
   3. Die Aufgabe verschwindet von selbst, sobald der Saldo wieder stimmt.
 - **Status:** live (Stand 26.11.2026: alle verknüpften Issues erledigt; Nutzerabnahme offen) — **Verweis:** #1203 (Teil B)
+- **Ergänzung Ursache (F16):** gebaut, noch nicht live. Die Aufgabe nennt die Ursache mit: geänderter Startsaldo oder Stichtag des Startsaldos (wann, von, auf), geänderte Buchungen oder eine nicht protokollierte Änderung. Bei mehreren Ursachen steht bei jeder ihre Wirkung; die Summe ergibt auf den Cent die Differenz. Derselbe Satz steht auf der Kontoseite (K-06). Stückprüfungen bleiben unverändert.
 
 ### I-05c – Kursquellen-Warnung nachvollziehen und bewusst abschalten
 - **Story:** Als Nutzer möchte ich bei „Kurse nicht abrufbar“ sehen, was die Quelle liefert, sie jetzt testen und notfalls mit Grund auf „nur manuelle Kurse“ stellen, damit die Warnung nicht ohne Ursache offen bleibt oder wegen eines manuellen Kurses nur scheinbar erledigt ist.

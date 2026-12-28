@@ -40,6 +40,7 @@ import { fetchSeries } from './api';
 import { displaySettingsQuery } from '../pages/future-preview-setting';
 import { accountsQuery, bookingsQuery } from './queries';
 import { AccountReview } from './account-review';
+import { ReconciliationWarning } from './reconciliation-warning';
 import { EmptyNote, ErrorNote, LoadingNote } from './states';
 import type { AccountRow } from './types';
 import { useLiquiditySelection } from '../reports/liquidity-selection';
@@ -412,6 +413,7 @@ function AccountBody({ account, bankReview }: { account: AccountRow; bankReview?
               {pending.rate && <> · {pending.rate}</>}
             </p>
           )}
+          <ReconciliationWarning account={account} />
           {REDESIGN_ENABLED && <BankBalanceHead account={account} />}
           {!account.closedAt && <BankSyncNow accountId={account.id} />}
         </div>

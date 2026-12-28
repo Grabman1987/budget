@@ -75,4 +75,14 @@ it('#1203 explains a later difference with the bookings changed after the check'
     },
   });
   expect((await app.request('/api/accounts/missing/reconciliation-changes')).status).toBe(404);
+  // The account page gets the sentence of the inbox task, word for word.
+  const { warning } = (await (
+    await app.request('/api/accounts/a/reconciliation-warning')
+  ).json()) as { warning: string };
+  expect(warning).toContain('Ursache: Buchungen im geprüften Zeitraum geändert.');
+  const inbox = (await (await app.request('/api/inbox')).json()) as {
+    entries: { refType?: string; detail?: string }[];
+  };
+  expect(inbox.entries.find((e) => e.refType === 'account-reconciliation')?.detail).toBe(warning);
+  expect((await app.request('/api/accounts/missing/reconciliation-warning')).status).toBe(404);
 });

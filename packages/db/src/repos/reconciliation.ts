@@ -1,5 +1,5 @@
 import { formatScaled, isSettledDepot, todayInVienna } from '@budget/domain';
-import { and, asc, eq, gt, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, isNull, lte, or, sql, type AnyColumn } from 'drizzle-orm';
 import {
   account,
   accountReconciliation,
@@ -130,6 +130,16 @@ export interface ReconciliationChange {
   /** Effect of this single change on the booked balance of the checked day. */
   effectCents: number;
 }
+/** A logged change of the opening balance or opening date after the check. */
+export type OpeningChange = {
+  /** Audit timestamp of the change. */
+  at: string;
+  /** Effect of this single change on the booked balance of the checked day. */
+  effectCents: number;
+} & (
+  | { field: 'balance'; before: number; after: number }
+  | { field: 'date'; before: string; after: string }
+);
 export interface ReconciliationChanges {
   checkId: string;
   accountId: string;
@@ -138,10 +148,12 @@ export interface ReconciliationChanges {
   currentBalanceCents: number;
   /** Sum of the listed effects; equals the difference when nothing else changed the balance. */
   explainedCents: number;
-  /** `current - statement - explained`: changes the booking audit cannot account for (e.g. opening balance). */
+  /** `current - statement - explained`: a change that nobody logged (e.g. direct SQL). */
   unexplainedCents: number;
+  openingChanges: OpeningChange[];
   changes: ReconciliationChange[];
 }
+type AccountSnapshot = { opening_balance_cents?: number; opening_date?: string };
 type BookingSnapshot = {
   account_id?: string;
   date?: string;
@@ -150,18 +162,23 @@ type BookingSnapshot = {
   deleted_at?: string | null;
   payee_id?: string | null;
 };
-const parseSnapshot = (json: string | null): BookingSnapshot | null => {
+const parseSnapshot = <T = BookingSnapshot>(json: string | null): T | null => {
   if (!json) return null;
   try {
-    return JSON.parse(json) as BookingSnapshot;
+    return JSON.parse(json) as T;
   } catch {
     return null;
   }
 };
 /**
- * Bookings created, changed or deleted after a Kontoprüfung that lie inside its checked period
- * (same account, date up to the checked day). Derived from the audit log, so it explains the
- * difference to the cent without storing anything. Read-only; nothing is booked or adjusted.
+ * What changed the balance of the checked day after a Kontoprüfung: bookings created, changed or
+ * deleted inside its period (same account, date up to the checked day), and the account's opening
+ * balance and opening date. Derived from the audit log, so it explains the difference to the cent
+ * without storing anything. Read-only; nothing is booked or adjusted.
+ *
+ * The log is walked backwards from the current state, because the opening date decides which
+ * bookings count: every effect is measured with the opening date and bookings of its own moment,
+ * so the effects add up exactly.
  */
 export function reconciliationChangesSince(
   db: Executor,
@@ -175,28 +192,95 @@ export function reconciliationChangesSince(
   // A check by quantity has no statement balance to explain.
   if (!check || check.kind === 'units') return null;
   const acct = liveAccount(db, check.accountId);
-  const counts = (b: BookingSnapshot | null) =>
-    Boolean(
-      b &&
-      b.account_id === check.accountId &&
-      !b.deleted_at &&
-      (b.status === 'confirmed' || b.status === 'reconciled') &&
-      (b.date ?? '') >= acct.openingDate &&
-      (b.date ?? '') <= check.date,
-    );
+  const opening = { cents: acct.openingBalanceCents, date: acct.openingDate };
+  const amountOf = (b: BookingSnapshot | null) =>
+    b &&
+    b.account_id === check.accountId &&
+    !b.deleted_at &&
+    (b.status === 'confirmed' || b.status === 'reconciled') &&
+    (b.date ?? '') >= opening.date &&
+    (b.date ?? '') <= check.date
+      ? (b.amount_cents ?? 0)
+      : 0;
   const inPeriod = (b: BookingSnapshot | null) =>
     Boolean(b && b.account_id === check.accountId && (b.date ?? '') <= check.date);
-  const amountOf = (b: BookingSnapshot | null) => (counts(b) ? (b!.amount_cents ?? 0) : 0);
+  const ofAccount = (json: AnyColumn) =>
+    sql`json_extract(${json}, '$.account_id') = ${check.accountId}`;
   const rows = db
     .select()
     .from(auditLog)
-    .where(and(eq(auditLog.entityType, 'booking'), gt(auditLog.ts, check.createdAt)))
+    .where(
+      and(
+        gt(auditLog.ts, check.createdAt),
+        or(
+          and(eq(auditLog.entityType, 'account'), eq(auditLog.entityId, check.accountId)),
+          and(
+            eq(auditLog.entityType, 'booking'),
+            or(ofAccount(auditLog.beforeJson), ofAccount(auditLog.afterJson)),
+          ),
+        ),
+      ),
+    )
     .orderBy(asc(auditLog.ts), sql`${auditLog}.rowid`)
     .all();
+  // The account's bookings at the moment the walk has reached; only an opening-date change reads it.
+  const bookings = new Map<string, BookingSnapshot>(
+    db
+      .select({
+        id: booking.id,
+        account_id: booking.accountId,
+        date: booking.date,
+        amount_cents: booking.amountCents,
+        status: booking.status,
+        deleted_at: booking.deletedAt,
+      })
+      .from(booking)
+      .where(eq(booking.accountId, check.accountId))
+      .all()
+      .map((row) => [row.id, row]),
+  );
+  const balance = () =>
+    check.date < opening.date
+      ? 0
+      : [...bookings.values()].reduce((sum, b) => sum + amountOf(b), opening.cents);
   const changes: ReconciliationChange[] = [];
-  for (const row of rows) {
+  const openingChanges: OpeningChange[] = [];
+  for (const row of rows.reverse()) {
+    if (row.entityType === 'account') {
+      const before = parseSnapshot<AccountSnapshot>(row.beforeJson),
+        after = parseSnapshot<AccountSnapshot>(row.afterJson);
+      if (!before || !after) continue;
+      // One entry can change both; the date is taken back first, then the balance.
+      if (before.opening_date && after.opening_date && before.opening_date !== after.opening_date) {
+        opening.cents = after.opening_balance_cents ?? opening.cents;
+        opening.date = after.opening_date;
+        const later = balance();
+        opening.date = before.opening_date;
+        openingChanges.push({
+          at: row.ts,
+          field: 'date',
+          before: before.opening_date,
+          after: after.opening_date,
+          effectCents: later - balance(),
+        });
+      }
+      const [from, to] = [before.opening_balance_cents, after.opening_balance_cents];
+      if (from !== undefined && to !== undefined && from !== to) {
+        opening.cents = from;
+        openingChanges.push({
+          at: row.ts,
+          field: 'balance',
+          before: from,
+          after: to,
+          effectCents: check.date < opening.date ? 0 : to - from,
+        });
+      }
+      continue;
+    }
     const before = parseSnapshot(row.beforeJson),
       after = parseSnapshot(row.afterJson);
+    if (before) bookings.set(row.entityId, before);
+    else bookings.delete(row.entityId);
     if (!inPeriod(before) && !inPeriod(after)) continue;
     const effectCents = amountOf(after) - amountOf(before);
     const amountMoved = before?.amount_cents !== after?.amount_cents;
@@ -226,8 +310,10 @@ export function reconciliationChangesSince(
       effectCents,
     });
   }
+  changes.reverse();
+  openingChanges.reverse();
   const currentBalanceCents = bookedBalance(db, check.accountId, check.date);
-  const explainedCents = changes.reduce((sum, c) => sum + c.effectCents, 0);
+  const explainedCents = [...changes, ...openingChanges].reduce((sum, c) => sum + c.effectCents, 0);
   return {
     checkId: check.id,
     accountId: check.accountId,
@@ -236,8 +322,45 @@ export function reconciliationChangesSince(
     currentBalanceCents,
     explainedCents,
     unexplainedCents: currentBalanceCents - check.statementBalanceCents - explainedCents,
+    openingChanges,
     changes,
   };
+}
+
+const deDay = (day: string) => day.split('-').reverse().join('.');
+
+/**
+ * Why the balance of the checked day differs, as one German sentence. `amount` formats cents in
+ * the account currency. Each cause carries its own effect as soon as there is more than one.
+ */
+export function reconciliationCause(
+  result: ReconciliationChanges,
+  amount: (cents: number) => string,
+): string {
+  const causes: { text: string; cents: number }[] = [];
+  const add = (text: string, cents: number) => {
+    if (cents !== 0) causes.push({ text, cents });
+  };
+  const sum = (list: readonly { effectCents: number }[]) =>
+    list.reduce((total, c) => total + c.effectCents, 0);
+  for (const field of ['balance', 'date'] as const) {
+    const list = result.openingChanges.filter((c) => c.field === field);
+    const [first, last] = [list[0], list.at(-1)];
+    if (!first || !last) continue;
+    const text = (value: number | string) =>
+      typeof value === 'number' ? amount(value) : deDay(value);
+    add(
+      `${field === 'balance' ? 'Startsaldo' : 'Stichtag des Startsaldos'} am ${deDay(todayInVienna(new Date(last.at)))} von ${text(first.before)} auf ${text(last.after)} geändert`,
+      sum(list),
+    );
+  }
+  add('Buchungen im geprüften Zeitraum geändert', sum(result.changes));
+  add('nicht protokollierte Änderung', result.unexplainedCents);
+  return `Ursache: ${causes
+    .map((c) =>
+      causes.length > 1 ? `${c.text} (${c.cents > 0 ? '+' : ''}${amount(c.cents)})` : c.text,
+    )
+    .join('; ')}.`;
 }
 
 /** Up to `max` subsets (smallest first) of `items` whose amounts add up to `target`. */

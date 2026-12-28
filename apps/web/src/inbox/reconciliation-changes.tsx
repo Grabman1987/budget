@@ -1,3 +1,4 @@
+import { todayInVienna } from '@budget/domain';
 import { Button, maskMoneyText, useAmountPrivacy } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -13,6 +14,11 @@ export interface ReconciliationChangesData {
   currentBalanceCents: number;
   explainedCents: number;
   unexplainedCents: number;
+  /** Missing in an offline copy stored by an older version. */
+  openingChanges?: ({ at: string; effectCents: number } & (
+    | { field: 'balance'; before: number; after: number }
+    | { field: 'date'; before: string; after: string }
+  ))[];
   changes: {
     bookingId: string;
     at: string;
@@ -32,8 +38,8 @@ const CHANGE: Record<ReconciliationChangesData['changes'][number]['change'], str
 };
 
 /**
- * Konten › Prüfen: why a confirmed balance differs later. Lists the bookings created, changed or
- * deleted after the check inside its period, next to "bei Erstellung" and "aktuell". Read-only.
+ * Konten › Prüfen: why a confirmed balance differs later. Lists changes of the opening balance or
+ * its day and the bookings created, changed or deleted after the check inside its period, next to "bei Erstellung" and "aktuell". Read-only.
  */
 export function ReconciliationChanges({ accountId }: { accountId: string }) {
   useAmountPrivacy();
@@ -48,6 +54,7 @@ export function ReconciliationChanges({ accountId }: { accountId: string }) {
     enabled: open,
   });
   const data = query.data?.changes;
+  const openingChanges = data?.openingChanges ?? [];
   return (
     <section className="reconciliation-changes" aria-label="Änderungen seit dem Abgleich">
       <Button size="sm" variant="ghost" onClick={() => setOpen((v) => !v)}>
@@ -74,13 +81,22 @@ export function ReconciliationChanges({ accountId }: { accountId: string }) {
               {maskMoneyText(eur(data.currentBalanceCents - data.statementBalanceCents))}
               {data.unexplainedCents === 0
                 ? ' · vollständig durch die Änderungen unten erklärt'
-                : ` · davon ${maskMoneyText(eur(data.unexplainedCents))} nicht durch Buchungsänderungen erklärt`}
+                : ` · davon ${maskMoneyText(eur(data.unexplainedCents))} nicht protokollierte Änderung`}
             </dd>
           </dl>
-          {data.changes.length === 0 ? (
+          {data.changes.length + openingChanges.length === 0 ? (
             <p>Seit dem Abgleich wurde keine Buchung im geprüften Zeitraum geändert.</p>
           ) : (
             <ul>
+              {openingChanges.map((c) => (
+                <li key={`${c.field}-${c.at}`}>
+                  {longDay(todayInVienna(new Date(c.at)))} ·{' '}
+                  {c.field === 'balance'
+                    ? `Startsaldo geändert · ${maskMoneyText(eur(c.before))} → ${maskMoneyText(eur(c.after))}`
+                    : `Stichtag des Startsaldos geändert · ${longDay(c.before)} → ${longDay(c.after)}`}{' '}
+                  · Wirkung auf den Saldo {maskMoneyText(eur(c.effectCents))}
+                </li>
+              ))}
               {data.changes.map((c, index) => (
                 <li key={`${c.bookingId}-${c.at}-${index}`}>
                   {longDay(c.date)} · {c.payeeName ?? 'Ohne Empfänger'} · {CHANGE[c.change]} ·{' '}
