@@ -198,7 +198,7 @@ it('detects deletion and date/status moves out of the checked balance, without r
       unlockReconciled: true,
     });
     expect((await findings())[0]!.detail).toContain('jetzt gebucht 1.000,00 €');
-    expect((await findings())[0]!.detail).toContain('−10,00 €');
+    expect((await findings())[0]!.detail).toContain('Differenz +10,00 €');
     await request('/undo', 'POST', { groupId: result.groupId });
     expect(await findings()).toEqual([]);
   }

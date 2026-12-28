@@ -8,7 +8,7 @@ import { ReconciliationChanges } from '../inbox/reconciliation-changes';
 import { ReconciliationWarning } from './reconciliation-warning';
 
 const WARNING =
-  'Abgleich vom 01.09.2026: bestätigt 94,00 €, jetzt gebucht 144,00 € (Differenz −50,00 €). Ursache: Startsaldo am 05.10.2026 von 100,00 € auf 150,00 € geändert.';
+  'Abgleich vom 01.09.2026: bestätigt 94,00 €, jetzt gebucht 144,00 € (Differenz +50,00 €). Ursache: Startsaldo am 05.10.2026 von 100,00 € auf 150,00 € geändert.';
 const show = (body: unknown, node: ReactNode) => {
   const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => Response.json(body));
   vi.stubGlobal('fetch', fetchMock);

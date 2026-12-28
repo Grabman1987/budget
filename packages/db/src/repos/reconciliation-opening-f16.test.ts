@@ -84,7 +84,7 @@ it('names a changed opening balance with amount and date, and undo removes the w
     openingChanges: [{ field: 'balance', before: 10000, after: 15000, effectCents: 5000 }],
   });
   expect(plain(warning())).toBe(
-    `Abgleich vom 01.09.2026: bestätigt 94,00 €, jetzt gebucht 144,00 € (Differenz −50,00 €). ` +
+    `Abgleich vom 01.09.2026: bestätigt 94,00 €, jetzt gebucht 144,00 € (Differenz +50,00 €). ` +
       `Ursache: Startsaldo am ${day()} von 100,00 € auf 150,00 € geändert.`,
   );
   const inbox = readInbox(opened.db, TODAY).entries.find(

@@ -247,11 +247,12 @@ function reconciliationTasks(
     if (current === check.statementBalanceCents) return [];
     const amount = (value: number) =>
       formatEuro(cents(value)).replace('€', currency === 'EUR' ? '€' : currency);
+    const signed = (value: number) => `${value > 0 ? '+' : ''}${amount(value)}`;
     const changes = options.countOnly ? null : reconciliationChangesSince(db, check.id);
     return [
       {
         ...entry,
-        detail: `Abgleich vom ${day}: bestätigt ${amount(check.statementBalanceCents)}, jetzt gebucht ${amount(current)} (Differenz ${amount(check.statementBalanceCents - current)}).${changes ? ` ${reconciliationCause(changes, amount)}` : ''}`,
+        detail: `Abgleich vom ${day}: bestätigt ${amount(check.statementBalanceCents)}, jetzt gebucht ${amount(current)} (Differenz ${signed(current - check.statementBalanceCents)}).${changes ? ` ${reconciliationCause(changes, amount)}` : ''}`,
       },
     ];
   });

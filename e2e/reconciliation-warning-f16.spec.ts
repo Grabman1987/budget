@@ -40,7 +40,7 @@ test('F16: the account page and Prüfen name a changed opening balance until it 
   });
   await page.reload();
   await expect(warning).toHaveText(
-    /^Abgleich vom 06\.09\.2026: bestätigt 100,00 €, jetzt gebucht 150,00 € \(Differenz −50,00 €\)\. Ursache: Startsaldo am \d\d\.\d\d\.\d{4} von 100,00 € auf 150,00 € geändert\.$/,
+    /^Abgleich vom 06\.09\.2026: bestätigt 100,00 €, jetzt gebucht 150,00 € \(Differenz \+50,00 €\)\. Ursache: Startsaldo am \d\d\.\d\d\.\d{4} von 100,00 € auf 150,00 € geändert\.$/,
   );
   const text = (await warning.textContent())!;
   for (const colorScheme of ['light', 'dark'] as const) {
