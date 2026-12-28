@@ -414,3 +414,5 @@ For #1477, I expect the original bank text and salary split to stay intact
 when the bank supplies an IBAN, even if the row is posted later. Suggestions
 use at most 512 reviewed rows from the last 24 months and disappear when I
 confirm or delete the booking.
+
+- **Ergänzung Händlername statt Banktext (#1499, F5):** gebaut, noch nicht live. „Prüfen“ zeigt bei einer Kartenzeile den Händler als Namen und darunter den vollständigen Banktext. Der Empfänger wird weiterhin nur durch den Nutzer zugeordnet.

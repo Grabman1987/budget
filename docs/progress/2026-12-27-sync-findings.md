@@ -17,7 +17,7 @@ and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/s
 | --------------------------- | --------------------------------------------------------------------------- |
 | F1, F2, F3                  | done and tested; the F2 headline continues in F22                           |
 | F4                          | live (option A)                                                             |
-| F5                          | partly: known payees are filled in; card lines stay raw because of F19      |
+| F5                          | built, not live: card lines show the merchant, the raw text stays stored and in the details |
 | F6, F8, F9, F10, F11, F14   | done and tested; the original F9 balance case was never reproduced          |
 | F7                          | partly: sync button exists without its own test, pending rows by decision   |
 | F12                         | not reproduced                                                              |
@@ -39,11 +39,11 @@ and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/s
 | F24 | Feature gap        | confirmed      | No quantity check and no trade kind for fees in kind.                                                                                                     | L      | 5     |
 | F25 | Feature gap        | confirmed      | The valuation API takes one account at a time.                                                                                                            | S–M    | 5     |
 | F26 | Display bug + gap  | confirmed      | The register label looks at the category only, not at the income type; no suggestion for distributions.                                                  | S–M    | 5     |
-| F27 | Bug                | proven by test | The inline category is a native select that saves on first change and drops the focus, so a shortcut opens capture.                                       | M      | 6     |
+| F27 | Bug                | built, not live | Built: searchable category list in the cell; only Enter or a click saves; plain shortcut keys stay silent in fields, lists and dialogs. | M      | 6     |
 | F28 | Bug                | live | Fixed: the exact, else the first payee match is highlighted and Enter takes it without saving; Esc or Tab keeps a new name. | S      | 6     |
-| F29 | UX friction        | read from CSS  | Fixed columns and the detail panel leave no room for the name; the transfer text has no title. Not measured yet.                                         | M      | 6     |
-| F30 | Feature gap        | confirmed      | The details panel shows neither splits nor note.                                                                                                          | S      | 6     |
-| F31 | UX friction        | confirmed      | Delete sits beside discard; undo exists, a confirmation only for protected or multi-row deletes.                                                         | S      | 6     |
+| F29 | UX friction        | built, not live | Built: names get the room of the repeated limit and of the hidden pencil; a transfer shows the other account; full text by title and on focus. | M      | 6     |
+| F30 | Feature gap        | built, not live | Built: the details panel starts with every split part and the note, if there are any. | S      | 6     |
+| F31 | UX friction        | built, not live | Built: delete stands alone on the left in danger colour, discard and save on the right. | S      | 6     |
 
 Additional findings: the overdraft field exists but is empty everywhere, and alerts compare with
 zero; the matcher ignores the planned target account; a very large amount sent to the API can break
@@ -105,6 +105,11 @@ the account list.
 
 - 2026-12-28: F23 built on the same branch, not live: `/konten/abgleichen` with one row per open account,
   one common write for all accounts without a difference, an older bank balance shown but never counted.
+
+- 2026-12-28: F27, F29, F30, F31 and F5 built on `feat/everyday-usability`, not live, no migration.
+  Ctrl+K, Ctrl+Shift+H and Alt+Shift+arrow keep working in fields and dialogs (hiding amounts must stay
+  reachable); only keys that typing can trigger are blocked. `readableBankPayee` is display only: stored
+  payees, alias keys, rules and search are unchanged.
 
 ## Next action
 
