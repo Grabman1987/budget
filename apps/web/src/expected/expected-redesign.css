@@ -301,6 +301,16 @@
   gap: var(--space-lg);
   align-items: start;
 }
+/* Beside the open details the name needs the room. Zero width instead of display: none keeps the
+   colspan of the group rows. */
+@media (min-width: 768px) and (max-width: 1599px) {
+  .payments-reference-layout.has-detail .xp-table :is(.col-interval, .col-account) {
+    width: 0;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
 .payments-reference .xp-table tr.prow.is-selected > td {
   background: var(--tint);
 }

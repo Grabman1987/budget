@@ -2,7 +2,6 @@ import { useSearch } from '@tanstack/react-router';
 import { BackButton } from '../shell/back-button';
 import { useMonth } from '../shell/use-month';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
-import './expected.css';
 
 /** Both direct links and in-app visits carry the originating list's view and filter. */
 export function ExpectedDetailBack() {
