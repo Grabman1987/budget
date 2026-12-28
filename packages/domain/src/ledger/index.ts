@@ -39,6 +39,7 @@ export {
   type AssignedCategory,
   type BudgetClass,
 } from './alloc';
+export { isLargeDifference } from './large-difference';
 export { netWorthAttribution, netWorthSeries, type NetWorthPoint } from './networth';
 export {
   isSettledDepot,

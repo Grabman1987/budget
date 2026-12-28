@@ -172,6 +172,14 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   - Bei einer Umbuchung zwischen Depot und eigenem Verrechnungskonto ist die Depotseite sofort bestätigt; die Seite des Verrechnungskontos behält ihren Status.
   - Depots ohne Verrechnungskonto und alle anderen Konten prüfen wie bisher den Saldo.
 - **Ergänzung Hinweis am Konto (F16):** live (Nutzerabnahme offen). Stimmt der Saldo des letzten Prüftags nicht mehr, steht unter dem Kontosaldo derselbe Satz wie in „Prüfen“: bestätigter und jetziger Saldo, Differenz, Prüftag und Ursache, z. B. ein geänderter Startsaldo. Stimmt der Saldo wieder (auch durch Rückgängig oder eine neue Prüfung), verschwindet der Hinweis. Es wird nichts gebucht, angepasst oder entsperrt; Stückprüfungen zeigen hier keinen Hinweis.
+- **Ergänzung neuer Abgleich-Dialog (F22):** gebaut, noch nicht live. Ersetzt im Ablauf die Schritte 2 bis 5 und in den Abnahmekriterien die Punkte 2, 5 und 7.
+  1. „Saldo laut Bank“ ist anfangs leer, ohne Zahl als Platzhalter. Einen abgerufenen Bankstand übernehme ich mit „Bankstand vom <Tag> übernehmen: <Betrag>“.
+  2. Die Hauptzahl ist „Differenz“: App samt ausgewählter Vorgemerkter minus Bank, positiv heißt, die App hat mehr. Ohne Differenz steht „0,00 € · stimmt überein“. Darunter stehen App bestätigt, ausgewählt und Bank.
+  3. Alle vorgemerkten Buchungen bis zum Stichtag sind ausgewählt; jede Änderung wirkt sofort, ohne Abfrage. Umbuchungen heißen „Umbuchung von/auf <Gegenkonto>“. Bearbeiten und „Doppelte Buchung entfernen“ stehen als Symbol in der Zeile.
+  4. Es gilt dieselbe Regel wie bei der Statusänderung in der Buchungsliste (#1204): Bankbuchungen lassen sich auswählen. Eine Buchung, die dort zuerst freigegeben werden muss, steht mit Grund da, ist aber nicht wählbar.
+  5. Eine Zeile erklärt die Differenz: Buchung mit genau diesem Betrag, mögliche Doppelbuchung, vertauschtes Vorzeichen, letzte Prüfung stimmt nicht mehr; sonst „Keine einzelne Buchung erklärt diese Differenz.“ Mehrere passende Buchungen werden alle genannt, nichts wird automatisch gewählt.
+  6. „Abgleichen“ bestätigt die ausgewählten Buchungen und sperrt in einem Schritt; ein Rückgängig nimmt alles zurück. Hat sich inzwischen etwas geändert, wird nichts gespeichert und der Dialog zeigt die neuen Zahlen. Mit Differenz ist „Abgleichen“ gesperrt.
+  7. „Differenz ausbuchen …“ ist eine eigene Entscheidung mit Kategorie, Notiz, Datum und der genauen neuen Buchung. Ab 100 € oder bei mehr als 10 % des Bankstands (ab 10 €) bestätige ich die große Differenz gesondert.
 
 ### K-07 – Zuordnungsregeln („Immer so zuordnen“)
 - **Story:** Als Nutzer möchte ich Zuordnungsregeln pflegen, damit wiederkehrende Bankbuchungen automatisch dem richtigen Empfänger und der richtigen Kategorie zugeordnet werden und ich sie nicht jeden Monat neu zuordne.

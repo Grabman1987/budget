@@ -48,9 +48,13 @@ test('a visible toast does not cover the Speichern button of an open dialog', as
   await page.getByRole('button', { name: 'Kontostand prüfen' }).click();
   const check = page.getByRole('dialog', { name: `Kontostand prüfen · ${name}` });
   await check.getByLabel('Saldo laut Bank', { exact: true }).fill('480');
-  await check.getByRole('button', { name: 'Kontostand stimmt' }).click();
+  await check.getByRole('button', { name: 'Abgleichen' }).click();
   await expect(toast(page)).toContainText('Kontostand geprüft');
 
+  // The register shows the lock once its refresh is in; an earlier click opens the old status.
+  await expect(
+    page.getByRole('row', { name: new RegExp(payee) }).getByRole('img', { name: 'geprüft' }),
+  ).toBeVisible();
   // The toast is still open (6 s) when the edit dialog opens; it must stay on the page.
   await openBookingRow(page, payee);
   const edit = page.getByRole('dialog', { name: 'Buchung bearbeiten' });

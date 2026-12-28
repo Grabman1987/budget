@@ -217,6 +217,7 @@ Bildschirm Prüfen: `/konten/pruefen` (Konten › Prüfen). Zähler: „Umsätze
   3. Die Aufgabe verschwindet von selbst, sobald der Saldo wieder stimmt.
 - **Status:** live (Stand 26.11.2026: alle verknüpften Issues erledigt; Nutzerabnahme offen) — **Verweis:** #1203 (Teil B)
 - **Ergänzung Ursache (F16):** live (Nutzerabnahme offen). Die Aufgabe nennt die Ursache mit: geänderter Startsaldo oder Stichtag des Startsaldos (wann, von, auf), geänderte Buchungen oder eine nicht protokollierte Änderung. Bei mehreren Ursachen steht bei jeder ihre Wirkung; die Summe ergibt auf den Cent die Differenz. Derselbe Satz steht auf der Kontoseite (K-06). Stückprüfungen bleiben unverändert.
+- **Ergänzung Ursache im Abgleich-Dialog (F22):** gebaut, noch nicht live. „Kontostand prüfen“ nennt dieselbe Ursache, wenn keine einzelne Buchung die Differenz erklärt und die letzte Prüfung nicht mehr stimmt.
 
 ### I-05c – Kursquellen-Warnung nachvollziehen und bewusst abschalten
 - **Story:** Als Nutzer möchte ich bei „Kurse nicht abrufbar“ sehen, was die Quelle liefert, sie jetzt testen und notfalls mit Grund auf „nur manuelle Kurse“ stellen, damit die Warnung nicht ohne Ursache offen bleibt oder wegen eines manuellen Kurses nur scheinbar erledigt ist.

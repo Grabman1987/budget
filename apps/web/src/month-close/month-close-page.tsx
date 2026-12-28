@@ -407,7 +407,7 @@ function CloseFlow({
                             Bankstand vom {longDay(bank.effectiveDate!)}:{' '}
                             {nativeCurrency(bank.amountCents!, a.currency)}
                             {' · '}Differenz:{' '}
-                            {nativeCurrency(bank.amountCents! - a.clearedCents, a.currency, true)}
+                            {nativeCurrency(a.clearedCents - bank.amountCents!, a.currency, true)}
                           </p>
                         )}
                         <div className="close-actions">

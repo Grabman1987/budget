@@ -89,11 +89,14 @@ beforeEach(() => {
             ...input,
             bookedBalanceCents,
             pendingCents: 0,
-            differenceCents: input.statementBalanceCents - bookedBalanceCents,
+            statementBalanceCents: bookedBalanceCents,
+            differenceCents: 0,
             toReconcileCount: 0,
             duplicates: [],
             pendingMatches: [],
-            missing: { kind: 'expense', amountCents: 1234 },
+            pendingBookings: [],
+            confirmedBookings: [],
+            missing: null,
           },
         };
       } else if (url.endsWith('/reconciliation')) {
@@ -133,18 +136,36 @@ function show(
     </QueryClientProvider>,
   );
 }
+/** The explicit second decision: opens it when needed and returns its confirm button. */
+const bookOff = async () => {
+  const open = await screen.findByRole('button', { name: 'Differenz ausbuchen …' });
+  await waitFor(() => expect((open as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(open);
+  return screen.getByRole('button', { name: 'Ausbuchen und abgleichen' }) as HTMLButtonElement;
+};
+/** The one confirm button, once the comparison has arrived. */
+const reconcile = async () => {
+  const button = (await screen.findByRole('button', { name: 'Abgleichen' })) as HTMLButtonElement;
+  return button;
+};
+const bankButton = () => screen.getByRole('button', { name: /^Bankstand vom .* übernehmen/ });
+const LARGE = { adjust: true, expectedAdjustmentCents: -1234, confirmLargeDifference: true };
+const confirmLarge = () => fireEvent.click(screen.getByLabelText(/trotzdem ausbuchen/));
+
 it.each([1234, -1234, 0])(
-  'shows booked cents %s only as a placeholder and requires typed confirmation',
+  'starts empty with booked cents %s, without a number as placeholder, and requires typed confirmation',
   async (balance) => {
     bookedBalanceCents = balance;
     show({ clearedCents: balance, unclearedCents: 5000, balanceCents: balance + 5000 });
     const amount = screen.getByLabelText('Saldo laut Bank') as HTMLInputElement;
     expect(amount.value).toBe('');
-    expect(amount.placeholder).toBe(balance === 0 ? '0,00' : balance < 0 ? '−12,34' : '12,34');
-    expect(screen.queryByRole('button', { name: 'Kontostand stimmt' })).toBeNull();
+    expect(amount.placeholder).toBe('');
+    expect((await reconcile()).disabled).toBe(true);
     expect(sends).toEqual([]);
-    fireEvent.change(amount, { target: { value: amount.placeholder } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Kontostand stimmt' }));
+    fireEvent.change(amount, {
+      target: { value: balance === 0 ? '0' : balance < 0 ? '-12,34' : '12,34' },
+    });
+    fireEvent.click(await reconcile());
     await waitFor(() =>
       expect(sends).toEqual([{ date: expect.any(String), statementBalanceCents: balance }]),
     );
@@ -155,11 +176,11 @@ it('does not confirm a typed stale balance when the server preview differs', asy
   bookedBalanceCents = 1200;
   show({ clearedCents: 1234, balanceCents: 1234 });
   fireEvent.change(screen.getByLabelText('Saldo laut Bank'), { target: { value: '12,34' } });
-  await screen.findByRole('button', { name: 'Ausgleich buchen und abschließen' });
-  expect(screen.queryByRole('button', { name: 'Kontostand stimmt' })).toBeNull();
+  await screen.findByRole('button', { name: 'Differenz ausbuchen …' });
+  expect((await reconcile()).disabled).toBe(true);
   expect(sends).toEqual([]);
   fireEvent.change(screen.getByLabelText('Saldo laut Bank'), { target: { value: '12,00' } });
-  fireEvent.click(await screen.findByRole('button', { name: 'Kontostand stimmt' }));
+  fireEvent.click(await reconcile());
   await waitFor(() =>
     expect(sends).toEqual([{ date: todayInVienna(), statementBalanceCents: 1200 }]),
   );
@@ -171,14 +192,14 @@ it.each(['EUR', 'USD'])('keeps the %s unit beside the empty balance field', (cur
     currency === 'EUR' ? 'Saldo laut Bank' : `Saldo laut Bank · ${currency}`,
   ) as HTMLInputElement;
   expect(input.value).toBe('');
-  expect(input.placeholder).toBe('12,34');
+  expect(input.placeholder).toBe('');
   expect(input.parentElement?.querySelector('.amount-cur')?.textContent).toBe(
     currency === 'EUR' ? '€' : currency,
   );
   expect(sends).toEqual([]);
 });
 
-it('does not suggest today’s balance or bypass the month-close confirmation context', () => {
+it('does not suggest today’s balance or bypass the month-close confirmation context', async () => {
   const confirm = vi.fn();
   show({ clearedCents: 1234, balanceCents: 1234, bankBalance: null }, undefined, {
     asOf: '2026-09-30',
@@ -187,33 +208,36 @@ it('does not suggest today’s balance or bypass the month-close confirmation co
     onBusy: vi.fn(),
   });
   expect((screen.getByLabelText('Saldo laut Bank') as HTMLInputElement).value).toBe('');
-  expect(screen.queryByRole('button', { name: 'Kontostand stimmt' })).toBeNull();
+  expect((await reconcile()).disabled).toBe(true);
   expect(confirm).not.toHaveBeenCalled();
   expect(sends).toEqual([]);
 });
 
 it.each([1234, -1234, 0])(
-  'prefills a same-day bank balance of %s without writing',
+  'offers a same-day bank balance of %s with its day and takes it over only on request',
   async (balance) => {
-    bookedBalanceCents = balance + 1;
+    bookedBalanceCents = balance;
+    const today = todayInVienna().split('-').reverse().join('.');
     show({
       bankBalance: {
         ...account.bankBalance!,
         amountCents: balance,
         effectiveDate: todayInVienna(),
-        canLock: false,
       },
     });
-    expect((screen.getByLabelText('Saldo laut Bank') as HTMLInputElement).value).toBe(
-      balance === 0 ? '0,00' : balance < 0 ? '−12,34' : '12,34',
-    );
-    await screen.findByRole('button', { name: 'Ausgleich buchen und abschließen' });
-    expect(screen.queryByRole('button', { name: 'Abgleich sperren bis heute' })).toBeNull();
+    const amount = screen.getByLabelText('Saldo laut Bank') as HTMLInputElement;
+    expect(amount.value).toBe('');
+    expect((await reconcile()).disabled).toBe(true);
+    const text = balance === 0 ? '0,00' : balance < 0 ? '−12,34' : '12,34';
+    expect(bankButton().textContent).toBe(`Bankstand vom ${today} übernehmen: ${text} €`);
+    fireEvent.click(bankButton());
+    expect(amount.value).toBe(text);
+    await waitFor(async () => expect((await reconcile()).disabled).toBe(false));
     expect(sends).toEqual([]);
   },
 );
 
-it('prefills the month-close bank balance and confirms through the captured close context', async () => {
+it('starts the month-close check empty and confirms through the captured close context', async () => {
   bookedBalanceCents = -1234;
   const confirm = vi.fn(async () => ({
     result: { groupId: 'synthetic', reconciledCount: 0 } as never,
@@ -224,10 +248,11 @@ it('prefills the month-close bank balance and confirms through the captured clos
     onReload: vi.fn(),
     onBusy: vi.fn(),
   });
-  expect((screen.getByLabelText('Saldo laut Bank') as HTMLInputElement).value).toBe('−12,34');
-  const button = await screen.findByRole('button', { name: 'Kontostand stimmt' });
+  expect((screen.getByLabelText('Saldo laut Bank') as HTMLInputElement).value).toBe('');
+  fireEvent.click(bankButton());
+  await waitFor(async () => expect((await reconcile()).disabled).toBe(false));
   expect(confirm).not.toHaveBeenCalled();
-  fireEvent.click(button);
+  fireEvent.click(await reconcile());
   await waitFor(() =>
     expect(confirm).toHaveBeenCalledWith({ date: '2026-09-30', statementBalanceCents: -1234 }),
   );
@@ -235,7 +260,7 @@ it('prefills the month-close bank balance and confirms through the captured clos
 });
 
 it.each([null, '2026-09-29', '2026-10-01'])(
-  'does not prefill a month-close bank balance dated %s',
+  'does not offer a month-close bank balance dated %s',
   (effectiveDate) => {
     show({ bankBalance: { ...account.bankBalance!, effectiveDate } }, '2026-09-30', {
       asOf: '2026-09-30',
@@ -244,37 +269,48 @@ it.each([null, '2026-09-29', '2026-10-01'])(
       onBusy: vi.fn(),
     });
     expect((screen.getByLabelText('Saldo laut Bank') as HTMLInputElement).value).toBe('');
+    if (effectiveDate === null)
+      expect(screen.queryByRole('button', { name: /übernehmen/ })).toBeNull();
+    else expect((bankButton() as HTMLButtonElement).disabled).toBe(true);
     expect(sends).toEqual([]);
   },
 );
 
-it('takes a historical bank amount but checks and adjusts today with optional details collapsed', async () => {
+it('takes a historical bank amount but checks and adjusts today', async () => {
   show();
-  fireEvent.click(screen.getByRole('button', { name: /Bankstand übernehmen/ }));
+  fireEvent.click(bankButton());
   expect(screen.queryByLabelText('Stichtag')).toBeNull();
   expect((screen.getByLabelText('Saldo laut Bank') as HTMLInputElement).value).toBe('−12,34');
-  await screen.findByRole('button', { name: 'Ausgleich buchen und abschließen' });
-  expect(screen.getByText('Mehr').closest('details')?.open).toBe(false);
+  const button = await bookOff();
+  confirmLarge();
   expect(sends).toEqual([]);
-  fireEvent.click(screen.getByRole('button', { name: 'Ausgleich buchen und abschließen' }));
+  fireEvent.click(button);
   await waitFor(() =>
-    expect(sends).toEqual([{ date: todayInVienna(), statementBalanceCents: -1234, adjust: true }]),
+    expect(sends).toEqual([{ date: todayInVienna(), statementBalanceCents: -1234, ...LARGE }]),
   );
 });
 
 it('uses the existing grouped category picker for an explicit correction override', async () => {
   show({ onBudget: true });
   fireEvent.change(screen.getByLabelText('Saldo laut Bank'), { target: { value: '12,34' } });
+  const button = await bookOff();
+  confirmLarge();
   const picker = await screen.findByRole('combobox', { name: 'Kategorie für den Ausgleich' });
   expect((picker as HTMLInputElement).value).toBe('Zu verteilen');
   fireEvent.focus(picker);
   expect(await screen.findByText('Gruppe Muster')).toBeTruthy();
   expect(screen.queryByRole('option', { name: 'Archived synthetic category' })).toBeNull();
   fireEvent.click(screen.getByRole('option', { name: 'Kategorie Muster' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Ausgleich buchen und abschließen' }));
+  fireEvent.click(button);
   await waitFor(() =>
     expect(sends).toEqual([
-      { date: todayInVienna(), statementBalanceCents: 1234, adjust: true, categoryId: 'c' },
+      {
+        date: todayInVienna(),
+        statementBalanceCents: 1234,
+        ...LARGE,
+        expectedAdjustmentCents: 1234,
+        categoryId: 'c',
+      },
     ]),
   );
 });
@@ -293,19 +329,20 @@ it.each(['-12,34', '12,34'])(
     localStorage.setItem('budget-reconcile-category:a', 'c');
     show({ onBudget: true });
     fireEvent.change(screen.getByLabelText('Saldo laut Bank'), { target: { value: amount } });
-    await screen.findByRole('button', { name: 'Ausgleich buchen und abschließen' });
+    const button = await bookOff();
+    confirmLarge();
     expect((screen.getByLabelText('Kategorie für den Ausgleich') as HTMLInputElement).value).toBe(
       'Zu verteilen',
     );
-    expect(screen.getByText(/Eine echte Buchung.*Zu verteilen/)).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'In Buchungen suchen' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Ausgleich buchen und abschließen' }));
+    expect(screen.getByTestId('reconcile-adjustment').textContent).toContain('Zu verteilen');
+    fireEvent.click(button);
     await waitFor(() =>
       expect(sends).toEqual([
         {
           date: expect.any(String),
           statementBalanceCents: amount.startsWith('-') ? -1234 : 1234,
-          adjust: true,
+          ...LARGE,
+          expectedAdjustmentCents: amount.startsWith('-') ? -1234 : 1234,
         },
       ]),
     );
@@ -327,15 +364,11 @@ it('needs an explicit tick before an adjustment dated in an already checked peri
     onReload: vi.fn(),
     onBusy: vi.fn(),
   });
-  fireEvent.click(screen.getByRole('button', { name: /Bankstand übernehmen/ }));
-  const button = async () =>
-    (await screen.findByRole('button', {
-      name: /Ausgleich buchen und abschließen/,
-    })) as HTMLButtonElement;
-  fireEvent.change(await screen.findByLabelText('Grund für den Ausgleich'), {
-    target: { value: 'Synthetic reason' },
-  });
-  expect((await button()).disabled).toBe(false);
+  fireEvent.click(bankButton());
+  const button = await bookOff();
+  confirmLarge();
+  fireEvent.change(screen.getByLabelText('Notiz'), { target: { value: 'Synthetic reason' } });
+  expect(button.disabled).toBe(false);
   expect(screen.queryByLabelText('Geprüften Zeitraum trotzdem ändern')).toBeNull();
   fireEvent.change(screen.getByLabelText('Ausgleichsdatum'), { target: { value: '2026-09-20' } });
   expect(
@@ -343,19 +376,16 @@ it('needs an explicit tick before an adjustment dated in an already checked peri
       'Dieses Datum liegt in einem bereits geprüften Zeitraum (bis 20.09.2026). Der Ausgleich ändert diesen Zeitraum.',
     ),
   ).toBeTruthy();
-  expect((await button()).disabled).toBe(true);
+  expect(button.disabled).toBe(true);
   fireEvent.click(screen.getByLabelText('Geprüften Zeitraum trotzdem ändern'));
-  fireEvent.change(await screen.findByLabelText('Grund für den Ausgleich'), {
-    target: { value: 'Synthetic reason' },
-  });
-  expect((await button()).disabled).toBe(false);
-  fireEvent.click(await button());
+  expect(button.disabled).toBe(false);
+  fireEvent.click(button);
   await waitFor(() =>
     expect(sends).toEqual([
       {
         date: '2026-09-30',
         statementBalanceCents: -1234,
-        adjust: true,
+        ...LARGE,
         adjustDate: '2026-09-20',
         unlockReconciled: true,
         note: 'Synthetic reason',
@@ -379,21 +409,19 @@ it('does not send the unlock flag for a date after the last check', async () => 
     onReload: vi.fn(),
     onBusy: vi.fn(),
   });
-  fireEvent.click(screen.getByRole('button', { name: /Bankstand übernehmen/ }));
-  fireEvent.change(await screen.findByLabelText('Ausgleichsdatum'), {
-    target: { value: '2026-09-21' },
-  });
+  fireEvent.click(bankButton());
+  const button = await bookOff();
+  confirmLarge();
+  fireEvent.change(screen.getByLabelText('Ausgleichsdatum'), { target: { value: '2026-09-21' } });
   expect(screen.queryByLabelText('Geprüften Zeitraum trotzdem ändern')).toBeNull();
-  fireEvent.change(await screen.findByLabelText('Grund für den Ausgleich'), {
-    target: { value: 'Synthetic reason' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: /Ausgleich buchen und abschließen/ }));
+  fireEvent.change(screen.getByLabelText('Notiz'), { target: { value: 'Synthetic reason' } });
+  fireEvent.click(button);
   await waitFor(() =>
     expect(sends).toEqual([
       {
         date: '2026-09-30',
         statementBalanceCents: -1234,
-        adjust: true,
+        ...LARGE,
         adjustDate: '2026-09-21',
         note: 'Synthetic reason',
       },
@@ -404,19 +432,13 @@ it('does not send the unlock flag for a date after the last check', async () => 
 it('retains historical month-close adjustment interval validation', async () => {
   const confirm = vi.fn();
   show({}, '2026-09-30', { asOf: '2026-09-30', confirm, onReload: vi.fn(), onBusy: vi.fn() });
-  fireEvent.click(screen.getByRole('button', { name: /Bankstand übernehmen/ }));
-  fireEvent.change(await screen.findByLabelText('Grund für den Ausgleich'), {
-    target: { value: 'Synthetic reason' },
-  });
+  fireEvent.click(bankButton());
+  const button = await bookOff();
+  confirmLarge();
+  expect(button.disabled).toBe(false);
   for (const date of ['2025-12-31', '2026-10-01', '2026-02-30']) {
     fireEvent.change(screen.getByLabelText('Ausgleichsdatum'), { target: { value: date } });
-    expect(
-      (
-        screen.getByRole('button', {
-          name: 'Ausgleich buchen und abschließen',
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
+    expect(button.disabled).toBe(true);
   }
   expect(confirm).not.toHaveBeenCalled();
   expect(sends).toEqual([]);
@@ -429,13 +451,14 @@ it('formats the typed amount on blur and preserves literal confirmation cents', 
   fireEvent.change(amount, { target: { value: '100' } });
   fireEvent.blur(amount);
   expect(amount.value).toBe('100,00');
-  fireEvent.click(await screen.findByRole('button', { name: 'Kontostand stimmt' }));
+  await waitFor(async () => expect((await reconcile()).disabled).toBe(false));
+  fireEvent.click(await reconcile());
   await waitFor(() =>
     expect(sends).toEqual([{ date: todayInVienna(), statementBalanceCents: 10000 }]),
   );
 });
 
-it('masks typed and adopted amounts and the suggested balance in privacy mode', () => {
+it('masks typed and adopted amounts in privacy mode', () => {
   setAmountsHidden(true);
   show({ clearedCents: 10000 });
   const amount = screen.getByLabelText('Saldo laut Bank') as HTMLInputElement;
@@ -443,19 +466,19 @@ it('masks typed and adopted amounts and the suggested balance in privacy mode', 
   expect(amount.placeholder).toBe('');
   fireEvent.change(amount, { target: { value: '12,34' } });
   expect(amount.type).toBe('password');
-  fireEvent.click(screen.getByRole('button', { name: /Bankstand übernehmen/ }));
+  fireEvent.click(bankButton());
   expect(amount.value).toBe('−12,34');
   expect(amount.type).toBe('password');
   expect(sends).toEqual([]);
 });
 
-it('reports invalid typed amounts and never offers confirmation', () => {
+it('reports invalid typed amounts and never offers confirmation', async () => {
   show({ clearedCents: 10000 });
   const amount = screen.getByLabelText('Saldo laut Bank');
   fireEvent.change(amount, { target: { value: 'invalid' } });
   expect(amount.getAttribute('aria-invalid')).toBe('true');
   expect(screen.getByText('Bitte einen gültigen Betrag eingeben.')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Kontostand stimmt' })).toBeNull();
+  expect((await reconcile()).disabled).toBe(true);
   expect(sends).toEqual([]);
 });
 
@@ -463,32 +486,33 @@ it('refreshes the day and preview at Vienna midnight before committing an adjust
   vi.setSystemTime(new Date('2026-10-01T21:59:00Z'));
   show({ onBudget: true });
   fireEvent.change(screen.getByLabelText('Saldo laut Bank'), { target: { value: '-12,34' } });
-  const button = await screen.findByRole('button', { name: 'Ausgleich buchen und abschließen' });
+  const button = await bookOff();
+  confirmLarge();
   vi.setSystemTime(new Date('2026-10-01T22:01:00Z'));
   fireEvent.click(button);
   expect(sends).toEqual([]);
   expect(screen.getByText(/Der Tag hat gewechselt/)).toBeTruthy();
-  fireEvent.click(await screen.findByRole('button', { name: 'Ausgleich buchen und abschließen' }));
+  await waitFor(() => expect(button.disabled).toBe(false));
+  fireEvent.click(button);
   await waitFor(() =>
-    expect(sends).toEqual([{ date: '2026-10-02', statementBalanceCents: -1234, adjust: true }]),
+    expect(sends).toEqual([{ date: '2026-10-02', statementBalanceCents: -1234, ...LARGE }]),
   );
 });
 
-it('retains the Vienna midnight guard for a prefilled bank-lock confirmation', async () => {
+it('retains the Vienna midnight guard for a confirmed bank balance', async () => {
   vi.setSystemTime(new Date('2026-10-01T21:59:00Z'));
   bookedBalanceCents = -1234;
   show({ bankBalance: { ...account.bankBalance!, effectiveDate: '2026-10-01' } });
-  const button = await screen.findByRole('button', { name: 'Abgleich sperren bis heute' });
+  fireEvent.click(bankButton());
+  await waitFor(async () => expect((await reconcile()).disabled).toBe(false));
+  const button = await reconcile();
   vi.setSystemTime(new Date('2026-10-01T22:01:00Z'));
   fireEvent.click(button);
   expect(screen.getByText(/Der Tag hat gewechselt/)).toBeTruthy();
   expect(sends).toEqual([]);
-  expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith('/bank-lock'))).toBe(
-    false,
-  );
 });
 
-it('does not prefill a bank amount in another currency', () => {
+it('does not offer a bank amount in another currency', () => {
   show({
     bankBalance: {
       ...account.bankBalance!,
@@ -497,12 +521,13 @@ it('does not prefill a bank amount in another currency', () => {
       canLock: false,
     },
   });
+  expect(screen.queryByRole('button', { name: /übernehmen/ })).toBeNull();
   expect((screen.getByLabelText('Saldo laut Bank') as HTMLInputElement).value).toBe('');
   expect(sends).toEqual([]);
 });
 
 it.each([false, true])(
-  'books with one explicit click and no reason (month close: %s)',
+  'books off after one explicit decision and with the default note (month close: %s)',
   async (monthClose) => {
     const confirm = vi.fn(async () => ({
       result: {
@@ -524,17 +549,18 @@ it.each([false, true])(
         : undefined,
     );
     fireEvent.change(screen.getByLabelText('Saldo laut Bank'), { target: { value: '-12,34' } });
-    const button = await screen.findByRole('button', {
-      name: 'Ausgleich buchen und abschlie\u00dfen',
-    });
-    expect(screen.getByText('Mehr').closest('details')?.open).toBe(false);
+    const button = await bookOff();
+    confirmLarge();
+    expect((screen.getByLabelText('Notiz') as HTMLInputElement).value).toBe(
+      'Differenz zum Bank-Saldo',
+    );
     expect(sends).toEqual([]);
     expect(confirm).not.toHaveBeenCalled();
     fireEvent.click(button);
     const input = {
       date: monthClose ? '2026-09-30' : todayInVienna(),
       statementBalanceCents: -1234,
-      adjust: true,
+      ...LARGE,
     };
     await waitFor(() =>
       monthClose ? expect(confirm).toHaveBeenCalledWith(input) : expect(sends).toEqual([input]),
@@ -542,14 +568,12 @@ it.each([false, true])(
   },
 );
 
-it('forwards an optional reason from Mehr in the normal account check', async () => {
+it('forwards an edited note in the normal account check', async () => {
   show();
   fireEvent.change(screen.getByLabelText('Saldo laut Bank'), { target: { value: '-12,34' } });
-  const button = await screen.findByRole('button', {
-    name: 'Ausgleich buchen und abschlie\u00dfen',
-  });
-  fireEvent.click(screen.getByText('Mehr'));
-  fireEvent.change(screen.getByLabelText('Grund f\u00fcr den Ausgleich'), {
+  const button = await bookOff();
+  confirmLarge();
+  fireEvent.change(screen.getByLabelText('Notiz'), {
     target: { value: '  Synthetic reason  ' },
   });
   fireEvent.click(button);
@@ -558,7 +582,7 @@ it('forwards an optional reason from Mehr in the normal account check', async ()
       {
         date: todayInVienna(),
         statementBalanceCents: -1234,
-        adjust: true,
+        ...LARGE,
         note: 'Synthetic reason',
       },
     ]),

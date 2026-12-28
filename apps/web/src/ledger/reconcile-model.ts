@@ -1,62 +1,63 @@
-import type { DuplicateCandidate, ReconciliationPreview } from './types';
+import { bookingCounterparty } from './booking-counterparty';
+import type { DuplicateCandidate, ReconcileRow } from './types';
 
-/** Display existing server suggestions and already loaded pending rows; never infer a match. */
-export function candidatesOf(preview: ReconciliationPreview) {
-  const duplicates = preview.duplicates.map((row) => ({
-    key: `duplicate-${row.removeId}`,
-    kind: 'duplicate' as const,
-    bookingIds: [row.removeId],
-    date: row.date,
-    payeeName: row.payeeName,
-    amountCents: row.amountCents,
-    valuation: row.valuation,
-  }));
-  const pending = preview.pendingBookings
-    ? preview.pendingBookings.map((row) => ({
-        key: `pending-${row.id}`,
-        kind: 'pending' as const,
-        bookingIds: [row.id],
-        date: row.date,
-        payeeName: row.payeeName,
-        amountCents: row.amountCents,
-        valuation: row.valuation,
-      }))
-    : preview.pendingMatches.map((row) => ({
-        key: `pending-${row.bookingIds.join('-')}`,
-        kind: 'pending' as const,
-        bookingIds: row.bookingIds,
-        date: null,
-        payeeName: null,
-        amountCents: row.sumCents,
-        valuation: undefined,
-      }));
-  return [...duplicates, ...pending];
+/** A transfer is always named by the other account; the server resolves both kinds of legs. */
+export const reconcileRowName = (row: ReconcileRow): string =>
+  bookingCounterparty(row.transferAccountName ? { ...row, payeeName: null } : row);
+
+const sumOf = (rows: readonly ReconcileRow[]) =>
+  rows.reduce((sum, row) => sum + row.amountCents, 0);
+
+/**
+ * App minus bank: the confirmed balance plus the selected pending bookings against the bank.
+ * Positive means the app has more. `null` until a bank balance is entered.
+ */
+export function reconcileDifference(
+  bookedCents: number,
+  selected: readonly ReconcileRow[],
+  bankCents: number | null,
+): { selectedCents: number; differenceCents: number | null } {
+  const selectedCents = sumOf(selected);
+  return {
+    selectedCents,
+    differenceCents: bankCents === null ? null : bookedCents + selectedCents - bankCents,
+  };
 }
 
-/** What a Kontostand prüfen result means for the user, in the order the flow offers actions. */
-export type Finding =
-  | { kind: 'ok' }
-  /** The same booking twice: remove one and the balances agree. */
-  | { kind: 'duplicate'; candidate: DuplicateCandidate }
-  /** The bank has booked pending bookings already: confirm them. */
-  | { kind: 'pending'; bookingIds: string[]; sumCents: number }
-  /** A booking is missing (`expense`/`income` of that amount). */
-  | { kind: 'missing'; type: 'expense' | 'income'; amountCents: number }
-  /** A difference nothing explains: only an Ausgleich closes it. */
-  | { kind: 'other'; amountCents: number };
+export type Explanation =
+  /** One booking of exactly this amount: selected, left out, or already confirmed. */
+  | { kind: 'selected' | 'left' | 'confirmed'; rows: ReconcileRow[] }
+  | { kind: 'duplicate'; rows: DuplicateCandidate[] }
+  /** The difference is twice this booking: it was probably booked with the wrong sign. */
+  | { kind: 'sign'; rows: ReconcileRow[] }
+  | { kind: 'last-check'; text: string }
+  | { kind: 'none' };
 
-export function findingOf(preview: ReconciliationPreview): Finding {
-  if (preview.differenceCents === 0) return { kind: 'ok' };
-  const duplicate = preview.duplicates.find((d) => d.explainsDifference);
-  if (duplicate) return { kind: 'duplicate', candidate: duplicate };
-  const match = preview.pendingMatches[0];
-  if (match) return { kind: 'pending', bookingIds: match.bookingIds, sumCents: match.sumCents };
-  if (preview.missing) {
-    return {
-      kind: 'missing',
-      type: preview.missing.kind,
-      amountCents: preview.missing.amountCents,
-    };
-  }
-  return { kind: 'other', amountCents: Math.abs(preview.differenceCents) };
+/**
+ * What explains a difference, first match wins. All matches of one kind are returned, so an
+ * ambiguous one is shown as such; nothing is selected or changed here.
+ */
+export function explainDifference(input: {
+  differenceCents: number;
+  selected: readonly ReconcileRow[];
+  left: readonly ReconcileRow[];
+  confirmed: readonly ReconcileRow[];
+  duplicates: readonly DuplicateCandidate[];
+  lastCheck: string | null;
+}): Explanation | null {
+  const { differenceCents: difference, selected, left, confirmed } = input;
+  if (difference === 0) return null;
+  const of = <T extends { amountCents: number }>(rows: readonly T[], cents: number) =>
+    rows.filter((row) => row.amountCents === cents);
+  const tooMuch = of(selected, difference);
+  if (tooMuch.length) return { kind: 'selected', rows: tooMuch };
+  const missing = of(left, -difference);
+  if (missing.length) return { kind: 'left', rows: missing };
+  const twice = of(input.duplicates, difference);
+  if (twice.length) return { kind: 'duplicate', rows: twice };
+  const booked = of(confirmed, difference);
+  if (booked.length) return { kind: 'confirmed', rows: booked };
+  const swapped = [...selected, ...confirmed].filter((row) => row.amountCents * 2 === difference);
+  if (swapped.length) return { kind: 'sign', rows: swapped };
+  return input.lastCheck ? { kind: 'last-check', text: input.lastCheck } : { kind: 'none' };
 }

@@ -269,11 +269,11 @@ test('Kontostand prüfen: doppelt, Ausgleich, geprüft sperrt, undo', async ({ p
   await page.getByRole('button', { name: 'Kontostand prüfen' }).click();
   const check = page.getByRole('dialog', { name: `Kontostand prüfen · ${name}` });
   await check.getByLabel('Saldo laut Bank', { exact: true }).fill('475');
-  await expect(check.getByText('Doppelt:')).toBeVisible();
-  await check.getByRole('button', { name: 'Doppelte Buchung entfernen' }).click();
-  await expect(check.getByText('Differenz 0,00 € · stimmt überein')).toBeVisible();
+  await expect(check.getByText(/^Vielleicht doppelt erfasst: Doppel/)).toBeVisible();
+  await check.getByRole('button', { name: /^Doppelte Buchung entfernen/ }).click();
+  await expect(check.getByText('0,00 € · stimmt überein')).toBeVisible();
   await expect(balance(page)).toHaveText('475,00 €');
-  await check.getByRole('button', { name: 'Kontostand stimmt' }).click();
+  await check.getByRole('button', { name: 'Abgleichen' }).click();
   await expect(toast(page)).toContainText('Kontostand geprüft');
   await expect(
     page
@@ -372,12 +372,15 @@ test('Kontostand prüfen: doppelt, Ausgleich, geprüft sperrt, undo', async ({ p
   await expect(page.getByRole('dialog', { name: `Kontostand prüfen · ${name}` })).toBeVisible();
   await page.goto(accountUrl);
 
-  // The bank says 470: 4,00 missing; Ausgleich books it and stamps everything, undo reverts it.
+  // The bank says 470: 4,00 missing; booking it off stamps everything, undo reverts it.
   await page.getByRole('button', { name: 'Kontostand prüfen' }).click();
   const second = page.getByRole('dialog', { name: `Kontostand prüfen · ${name}` });
   await second.getByLabel('Saldo laut Bank', { exact: true }).fill('470');
-  await expect(second.getByText(/Es fehlt eine Ausgabe/)).toBeVisible();
-  await second.getByRole('button', { name: /Ausgleich buchen und abschließen/ }).click();
+  await expect(second.getByTestId('reconcile-difference')).toContainText('+4,00 €');
+  // Nothing in the list explains it, but the check above no longer agrees: its cause is named.
+  await expect(second.getByTestId('reconcile-explanation')).toContainText('Ursache:');
+  await second.getByRole('button', { name: 'Differenz ausbuchen …' }).click();
+  await second.getByRole('button', { name: 'Ausbuchen und abgleichen' }).click();
   await expect(toast(page)).toContainText('Ausgleich');
   await expect(balance(page)).toHaveText('470,00 €');
   await expect(
@@ -439,10 +442,12 @@ test('ledger pages with data: axe clean in both themes, no sideways scrolling', 
     await page.getByRole('button', { name: 'Kontostand prüfen' }).click();
     const check = page.getByRole('dialog', { name: /Kontostand prüfen/ });
     await check.getByLabel('Saldo laut Bank', { exact: true }).fill('999');
-    // The new pending booking is a candidate; review it before a correction is offered.
-    await expect(check.getByRole('heading', { name: 'Kandidaten zuerst prüfen' })).toBeVisible();
-    await check.getByRole('button', { name: 'Ignorieren', exact: true }).click();
-    await expect(check.getByText(/Es fehlt eine Einnahme/)).toBeVisible();
+    // The new pending booking is preselected; the second decision shows every remaining control.
+    await expect(
+      check.getByRole('checkbox', { name: new RegExp(`Kontenkiosk ${tag}`) }),
+    ).toBeChecked();
+    await check.getByRole('button', { name: 'Differenz ausbuchen …' }).click();
+    await expect(check.getByText(/Große Differenz/)).toBeVisible();
     expect(await violations(), `${scheme} reconcile panel`).toEqual([]);
     await page.keyboard.press('Escape');
   }

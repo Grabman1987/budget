@@ -6,7 +6,7 @@ Findings F15–F31 from the owner's full account sync, continuing
 person names here.
 
 Work stops at each STOP until the owner decides. **Now: F4, F17, F18, F19, F20, F21 and F28 are live.
-F16 is live as well. STOP 4 (F22, F23) waits for the owner's decision on the sketch.**
+F16 is live as well. STOP 4 (F22, F23): the owner approved the sketch; F22 is built, not live.**
 
 Evidence: a local read-only copy of the production database (2026-12-27), a static read of the code
 and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/sync-2026-12-27`.
@@ -34,7 +34,7 @@ and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/s
 | F19 | Bug + gap          | live | Planned payments are matched right after a write, by target account or by a counterparty the owner confirmed before; anything ambiguous stays a proposal. A card settlement can take the card balance or the last statement (migration 0065). | M      | 2     |
 | F20 | Bug                | live | Fixed: odd amounts never throw; a negative amount offers the other kind in one click; a negative transfer, a zero booking and more than 1 billion euro are refused; a render error stays in the dialog. | S–M    | 3     |
 | F21 | Unproven           | cause found, live | Lost characters not reproduced. The slow keys come from CSS, not React: each key in the note changed a DOM text node, which re-checked the page-wide `:root:has()` rules and restyled the whole page. | open   | 3     |
-| F22 | UX friction        | confirmed      | The headline leaves out pending bookings; the placeholder shows the confirmed balance; transfers carry no counter account.                               | M      | 4     |
+| F22 | UX friction        | built, not live | The headline leaves out pending bookings; the placeholder shows the confirmed balance; transfers carry no counter account.                               | M      | 4     |
 | F23 | Feature gap        | partly exists  | The month close has such a list, only inside a close.                                                                                                     | M      | 4     |
 | F24 | Feature gap        | confirmed      | No quantity check and no trade kind for fees in kind.                                                                                                     | L      | 5     |
 | F25 | Feature gap        | confirmed      | The valuation API takes one account at a time.                                                                                                            | S–M    | 5     |
@@ -98,6 +98,11 @@ the account list.
   about 0.5 s for 200,000 synthetic bookings, nothing on a normal start. Five operator commands run under
   the same comparison. No migration in this change.
 
+- 2026-12-28: owner approved the sketch for F22 and F23 (STOP 4). F22 built on `feat/reconcile-flow`, not
+  live: empty bank field, one difference that includes the selected pending bookings, one explanation, one
+  step to confirm and lock, a separate decision to book a difference off. The server confirms through the
+  single status change instead of a raw write and answers 409 when a selected booking changed. No migration.
+
 ## Next action
 
-STOP 4: show the sketch for F22 and F23, build only after the owner's decision.
+F23: the page "Alle Konten abgleichen"; then review and release of F22 and F23.

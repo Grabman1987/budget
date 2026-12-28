@@ -391,7 +391,7 @@ export type { BookingStatus };
 
 export const previewReconciliation = (
   accountId: string,
-  input: { date: string; statementBalanceCents: number },
+  input: { date: string; statementBalanceCents?: number },
 ) =>
   request<{ preview: ReconciliationPreview }>(
     'POST',
@@ -406,6 +406,10 @@ export interface ReconcileRequest {
   removeBookingIds?: string[];
   confirmBookingIds?: string[];
   adjust?: boolean;
+  /** The Ausgleich shown to the owner; the server refuses when it would book another amount. */
+  expectedAdjustmentCents?: number;
+  /** Separate confirmation of a large difference. */
+  confirmLargeDifference?: boolean;
   adjustDate?: string;
   categoryId?: string;
   /** Allow the adjustment inside an already checked period. */

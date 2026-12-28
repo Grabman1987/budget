@@ -320,15 +320,11 @@ for (const [profile, desired, viewport] of [
       await expect(check).toBeVisible();
       const amount = check.getByLabel('Saldo laut Bank', { exact: true });
       await expect(amount).toHaveValue('');
-      await expect(amount).toHaveAttribute('placeholder', '987,99');
-      expect(previewReads).toEqual([]);
-      const previewReady = page.waitForResponse(
-        (response) =>
-          response.request().method() === 'POST' &&
-          new URL(response.url()).pathname === previewPath,
-      );
+      await expect(amount).not.toHaveAttribute('placeholder');
+      // The rows are read once on opening; typing the bank balance compares without the server.
+      await expect(check.getByTestId('reconcile-difference')).toBeVisible();
       await amount.fill('987,99');
-      expect((await previewReady).status()).toBe(200);
+      await expect(check.getByTestId('reconcile-difference')).toContainText('Bank 987,99 €');
       await page.goto('/konten/pruefen?teil=umsaetze');
       const row = page.getByTestId('inbox-row').filter({ hasText: 'Synthetic assignment 566' });
       await expect(row).toContainText('−12,01');
@@ -336,7 +332,7 @@ for (const [profile, desired, viewport] of [
       const editor = page.getByRole('dialog', { name: 'Buchung bearbeiten', exact: true });
       await expect(editor).toBeVisible();
       await expect(editor.getByLabel('Betrag', { exact: true })).toHaveValue('12,01');
-      expect(previewReads).toEqual([{ date: '2026-10-20', statementBalanceCents: 98_799 }]);
+      expect(previewReads).toEqual([{ date: '2026-10-20' }]);
       expect(writes).toEqual([]);
       expect(snapshot()).toBe(before);
       await writeFile(
