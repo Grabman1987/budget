@@ -1414,10 +1414,11 @@
 .bk-foot .btn {
   height: 42px;
 }
-.bk-foot > .bk-cancel:not(:has(+ .bk-foot-extra)) {
+.bk-foot > .bk-cancel:not(:has(~ .bk-foot-extra)) {
   margin-right: auto;
 }
 .bk-foot-extra {
+  order: -1;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-xs) var(--space-sm);

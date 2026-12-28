@@ -1037,6 +1037,16 @@ const payeeHistory: Awaited<ReturnType<typeof ledgerApi.fetchBookings>> = {
   nextCursor: null,
   sumCents: -100,
 };
+it.each([false, true])('F31: keeps delete away from Verwerfen (phone: %s)', async (phone) => {
+  renderPayeeSuggestions(phone, true, undefined, payeeHistory.items[0]!);
+  await screen.findByRole('option', { name: 'Bargeld Muster' });
+  const actions = document.querySelector<HTMLElement>('.bk-foot, .bk-form-actions')!;
+  expect(
+    [...actions.querySelectorAll('button')].map((button) => button.textContent?.trim()),
+  ).toEqual(['Verwerfen', 'Speichern', 'Löschen']);
+  expect(screen.getByRole('button', { name: 'Löschen' }).className).toContain('bk-delete');
+});
+
 it.each([false, true])(
   'keeps stored edit fields when a payee is reselected (phone: %s)',
   async (phone) => {
