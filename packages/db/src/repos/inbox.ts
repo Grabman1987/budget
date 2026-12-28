@@ -70,7 +70,12 @@ import {
   suggestedBookingCategory,
   type BookingCategorySuggestion,
 } from './booking-category-suggestion';
-import { bookedBalance, unitsCheckDifferences } from './reconciliation';
+import {
+  bookedBalance,
+  reconciliationCause,
+  reconciliationChangesSince,
+  unitsCheckDifferences,
+} from './reconciliation';
 import { heldSecurityIds } from './quote-source-decision';
 import { AUTO_RESOLVED_HISTORY_DAYS, autoResolvedWarnings } from './market';
 
@@ -170,8 +175,15 @@ export function inboxWarnThresholds(db: Executor) {
   };
 }
 
-/** Latest accepted statement per account; older checks are superseded, never rewritten. */
-function reconciliationTasks(db: Executor, today: string): InboxStored[] {
+/**
+ * Latest accepted statement per account; older checks are superseded, never rewritten.
+ * `countOnly` leaves out the cause, which reads the change log.
+ */
+function reconciliationTasks(
+  db: Executor,
+  today: string,
+  options: { accountId?: string; countOnly?: boolean } = {},
+): InboxStored[] {
   const checks = db
     .select({
       check: accountReconciliation,
@@ -191,6 +203,7 @@ function reconciliationTasks(db: Executor, today: string): InboxStored[] {
         isNull(account.deletedAt),
         isNull(accountReconciliation.deletedAt),
         lte(accountReconciliation.date, today),
+        options.accountId ? eq(account.id, options.accountId) : undefined,
       ),
     )
     .orderBy(
@@ -234,13 +247,25 @@ function reconciliationTasks(db: Executor, today: string): InboxStored[] {
     if (current === check.statementBalanceCents) return [];
     const amount = (value: number) =>
       formatEuro(cents(value)).replace('€', currency === 'EUR' ? '€' : currency);
+    const signed = (value: number) => `${value > 0 ? '+' : ''}${amount(value)}`;
+    const changes = options.countOnly ? null : reconciliationChangesSince(db, check.id);
     return [
       {
         ...entry,
-        detail: `Abgleich vom ${day}: bestätigt ${amount(check.statementBalanceCents)}, jetzt gebucht ${amount(current)}. Differenz (bestätigt − gebucht): ${amount(check.statementBalanceCents - current)}. Prüfe die nachträglich geänderten Buchungen oder gleiche das Konto erneut ab.`,
+        detail: `Abgleich vom ${day}: bestätigt ${amount(check.statementBalanceCents)}, jetzt gebucht ${amount(current)} (Differenz ${signed(current - check.statementBalanceCents)}).${changes ? ` ${reconciliationCause(changes, amount)}` : ''}`,
       },
     ];
   });
+}
+
+/** The Prüfen warning of one account's latest balance check, or `null` when the balance agrees. */
+export function reconciliationWarning(
+  db: Executor,
+  accountId: string,
+  today: string,
+): string | null {
+  const [task] = reconciliationTasks(db, today, { accountId });
+  return task && !task.unitsCheck ? task.detail : null;
 }
 
 function withBookingSuggestion(db: Executor, entry: InboxBooking): InboxBooking {
@@ -786,7 +811,7 @@ export function readInboxCount(db: Executor, today: string, options: InboxOption
         stored +
         listReceipts(tx).length +
         savingsExecutionProposals(tx, today).length +
-        reconciliationTasks(tx, today).length +
+        reconciliationTasks(tx, today, { countOnly: true }).length +
         accountReminders(tx, today).length,
     };
   });

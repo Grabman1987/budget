@@ -24,6 +24,8 @@ import {
   summarizeOwnerConfig,
   summarizePayslips,
   undoAuditGroups,
+  withUnchangedBalances,
+  type Executor,
   type MovePlan,
 } from '@budget/db';
 import { todayInVienna } from '@budget/domain';
@@ -121,6 +123,11 @@ import { BankSync } from '../bank-sync/service';
  * (actor `operator`, `undo-group` reverts the run) and reports `created`, `updated`, `unchanged`
  * or `skipped <reason>`; a second run reports everything as unchanged. Exit code 3 if an entry
  * was skipped; `--dry-run` rolls everything back and reports what would change.
+ *
+ * `order-accounts`, `move-money`, `payslips`, `instrument-facts` and `owner-config` without
+ * `clearBookings` must never move an account balance: they run under `withUnchangedBalances`,
+ * which rolls the whole run back and exits with 1 on a deviation. `restructure` has its own,
+ * stricter comparison; the remaining commands change balances on purpose.
  */
 
 const args = process.argv.slice(2);
@@ -225,13 +232,15 @@ try {
     }
     case 'order-accounts': {
       const names = required('names').split('|');
-      const result = orderAccountsByNames(
-        db,
-        names,
-        { actor: 'operator' },
-        {
-          dryRun: args.includes('--dry-run'),
-        },
+      const result = withUnchangedBalances(db, (tx) =>
+        orderAccountsByNames(
+          tx,
+          names,
+          { actor: 'operator' },
+          {
+            dryRun: args.includes('--dry-run'),
+          },
+        ),
       );
       const listed = names.filter((n) => n.trim()).length - result.unknown.length;
       console.log('listed names  ', names.filter((n) => n.trim()).length);
@@ -309,7 +318,9 @@ try {
           `net ${s.netCents}`,
           JSON.stringify(s.lines),
         );
-      const done = applyMoves(db, plan, { actor: 'operator' }, { dryRun });
+      const done = withUnchangedBalances(db, (tx) =>
+        applyMoves(tx, plan, { actor: 'operator' }, { dryRun }),
+      );
       for (const d of done)
         console.log(
           d.kind === 'move' ? 'moved         ' : 'assigned      ',
@@ -358,7 +369,9 @@ try {
       const dryRun = args.includes('--dry-run');
       const replace = args.includes('--replace');
       const entries = parsePayslipsFile(JSON.parse(readFileSync(required('file'), 'utf8')));
-      const outcomes = applyPayslips(db, entries, { actor: 'operator' }, { dryRun, replace });
+      const outcomes = withUnchangedBalances(db, (tx) =>
+        applyPayslips(tx, entries, { actor: 'operator' }, { dryRun, replace }),
+      );
       const details = args.includes('--details');
       for (const o of outcomes) {
         const slip = `${o.month} ${o.kind}${o.specialType ? `/${o.specialType}` : ''}`;
@@ -405,11 +418,8 @@ try {
         JSON.parse(readFileSync(required('file'), 'utf8')),
         ctx.today,
       );
-      const result = applyInstrumentFacts(
-        db,
-        facts,
-        { actor: 'operator' },
-        { dryRun, today: ctx.today },
+      const result = withUnchangedBalances(db, (tx) =>
+        applyInstrumentFacts(tx, facts, { actor: 'operator' }, { dryRun, today: ctx.today }),
       );
       const count = (status: string) => result.securities.filter((o) => o.status === status).length;
       for (const o of result.securities) {
@@ -633,12 +643,15 @@ try {
         JSON.parse(readFileSync(required('file'), 'utf8')),
         ctx.today,
       );
-      const outcomes = applyOwnerConfig(
-        db,
-        config,
-        { actor: 'operator' },
-        { dryRun, today: ctx.today, maxBookings },
-      );
+      const apply = (tx: Executor) =>
+        applyOwnerConfig(
+          tx,
+          config,
+          { actor: 'operator' },
+          { dryRun, today: ctx.today, maxBookings },
+        );
+      // `clearBookings` confirms pending bookings, the only section that moves a booked balance.
+      const outcomes = config.clearBookings ? apply(db) : withUnchangedBalances(db, apply);
       const projects = outcomes.filter((o) => o.section === 'projects');
       if (projects.length) {
         const count = (action: 'project' | 'booking', status: string) =>

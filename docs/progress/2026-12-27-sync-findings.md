@@ -5,8 +5,8 @@ Findings F15–F31 from the owner's full account sync, continuing
 `budget-app-sync-prompt-2026-12-27.md`. The repository is public: no real amounts, account, payee or
 person names here.
 
-Work stops at each STOP until the owner decides. **Now: F4, F18, F19, F20, F21 and F28 are live. Next:
-releasing F17, then building F16.**
+Work stops at each STOP until the owner decides. **Now: F4, F17, F18, F19, F20, F21 and F28 are live.
+F16 is built locally and waits for the owner's decision about its release.**
 
 Evidence: a local read-only copy of the production database (2026-12-27), a static read of the code
 and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/sync-2026-12-27`.
@@ -28,8 +28,8 @@ and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/s
 | ID  | Class              | Status         | Root cause and evidence                                                                                                                                   | Effort | Phase |
 | --- | ------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----- |
 | F15 | Data error         | fixed in data  | An operator run on 2026-11-27 raised the opening balance because it summed bookings before the opening date. The API lock for checked accounts was bypassed. | S      | 1     |
-| F16 | Feature gap        | mostly exists  | Checkpoints and a review warning exist; only the latest check counts, an opening-balance change is not named, migrations do not compare balances.          | M      | 1     |
-| F17 | Bug / gap          | confirmed      | The cash transfer of a trade is offered only for uploaded confirmations (`trade-panel.tsx`), not for manual entry.                                        | S–M    | 1     |
+| F16 | Feature gap        | built, not released | The warning in Prüfen and on the account page names the cause (opening balance, its day, bookings, unlogged rest). Migrations compare all balances before the commit and roll back on a deviation; the deploy then returns to the previous image. | M      | 1     |
+| F17 | Bug / gap          | live           | The cash transfer of a trade is offered only for uploaded confirmations (`trade-panel.tsx`), not for manual entry.                                        | S–M    | 1     |
 | F18 | Bug                | live | Table, chart and Heute used three engines. They now read one source of planned dates (`account-upcoming.ts`); debits come before credits within a day; Heute and the account page warn at the agreed credit limit. | M–L    | 2     |
 | F19 | Bug + gap          | live | Planned payments are matched right after a write, by target account or by a counterparty the owner confirmed before; anything ambiguous stays a proposal. A card settlement can take the card balance or the last statement (migration 0065). | M      | 2     |
 | F20 | Bug                | live | Fixed: odd amounts never throw; a negative amount offers the other kind in one click; a negative transfer, a zero booking and more than 1 billion euro are refused; a render error stays in the dialog. | S–M    | 3     |
@@ -92,6 +92,12 @@ the account list.
   account preselects it, unless the depot already holds the money; editing the trade moves its transfer
   along, undo takes both back. Existing trades are untouched, no migration.
 
+- 2026-12-28: F16 built. Cause: the change log is walked backwards, so an opening-date change is measured
+  with the bookings of its own moment and all effects add up to the cent; a rest is called an unlogged
+  change. Guard: fingerprint per account and month before pending migrations, comparison before the commit,
+  about 0.5 s for 200,000 synthetic bookings, nothing on a normal start. Five operator commands run under
+  the same comparison. No migration in this change.
+
 ## Next action
 
-Release F17 after the green full run (approved by the owner), then build F16.
+Ask the owner before the release of F16. After that STOP 4 (F22, F23).

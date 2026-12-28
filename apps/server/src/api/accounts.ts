@@ -3,6 +3,7 @@ import {
   accountReminders,
   accountReviewSummaries,
   reconciliationChangesSince,
+  reconciliationWarning,
 } from '@budget/db';
 import {
   account,
@@ -647,7 +648,14 @@ export function accountRoutes(db: Db, today: () => string): Hono {
     return c.json({ reconciliations: listReconciliations(db, id) });
   });
 
-  /** Bookings changed after the newest check inside its period: explains a later difference. */
+  /** The same warning as in Prüfen when the latest balance check no longer matches. */
+  app.get('/:id/reconciliation-warning', (c) => {
+    const id = c.req.param('id');
+    if (!accounts.get(db, id)) throw new ApiError(404, 'not_found', `Account ${id} not found`);
+    return c.json({ warning: reconciliationWarning(db, id, today()) });
+  });
+
+  /** Changes after the newest check inside its period: explains a later difference. */
   app.get('/:id/reconciliation-changes', (c) => {
     const id = c.req.param('id');
     summary(id);

@@ -171,6 +171,7 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   - Ändert sich danach ein Bestand am geprüften Tag, meldet „Prüfen“ dringend „Kontoprüfung stimmt nicht mehr“ mit Wert, geprüfter und jetziger Stückzahl.
   - Bei einer Umbuchung zwischen Depot und eigenem Verrechnungskonto ist die Depotseite sofort bestätigt; die Seite des Verrechnungskontos behält ihren Status.
   - Depots ohne Verrechnungskonto und alle anderen Konten prüfen wie bisher den Saldo.
+- **Ergänzung Hinweis am Konto (F16):** gebaut, noch nicht live. Stimmt der Saldo des letzten Prüftags nicht mehr, steht unter dem Kontosaldo derselbe Satz wie in „Prüfen“: bestätigter und jetziger Saldo, Differenz, Prüftag und Ursache, z. B. ein geänderter Startsaldo. Stimmt der Saldo wieder (auch durch Rückgängig oder eine neue Prüfung), verschwindet der Hinweis. Es wird nichts gebucht, angepasst oder entsperrt; Stückprüfungen zeigen hier keinen Hinweis.
 
 ### K-07 – Zuordnungsregeln („Immer so zuordnen“)
 - **Story:** Als Nutzer möchte ich Zuordnungsregeln pflegen, damit wiederkehrende Bankbuchungen automatisch dem richtigen Empfänger und der richtigen Kategorie zugeordnet werden und ich sie nicht jeden Monat neu zuordne.

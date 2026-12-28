@@ -24,7 +24,8 @@ jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Deploy and check take up to 15 minutes; the return of the previous image needs time as well.
+    timeout-minutes: 30
     # GitHub Environment holding FLY_API_TOKEN; restrict it to the main branch in the settings.
     environment: production
     steps:
@@ -56,9 +57,17 @@ jobs:
             echo "::error::FLY_API_TOKEN is not configured."
             exit 1
           fi
+      # One machine: the old version does not come back by itself when the new one refuses to start.
+      - name: Remember running image
+        id: previous
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: node scripts/ci/deploy-return.mjs remember
       # SQLite on one volume: exactly one machine (docs/ops.md). Without --ha=false Fly creates two
       # machines on the first deploy, i.e. two diverging databases.
       - name: Deploy
+        id: deploy
         if: steps.gate.outputs.enabled == 'true'
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
@@ -88,3 +97,14 @@ jobs:
           done
           echo '::error::Expected revision did not become live.'
           exit 1
+      # Only after a stop at the balance guard, which left the database unchanged. Any other failure
+      # may have migrated it already, so it stays with the operator. This step always ends red.
+      - name: Return to the previous image after a balance guard stop
+        if: failure() && steps.deploy.outcome != 'skipped'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          REVISION: ${{ steps.target.outputs.revision }}
+          IMAGE: ${{ steps.previous.outputs.image }}
+          SINCE: ${{ steps.previous.outputs.since }}
+          HEALTH_URL: https://budget-fg.fly.dev/health
+        run: node scripts/ci/deploy-return.mjs return

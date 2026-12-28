@@ -425,6 +425,8 @@ Order of attempts, least invasive first.
 
 The deploy step reads `git rev-parse HEAD` from that checked-out source and passes it as Docker build argument `BUDGET_BUILD_REVISION`. `/health` returns `{ "status": "ok", "revision": "<40-character lowercase commit SHA>" }` when a valid revision was baked in; without one it keeps the legacy `{ "status": "ok" }` response. CI builds and smoke-tests the image against the exact checked-out SHA. `github.event.workflow_run.head_sha` selects the source checkout. The GitHub API's Deploy-run `head_sha` can instead show a newer default-branch head, so that run field does not prove which image is running. Verify the returned health revision against the commit the successful CI tested to verify the running image.
 
+**When the balance guard refuses a release** (section 11). There is one machine, so the old version does not come back by itself. The job remembers the running image before the deploy. If the new revision does not become live and the machine log since the deploy contains `BALANCE_GUARD: <n> deviation(s)`, `scripts/ci/deploy-return.mjs` deploys the remembered image again and waits for `/health`. The job still ends red and says so. After any other failure nothing is returned automatically, because the database may already be migrated: decide with section 11.
+
 **Settings only you can make in GitHub** (repo **Settings**; the workflows cannot set these):
 
 1. **Environments > New environment `production`**: deployment branches = "Selected branches" > `main`. The secret `FLY_API_TOKEN` belongs here (Environment secret), not in the repository secrets. Create the environment before the first pipeline run; GitHub otherwise creates an unrestricted one.
@@ -441,6 +443,16 @@ If the deploy job shows "FLY_API_TOKEN is not set, skipping deploy", the environ
 ## 11. Rolling back the app, and migrations
 
 **Rule: migrations are additive only.** New tables, new nullable or defaulted columns, new indexes. Never rename or drop a column or table in the same release that stops using it. A destructive change takes two releases: release N stops reading and writing the thing, release N+1 drops it. This keeps the previous image runnable against the current database, which is what makes the rollback below safe. The server applies migrations at start and never runs them backwards. **One exception, before any real data:** `0003_ledger_model_v2` (P1f-3) rebuilds tables and moves columns; an image older than it cannot run on a database migrated by it, so a rollback across that release needs the database restored to a point before it (section 4.2).
+
+**Balance guard.** Migrations must not move money. When any are pending, `migrateDatabase` compares before the commit, for every account (deleted ones too) and month, the sum of the bookings that count (not deleted, from the opening date on; all and cleared separately), plus opening balance, opening date and the deleted mark. On a deviation the whole run is rolled back (schema, data and `__drizzle_migrations`), and the start fails with `BALANCE_GUARD: <n> deviation(s), everything rolled back; accounts: <ids>`, without amounts or names. A foreign key violation is rolled back the same way. A new account without money is no deviation. A start without pending migrations, a fresh database and one older than the needed columns compare nothing.
+
+A migration that changes balances on purpose declares it with this exact line in its SQL file; only that migration is exempt, the others in the same run are still compared:
+
+```sql
+-- balance-guard: changes balances
+```
+
+Operator scripts can run a change under the same comparison: `withUnchangedBalances(db, (tx) => …)` from `@budget/db`. `migrate-cli.js` does so for `order-accounts`, `move-money`, `payslips`, `instrument-facts` and `owner-config` without `clearBookings`.
 
 **Rollback of a bad release** (code only; the database keeps its state):
 

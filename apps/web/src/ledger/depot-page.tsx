@@ -9,6 +9,7 @@ import { sourceMoney } from '../wealth/trade-api';
 import { accountsQuery } from './queries';
 import { AccountRegister } from './account-register';
 import { AccountReview } from './account-review';
+import { ReconciliationWarning } from './reconciliation-warning';
 import { AccountFreshness } from './account-freshness';
 import { depotHoldings } from './depot-model';
 import { depotTradesQuery } from './depot-queries';
@@ -109,6 +110,7 @@ export function DepotBody({
               Bargeld im Depotkonto: {nativeCurrency(account.balanceCents, account.currency)}
             </p>
           )}
+          <ReconciliationWarning account={account} />
         </div>
         {settlement && (
           <Link
