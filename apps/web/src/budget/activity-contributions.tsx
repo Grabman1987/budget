@@ -1,3 +1,4 @@
+import { readableBankPayee } from '@budget/domain';
 import { Button, useAmountPrivacy } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -10,7 +11,9 @@ import type { ListedBooking } from '../ledger/types';
 import type { BudgetActivityPage } from './budget-api';
 
 const sourceLabel = (source: BudgetActivityPage['activityBreakdown']['items'][number]['source']) =>
-  source?.payeeName?.trim() || source?.memo?.trim() || 'Buchung ohne Zahlungspartner';
+  readableBankPayee(
+    source?.payeeName?.trim() || source?.memo?.trim() || 'Buchung ohne Zahlungspartner',
+  );
 
 const statusLabel = (item: BudgetActivityPage['activityBreakdown']['items'][number]) =>
   item.kind === 'unfunded-card'

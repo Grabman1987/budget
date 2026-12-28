@@ -197,3 +197,11 @@ it('F30: names every part of a split booking and adds none for a single part', (
   expect(parts[2]!.names).toEqual([`Umbuchung auf ${spar.name}`]);
   expect(parts[3]!.names).toEqual([]);
 });
+
+it('F5: returns the raw bank payee and text unless the note already is that text', () => {
+  const raw = 'AT 7,00 POS 20.12.26 11:00 K2, GARAGE MUSTERPLATZ 1010 WIEN';
+  book('selected', { bankRawPayee: 'GARAGE', bankRawText: raw, memo: 'Parken' });
+  expect(read().bankText).toEqual(['GARAGE', raw]);
+  book('same', { bankRawText: raw, memo: raw });
+  expect(read('same').bankText).toEqual([]);
+});

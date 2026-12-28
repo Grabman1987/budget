@@ -1,3 +1,5 @@
+import { readableBankPayee } from '@budget/domain';
+
 interface BookingCounterparty {
   payeeName: string | null;
   transferId?: string | null;
@@ -8,11 +10,11 @@ interface BookingCounterparty {
 
 /** Shared read-only label for the register and recent bookings. */
 export function bookingCounterparty(booking: BookingCounterparty): string {
-  if (booking.payeeName?.trim()) return booking.payeeName;
+  if (booking.payeeName?.trim()) return readableBankPayee(booking.payeeName);
   if (booking.transferId) {
     return booking.transferAccountName?.trim()
       ? `Umbuchung ${booking.amountCents < 0 ? 'auf' : 'von'} ${booking.transferAccountName}`
       : 'Umbuchung';
   }
-  return booking.memo?.trim() || 'Ohne Empfänger';
+  return readableBankPayee(booking.memo?.trim() ?? '') || 'Ohne Empfänger';
 }

@@ -86,6 +86,10 @@ export function readBookingInspector(db: Db, id: string, today: string) {
           amountCents: split.amountCents,
           memo: split.memo,
         }));
+  // The bank's own words, unless the note above already is exactly that text.
+  const bankText = [booking.bankRawPayee, booking.bankRawText]
+    .map((text) => text?.trim() ?? '')
+    .filter((text, i, all) => text && text !== booking.memo?.trim() && all.indexOf(text) === i);
   const matchRow = {
     ...booking,
     rawText: bankAssignmentText(booking.bankRawPayee, booking.bankRawText ?? booking.memo ?? ''),
@@ -128,5 +132,5 @@ export function readBookingInspector(db: Db, id: string, today: string) {
         ),
       )
       .get() ?? null;
-  return { splits, usualCategory, history, rules, repetition };
+  return { splits, bankText, usualCategory, history, rules, repetition };
 }

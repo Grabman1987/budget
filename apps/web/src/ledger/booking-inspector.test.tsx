@@ -30,6 +30,7 @@ const booking = {
 } as ListedBooking;
 const empty: BookingInspectorData = {
   splits: [],
+  bankText: [],
   usualCategory: null,
   history: [],
   rules: [],
@@ -138,4 +139,12 @@ it('F30: lists every split part and the note above the context, and neither with
   await screen.findByText('Keine übliche Kategorie gespeichert.');
   expect(screen.queryByRole('region', { name: 'Aufteilung' })).toBeNull();
   expect(screen.queryByRole('region', { name: 'Notiz' })).toBeNull();
+});
+
+it('F5: keeps the raw bank text in the details of a booking with a readable name', async () => {
+  const raw = 'AT 7,00 POS 20.12.26 11:00 K2, GARAGE MUSTERPLATZ 1010 WIEN';
+  vi.spyOn(http, 'request').mockResolvedValue({ ...empty, bankText: [raw] });
+  setup({ ...booking, payeeName: null, memo: raw });
+  expect((await screen.findByRole('region', { name: 'Banktext' })).textContent).toContain(raw);
+  expect(screen.getByText('GARAGE MUSTERPLATZ')).toBeTruthy();
 });

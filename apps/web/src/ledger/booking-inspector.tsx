@@ -1,3 +1,4 @@
+import { bookingCounterparty } from './booking-counterparty';
 import { DetailPanel, useAmountPrivacy } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { request } from '../api/http';
@@ -10,6 +11,8 @@ import './booking-inspector.css';
 
 export interface BookingInspectorData {
   /** Parts of a split booking; empty for a booking with one part. */
+  /** Raw bank payee and text that the note does not repeat. */
+  bankText: string[];
   splits: { id: string; names: string[]; amountCents: number; memo: string | null }[];
   usualCategory: { id: string; name: string } | null;
   history: Pick<ListedBooking, 'id' | 'date' | 'amountCents' | 'currency' | 'accountName'>[];
@@ -45,7 +48,7 @@ function InspectorBody({ booking, onClose }: { booking: ListedBooking; onClose: 
   return (
     <div className="booking-inspector">
       <header>
-        <h3>{booking.payeeName ?? 'Ohne Empfänger'}</h3>
+        <h3>{bookingCounterparty(booking)}</h3>
         <p>
           {longDay(booking.date)} · {booking.accountName}
         </p>
@@ -72,6 +75,14 @@ function InspectorBody({ booking, onClose }: { booking: ListedBooking; onClose: 
         <section aria-label="Notiz">
           <h3>Notiz</h3>
           <p>{booking.memo}</p>
+        </section>
+      )}
+      {!query.isError && !!data?.bankText?.length && (
+        <section aria-label="Banktext">
+          <h3>Banktext</h3>
+          {data.bankText.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
         </section>
       )}
       {query.isPending && <LoadingNote what="Buchungsdetails" />}

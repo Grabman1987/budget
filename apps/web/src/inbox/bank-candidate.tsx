@@ -1,3 +1,4 @@
+import { readableBankPayee } from '@budget/domain';
 import {
   Button,
   Field,
@@ -565,7 +566,8 @@ function BankCandidateForm({
             <>
               <span>
                 Bereinigter Empfänger:{' '}
-                {review.data.cleanup.payeeName ?? (review.data.cleanup.cleaned || 'nicht erkannt')}
+                {review.data.cleanup.payeeName ??
+                  (readableBankPayee(review.data.cleanup.cleaned) || 'nicht erkannt')}
                 {review.data.cleanup.learned ? ' · gemerkter Alias' : ''}
               </span>
               {!!review.data.suggestions.length && (
