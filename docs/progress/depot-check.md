@@ -4,7 +4,7 @@ Brief: the owner's local prompt `depot-check-claude-code-prompt.md`. The reposit
 amounts, holdings or account ids here. The bridge with amounts is in the owner's local folder
 `C:\FinanzApp_local\codex-queue\depot-check\bridge.md`.
 
-**Status: Phase 1 done, STOP 1. Next: the owner's OK, then Phase 2 (design only).**
+**Status: Phase 1 accepted, Phase 2 designed, STOP 2. Next: the owner's decision, then Phase 3.**
 
 ## Data flow
 
@@ -50,3 +50,47 @@ an adjustment is written only when chosen explicitly.
 - New transfers start as `pending` by the owner's decision of 2026-10-02; Phase 2 must propose an
   exception for depot and settlement account.
 - Branch `feat/sync27-settlement` (F17) already books trade and transfer together as `confirmed`.
+
+## Phase 2: proposed design
+
+**Cause.** `createTransfer` decides: in a transfer between a depot and its own settlement account
+(`referenceAccountId`) the depot side is `confirmed` at once, like the cash side of a cash transfer
+today. The settlement side keeps its status, because a bank line or its own check still confirms it.
+Every way of creating such a transfer uses this one place. A transfer to any other account is
+unchanged. F17 (`feat/sync27-settlement`) covers the trade form.
+
+**Check by quantity.** For a `brokerage` or `crypto` account with a settlement account:
+
+- The dialog lists each asset held today with the app quantity and an input for the provider
+  quantity (German numbers, 8 decimals, integers of 1e-8). No prices, no values.
+- "Weiterer Wert beim Anbieter" adds an asset the app does not hold; the app quantity is then zero.
+- All equal: check stored, confirmed bookings up to the day stamped as before. Any difference: named
+  per asset, nothing stored, nothing booked.
+- Cash at the depot is information only ("noch nicht investiert").
+- The button "Passt" in Prüfen confirms `clearedCents` unseen; for these depots only the link to the
+  dialog stays. The month close treats them as individual accounts.
+- Depots without a settlement account and every other account type keep the present dialog.
+
+**Data model (additive migration).** `account_reconciliation.kind` (`cash` by default, `units`) and
+a table `account_reconciliation_unit` (check, security, provider units, app units). Old checks stay
+`cash` and valid. `lastReconciledOn` needs no change. Readers that compare balances
+(`reconciliationTasks`, `reconciliationChangesSince`, `month-close-reconciliation`) skip `units`; a
+later change of the quantities on a checked day is reported from the stored lines instead.
+
+**Files.** db: `schema/bookings.ts`, migration with rollback, `reconciliation.ts`, `bookings.ts`,
+`inbox.ts`, `month-close-reconciliation.ts`; server: `accounts.ts`; web: `account-review.tsx`, a new
+`units-check-panel.tsx`, `account-review-rows.tsx`; user stories.
+
+**Correction (Phase 4).** An operator run confirms only the depot side of open transfers between a
+depot and its settlement account (11 today), one undo group, second run finds nothing. Amounts,
+settlement balances and checks do not change. The settlement side of `7b4e2372` lies before the last
+check of that account and would repair it; that is a separate decision.
+
+**Alternatives.**
+
+- B, own table for depot checks: cleaner separation, but every reader of the last check needs both.
+- C, only cause and correction, cash check stays: smallest change and no migration, but it confirms
+  zero cash and says nothing about quantities.
+
+**Risks.** A savings plan run between the look at the provider and the entry shows as a real
+difference. Stamped trades ask before they are edited, as today. The migration needs a backup.
