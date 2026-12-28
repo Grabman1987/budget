@@ -416,6 +416,33 @@ export interface ReconcileRequest {
   unlockReconciled?: boolean;
 }
 
+export interface ReconcileOverview {
+  date: string;
+  accounts: {
+    accountId: string;
+    bookedBalanceCents: number;
+    pendingIds: string[];
+    pendingCents: number;
+    /** Bookings up to the day that no check has locked yet. */
+    openCount: number;
+  }[];
+}
+
+/** The app side of "Alle Konten abgleichen" for every open account with a closing balance. */
+export const fetchReconcileOverview = () =>
+  request<ReconcileOverview>('GET', '/api/accounts/reconciliation');
+
+/** Checks every listed account or, on any refusal, none; one undo. */
+export const reconcileAccounts = (input: {
+  date: string;
+  accounts: { accountId: string; statementBalanceCents: number; confirmBookingIds: string[] }[];
+}) =>
+  request<{ groupId: string; accountCount: number; reconciledCount: number }>(
+    'POST',
+    '/api/accounts/reconciliation',
+    input,
+  );
+
 /** Check of a depot with a settlement account by quantity (1e-8 units). */
 export const reconcileUnits = (
   accountId: string,

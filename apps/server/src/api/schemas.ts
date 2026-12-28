@@ -324,6 +324,20 @@ export const reconcileBody = z.object({
   unlockReconciled: z.boolean().optional(),
   note: nullableText.optional(),
 });
+/** Several accounts without a difference; an adjustment is never part of it. */
+export const reconcileAllBody = z.strictObject({
+  date: day,
+  accounts: z
+    .array(
+      z.strictObject({
+        accountId: id,
+        statementBalanceCents: cents,
+        confirmBookingIds: z.array(id).max(1000).default([]),
+      }),
+    )
+    .min(1)
+    .max(200),
+});
 
 // ---------- categories and budget (P2c) ----------
 export const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Month as YYYY-MM');

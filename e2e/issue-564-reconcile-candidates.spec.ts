@@ -10,6 +10,7 @@ test('preselects pending bookings, compares at once and locks the selection with
 }, info) => {
   // Contrast is checked right after a theme change, never inside a colour transition.
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  if (info.project.name !== 'desktop') await page.setViewportSize({ width: 375, height: 812 });
   const origin = isolatedLedger.origin;
   const post = async (path: string, data: unknown) => {
     const response = await page.request.post(`${origin}/api${path}`, { headers: { origin }, data });

@@ -6,7 +6,7 @@ Findings F15–F31 from the owner's full account sync, continuing
 person names here.
 
 Work stops at each STOP until the owner decides. **Now: F4, F17, F18, F19, F20, F21 and F28 are live.
-F16 is live as well. STOP 4 (F22, F23): the owner approved the sketch; F22 is built, not live.**
+F16 is live as well. STOP 4 (F22, F23): the owner approved the sketch; both are built, not live.**
 
 Evidence: a local read-only copy of the production database (2026-12-27), a static read of the code
 and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/sync-2026-12-27`.
@@ -35,7 +35,7 @@ and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/s
 | F20 | Bug                | live | Fixed: odd amounts never throw; a negative amount offers the other kind in one click; a negative transfer, a zero booking and more than 1 billion euro are refused; a render error stays in the dialog. | S–M    | 3     |
 | F21 | Unproven           | cause found, live | Lost characters not reproduced. The slow keys come from CSS, not React: each key in the note changed a DOM text node, which re-checked the page-wide `:root:has()` rules and restyled the whole page. | open   | 3     |
 | F22 | UX friction        | built, not live | The headline leaves out pending bookings; the placeholder shows the confirmed balance; transfers carry no counter account.                               | M      | 4     |
-| F23 | Feature gap        | partly exists  | The month close has such a list, only inside a close.                                                                                                     | M      | 4     |
+| F23 | Feature gap        | built, not live | The month close has such a list, only inside a close.                                                                                                     | M      | 4     |
 | F24 | Feature gap        | confirmed      | No quantity check and no trade kind for fees in kind.                                                                                                     | L      | 5     |
 | F25 | Feature gap        | confirmed      | The valuation API takes one account at a time.                                                                                                            | S–M    | 5     |
 | F26 | Display bug + gap  | confirmed      | The register label looks at the category only, not at the income type; no suggestion for distributions.                                                  | S–M    | 5     |
@@ -103,6 +103,9 @@ the account list.
   step to confirm and lock, a separate decision to book a difference off. The server confirms through the
   single status change instead of a raw write and answers 409 when a selected booking changed. No migration.
 
+- 2026-12-28: F23 built on the same branch, not live: `/konten/abgleichen` with one row per open account,
+  one common write for all accounts without a difference, an older bank balance shown but never counted.
+
 ## Next action
 
-F23: the page "Alle Konten abgleichen"; then review and release of F22 and F23.
+Review and release of F22 and F23 together; no migration.

@@ -39,10 +39,13 @@ export function ReconcilePanel({
   account,
   open,
   onClose,
+  initialBalance,
 }: {
   account: AccountRow;
   open: boolean;
   onClose: () => void;
+  /** What the owner already typed on "Alle Konten abgleichen"; never a retrieved balance. */
+  initialBalance?: string | undefined;
 }) {
   useAmountPrivacy();
   if (isSettledDepot(account))
@@ -53,7 +56,7 @@ export function ReconcilePanel({
     );
   return (
     <AccountFormDialog open={open} onClose={onClose} title={`Kontostand prüfen · ${account.name}`}>
-      <ReconcileFlow account={account} onDone={onClose} />
+      <ReconcileFlow account={account} onDone={onClose} initialBalance={initialBalance} />
     </AccountFormDialog>
   );
 }
@@ -66,11 +69,13 @@ export function ReconcileFlow({
   account,
   onDone,
   initialDate,
+  initialBalance = '',
   monthClose,
 }: {
   account: AccountRow;
   onDone: () => void;
   initialDate?: string | undefined;
+  initialBalance?: string | undefined;
   monthClose?: {
     asOf: string;
     confirm: (input: ReconcileRequest & { note?: string }) => Promise<{ result: ReconcileResult }>;
@@ -95,7 +100,7 @@ export function ReconcileFlow({
   const [date, setDate] = useState(
     closeContext ? (initialDate ?? closeContext.asOf) : todayInVienna(),
   );
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialBalance);
   /** Pending bookings the owner took out; everything else up to the day is selected. */
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   const [adjusting, setAdjusting] = useState(false);
@@ -407,7 +412,7 @@ export function ReconcileFlow({
                       </td>
                       <td>{shortDay(row.date)}</td>
                       <td title={name}>
-                        {name}
+                        <span className="reconcile-name">{name}</span>
                         {row.blocked && <small>{BLOCKED}</small>}
                       </td>
                       <td>{row.blocked ? BLOCKED : 'Vorgemerkt'}</td>
@@ -438,7 +443,7 @@ export function ReconcileFlow({
                       <td />
                       <td>{shortDay(row.date)}</td>
                       <td title={name}>
-                        {name}
+                        <span className="reconcile-name">{name}</span>
                         <small>Doppelt?</small>
                       </td>
                       <td>Doppelt?</td>

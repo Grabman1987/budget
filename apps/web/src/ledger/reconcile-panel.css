@@ -101,7 +101,20 @@ dialog.overlay.modal:has(.reconcile-rows) {
   .reconcile-rows small {
     display: block;
   }
+  .reconcile-rows :is(th, td):nth-child(2) {
+    width: 3.75rem;
+  }
   .reconcile-rows :is(th, td):nth-child(5) {
-    width: 6rem;
+    width: 5.75rem;
+  }
+  /* Too narrow for "Umbuchung auf …" on one line: two lines, then an ellipsis. */
+  .reconcile-name {
+    display: -webkit-box;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 }

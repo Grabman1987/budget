@@ -181,6 +181,22 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   6. „Abgleichen“ bestätigt die ausgewählten Buchungen und sperrt in einem Schritt; ein Rückgängig nimmt alles zurück. Hat sich inzwischen etwas geändert, wird nichts gespeichert und der Dialog zeigt die neuen Zahlen. Mit Differenz ist „Abgleichen“ gesperrt.
   7. „Differenz ausbuchen …“ ist eine eigene Entscheidung mit Kategorie, Notiz, Datum und der genauen neuen Buchung. Ab 100 € oder bei mehr als 10 % des Bankstands (ab 10 €) bestätige ich die große Differenz gesondert.
 
+### K-06b – Alle Konten auf einer Seite abgleichen (F23)
+- **Story:** Als Nutzer möchte ich alle offenen Konten auf einer Seite mit der Bank vergleichen und die passenden gemeinsam abgleichen, damit ich nicht jedes Konto einzeln öffnen muss.
+- **Ausgangslage:** Mehrere Konten sind zu prüfen; für manche liegt ein heute abgerufener Bankstand vor.
+- **Ablauf:**
+  1. Ich öffne „Alle Konten abgleichen“ in der Kontenübersicht oder „Konten zu prüfen“ auf Heute.
+  2. Je Konto steht eine Zeile in der gewohnten Gruppenreihenfolge: Konto, App (samt Vorgemerkter bis heute), Bank, Differenz, Geprüft und eine Aktion. Ohne Bankstand von heute gebe ich den Saldo ein.
+  3. Ohne Differenz gleiche ich die Zeile mit „Abgleichen“ ab. Mit Differenz öffnet „Ansehen“ den Dialog „Kontostand prüfen“ mit dem eingegebenen Saldo. Ein Depot mit Verrechnungskonto öffnet mit „Bestände“ die Stückprüfung, ein bewertetes Konto mit „Wert“ die Wertangabe.
+  4. „Alle ohne Differenz abgleichen“ zeigt zuerst Konten, Beträge und die Zahl der Vorgemerkten; erst „n Konten abgleichen“ speichert.
+- **Ergebnis:** Alle gewählten Konten sind geprüft und gesperrt; ein „Rückgängig“ nimmt alles zurück.
+- **Abnahmekriterien:**
+  1. Ein älterer Bankstand steht mit seinem Tag da, zählt aber nie als bestätigt.
+  2. Hat sich ein Konto inzwischen geändert, wird für kein Konto etwas gespeichert; die Seite zeigt die neuen Zahlen.
+  3. Fehlt ein App-Saldo, steht „–“ statt einer Null und es gibt nichts zu bestätigen.
+  4. Die Seite ist nur mit der Tastatur bedienbar; nach dem Dialog steht der Fokus wieder in der Zeile. Bei 375 px gibt es kein seitliches Scrollen.
+- **Status:** gebaut, noch nicht live — **Verweis:** F23, #1499
+
 ### K-07 – Zuordnungsregeln („Immer so zuordnen“)
 - **Story:** Als Nutzer möchte ich Zuordnungsregeln pflegen, damit wiederkehrende Bankbuchungen automatisch dem richtigen Empfänger und der richtigen Kategorie zugeordnet werden und ich sie nicht jeden Monat neu zuordne.
 - **Ausgangslage:** Dieselbe Abbuchung taucht jeden Monat unter „Prüfen“ auf.

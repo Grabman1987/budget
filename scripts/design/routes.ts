@@ -11,6 +11,7 @@ export const seeds = [
   '/konten/buchungen',
   '/konten/pruefen',
   '/konten/kontakte',
+  '/konten/abgleichen',
   '/vermoegen',
   '/vermoegen/nettovermoegen',
   '/vermoegen/portfolio',
@@ -43,7 +44,7 @@ export function shape(path: string): string {
         part !== 'einnahmen'
       )
         return '$';
-      if (parent === 'konten' && !['buchungen', 'pruefen', 'kontakte'].includes(part)) return '$';
+      if (parent === 'konten' && !['buchungen', 'pruefen', 'kontakte', 'abgleichen'].includes(part)) return '$';
       if (['sparziele', 'kategorien', 'regelwerk'].includes(parent ?? '')) return '$';
       return part;
     })

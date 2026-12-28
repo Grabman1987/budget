@@ -16,6 +16,8 @@ export interface AccountReminder {
   checkedOn?: string | null;
   policy?: AccountReviewStatus['policy'];
   supported?: boolean;
+  /** Depot with a settlement account: checked by quantity. */
+  unitsCheck?: true;
 }
 
 export interface HeuteUnavailable {

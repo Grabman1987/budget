@@ -9,6 +9,7 @@ import {
   isNotNull,
   isNull,
   lte,
+  ne,
   or,
   sql,
   type AnyColumn,
@@ -772,6 +773,88 @@ export function reconcileAccount(
       adjustmentBookingId,
       reconciledCount,
     };
+  });
+}
+
+/** Account types with a closing balance; the others are valued, not reconciled. */
+const RECONCILABLE = new Set<string>([
+  'checking',
+  'cash',
+  'savings',
+  'credit_card',
+  'loan',
+  'other_liability',
+  'brokerage',
+  'crypto',
+]);
+
+/** One account of "Alle Konten abgleichen": what the app has up to the day. */
+export interface ReconcileOverviewRow {
+  accountId: string;
+  bookedBalanceCents: number;
+  /** Pending bookings up to the day that a check would confirm; blocked ones are left out. */
+  pendingIds: string[];
+  pendingCents: number;
+  /** Bookings up to the day that no check has locked yet, `pendingIds` included. */
+  openCount: number;
+}
+
+/** Every open account whose balance can be checked on `date`. Read-only. */
+export function reconcileOverview(db: Executor, date: string): ReconcileOverviewRow[] {
+  return db
+    .select()
+    .from(account)
+    .where(and(isNull(account.deletedAt), isNull(account.closedAt), lte(account.openingDate, date)))
+    .all()
+    .filter((row) => RECONCILABLE.has(row.type) && !isSettledDepot(row))
+    .map((row) => {
+      const open = db
+        .select({ id: booking.id, status: booking.status, amountCents: booking.amountCents })
+        .from(booking)
+        .where(
+          and(
+            eq(booking.accountId, row.id),
+            isNull(booking.deletedAt),
+            lte(booking.date, date),
+            ne(booking.status, 'reconciled'),
+          ),
+        )
+        .all();
+      const pending = open.filter((b) => b.status === 'pending' && !bookingReviewedOn(db, b.id));
+      return {
+        accountId: row.id,
+        bookedBalanceCents: bookedBalance(db, row.id, date),
+        pendingIds: pending.map((b) => b.id),
+        pendingCents: pending.reduce((sum, b) => sum + b.amountCents, 0),
+        openCount: open.filter((b) => b.status === 'confirmed').length + pending.length,
+      };
+    });
+}
+
+/**
+ * Check several accounts without a difference in one transaction and one audit group (one undo).
+ * Any refusal (a difference, a changed booking) rolls every account back; nothing is booked off.
+ */
+export function reconcileAccounts(
+  db: Executor,
+  date: string,
+  items: readonly Pick<
+    ReconcileInput,
+    'accountId' | 'statementBalanceCents' | 'confirmBookingIds'
+  >[],
+  today: string,
+  ctx: AuditContext,
+): { groupId: string; accountCount: number; reconciledCount: number } {
+  if (date !== today)
+    throw new ConflictError('Der Tag hat gewechselt. Es wurde nichts gespeichert.');
+  if (new Set(items.map((item) => item.accountId)).size !== items.length)
+    throw new BookingInvariantError('An account is listed twice');
+  const grouped = withGroup(ctx);
+  return runInTransaction(db, (tx) => {
+    let reconciledCount = 0;
+    for (const item of items)
+      reconciledCount += reconcileAccount(tx, { ...item, date, today }, grouped).reconciledCount;
+    return { groupId: grouped.groupId, accountCount: items.length, reconciledCount };
   });
 }
 

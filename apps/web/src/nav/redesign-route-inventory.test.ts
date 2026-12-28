@@ -70,6 +70,7 @@ describe.each([false, true])('actual A2 router, redesign=%s', (enabled) => {
     const expected = [
       '/einstellungen/kontakte',
       '/einstellungen/empfaenger',
+      '/konten/abgleichen',
       ...baselinePatterns.map((row) => row[1]),
       ...aliasPatterns
         .filter((row) => !enabled || row[0] !== '/reports/kontakte')

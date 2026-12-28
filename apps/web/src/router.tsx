@@ -44,6 +44,7 @@ import {
   PLAN_PROGNOSE,
   HEUTE,
   SETTINGS_INDEX,
+  KONTEN_ABGLEICHEN_META,
   KONTEN_BUCHUNGEN_META,
   KONTEN_META,
   PAGES,
@@ -247,6 +248,12 @@ const bookingsRoute = createRoute({
   // Filters and sorting are URL parameters (German names, see ledger/bookings-search.ts).
   validateSearch: validateBookingsSearch,
   component: lazyRouteComponent(() => import('./ledger/bookings-page'), 'BookingsPage'),
+});
+const reconcileAllRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/konten/abgleichen',
+  staticData: { meta: KONTEN_ABGLEICHEN_META },
+  component: lazyRouteComponent(() => import('./ledger/reconcile-all-page'), 'ReconcileAllPage'),
 });
 const inboxRoute = createRoute({
   getParentRoute: () => shellRoute,
@@ -1145,6 +1152,7 @@ const routeTree = rootRoute.addChildren([
     contactsRoute,
     contactSettingsRoute,
     payeeSettingsRoute,
+    reconcileAllRoute,
     inboxRoute,
     inboxDetailRoute,
     accountRoute,
