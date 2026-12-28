@@ -6,8 +6,17 @@ import { CreatePickerCategory } from './create-picker-category';
 import type { BookingPatch } from './api';
 import { keepSplit } from './booking-model';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, Info, Pencil } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
+  CalendarDays,
+  ChevronDown,
+  Info,
+  Pencil,
+} from 'lucide-react';
 import { Fragment, useId, useRef, useState, type ReactNode } from 'react';
+import { bookingCounterparty } from './booking-counterparty';
 import { CategoryCell, PayeeCell, StatusCell, useCategoryClasses } from './booking-cells';
 import { BookingLegend } from './booking-legend';
 import {
@@ -511,7 +520,7 @@ function UpcomingBookingPhoneRow({
         <div className="kschedule-m">
           <button type="button" className="kschedule-m-main" onClick={() => onOpen(b)}>
             <span className="kschedule-m-line">
-              <span className="kschedule-m-name">{b.payeeName ?? b.memo ?? 'Buchung'}</span>
+              <span className="kschedule-m-name">{bookingCounterparty(b)}</span>
               <span
                 className={cx(
                   'kschedule-m-amount',
@@ -597,8 +606,9 @@ function Row({
   const selectionMode = selection?.mode === true;
   const label = `${b.payeeName ?? 'Buchung'} am ${shortDay(b.date)}`;
   // A transfer without payee already carries "Umbuchung von …" as its title; do not repeat it.
-  const transferTitleOnly =
-    !!b.transferId && !b.payeeName?.trim() && b.splits.length <= 1 && !b.splits[0]?.categoryId;
+  const plainTransfer = !!b.transferId && b.splits.length <= 1 && !b.splits[0]?.categoryId;
+  const transferTitleOnly = plainTransfer && !b.payeeName?.trim();
+  const transferLabel = `Umbuchung ${b.amountCents < 0 ? 'auf' : 'von'}`;
   // Phone account history: balance after the booking, right-aligned under the amount.
   const phoneBalance =
     phone &&
@@ -754,7 +764,11 @@ function Row({
           <span title={b.memo ?? undefined}>{b.memo}</span>
         </td>
       )}
-      {variant === 'all' && <td className="kc-acct kx-acct">{b.accountName}</td>}
+      {variant === 'all' && (
+        <td className="kc-acct kx-acct">
+          <span title={b.accountName}>{b.accountName}</span>
+        </td>
+      )}
       <td className="kx-cat">
         {creatingCategory && (
           <CreatePickerCategory
@@ -799,12 +813,20 @@ function Row({
             }}
             type="button"
             className="kcat-btn"
+            title={b.splits[0]?.categoryName ?? undefined}
             onClick={() => setEditing(true)}
           >
             <span className="sr-only">Kategorie ändern: {label} ·</span>{' '}
             <CategoryCell booking={b} classes={classes} showClass={false} />
             <Pencil className="icon kcat-edit" size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
+        ) : plainTransfer && !phone && b.transferAccountName ? (
+          // The column is narrow: the other account comes first, the arrows stand for the rest.
+          <span className="kcat" title={`${transferLabel} ${b.transferAccountName}`}>
+            <ArrowLeftRight className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span className="sr-only">{transferLabel} </span>
+            {b.transferAccountName}
+          </span>
         ) : (
           <span
             title={

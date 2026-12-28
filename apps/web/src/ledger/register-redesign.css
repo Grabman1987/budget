@@ -181,7 +181,7 @@
   }
   .ktx-redesign.ktx-all tr[data-booking]:not(.is-upcoming) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(44px, 30%) 44px;
+    grid-template-columns: minmax(0, 1fr) fit-content(30%) 44px;
     grid-template-areas: 'payee amount status';
     align-items: center;
     gap: 0 var(--space-xs);
