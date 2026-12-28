@@ -4,8 +4,7 @@ Brief: the owner's local prompt `depot-check-claude-code-prompt.md`. The reposit
 amounts, holdings or account ids here. The bridge with amounts is in the owner's local folder
 `C:\FinanzApp_local\codex-queue\depot-check\bridge.md`.
 
-**Status: Phase 3 built on this branch (design A, approved by the owner), not merged. Next: Phase 4,
-dry run of the correction on a copy of the database, then STOP 3 before anything touches live data.**
+**Status: Phase 3 built, Phase 4 dry run done, STOP 3. Next: the owner's decision on release and correction.**
 
 ## Data flow
 
@@ -125,3 +124,16 @@ Creators that do not pass through `createTransfer` and keep their own status: a 
 a split booking, the assignment of a bank line as a transfer (`bookings.ts`), linking two existing
 bookings or a bank line (`bank-followups.ts`), the repair branch of `importTransfer`, and the
 Portfolio Performance operator import. None was changed.
+
+## Phase 4: dry run on a local copy
+
+The operator run stays outside the repository. It selects pending legs on a depot with a settlement
+account whose other leg is that account, and confirms the depot side in one undo group.
+
+- 11 legs: `38ebfec3`, `4b1290e6`, `4e92927f`, `2eeab140`, `ac45df3f`, `c7731621`, `568786a7`,
+  `8d887ef7`, `2f9f1706`, `cd0df935`, `7b4e2372`.
+- Only the confirmed cash of the two depots changes, to zero. Balances, net worth, depots, portfolio,
+  locked bookings, splits, stored checks and monthly assignments are identical.
+- A second run finds nothing; undo restores the previous state.
+- The quantity check runs on all three depots of the copy and changes no balance.
+- The copy is from 2026-12-27; the live run repeats the dry run on the current data first.
