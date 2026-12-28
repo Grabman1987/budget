@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { pickTradePrice } from '@budget/domain';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { useAmountPrivacy } from '@budget/ui';
-import { portfolioPositionsQuery } from '../wealth/portfolio-api';
+import { instrumentsQuery, portfolioPositionsQuery } from '../wealth/portfolio-api';
 import { moneyText, percentText, quoteText, unitsText } from '../wealth/portfolio-format';
 import { TRADE_LABELS } from '../wealth/trade-draft';
 import { sourceMoney } from '../wealth/trade-api';
@@ -300,6 +300,8 @@ function DepotTrades({
   onEdit: (securityId: string, tradeId: string) => void;
 }) {
   const query = useQuery(depotTradesQuery(account.id));
+  const instruments = useQuery(instrumentsQuery());
+  const names = new Map(instruments.data?.securities.map((row) => [row.id, row.name]));
   return (
     <section aria-label="Trades">
       {query.isPending && <LoadingNote what="Trades" />}
@@ -311,14 +313,16 @@ function DepotTrades({
       )}
       {query.data && query.data.trades.length > 0 && (
         <table className="depot-table depot-trades">
-          <caption className="sr-only">Trades · Gebühren und Steuern in den Details</caption>
+          <caption className="sr-only">Trades</caption>
           <thead>
             <tr>
-              {['Datum', 'Art', 'Stück', 'Kurs', 'Betrag'].map((label) => (
-                <th scope="col" key={label}>
-                  {label}
-                </th>
-              ))}
+              {['Datum', 'Wertpapier', 'Art', 'Stück', 'Kurs', 'Betrag', 'Gebühren', 'Steuern'].map(
+                (label) => (
+                  <th scope="col" key={label}>
+                    {label}
+                  </th>
+                ),
+              )}
             </tr>
           </thead>
           <tbody>
@@ -327,24 +331,31 @@ function DepotTrades({
               .reverse()
               .map((trade) => {
                 const quote = pickTradePrice([trade], trade.date, account.currency)?.price;
+                const name =
+                  names.get(trade.securityId) ??
+                  (instruments.isPending ? '…' : 'Unbekanntes Wertpapier');
                 return (
                   <tr
                     key={trade.id}
+                    title={trade.note ?? undefined}
                     onClick={(event) => {
-                      if (!(event.target as HTMLElement).closest('button, summary, details'))
+                      if (!(event.target as HTMLElement).closest('button'))
                         onEdit(trade.securityId, trade.id);
                     }}
                   >
                     <td data-label="Datum">{longDay(trade.date)}</td>
-                    <th scope="row" data-label="Art">
+                    <th scope="row" data-label="Wertpapier">
                       <button
                         className="depot-link"
                         type="button"
+                        aria-label={`${name}, ${TRADE_LABELS[trade.kind]} bearbeiten`}
+                        title={name}
                         onClick={() => onEdit(trade.securityId, trade.id)}
                       >
-                        {TRADE_LABELS[trade.kind]} bearbeiten
+                        {name}
                       </button>
                     </th>
+                    <td data-label="Art">{TRADE_LABELS[trade.kind]}</td>
                     <td data-label="Stück">
                       {unitsText(
                         trade.kind === 'buy' || trade.kind === 'sell'
@@ -355,16 +366,9 @@ function DepotTrades({
                     <td data-label="Kurs">
                       {quote ? quoteText({ ...quote, source: 'trade' }) : '—'}
                     </td>
-                    <td data-label="Betrag">
-                      {sourceMoney(trade.amountCents, account.currency)}
-                      <details>
-                        <summary>Details</summary>Gebühren:{' '}
-                        {sourceMoney(trade.feeCents, account.currency)}
-                        <br />
-                        Steuern: {sourceMoney(trade.taxCents, account.currency)}
-                        {trade.note && <p>{trade.note}</p>}
-                      </details>
-                    </td>
+                    <td data-label="Betrag">{sourceMoney(trade.amountCents, account.currency)}</td>
+                    <td data-label="Gebühren">{sourceMoney(trade.feeCents, account.currency)}</td>
+                    <td data-label="Steuern">{sourceMoney(trade.taxCents, account.currency)}</td>
                   </tr>
                 );
               })}
