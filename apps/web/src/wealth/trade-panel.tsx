@@ -262,8 +262,9 @@ function TradeForm({
   const [errors, setErrors] = useState<TradeErrors>({});
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  // Counter booking (#1099, #1499 F17) of every new trade. The owner's pick wins; untouched, the
-  // depot's stored Verrechnungskonto is preselected, unless the depot already holds the money.
+  // Counter booking (#1099, #1499 F17): for new trades of a depot with a Verrechnungskonto, and for
+  // confirmations. The owner's pick wins; untouched, the stored account is preselected, unless the
+  // depot already holds the money.
   const [settlementPick, setSettlementPick] = useState<string | null>(null);
   // A probable duplicate (same figures, other source) is booked only on the owner's say-so.
   const [duplicateAck, setDuplicateAck] = useState(false);
@@ -272,16 +273,17 @@ function TradeForm({
   const qc = useQueryClient();
   const toast = useToast();
   const account = accounts.find((account) => account.id === draft.accountId);
-  const settlementOptions = !trade
-    ? accounts.filter(
-        (row) =>
-          row.id !== account?.id &&
-          !row.closedAt &&
-          row.currency === account?.currency &&
-          // Other depots are no usual Verrechnungskonto, unless stored on this depot.
-          (row.role !== 'investment' || row.id === account?.referenceAccountId),
-      )
-    : [];
+  const settlementOptions =
+    !trade && (prefill || account?.referenceAccountId)
+      ? accounts.filter(
+          (row) =>
+            row.id !== account?.id &&
+            !row.closedAt &&
+            row.currency === account?.currency &&
+            // Other depots are no usual Verrechnungskonto, unless stored on this depot.
+            (row.role !== 'investment' || row.id === account?.referenceAccountId),
+        )
+      : [];
   const preview = validateTrade(draft, trade?.amountCents === 0);
   const covered = !!account && depotCovers(account.balanceCents, preview.settlement ?? 0);
   const storedSettlement = covered ? '' : (account?.referenceAccountId ?? '');
