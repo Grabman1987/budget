@@ -9,6 +9,8 @@ import type { ListedBooking } from './types';
 import './booking-inspector.css';
 
 export interface BookingInspectorData {
+  /** Parts of a split booking; empty for a booking with one part. */
+  splits: { id: string; names: string[]; amountCents: number; memo: string | null }[];
   usualCategory: { id: string; name: string } | null;
   history: Pick<ListedBooking, 'id' | 'date' | 'amountCents' | 'currency' | 'accountName'>[];
   rules: { id: string; name: string; enabled: boolean; matches: boolean }[];
@@ -49,6 +51,29 @@ function InspectorBody({ booking, onClose }: { booking: ListedBooking; onClose: 
         </p>
         <strong>{nativeCurrency(booking.amountCents, booking.currency, true)}</strong>
       </header>
+      {!query.isError && !!data?.splits?.length && (
+        <section aria-label="Aufteilung">
+          <h3>Aufteilung</h3>
+          <ul>
+            {data.splits.map((part) => (
+              <li key={part.id}>
+                <span>
+                  {part.names.join(' · ') ||
+                    (part.amountCents > 0 ? 'Zu verteilen' : 'ohne Kategorie')}
+                  {part.memo && <small>{part.memo}</small>}
+                </span>
+                <strong>{nativeCurrency(part.amountCents, booking.currency, true)}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {booking.memo?.trim() && (
+        <section aria-label="Notiz">
+          <h3>Notiz</h3>
+          <p>{booking.memo}</p>
+        </section>
+      )}
       {query.isPending && <LoadingNote what="Buchungsdetails" />}
       {query.isError && (
         <ErrorNote
