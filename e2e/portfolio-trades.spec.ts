@@ -613,3 +613,52 @@ test('browser Back keeps dirty source fields and rejects pending-save navigation
   await expect(detail).toBeVisible();
   expect(await sourceTrades(request, security.id)).toHaveLength(1);
 });
+
+test('a buy entered by hand takes its money from the settlement account once', async ({
+  page,
+  request,
+}, info) => {
+  const cash = (
+    await post(request, '/accounts', {
+      name: `Verrechnung ${info.project.name}`,
+      type: 'checking',
+      role: 'investment',
+      currency: 'EUR',
+      openingDate: '2026-01-01',
+      openingBalanceCents: 50000,
+    })
+  ).account;
+  const depot = (
+    await post(request, '/accounts', {
+      name: `Depot mit Verrechnung ${info.project.name}`,
+      type: 'brokerage',
+      currency: 'EUR',
+      openingDate: '2026-01-01',
+      openingBalanceCents: 0,
+      referenceAccountId: cash.id,
+    })
+  ).account;
+  const security = (
+    await post(request, '/securities', {
+      name: `Verrechnungsfonds ${info.project.name}`,
+      kind: 'etf',
+      currency: 'EUR',
+    })
+  ).security;
+  await page.goto(`/vermoegen/portfolio?produkt=${security.id}&handel=neu`);
+  const form = page.getByRole('dialog', { name: 'Handel erfassen', exact: true });
+  await form.getByLabel('Anlagekonto', { exact: true }).selectOption(depot.id);
+  await form.getByLabel('Handelsdatum').fill('2026-01-05');
+  await form.getByLabel('Stück', { exact: true }).fill('1');
+  await form.getByLabel('Bruttobetrag (EUR)', { exact: true }).fill('100');
+  await form.getByLabel('Gebühren (EUR)', { exact: true }).fill('1');
+  await expect(form.getByLabel('Verrechnungskonto (Gegenbuchung)')).toHaveValue(cash.id);
+  await capture(page, info, 'trade-settlement');
+  await form.getByRole('button', { name: 'Handel erfassen', exact: true }).click();
+  await expect(form).toHaveCount(0);
+  expect(await balance(request, depot.id)).toBe(0);
+  expect(await balance(request, cash.id)).toBe(39900);
+  await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
+  await expect.poll(() => balance(request, cash.id)).toBe(50000);
+  expect(await balance(request, depot.id)).toBe(0);
+});
