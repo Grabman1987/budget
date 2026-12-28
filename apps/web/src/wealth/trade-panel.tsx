@@ -29,6 +29,7 @@ import { instrumentsQuery, type SecurityRecord } from './portfolio-api';
 import { removeTrade, saveTrade, sourceMoney, tradeQuery, type TradeRow } from './trade-api';
 import {
   applyTradePrefill,
+  depotCovers,
   hasUnits,
   hasDeductions,
   TRADE_LABELS,
@@ -261,8 +262,9 @@ function TradeForm({
   const [errors, setErrors] = useState<TradeErrors>({});
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  // Counter booking (#1099): only offered for a proposal from a broker confirmation. The owner's
-  // pick wins; untouched, the depot's stored Verrechnungskonto is preselected, else none.
+  // Counter booking (#1099, #1499 F17): for new trades of a depot with a Verrechnungskonto, and for
+  // confirmations. The owner's pick wins; untouched, the stored account is preselected, unless the
+  // depot already holds the money.
   const [settlementPick, setSettlementPick] = useState<string | null>(null);
   // A probable duplicate (same figures, other source) is booked only on the owner's say-so.
   const [duplicateAck, setDuplicateAck] = useState(false);
@@ -272,7 +274,7 @@ function TradeForm({
   const toast = useToast();
   const account = accounts.find((account) => account.id === draft.accountId);
   const settlementOptions =
-    prefill && !trade
+    !trade && (prefill || account?.referenceAccountId)
       ? accounts.filter(
           (row) =>
             row.id !== account?.id &&
@@ -282,7 +284,9 @@ function TradeForm({
             (row.role !== 'investment' || row.id === account?.referenceAccountId),
         )
       : [];
-  const storedSettlement = account?.referenceAccountId ?? '';
+  const preview = validateTrade(draft, trade?.amountCents === 0);
+  const covered = !!account && depotCovers(account.balanceCents, preview.settlement ?? 0);
+  const storedSettlement = covered ? '' : (account?.referenceAccountId ?? '');
   const settlementId = settlementOptions.some(
     (row) => row.id === (settlementPick ?? storedSettlement),
   )
@@ -394,7 +398,6 @@ function TradeForm({
       onBusy(false);
     }
   };
-  const preview = validateTrade(draft, trade?.amountCents === 0);
   const taxInput = parseAmount(draft.tax);
   const showTax = hasDeductions(draft.kind) || !taxInput.ok || taxInput.cents !== 0;
   const feeInput = parseAmount(draft.fee);
@@ -646,7 +649,9 @@ function TradeForm({
               <p className="vnote" role="status">
                 {settlementId
                   ? `Beim Bestätigen entsteht zusätzlich eine Umbuchung über ${sourceMoney(Math.abs(preview.settlement), account!.currency)} ${preview.settlement < 0 ? 'von' : 'auf'} ${settlementOptions.find((row) => row.id === settlementId)!.name}; Rückgängig nimmt Handel und Umbuchung zusammen zurück. Steht diese Zahlung schon als Buchung auf dem Verrechnungskonto (etwa aus dem Bankabruf), keine Gegenbuchung wählen.`
-                  : 'Ohne Auswahl entsteht nur der Handel, das Verrechnungskonto bleibt unverändert.'}
+                  : covered && !settlementPick
+                    ? `Am Depot ${preview.settlement < 0 ? 'liegt' : 'fehlt'} dieser Betrag bereits (${sourceMoney(account!.balanceCents, account!.currency)}); es wird nicht noch einmal umgebucht.`
+                    : 'Ohne Auswahl entsteht nur der Handel, das Verrechnungskonto bleibt unverändert.'}
               </p>
             </>
           )}
@@ -697,7 +702,7 @@ function TradeForm({
               Handel löschen? Die zugehörige Kontobuchung wird gemeinsam entfernt. Separate
               Einzahlungen oder Umbuchungen bleiben bestehen.
               {trade?.importKey
-                ? ' Eine mit der Abrechnung angelegte Umbuchung vom Verrechnungskonto wird mitgelöscht.'
+                ? ' Eine mit dem Handel angelegte Umbuchung vom Verrechnungskonto wird mitgelöscht.'
                 : ''}{' '}
               Ungespeicherte Angaben werden verworfen.
             </p>

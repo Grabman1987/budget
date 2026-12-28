@@ -349,12 +349,20 @@ it('confirms a savings plan month with the confirmation key and counter booking'
   expect(upload.trade?.duplicate?.date).toBe('2026-11-09');
 });
 
-it('deletes the counter transfer with the trade and refuses a counter booking without reference', async () => {
-  const noKey = await book({ settlementAccountId: 'giro' });
-  expect(noKey.status).toBeGreaterThanOrEqual(400);
-  expect(noKey.status).toBeLessThan(500);
-  expect(bookings()).toHaveLength(0);
+it('ties a trade entered by hand to its counter transfer and keeps the confirmation a duplicate (#1499)', async () => {
+  const saved = await book({ settlementAccountId: 'giro' });
+  expect(saved.status).toBe(201);
+  const { trade } = (await saved.json()) as { trade: { id: string } };
+  expect(bookings()).toHaveLength(3);
+  // The later upload of its confirmation is this trade, not a second one.
+  const upload = await classify(await confirmation());
+  expect(upload.trade?.duplicate?.tradeId).toBe(trade.id);
+  const removed = await app.request(`/api/trades/${trade.id}`, { method: 'DELETE', headers });
+  expect(removed.status).toBe(200);
+  expect(bookings().filter((r) => r.deletedAt === null)).toHaveLength(0);
+});
 
+it('deletes the counter transfer with the trade', async () => {
   const saved = await book({ importKey: 'wpa:1a2b-3c4d', settlementAccountId: 'giro' });
   const { trade } = (await saved.json()) as { trade: { id: string } };
   expect(bookings()).toHaveLength(3);

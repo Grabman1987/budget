@@ -61,7 +61,6 @@ import {
   type ContactSourceOpening,
 } from './contact-movement-table';
 import './contacts.css';
-import '../ledger/ledger.css';
 interface ContactRow {
   id: string;
   name: string;

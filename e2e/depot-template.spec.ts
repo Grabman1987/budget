@@ -86,6 +86,10 @@ for (const theme of ['light', 'dark'] as const) {
       'true',
     );
     await expect(page.getByTestId('depot-history-chart')).toBeVisible();
+    await expect(page.getByTestId('depot-history-figures')).toContainText('Eingezahlt');
+    await page.getByTestId('depot-history-svg').hover();
+    await expect(page.locator('.chart-tooltip')).toContainText('Wert');
+    await page.mouse.move(0, 0);
     await page.getByRole('button', { name: 'Rendite', exact: true }).click();
     await expect(page.getByTestId('depot-history-chart')).toHaveAttribute('data-mode', 'return');
     await expect(page.getByRole('link', { name: 'Rendite im Portfolio' })).toHaveAttribute(
@@ -119,10 +123,20 @@ for (const theme of ['light', 'dark'] as const) {
         'true',
       );
       if (tab === 'Trades') {
-        await expect(page.locator('.depot-trades')).toContainText('24,68');
-        await page.getByText('Details', { exact: true }).click();
-        await expect(page.locator('.depot-trades')).toContainText('0,99');
-        await expect(page.locator('.depot-trades')).toContainText('Steuern: 0,00');
+        const row = page.locator('.depot-trades tbody tr');
+        await expect(row.getByText('Testinstrument', { exact: true })).toBeVisible();
+        await expect(row).toContainText('24,68');
+        // Fees and taxes have their own columns where there is room, and the edit panel everywhere.
+        const fee = row.locator('[data-label="Gebühren"]');
+        const tax = row.locator('[data-label="Steuern"]');
+        await expect(fee).toHaveText('0,99 €');
+        await expect(tax).toHaveText('0,00 €');
+        if (!isMobile) {
+          await expect(fee).toBeVisible();
+          await expect(tax).toBeVisible();
+        }
+        // One line on the desktop, two on the phone.
+        expect((await row.boundingBox())!.height).toBeLessThan(isMobile ? 76 : 50);
       }
       if (tab === 'Verrechnung') {
         await expect(page.locator(`[data-booking="${booking.id}"]`)).toContainText(
@@ -172,7 +186,9 @@ test('depot trade row reuses the editor, browser back and settlement navigation'
   await expect(page.getByRole('button', { name: 'Kauf bearbeiten' })).toBeVisible();
   await page.locator('.depot-trades tbody tr td').first().click();
   await expect(page).toHaveURL(new RegExp(`/vermoegen/portfolio/instrument/${security.id}`));
-  await expect(page.getByRole('dialog', { name: 'Handel bearbeiten' })).toBeVisible();
+  const editor = page.getByRole('dialog', { name: 'Handel bearbeiten' });
+  await expect(editor).toBeVisible();
+  await expect(editor.getByLabel(/^Gebühr/)).toHaveValue('0,99');
   await page.goBack();
   await expect(page.getByRole('tab', { name: 'Trades', exact: true })).toHaveAttribute(
     'aria-selected',

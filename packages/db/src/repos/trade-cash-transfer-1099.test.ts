@@ -213,6 +213,38 @@ describe('trade with counter booking on the Verrechnungskonto (#1099)', () => {
     expect(balance('depot')).toBe(0);
   });
 
+  it('moves the counter transfer along when a trade entered by hand is edited (#1499)', () => {
+    const giroBefore = balance('giro')!;
+    const { trade: row } = createTradeWithCashTransfer(
+      opened.db,
+      buy({ importKey: 'manual:1' }),
+      'giro',
+      testCtx,
+    );
+    updateTrade(opened.db, row.id, { amountCents: 9_000, date: '2026-11-10' }, testCtx);
+    expect(balance('giro')).toBe(giroBefore - 9_100);
+    expect(balance('depot')).toBe(0);
+    expect(legs().map((leg) => leg.date)).toEqual(['2026-11-10', '2026-11-10', '2026-11-10']);
+    // Turning the money around needs a new trade.
+    expect(() =>
+      updateTrade(opened.db, row.id, { kind: 'sell', unitsE8: -base.unitsE8 }, testCtx),
+    ).toThrow(TradeRuleError);
+  });
+
+  it('follows an edited sale by hand in the other direction (#1499)', () => {
+    createTrade(opened.db, { ...base, kind: 'delivery_in' }, testCtx);
+    const giroBefore = balance('giro')!;
+    const { trade: row } = createTradeWithCashTransfer(
+      opened.db,
+      { ...base, kind: 'sell', unitsE8: -base.unitsE8, importKey: 'manual:2' },
+      'giro',
+      testCtx,
+    );
+    updateTrade(opened.db, row.id, { taxCents: 500 }, testCtx);
+    expect(balance('giro')).toBe(giroBefore + 9_500);
+    expect(balance('depot')).toBe(0);
+  });
+
   it('keeps the counter transfers of the same reference in two depots apart', () => {
     accounts.create(
       opened.db,

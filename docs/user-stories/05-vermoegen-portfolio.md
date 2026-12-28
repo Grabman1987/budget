@@ -34,6 +34,7 @@ Geteilt: V-06 und V-09 sind aufgeteilt (V-06a/V-06b, V-09a/V-09b). V-17 und V-18
 - **Ergebnis:** Bestand, Einstand und Kontosaldo sind aktualisiert; die Buchung erscheint in Konten › Buchungen.
 - **Abnahmekriterien:**
   - Ein Kauf mindert den Saldo des Verrechnungskontos um Betrag plus Gebühren und erhöht die Stückzahl in Positionen.
+  - Hat das Depot ein Verrechnungskonto, ist es unter „Verrechnungskonto (Gegenbuchung)“ vorausgewählt: Handel und Umbuchung entstehen zusammen, „Rückgängig“ nimmt beide zurück, eine Änderung von Betrag oder Datum zieht die Umbuchung mit. Liegt das Geld schon am Depot, wird nicht noch einmal umgebucht (#1499).
   - Bearbeiten ändert Handel und Buchung gleichzeitig; „Rückgängig“ stellt beide wieder her. Die Summe im Handelsverlauf passt zu den Buchungen in Konten › Buchungen.
   - Eine ungültige Stückzahl (negativ, mehr als acht Nachkommastellen) wird mit Hinweis abgelehnt.
   - Randfall: Verlassen mit ungespeicherten Angaben fragt „Ungespeicherte Handelsangaben verwerfen?“. Bei Fremdwährungsinstrument wird die Kontowährung angezeigt.

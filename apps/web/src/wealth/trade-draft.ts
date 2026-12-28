@@ -183,3 +183,9 @@ export const TRADE_LABELS: Record<ManualTrade['kind'], string> = {
   delivery_out: 'Auslieferung',
   split: 'Aktiensplit',
 };
+/**
+ * Does the depot already hold the money of this trade? The owner transferred it before (a buy) or
+ * already took it out (a sale): then no second transfer.
+ */
+export const depotCovers = (depotCents: number, settlement: number) =>
+  settlement < 0 ? depotCents >= -settlement : settlement > 0 && depotCents <= -settlement;
