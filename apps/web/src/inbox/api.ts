@@ -68,6 +68,8 @@ export interface InboxStored {
   createdAt: string;
   /** Price-source warning of an instrument without a current holding. */
   historical?: true;
+  /** Mismatch of a depot check by quantity. */
+  unitsCheck?: true;
   /** Open proposal to link a bank booking to a recurring payment's occurrence (#1102). */
   linkProposal?: {
     occurrenceId: string;

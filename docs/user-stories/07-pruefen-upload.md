@@ -348,6 +348,7 @@ Bildschirm Prüfen: `/konten/pruefen` (Konten › Prüfen). Zähler: „Umsätze
   4. Zurück ist die gemeinsame linksbündige Taste „← Zurück“.
 - **Status:** live (Stand 26.11.2026: alle verknüpften Issues erledigt; Nutzerabnahme offen) — **Verweis:** #1345
   Umgesetzt im neuen Aufbau; Live-Abnahme durch Fabian offen. Der bisherige Aufbau bleibt unverändert.
+- **Ergänzung Depot mit Verrechnungskonto:** gebaut (Freigabe offen). Bei diesen Depots gibt es weder „Passt“ noch einen Kontostand in der Zeile; „Konto öffnen“ führt zur Prüfung nach Stückzahlen (K-06).
 
 ### Payment-provider funding (#1290)
 

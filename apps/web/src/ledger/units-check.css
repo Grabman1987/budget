@@ -1,0 +1,64 @@
+/* Room for the security names beside three columns of figures; the phone sheet is not a modal. */
+dialog.overlay.modal:has(.units-check) {
+  width: min(760px, calc(100vw - 48px));
+  max-width: none;
+}
+.units-check ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.units-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem 9rem 8rem;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+  min-height: 52px;
+  border-bottom: 1px solid var(--rule);
+}
+.units-row > * {
+  min-width: 0;
+}
+.units-row > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.units-head {
+  min-height: 0;
+  padding-bottom: var(--space-xs);
+  font-size: var(--fs-chart-label);
+  color: var(--ink-3);
+}
+.units-head > :nth-child(n + 2),
+.units-app,
+.units-diff,
+.units-row > .input:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.units-diff.is-ok {
+  color: var(--line);
+}
+.units-diff.is-bad {
+  color: var(--red);
+  overflow-wrap: anywhere;
+}
+.units-extra-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+}
+@media (max-width: 767px) {
+  .units-row {
+    grid-template-columns: minmax(0, 1fr) 8rem minmax(0, 1fr);
+    padding-block: var(--space-sm);
+  }
+  .units-row > :first-child {
+    grid-column: 1 / -1;
+  }
+  .units-head > :first-child {
+    display: none;
+  }
+}

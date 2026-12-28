@@ -4,7 +4,8 @@ Brief: the owner's local prompt `depot-check-claude-code-prompt.md`. The reposit
 amounts, holdings or account ids here. The bridge with amounts is in the owner's local folder
 `C:\FinanzApp_local\codex-queue\depot-check\bridge.md`.
 
-**Status: Phase 1 accepted, Phase 2 designed, STOP 2. Next: the owner's decision, then Phase 3.**
+**Status: Phase 3 built on this branch (design A, approved by the owner), not merged. Next: Phase 4,
+dry run of the correction on a copy of the database, then STOP 3 before anything touches live data.**
 
 ## Data flow
 
@@ -94,3 +95,33 @@ check of that account and would repair it; that is a separate decision.
 
 **Risks.** A savings plan run between the look at the provider and the entry shows as a real
 difference. Stamped trades ask before they are edited, as today. The migration needs a backup.
+
+## Phase 3: built
+
+- **Cause:** `createTransfer` confirms the depot side of a transfer with the depot's own settlement
+  account; a given `reconciled` stays. The settlement side keeps its status.
+- **Check:** `reconcileUnits` (`POST /api/accounts/:id/reconciliation/units`) recomputes the app
+  quantities of today in the write transaction, answers 409 with the differing assets and writes
+  nothing, or stores the check with its lines and stamps the confirmed bookings, one audit group.
+- **One rule:** `isSettledDepot` (domain) decides everywhere: transfer, both checks, bank lock,
+  month close, dialog, Prüfen. A cash check of such a depot is refused by the server as well, so an
+  old open tab cannot confirm its cash.
+- **Quantities:** `accountUnitsAsOf` gives the units of the "Bestände" tab without prices; a test
+  compares both. The warning reads them only for depots whose latest check is a quantity check.
+- **Dialog:** `units-check.tsx`. Inputs start empty; the app quantity stands next to them. Month
+  close opens the same dialog; a check today covers a finished month, as before.
+- **Migration 0066:** column `kind` with CHECK and table `account_reconciliation_unit`, no rebuild,
+  guarded rollback.
+
+| Evidence | Where |
+| -------- | ----- |
+| Cause (2 tests, red before, green now, unchanged) | `packages/db/src/repos/depot-cash-check.test.ts` |
+| Check, differences, deliveries, dividends, undo and redo, warning | `packages/db/src/repos/depot-units-check.test.ts` |
+| Route, month close, warning, undo | `apps/server/src/api/depot-units-check.test.ts` |
+| Dialog | `apps/web/src/ledger/units-check.test.tsx`, `e2e/depot-units-check.spec.ts` |
+| Migration on an older database, twice, rollback | `packages/db/src/depot-units-check-migration.test.ts` |
+
+Creators that do not pass through `createTransfer` and keep their own status: a partial transfer in
+a split booking, the assignment of a bank line as a transfer (`bookings.ts`), linking two existing
+bookings or a bank line (`bank-followups.ts`), the repair branch of `importTransfer`, and the
+Portfolio Performance operator import. None was changed.

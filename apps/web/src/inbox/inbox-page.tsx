@@ -1656,9 +1656,10 @@ function InboxRow({
         {item.type === 'stored' && item.refType === 'payslip-intake' && item.refId && (
           <PayslipIntakeDetail id={item.refId} />
         )}
-        {item.type === 'stored' && item.refType === 'account-reconciliation' && item.refId && (
-          <ReconciliationChanges accountId={item.refId} />
-        )}
+        {item.type === 'stored' &&
+          item.refType === 'account-reconciliation' &&
+          item.refId &&
+          !item.unitsCheck && <ReconciliationChanges accountId={item.refId} />}
       </td>
       <td className="rev-act kact" colSpan={bankLayout ? 2 : undefined}>
         <div className="inbox-row-actions">
@@ -1922,7 +1923,7 @@ function SourceLink({ item }: { item: InboxStored }) {
         to={`/konten/${encodeURIComponent(item.refId)}`}
         search={{ pruefen: 'reconcile' }}
       >
-        Kontostand prüfen
+        {item.unitsCheck ? 'Bestände prüfen' : 'Kontostand prüfen'}
       </AppLink>
     );
   if (

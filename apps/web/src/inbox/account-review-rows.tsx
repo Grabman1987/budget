@@ -1,6 +1,6 @@
 import { Button, useAmountPrivacy } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
-import { todayInVienna } from '@budget/domain';
+import { isSettledDepot, todayInVienna } from '@budget/domain';
 import { useBudgetWrite } from '../budget/use-category-writes';
 import type { AccountReminder } from '../heute/api';
 import { reconcileAccount } from '../ledger/api';
@@ -24,7 +24,9 @@ export function AccountReviewRows({ items }: { items: AccountReminder[] }) {
       {items.map((item) => {
         const account = accounts.data?.accounts.find((entry) => entry.id === item.accountId);
         const target = '/konten/' + encodeURIComponent(item.accountId);
-        const confirmable = item.action === 'reconcile' && account != null;
+        // A depot with a settlement account is checked by quantity: no cash to confirm unseen.
+        const byUnits = account != null && isSettledDepot(account);
+        const confirmable = item.action === 'reconcile' && account != null && !byUnits;
         return (
           <div className="account-reminder" key={item.accountId}>
             <span>
@@ -33,7 +35,7 @@ export function AccountReviewRows({ items }: { items: AccountReminder[] }) {
                 ? ` seit ${longDay(item.dueOn)}`
                 : ` · seit ${item.days} Tagen nicht geprüft`}
               {item.action === 'value' ? ' · Wert aktualisieren' : ''}
-              {account && (
+              {account && !byUnits && (
                 <small className="account-review-balance" data-testid="account-review-balance">
                   Kontostand {nativeCurrency(account.clearedCents, account.currency)}
                   {account.unclearedCents !== 0 &&

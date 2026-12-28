@@ -1,5 +1,5 @@
 import { Button, useIsPhone } from '@budget/ui';
-import { lastDayOfMonth, monthOf } from '@budget/domain';
+import { isSettledDepot, lastDayOfMonth, monthOf } from '@budget/domain';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { CircleCheck } from 'lucide-react';
 import { useState } from 'react';
@@ -33,6 +33,7 @@ export function AccountReview({
     ? `Geprüft ${shortDay(account.lastReconciledOn)}`
     : 'Nie geprüft – jetzt prüfen';
   const state = accountCheckPresentation(account);
+  const checkLabel = isSettledDepot(account) ? 'Bestände prüfen' : 'Kontostand prüfen';
   const closeCheck = () => {
     setChecking(false);
     setUpdatingValue(false);
@@ -49,9 +50,9 @@ export function AccountReview({
           }
           aria-label={
             badgeOnPhone && phone
-              ? `${state.label}${state.age} · Kontostand prüfen`
+              ? `${state.label}${state.age} · ${checkLabel}`
               : compact
-                ? `${badgeLabel} · Kontostand prüfen`
+                ? `${badgeLabel} · ${checkLabel}`
                 : undefined
           }
           data-testid={compact || badgeOnPhone ? 'account-review-badge' : undefined}
@@ -60,7 +61,7 @@ export function AccountReview({
           <CircleCheck size={16} strokeWidth={1.75} aria-hidden="true" />
           {badgeOnPhone ? (
             <>
-              <span className="account-review-button-label">Kontostand prüfen</span>
+              <span className="account-review-button-label">{checkLabel}</span>
               <span className="account-review-button-state">
                 <AccountCheckMark account={account} />
               </span>
@@ -68,7 +69,7 @@ export function AccountReview({
           ) : compact ? (
             badgeLabel
           ) : (
-            'Kontostand prüfen'
+            checkLabel
           )}
         </Button>
       )}

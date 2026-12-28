@@ -283,6 +283,9 @@ the auth tables.
   duplicates, confirm chosen pending bookings, book the Ausgleich if asked, stamp every confirmed
   booking up to the day `reconciled`, store the snapshot. The cleared balance counts `confirmed`
   and `reconciled` bookings only; pending ones are outside the check.
+  A depot with a settlement account (`isSettledDepot`) is checked by quantity instead
+  (`reconcileUnits`): `kind` = `units` and one `account_reconciliation_unit` line per security. Its
+  two balances are the booked cash of the day, no statement; readers that compare balances skip it.
 - **Reconciled bookings are locked** (P2a): `updateBooking` and `deleteBooking` refuse to change
   amount, date, account, splits, payee, status or to delete a `reconciled` booking (or the partner
   leg of a transfer whose date or amount would follow) unless `unlockReconciled` is passed;

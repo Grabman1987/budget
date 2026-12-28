@@ -6,6 +6,7 @@ import {
   withinBankWindow,
   todayInVienna,
   type MatchBooking,
+  isSettledDepot,
 } from '@budget/domain';
 import { and, desc, eq, gt, inArray, isNull, lte, gte, notLike, or, sql } from 'drizzle-orm';
 import {
@@ -38,7 +39,12 @@ import {
 } from './invariants';
 import { expectedLinkPatches } from './expected-links';
 import { ConflictError, EntityNotFoundError, ReconciledLockedError } from './errors';
-import { bookedBalance, listReconciliations, reconcileAccount } from './reconciliation';
+import {
+  bookedBalance,
+  listReconciliations,
+  reconcileAccount,
+  UNITS_CHECK_ONLY,
+} from './reconciliation';
 import { runInTransaction, type Executor } from './types';
 
 function openAccount(db: Executor, id: string) {
@@ -750,8 +756,9 @@ export function bankBalanceForAccount(db: Executor, accountId: string, today: st
     /^\d{4}-\d{2}-\d{2}$/.test(date) &&
     Number.isFinite(Date.parse(`${date}T00:00:00Z`)) &&
     new Date(`${date}T00:00:00Z`).toISOString().startsWith(date);
-  const lockReason =
-    row.balanceCents === null
+  const lockReason = isSettledDepot(acct)
+    ? UNITS_CHECK_ONLY
+    : row.balanceCents === null
       ? 'Ein Bankstand fehlt.'
       : !validDate
         ? 'Für den Bankstand fehlt ein gültiges Datum oder Abrufdatum.'

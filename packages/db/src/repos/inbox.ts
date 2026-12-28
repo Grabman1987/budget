@@ -21,6 +21,7 @@ import {
   addDays,
   cents,
   formatEuro,
+  formatScaled,
   monthOf,
   overspentEnvelopes,
   summarizeMonth,
@@ -69,7 +70,7 @@ import {
   suggestedBookingCategory,
   type BookingCategorySuggestion,
 } from './booking-category-suggestion';
-import { bookedBalance } from './reconciliation';
+import { bookedBalance, unitsCheckDifferences } from './reconciliation';
 import { heldSecurityIds } from './quote-source-decision';
 import { AUTO_RESOLVED_HISTORY_DAYS, autoResolvedWarnings } from './market';
 
@@ -124,6 +125,8 @@ export interface InboxStored {
   /** Price-source warning of an instrument without a current holding (own task group). */
   historical?: true;
   payslipDocument?: ReturnType<typeof payslipDocumentMetadata>;
+  /** Mismatch of a depot check by quantity: no balance to explain, only the quantities. */
+  unitsCheck?: true;
   /** Open proposal to link a bank booking to an occurrence of a recurring payment (#1102). */
   linkProposal?: { occurrenceId: string; bookingId: string; view?: LinkProposalView };
   bankCandidate?:
@@ -202,22 +205,39 @@ function reconciliationTasks(db: Executor, today: string): InboxStored[] {
     seen.add(check.accountId);
     // Imported legacy checkpoints without an acceptance record have no proven statement snapshot.
     if (!accepted) return [];
+    const day = check.date.split('-').reverse().join('.');
+    const entry = {
+      type: 'stored' as const,
+      id: `reconciliation-mismatch:${check.id}`,
+      kind: 'reconciliation' as const,
+      title: `Kontoprüfung stimmt nicht mehr · ${name}`,
+      refType: 'account-reconciliation',
+      refId: check.accountId,
+      urgent: true,
+      createdAt: check.createdAt,
+    };
+    if (check.kind === 'units') {
+      const differences = unitsCheckDifferences(db, check);
+      if (differences.length === 0) return [];
+      const units = (value: number | null) => formatScaled(value ?? 0, 8);
+      return [
+        {
+          ...entry,
+          unitsCheck: true as const,
+          detail: `Bestand vom ${day}: ${differences
+            .map((d) => `${d.name} geprüft ${units(d.unitsE8)} Stück, jetzt ${units(d.appUnitsE8)}`)
+            .join('; ')}. Prüfe die nachträglich geänderten Trades oder prüfe die Bestände erneut.`,
+        },
+      ];
+    }
     const current = bookedBalance(db, check.accountId, check.date);
     if (current === check.statementBalanceCents) return [];
     const amount = (value: number) =>
       formatEuro(cents(value)).replace('€', currency === 'EUR' ? '€' : currency);
-    const day = check.date.split('-').reverse().join('.');
     return [
       {
-        type: 'stored' as const,
-        id: `reconciliation-mismatch:${check.id}`,
-        kind: 'reconciliation' as const,
-        title: `Kontoprüfung stimmt nicht mehr · ${name}`,
+        ...entry,
         detail: `Abgleich vom ${day}: bestätigt ${amount(check.statementBalanceCents)}, jetzt gebucht ${amount(current)}. Differenz (bestätigt − gebucht): ${amount(check.statementBalanceCents - current)}. Prüfe die nachträglich geänderten Buchungen oder gleiche das Konto erneut ab.`,
-        refType: 'account-reconciliation',
-        refId: check.accountId,
-        urgent: true,
-        createdAt: check.createdAt,
       },
     ];
   });

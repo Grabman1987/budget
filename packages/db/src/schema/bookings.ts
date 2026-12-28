@@ -209,6 +209,9 @@ export const receiptSplit = sqliteTable(
  * app's cleared balance was `cleared_balance_cents`. A difference is booked as an adjustment with
  * the system payee `reconciliation_adjustment` (`adjustment_booking_id`); the bookings up to the
  * date then become `reconciled`.
+ * `kind` `units`: a depot with a settlement account was checked by quantity (lines in
+ * `account_reconciliation_unit`); its balances are the booked cash, not a statement, so readers that
+ * compare balances skip it. The CHECK lives only in the migration SQL.
  */
 export const accountReconciliation = sqliteTable(
   'account_reconciliation',
@@ -221,6 +224,9 @@ export const accountReconciliation = sqliteTable(
     statementBalanceCents: cents('statement_balance_cents').notNull(),
     clearedBalanceCents: cents('cleared_balance_cents').notNull(),
     adjustmentBookingId: text('adjustment_booking_id').references(() => booking.id),
+    kind: text('kind', { enum: ['cash', 'units'] })
+      .notNull()
+      .default('cash'),
     note: text('note'),
     ...timestamps(),
   },

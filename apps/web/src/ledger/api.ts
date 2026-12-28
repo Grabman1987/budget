@@ -412,6 +412,17 @@ export interface ReconcileRequest {
   unlockReconciled?: boolean;
 }
 
+/** Check of a depot with a settlement account by quantity (1e-8 units). */
+export const reconcileUnits = (
+  accountId: string,
+  input: { date: string; units: { securityId: string; unitsE8: number }[] },
+) =>
+  request<{ result: ReconcileResult; account: AccountRow }>(
+    'POST',
+    `/api/accounts/${encodeURIComponent(accountId)}/reconciliation/units`,
+    input,
+  );
+
 export const reconcileAccount = (accountId: string, input: ReconcileRequest) =>
   request<{ result: ReconcileResult; account: AccountRow }>(
     'POST',

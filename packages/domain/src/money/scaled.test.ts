@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { invertRateMicro, parseMicro, parseScaledDecimal } from './scaled';
+import {
+  formatScaled,
+  invertRateMicro,
+  parseMicro,
+  parseScaledDecimal,
+  parseUnits,
+} from './scaled';
 
 describe('parseScaledDecimal / parseMicro', () => {
   it('reads decimals exactly, without floats', () => {
@@ -51,5 +57,21 @@ describe('invertRateMicro (ECB units per EUR to EUR per unit)', () => {
     expect(() => invertRateMicro(-1)).toThrow(RangeError);
     expect(() => invertRateMicro(1.5)).toThrow(RangeError);
     expect(() => invertRateMicro(10 ** 12 * 3)).toThrow(RangeError);
+  });
+});
+
+describe('units as German text', () => {
+  it('reads what the app writes, to the eighth decimal', () => {
+    for (const units of [0, 1, 12_345_678, 100_000_000, 123_456_700_000_000, 900_719_925_474_099])
+      expect(parseUnits(formatScaled(units, 8))).toBe(units);
+    expect(formatScaled(123_450_000_000, 8)).toBe('1.234,5');
+    expect(parseUnits(' 1.234,5 ')).toBe(123_450_000_000);
+    expect(parseUnits('1.234')).toBe(123_400_000_000);
+    expect(parseUnits('0.123')).toBe(12_300_000);
+    expect(parseUnits('12.5')).toBe(1_250_000_000);
+  });
+  it('refuses everything else', () => {
+    for (const text of ['', 'x', '-1', '1,2,3', '1.23,4', '0,123456789', '1e3', '99999999999'])
+      expect(parseUnits(text), text).toBeNull();
   });
 });

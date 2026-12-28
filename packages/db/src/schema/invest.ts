@@ -10,7 +10,7 @@ import {
   type AnySQLiteColumn,
 } from 'drizzle-orm/sqlite-core';
 import { account, institution } from './accounts';
-import { booking } from './bookings';
+import { accountReconciliation, booking } from './bookings';
 import { cents, id, isoDay, nowSql, oneOf, timestamps } from './common';
 
 export const SECURITY_KINDS = [
@@ -288,6 +288,24 @@ export const holding = sqliteTable(
     uniqueIndex('holding_uq').on(t.securityId, t.accountId, t.asOf),
     isoDay('holding_as_of_chk', t.asOf),
   ],
+);
+
+/** Quantities of a depot check (`account_reconciliation.kind` = `units`), one line per security. */
+export const accountReconciliationUnit = sqliteTable(
+  'account_reconciliation_unit',
+  {
+    reconciliationId: text('reconciliation_id')
+      .notNull()
+      .references(() => accountReconciliation.id),
+    securityId: text('security_id')
+      .notNull()
+      .references(() => security.id),
+    /** Units at the provider, 1e-8. */
+    unitsE8: integer('units_e8', { mode: 'number' }).notNull(),
+    /** Units in the app at the moment of the check, 1e-8. */
+    appUnitsE8: integer('app_units_e8', { mode: 'number' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.reconciliationId, t.securityId] })],
 );
 
 /** One price per product and day with its source (Ariva, Yahoo, crypto feeds, manual valuation). */

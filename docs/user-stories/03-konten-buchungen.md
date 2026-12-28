@@ -163,6 +163,15 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   7. „Bestätigen“ bei einer vorgemerkten Bankbuchung wendet dieselbe Regel an wie die Statusänderung in der Buchungsliste (Zeile für Zeile). Die Meldung nennt die Anzahl bestätigter Buchungen; scheitert eine, bleiben die übrigen bestätigt und die fehlgeschlagene wird mit Grund aufgeführt (#1204).
 - **Status:** live (bisherige Prüfung); Bankstand-Vorbelegung (#1095) und Ein-Klick-Ausgleich mit optionalem Grund (#1163) lokal implementiert, Veröffentlichung und Nutzerabnahme ausständig. — **Verweis:** Y05, #1095, #1163
 
+- **Ergänzung Depot mit Verrechnungskonto:** gebaut (Freigabe offen).
+  - „Bestände prüfen“ ersetzt hier „Kontostand prüfen“. Der Dialog zeigt je Wert die Stückzahl der App und ein leeres Feld für die Stückzahl beim Anbieter (Komma, bis acht Nachkommastellen); geprüft wird heute. Ein verkaufter Wert ohne Stück erscheint nicht.
+  - „Weiterer Wert beim Anbieter“ ergänzt einen Wert, den die App nicht führt; er ist immer eine Differenz.
+  - „Bestände stimmen“ geht erst, wenn alle Stückzahlen gleich sind. Der Server vergleicht noch einmal selbst; bei einer Differenz nennt er Wert und beide Stückzahlen und speichert nichts. Es entsteht nie eine Ausgleichsbuchung.
+  - Bargeld im Depotkonto ist nur eine Information. Rückgängig nimmt Prüfung und Sperre gemeinsam zurück.
+  - Ändert sich danach ein Bestand am geprüften Tag, meldet „Prüfen“ dringend „Kontoprüfung stimmt nicht mehr“ mit Wert, geprüfter und jetziger Stückzahl.
+  - Bei einer Umbuchung zwischen Depot und eigenem Verrechnungskonto ist die Depotseite sofort bestätigt; die Seite des Verrechnungskontos behält ihren Status.
+  - Depots ohne Verrechnungskonto und alle anderen Konten prüfen wie bisher den Saldo.
+
 ### K-07 – Zuordnungsregeln („Immer so zuordnen“)
 - **Story:** Als Nutzer möchte ich Zuordnungsregeln pflegen, damit wiederkehrende Bankbuchungen automatisch dem richtigen Empfänger und der richtigen Kategorie zugeordnet werden und ich sie nicht jeden Monat neu zuordne.
 - **Ausgangslage:** Dieselbe Abbuchung taucht jeden Monat unter „Prüfen“ auf.

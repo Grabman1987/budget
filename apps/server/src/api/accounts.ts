@@ -27,6 +27,7 @@ import {
   orderAccounts,
   previewReconciliation,
   reconcileAccount,
+  reconcileUnits,
   type AccountSummary,
   type Db,
   type Executor,
@@ -56,6 +57,7 @@ import {
   asOfQuery,
   reconcileBody,
   reconcilePreview,
+  reconcileUnitsBody,
   seriesBatchQuery,
   seriesQuery,
 } from './schemas';
@@ -697,6 +699,14 @@ export function accountRoutes(db: Db, today: () => string): Hono {
       defined({ ...input, accountId: id, today: today(), note: input.note?.trim() || null }),
       ctx,
     );
+    return c.json({ result, account: summary(id) }, 201);
+  });
+
+  /** Check of a depot with a settlement account by quantity; the server compares by itself. */
+  app.post('/:id/reconciliation/units', async (c) => {
+    const id = c.req.param('id');
+    const input = await readBody(c, reconcileUnitsBody);
+    const result = reconcileUnits(db, { ...input, accountId: id, today: today() }, audit());
     return c.json({ result, account: summary(id) }, 201);
   });
 

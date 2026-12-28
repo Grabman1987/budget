@@ -305,6 +305,10 @@ export const payeeMerge = z.object({
 export const undoBody = z.object({ groupId: id });
 
 export const reconcilePreview = z.object({ date: day, statementBalanceCents: cents });
+export const reconcileUnitsBody = z.strictObject({
+  date: day,
+  units: z.array(z.strictObject({ securityId: id, unitsE8: z.int() })).max(1000),
+});
 export const reconcileBody = reconcilePreview.extend({
   removeBookingIds: z.array(id).max(100).default([]),
   confirmBookingIds: z.array(id).max(100).default([]),

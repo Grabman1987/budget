@@ -1,5 +1,5 @@
 import { useAmountPrivacy, AmountInput, Button, Field, TextInput, maskMoneyText } from '@budget/ui';
-import { cents, formatDecimal, parseAmount, todayInVienna } from '@budget/domain';
+import { cents, formatDecimal, isSettledDepot, parseAmount, todayInVienna } from '@budget/domain';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TriangleAlert, CircleCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -22,6 +22,7 @@ import { CategoryCombobox } from './category-picker';
 import { pickableCategories } from './capture-model';
 import { defaultCorrectionCategoryLabel } from './reconcile-category';
 import { lockKnownBankBalance } from './bank-balance';
+import { UnitsCheck } from './units-check';
 import './reconcile-panel.css';
 
 /** Value that follows `value` after a pause (the preview is asked for when typing stops). */
@@ -45,6 +46,12 @@ export function ReconcilePanel({
   onClose: () => void;
 }) {
   useAmountPrivacy();
+  if (isSettledDepot(account))
+    return (
+      <AccountFormDialog open={open} onClose={onClose} title={`Bestände prüfen · ${account.name}`}>
+        <UnitsCheck account={account} onDone={onClose} />
+      </AccountFormDialog>
+    );
   return (
     <AccountFormDialog open={open} onClose={onClose} title={`Kontostand prüfen · ${account.name}`}>
       <ReconcileFlow account={account} onDone={onClose} />
