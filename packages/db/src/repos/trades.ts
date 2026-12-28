@@ -21,6 +21,7 @@ import {
   deleteBooking,
   deleteTradeSettlementBooking,
   getBooking,
+  updateBooking,
   updateTradeSettlementBooking,
   type SplitInput,
   type TransferInput,
@@ -102,6 +103,11 @@ function counterTransferLeg(tx: Executor, row: TradeRow): { id: string } | undef
     )
     .get();
 }
+
+/** A trade entered by hand with a counter transfer: its key only ties the two together. */
+export const MANUAL_TRADE_KEY = 'manual:';
+export const isManualTradeKey = (importKey: string | null) =>
+  importKey === null || importKey.startsWith(MANUAL_TRADE_KEY);
 
 function settleTradeCash(
   tx: Executor,
@@ -330,18 +336,6 @@ export function updateTrade(
   const grouped = withGroup(ctx);
   return runInTransaction(db, (tx) => {
     const cur = loadTrade(tx, id);
-    // Money, kind and day of a trade with a counter transfer cannot drift from that transfer.
-    if (
-      (patch.kind !== undefined ||
-        patch.amountCents !== undefined ||
-        patch.feeCents !== undefined ||
-        patch.taxCents !== undefined ||
-        patch.date !== undefined) &&
-      counterTransferLeg(tx, cur)
-    )
-      throw new TradeRuleError(
-        'Dieser Handel hat eine Umbuchung vom Verrechnungskonto. Bitte den Handel löschen (die Umbuchung wird mitgelöscht) und neu erfassen.',
-      );
     if (
       cur.savingsPlanId &&
       ((patch.kind && patch.kind !== 'buy') ||
@@ -361,6 +355,22 @@ export function updateTrade(
     const sec = liveSecurity(tx, securityId);
     const date = patch.date ?? cur.date;
     const net = settlementCents(next);
+
+    // Money, kind and day of a trade with a counter transfer cannot drift from that transfer: by
+    // hand the transfer follows below, a broker confirmation is deleted and read again.
+    const counter = counterTransferLeg(tx, cur);
+    if (
+      counter &&
+      (patch.kind !== undefined ||
+        patch.amountCents !== undefined ||
+        patch.feeCents !== undefined ||
+        patch.taxCents !== undefined ||
+        patch.date !== undefined) &&
+      !(isManualTradeKey(cur.importKey) && Math.sign(net) === Math.sign(settlementCents(cur)))
+    )
+      throw new TradeRuleError(
+        'Dieser Handel hat eine Umbuchung vom Verrechnungskonto. Bitte den Handel löschen (die Umbuchung wird mitgelöscht) und neu erfassen.',
+      );
 
     let bookingId = cur.bookingId;
     const live = cur.bookingId ? getBooking(tx, cur.bookingId) : undefined;
@@ -399,6 +409,8 @@ export function updateTrade(
         grouped,
       );
     }
+    if (counter && (date !== cur.date || net !== settlementCents(cur)))
+      updateBooking(tx, counter.id, { date, amountCents: -net }, grouped, options);
     updateTracked(
       tx,
       trade,

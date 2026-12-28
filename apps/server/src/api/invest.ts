@@ -13,6 +13,7 @@ import {
   createSecurity,
   createTrade,
   createTradeWithCashTransfer,
+  MANUAL_TRADE_KEY,
   deleteAssetClass,
   deleteSavingsPlan,
   deleteSecurity,
@@ -491,6 +492,12 @@ const tradeQuery = z.object({
   offset: z.coerce.number().int().min(0).optional(),
 });
 
+/** A counter booking needs a key that ties it to its trade; by hand there is no reference. */
+const counterKey = (
+  importKey: string | null | undefined,
+  settlementAccountId: string | null | undefined,
+) => importKey ?? (settlementAccountId ? `${MANUAL_TRADE_KEY}${randomUUID()}` : importKey);
+
 export function tradeRoutes(db: Db): Hono {
   const app = new Hono();
   const audit = () => ({ actor: ACTOR, groupId: randomUUID() });
@@ -518,7 +525,11 @@ export function tradeRoutes(db: Db): Hono {
     if (account?.closedAt)
       throw new ApiError(409, 'account_closed', 'The account is closed; reopen it first');
     const ctx = audit();
-    const input = defined<TradeInput>({ ...rest, unitsE8: unitsOf({ units, unitsE8 }) });
+    const input = defined<TradeInput>({
+      ...rest,
+      importKey: counterKey(rest.importKey, settlementAccountId),
+      unitsE8: unitsOf({ units, unitsE8 }),
+    });
     const result = settlementAccountId
       ? createTradeWithCashTransfer(db, input, settlementAccountId, ctx)
       : createTrade(db, input, ctx);
@@ -654,7 +665,14 @@ export function savingsPlanRoutes(db: Db, today: () => string): Hono {
     );
     const ctx = audit();
     return c.json(
-      confirmSavingsExecution(db, id.parse(c.req.param('id')), body.month, today(), body, ctx),
+      confirmSavingsExecution(
+        db,
+        id.parse(c.req.param('id')),
+        body.month,
+        today(),
+        { ...body, importKey: counterKey(body.importKey, body.settlementAccountId) },
+        ctx,
+      ),
       201,
     );
   });
