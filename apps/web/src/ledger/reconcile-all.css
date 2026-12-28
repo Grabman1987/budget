@@ -46,7 +46,7 @@
 }
 .reconcile-all-table .reconcile-all-group th {
   max-width: none;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .reconcile-all-table small {
   color: var(--ink-3);
