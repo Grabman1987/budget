@@ -194,12 +194,7 @@ test('edit dialog: delete stands apart from discard and save (F31)', async ({
   expect(Math.abs(save!.y - discard!.y)).toBeLessThan(4);
   expect(discard!.x - (remove!.x + remove!.width)).toBeGreaterThan(20);
   expect(save!.x).toBeGreaterThan(discard!.x);
-  const quick = dialog.locator('.bk-keyboard-save');
-  if (await quick.isVisible()) {
-    const box = (await quick.boundingBox())!;
-    expect(box.x).toBeLessThanOrEqual(save!.x + 1);
-    expect(box.x + box.width).toBeGreaterThanOrEqual(save!.x + save!.width - 1);
-  }
+  await expect(dialog.locator('.bk-keyboard-save')).toBeHidden();
   await button('Verwerfen').focus();
   await page.keyboard.press('Tab');
   await expect(button('Speichern')).toBeFocused();

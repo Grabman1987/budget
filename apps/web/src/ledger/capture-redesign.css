@@ -1289,9 +1289,11 @@
   :root:has([data-budget-redesign='1']) .bkform-redesign .bk-form-actions > .bk-foot-extra {
     flex: none;
   }
-  /* While the amount is typed the check button lies exactly on Speichern instead of cutting it. */
-  :root:has([data-budget-redesign='1']) .bkform-redesign:has(.bk-delete) > .bk-keyboard-save {
-    inset: auto var(--space-sm) calc(var(--space-sm) + env(safe-area-inset-bottom)) auto;
-    width: calc(var(--touch) * 2);
+  /* Speichern now lies where the check button would; only an open keyboard still needs that. */
+  :root:has([data-budget-redesign='1'])
+    .bk-focus-scope:not([data-compact-viewport])
+    .bkform-redesign:has(.bk-delete)
+    > .bk-keyboard-save {
+    display: none;
   }
 }
