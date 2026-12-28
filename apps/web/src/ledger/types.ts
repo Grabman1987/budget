@@ -267,6 +267,17 @@ export interface DuplicateCandidate {
   valuation?: CashValuation;
 }
 
+/** A booking of the checked period in Kontostand prüfen. */
+export interface ReconcileRow {
+  id: string;
+  date: string;
+  payeeName: string | null;
+  transferId: string | null;
+  transferAccountName: string | null;
+  memo: string | null;
+  amountCents: number;
+}
+
 export interface ReconciliationPreview {
   currency?: string;
   valuations?: {
@@ -285,13 +296,10 @@ export interface ReconciliationPreview {
   toReconcileCount: number;
   duplicates: DuplicateCandidate[];
   pendingMatches: { bookingIds: string[]; sumCents: number }[];
-  pendingBookings?: {
-    id: string;
-    date: string;
-    payeeName: string | null;
-    amountCents: number;
-    valuation?: CashValuation;
-  }[];
+  /** `blocked`: accepted in Prüfen, so it can only be released in the booking itself. */
+  pendingBookings: (ReconcileRow & { blocked: 'reviewed' | null })[];
+  /** Confirmed and not checked yet; they only explain a difference. */
+  confirmedBookings: ReconcileRow[];
   missing: { kind: 'expense' | 'income'; amountCents: number } | null;
 }
 

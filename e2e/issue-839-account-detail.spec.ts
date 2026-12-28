@@ -74,16 +74,18 @@ for (const theme of ['light', 'dark'] as const) {
     });
     await page.getByTestId('account-review-badge').click();
     const dialog = page.getByRole('dialog', { name: `Kontostand prüfen · ${accountName}` });
-    await dialog.getByLabel('Saldo laut Bank', { exact: true }).fill('100');
-    await expect(dialog.getByRole('button', { name: 'Kontostand stimmt' })).toBeEnabled();
+    // The pending booking is preselected, so the app balance includes it.
+    await dialog.getByLabel('Saldo laut Bank', { exact: true }).fill('98,77');
+    await expect(dialog.getByRole('button', { name: 'Abgleichen' })).toBeEnabled();
     await dialog.getByRole('button', { name: 'Schließen', exact: true }).click();
     await expect(dialog).toBeHidden();
     expect(writes).toEqual([]);
     expect(previews).toEqual([`/api/accounts/${account.id}/reconciliation/preview`]);
     await page.goto(`/konten/${account.id}?pruefen=reconcile`);
     await expect(dialog).toBeVisible();
-    await dialog.getByLabel('Saldo laut Bank', { exact: true }).fill('100');
-    await dialog.getByRole('button', { name: 'Kontostand stimmt' }).click();
+    // The pending booking is preselected, so the app balance includes it.
+    await dialog.getByLabel('Saldo laut Bank', { exact: true }).fill('98,77');
+    await dialog.getByRole('button', { name: 'Abgleichen' }).click();
     await expect(dialog).toBeHidden();
     await expect(toast(page)).toContainText('Rückgängig');
     await toast(page).getByRole('button', { name: 'Rückgängig', exact: true }).click();

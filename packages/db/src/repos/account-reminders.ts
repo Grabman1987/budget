@@ -6,6 +6,7 @@ import {
   reviewStatus,
   addDays,
   daysBetween,
+  isSettledDepot,
   type AccountReviewStatus,
 } from '@budget/domain';
 import { and, desc, inArray, isNull, lte, sql } from 'drizzle-orm';
@@ -136,6 +137,8 @@ function readAccountReminders(db: Executor, today: string) {
             checkedOn: review.checkedOn,
             policy: review.policy,
             supported: review.supported,
+            // Checked by quantity (F23): the link says "Bestände prüfen".
+            ...(isSettledDepot(row) ? { unitsCheck: true as const } : {}),
           },
         ]
       : [];

@@ -24,7 +24,11 @@ export function AccountReminderRows({ items }: { items: AccountReminder[] }) {
             to={'/konten/' + encodeURIComponent(item.accountId)}
             search={{ pruefen: item.action }}
           >
-            {item.action === 'value' ? 'Wert aktualisieren' : 'Kontostand prüfen'}
+            {item.action === 'value'
+              ? 'Wert aktualisieren'
+              : item.unitsCheck
+                ? 'Bestände prüfen'
+                : 'Kontostand prüfen'}
           </AppLink>
         </div>
       ))}

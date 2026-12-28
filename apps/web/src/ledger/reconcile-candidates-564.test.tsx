@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/http';
 import { ReconcileFlow } from './reconcile-panel';
-import type { AccountRow, Category, ReconciliationPreview } from './types';
+import type { AccountRow, Category, ReconcileRow, ReconciliationPreview } from './types';
 
 const writes = vi.hoisted(() => ({
   remove: { isPending: false, mutate: vi.fn() },
@@ -17,8 +18,10 @@ vi.mock('../shell/app-link', () => ({
   ),
 }));
 let preview: ReconciliationPreview;
+let answer: { status: number; body: unknown } | null;
+let warning: string | null;
+let previews = 0;
 const sends: unknown[] = [];
-const patches: { url: string; body: unknown }[] = [];
 let categories: Category[] = [];
 beforeEach(() => {
   vi.setSystemTime(new Date('2026-09-30T10:00:00Z'));
@@ -27,7 +30,7 @@ beforeEach(() => {
   writes.remove.mutate.mockReset();
   writes.bulk.mutate.mockReset();
   sends.length = 0;
-  patches.length = 0;
+  previews = 0;
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
     addEventListener: () => undefined,
@@ -36,38 +39,35 @@ beforeEach(() => {
   preview = {
     accountId: 'a',
     date: '2026-09-30',
-    statementBalanceCents: -1234,
-    bookedBalanceCents: -2468,
-    pendingCents: 1234,
-    differenceCents: 1234,
-    toReconcileCount: 2,
-    duplicates: [
-      {
-        removeId: 'duplicate',
-        keepId: 'original',
-        date: '2026-09-10',
-        payeeName: 'Synthetic duplicate',
-        amountCents: -1234,
-        explainsDifference: true,
-      },
-    ],
-    pendingMatches: [{ bookingIds: ['pending'], sumCents: 1234 }],
+    statementBalanceCents: 0,
+    bookedBalanceCents: 0,
+    pendingCents: 0,
+    differenceCents: 0,
+    toReconcileCount: 0,
+    duplicates: [],
+    pendingMatches: [],
+    pendingBookings: [],
+    confirmedBookings: [],
     missing: null,
   };
+  answer = null;
+  warning = null;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, options?: RequestInit) => {
       let body: unknown = {};
-      if (options?.method === 'PATCH') {
-        patches.push({ url, body: JSON.parse(options.body as string) });
-        return new Response(JSON.stringify({ bookings: [], groupId: 'synthetic-status' }), {
-          headers: { 'content-type': 'application/json' },
-        });
-      }
       if (url.includes('/lookups')) body = { categories, groups: [], projects: [] };
-      else if (url.endsWith('/reconciliation/preview')) body = { preview };
-      else if (url.endsWith('/reconciliation')) {
+      else if (url.endsWith('/reconciliation-warning')) body = { warning };
+      else if (url.endsWith('/reconciliation/preview')) {
+        previews++;
+        body = { preview };
+      } else if (url.endsWith('/reconciliation')) {
         sends.push(JSON.parse(options!.body as string));
+        if (answer)
+          return new Response(JSON.stringify(answer.body), {
+            status: answer.status,
+            headers: { 'content-type': 'application/json' },
+          });
         body = {
           result: {
             groupId: 'synthetic-reconcile',
@@ -88,11 +88,35 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+const pendingRow = (
+  id: string,
+  amountCents: number,
+  over: Partial<ReconcileRow & { blocked: 'reviewed' | null }> = {},
+) => ({
+  id,
+  date: '2026-09-10',
+  payeeName: `Synthetic ${id}`,
+  transferId: null,
+  transferAccountName: null,
+  memo: null,
+  amountCents,
+  blocked: null,
+  ...over,
+});
+const duplicate = {
+  removeId: 'duplicate',
+  keepId: 'original',
+  date: '2026-09-10',
+  payeeName: 'Synthetic duplicate',
+  amountCents: -1234,
+  explainsDifference: true,
+};
+const onDone = vi.fn();
 const show = (
-  bankCents = -1234,
   monthClose?: Parameters<typeof ReconcileFlow>[0]['monthClose'],
   overrides: Partial<AccountRow> = {},
 ) => {
+  onDone.mockReset();
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -103,165 +127,206 @@ const show = (
     type: 'checking',
     onBudget: true,
     openingDate: '2026-01-01',
-    bankBalance: { amountCents: bankCents, effectiveDate: '2026-09-30' },
     ...overrides,
   } as AccountRow;
   render(
     <QueryClientProvider client={client}>
-      <ReconcileFlow
-        account={account}
-        {...(monthClose ? { monthClose } : {})}
-        onDone={() => undefined}
-      />
+      <ReconcileFlow account={account} {...(monthClose ? { monthClose } : {})} onDone={onDone} />
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole('button', { name: /Bankstand übernehmen/ }));
   return client;
 };
-it('requires explicit review of every existing candidate before correction and locally undoes ignore without writes', async () => {
+const bank = (value: string) =>
+  fireEvent.change(screen.getByLabelText('Saldo laut Bank'), { target: { value } });
+const difference = () => screen.getByTestId('reconcile-difference').textContent;
+const explanation = () => screen.getByTestId('reconcile-explanation').textContent;
+const box = (id: string) =>
+  within(screen.getByTestId(`reconcile-row-${id}`)).getByRole('checkbox') as HTMLInputElement;
+const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
+
+it('preselects every pending booking and updates the difference at once, without a server call', async () => {
+  preview.bookedBalanceCents = -2000;
+  preview.pendingBookings = [pendingRow('p1', -1000), pendingRow('p2', -500)];
   show();
-  const duplicate = await screen.findByTestId('candidate-duplicate-duplicate');
-  const pending = screen.getByTestId('candidate-pending-pending');
-  expect(screen.queryByRole('button', { name: 'Ausgleich buchen und abschließen' })).toBeNull();
-  expect(screen.queryByRole('button', { name: /Ausgleich buchen und abschließen/ })).toBeNull();
-  fireEvent.click(within(duplicate).getByRole('button', { name: 'Ignorieren' }));
-  expect(screen.queryByRole('button', { name: 'Ausgleich buchen und abschließen' })).toBeNull();
-  fireEvent.click(within(pending).getByRole('button', { name: 'Ignorieren' }));
-  expect(
-    await screen.findByRole('button', { name: 'Ausgleich buchen und abschließen' }),
-  ).toBeTruthy();
-  expect(screen.getByText(/Eine echte Buchung/).textContent).toContain('+12,34 €');
-  expect(sends).toEqual([]);
-  expect(writes.remove.mutate).not.toHaveBeenCalled();
-  fireEvent.click(within(duplicate).getByRole('button', { name: 'Ignorieren rückgängig' }));
-  expect(screen.queryByRole('button', { name: 'Ausgleich buchen und abschließen' })).toBeNull();
-  expect(sends).toEqual([]);
-  fireEvent.click(within(duplicate).getByRole('button', { name: 'Ignorieren' }));
-  expect(
-    await screen.findByRole('button', { name: 'Ausgleich buchen und abschließen' }),
-  ).toBeTruthy();
-  preview = { ...preview, statementBalanceCents: -1235, differenceCents: 1233 };
-  fireEvent.change(screen.getByLabelText('Saldo laut Bank', { exact: true }), {
-    target: { value: '-12,35' },
-  });
-  await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'Ignorieren rückgängig' })).toBeNull(),
+  await screen.findByTestId('reconcile-row-p1');
+  expect([box('p1').checked, box('p2').checked]).toEqual([true, true]);
+  expect(difference()).toContain('Differenz–');
+  expect(button('Abgleichen').disabled).toBe(true);
+  bank('-35');
+  expect(difference()).toContain('0,00 € · stimmt überein');
+  expect(difference()).toContain('App bestätigt −20,00 € · ausgewählt −15,00 € · Bank −35,00 €');
+  expect(button('Abgleichen').disabled).toBe(false);
+  fireEvent.click(box('p2'));
+  // Positive: the app has more than the bank.
+  expect(difference()).toContain('+5,00 €');
+  expect(button('Abgleichen').disabled).toBe(true);
+  expect(explanation()).toBe(
+    'Synthetic p2 am 10.09., −5,00 €. Nicht ausgewählt, bei der Bank vielleicht schon gebucht.',
   );
-  expect(await screen.findByTestId('candidate-duplicate-duplicate')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Ausgleich buchen und abschließen' })).toBeNull();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Alle vorgemerkten auswählen' }));
+  expect(box('p2').checked).toBe(true);
+  expect(previews).toBe(1);
+  expect(sends).toEqual([]);
 });
-it('uses the existing duplicate action, refreshes to literal zero, and reconciles without adjust only on explicit click', async () => {
-  preview.pendingMatches = [];
+
+it('confirms the selected bookings and locks with one request', async () => {
+  preview.bookedBalanceCents = -2000;
+  preview.pendingBookings = [pendingRow('p1', -1000), pendingRow('p2', -500)];
+  show();
+  await screen.findByTestId('reconcile-row-p1');
+  bank('-30');
+  fireEvent.click(box('p2'));
+  fireEvent.click(button('Abgleichen'));
+  await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+  expect(sends).toEqual([
+    { date: '2026-09-30', statementBalanceCents: -3000, confirmBookingIds: ['p1'] },
+  ]);
+  expect(writes.offerUndo).toHaveBeenCalledWith(expect.any(String), 'synthetic-reconcile');
+});
+
+it('shows the new numbers after a 409 and keeps the dialog open', async () => {
+  preview.pendingBookings = [pendingRow('p1', -1000)];
+  show();
+  await screen.findByTestId('reconcile-row-p1');
+  bank('-10');
+  answer = {
+    status: 409,
+    body: {
+      error: 'conflict',
+      message:
+        'Eine ausgewählte Buchung hat sich inzwischen geändert. Es wurde nichts gespeichert.',
+    },
+  };
+  preview = { ...preview, pendingBookings: [pendingRow('p1', -1100)] };
+  fireEvent.click(button('Abgleichen'));
+  expect((await screen.findByRole('alert')).textContent).toMatch(/geändert/);
+  await waitFor(() => expect(difference()).toContain('−1,00 €'));
+  expect(onDone).not.toHaveBeenCalled();
+  expect(button('Abgleichen').disabled).toBe(true);
+});
+
+it('shows a booking the status change refuses with its reason and never selects it', async () => {
+  preview.pendingBookings = [pendingRow('p1', -1000, { blocked: 'reviewed' })];
+  show();
+  const row = await screen.findByTestId('reconcile-row-p1');
+  expect(row.textContent).toContain('In Prüfen bestätigt, zuerst freigeben');
+  expect([box('p1').disabled, box('p1').checked]).toEqual([true, false]);
+  bank('0');
+  expect(difference()).toContain('stimmt überein');
+  fireEvent.click(button('Abgleichen'));
+  await waitFor(() => expect(sends).toEqual([{ date: '2026-09-30', statementBalanceCents: 0 }]));
+});
+
+it('names transfers by the other account', async () => {
+  const transfer = { payeeName: null, transferId: 't', transferAccountName: 'Synthetic savings' };
+  preview.pendingBookings = [pendingRow('p1', -1000, transfer), pendingRow('p2', 700, transfer)];
+  show();
+  expect((await screen.findByTestId('reconcile-row-p1')).textContent).toContain(
+    'Umbuchung auf Synthetic savings',
+  );
+  expect(screen.getByTestId('reconcile-row-p2').textContent).toContain(
+    'Umbuchung von Synthetic savings',
+  );
+  expect(screen.queryByText('Ohne Empfänger')).toBeNull();
+});
+
+it('names a duplicate, removes it only on request and then locks on a second one', async () => {
+  preview = { ...preview, bookedBalanceCents: -2468, duplicates: [duplicate] };
   const client = show();
-  const duplicate = await screen.findByTestId('candidate-duplicate-duplicate');
-  fireEvent.click(within(duplicate).getByRole('button', { name: 'Doppelte Buchung entfernen' }));
+  const row = await screen.findByTestId('reconcile-duplicate-duplicate');
+  bank('-12,34');
+  expect(explanation()).toBe(
+    'Vielleicht doppelt erfasst: Synthetic duplicate am 10.09., −12,34 €.',
+  );
+  expect(writes.remove.mutate).not.toHaveBeenCalled();
+  fireEvent.click(within(row).getByRole('button', { name: /Doppelte Buchung entfernen/ }));
   expect(writes.remove.mutate.mock.calls[0]?.[0]).toEqual({ id: 'duplicate' });
   expect(sends).toEqual([]);
-  preview = {
-    ...preview,
-    bookedBalanceCents: -1234,
-    differenceCents: 0,
-    toReconcileCount: 1,
-    duplicates: [],
-  };
+  preview = { ...preview, bookedBalanceCents: -1234, duplicates: [] };
   await client.invalidateQueries({ queryKey: ['ledger'] });
-  const lock = await screen.findByRole('button', { name: 'Kontostand stimmt' });
-  expect(screen.queryByRole('button', { name: /Ausgleich buchen und abschließen/ })).toBeNull();
-  fireEvent.click(lock);
+  await waitFor(() => expect(button('Abgleichen').disabled).toBe(false));
+  fireEvent.click(button('Abgleichen'));
   await waitFor(() =>
     expect(sends).toEqual([{ date: '2026-09-30', statementBalanceCents: -1234 }]),
   );
 });
-it('shows a partial pending minus3000 against minus4000 and uses canonical status confirmation before offering only the remaining minus1000', async () => {
+
+it('removes a duplicate and locks in one step inside the month close', async () => {
   preview = {
     ...preview,
-    statementBalanceCents: -4000,
-    bookedBalanceCents: 0,
-    pendingCents: -3000,
-    differenceCents: -4000,
-    toReconcileCount: 0,
-    duplicates: [],
-    pendingMatches: [],
-    pendingBookings: [
-      { id: 'partial', date: '2026-09-10', payeeName: 'Synthetic partial', amountCents: -3000 },
-    ],
-    missing: { kind: 'expense', amountCents: 4000 },
+    bookedBalanceCents: -2468,
+    duplicates: [duplicate],
+    pendingBookings: [pendingRow('p1', -100)],
   };
-  const client = show(-4000);
-  const row = await screen.findByTestId('candidate-pending-partial');
-  expect(row.textContent).toContain('−30,00 €');
-  expect(screen.queryByRole('button', { name: /Ausgleich buchen und abschließen/ })).toBeNull();
-  expect(sends).toEqual([]);
-  fireEvent.click(within(row).getByRole('button', { name: 'Bestätigen' }));
+  const confirm = vi.fn(async () => ({
+    result: { groupId: 'g', reconciledCount: 1, adjustmentBookingId: null } as never,
+  }));
+  show({ asOf: '2026-09-30', confirm, onReload: vi.fn(), onBusy: vi.fn() });
+  const row = await screen.findByTestId('reconcile-duplicate-duplicate');
+  const remove = within(row).getByRole('button', {
+    name: /entfernen und festschreiben/,
+  }) as HTMLButtonElement;
+  bank('-12');
+  expect(remove.disabled).toBe(true);
+  bank('-13,34');
+  expect(remove.disabled).toBe(false);
+  expect(screen.queryByRole('button', { name: /Bearbeiten/ })).toBeNull();
+  fireEvent.click(remove);
   await waitFor(() =>
-    expect(patches).toEqual([{ url: '/api/bookings/partial', body: { status: 'confirmed' } }]),
-  );
-  expect(writes.bulk.mutate).not.toHaveBeenCalled();
-  expect(sends).toEqual([]);
-  preview = {
-    ...preview,
-    bookedBalanceCents: -3000,
-    pendingCents: 0,
-    differenceCents: -1000,
-    toReconcileCount: 1,
-    pendingBookings: [],
-    missing: { kind: 'expense', amountCents: 1000 },
-  };
-  await client.invalidateQueries({ queryKey: ['ledger'] });
-  const correction = await screen.findByRole('button', {
-    name: /Ausgleich buchen und abschließen/,
-  });
-  expect(correction.textContent).toBe('Ausgleich buchen und abschließen');
-  expect(screen.getByText(/Eine echte Buchung/).textContent).toContain('−10,00 €');
-  expect(screen.getByText(/Eine echte Buchung/).textContent).not.toContain('−40,00 €');
-  expect(sends).toEqual([]);
-});
-it('keeps an existing month-close token stale after a separate candidate confirmation and requires reload instead of silently advancing it', async () => {
-  preview = {
-    ...preview,
-    statementBalanceCents: -4000,
-    bookedBalanceCents: 0,
-    pendingCents: -3000,
-    differenceCents: -4000,
-    toReconcileCount: 0,
-    duplicates: [],
-    pendingMatches: [],
-    pendingBookings: [{ id: 'partial', date: '2026-09-10', payeeName: null, amountCents: -3000 }],
-    missing: { kind: 'expense', amountCents: 4000 },
-  };
-  const close = { asOf: '2026-09-30', confirm: vi.fn(), onReload: vi.fn(), onBusy: vi.fn() };
-  const client = show(-4000, close);
-  fireEvent.click(
-    within(await screen.findByTestId('candidate-pending-partial')).getByRole('button', {
-      name: 'Bestätigen',
+    expect(confirm).toHaveBeenCalledWith({
+      date: '2026-09-30',
+      statementBalanceCents: -1334,
+      confirmBookingIds: ['p1'],
+      removeBookingIds: ['duplicate'],
     }),
   );
-  expect(close.onBusy).toHaveBeenCalledWith(true);
+  expect(writes.remove.mutate).not.toHaveBeenCalled();
+});
+
+it('requires a reload when the month close has changed', async () => {
+  const onReload = vi.fn();
+  show({
+    asOf: '2026-09-30',
+    confirm: vi.fn(async () => {
+      throw new ApiError(409, 'stale_close', 'Der Abschlussstand hat sich geändert.');
+    }),
+    onReload,
+    onBusy: vi.fn(),
+  });
+  await screen.findByTestId('reconcile-difference');
+  bank('0');
+  fireEvent.click(button('Abgleichen'));
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Prüfung schließen und Abschluss neu laden' }),
+  );
+  expect(onReload).toHaveBeenCalledTimes(1);
+  expect(button('Abgleichen').disabled).toBe(true);
+});
+
+it('explains a swapped sign, the last check, and otherwise says that nothing explains it', async () => {
   preview = {
     ...preview,
-    bookedBalanceCents: -3000,
-    pendingCents: 0,
-    differenceCents: -1000,
-    pendingBookings: [],
-    missing: { kind: 'expense', amountCents: 1000 },
+    bookedBalanceCents: -1000,
+    confirmedBookings: [pendingRow('booked', -1000)],
   };
-  await waitFor(() => expect(close.onBusy).toHaveBeenLastCalledWith(false));
-  await act(async () => {
-    await client.invalidateQueries({ queryKey: ['ledger'] });
-  });
-  expect(
-    (
-      (await screen.findByRole('button', {
-        name: /Ausgleich buchen und abschließen/,
-      })) as HTMLButtonElement
-    ).disabled,
-  ).toBe(true);
-  expect(close.confirm).not.toHaveBeenCalled();
-  expect(close.onBusy).toHaveBeenLastCalledWith(false);
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Prüfung schließen und Abschluss neu laden' }),
+  warning = 'Synthetic warning. Ursache: Startsaldo geändert.';
+  show(undefined, { lastReconciledOn: '2026-09-01' });
+  await screen.findByTestId('reconcile-difference');
+  bank('10');
+  expect(explanation()).toBe(
+    'Vielleicht mit falschem Vorzeichen erfasst: Synthetic booked am 10.09., −10,00 €.',
   );
-  expect(close.onReload).toHaveBeenCalledTimes(1);
+  bank('10,01');
+  await waitFor(() => expect(explanation()).toBe(warning));
+  bank('0');
+  expect(explanation()).toContain('In der App bestätigt, bei der Bank vielleicht nicht gebucht.');
+});
+
+it('says plainly when no single booking explains the difference', async () => {
+  show();
+  await screen.findByTestId('reconcile-difference');
+  bank('3');
+  expect(explanation()).toBe('Keine einzelne Buchung erklärt diese Differenz.');
 });
 
 it.each([
@@ -269,83 +334,60 @@ it.each([
   [{ onBudget: false }, 'Ohne Kategorie'],
   [{ type: 'credit_card' }, 'Ohne Kategorie'],
 ] as const)(
-  'retains the canonical correction policy for %j and ignores remembered categories',
+  'books a difference off only as a second decision, with the canonical category for %j',
   async (overrides, label) => {
-    preview = { ...preview, duplicates: [], pendingMatches: [], pendingBookings: [] };
     localStorage.setItem('budget-reconcile-category:a', 'food');
-    show(-1234, undefined, overrides);
-    const correction = await screen.findByRole('button', {
-      name: 'Ausgleich buchen und abschließen',
-    });
+    show(undefined, overrides);
+    await screen.findByTestId('reconcile-difference');
+    bank('-5');
+    expect(screen.queryByRole('button', { name: 'Ausbuchen und abgleichen' })).toBeNull();
+    fireEvent.click(button('Differenz ausbuchen …'));
+    expect(document.activeElement).toBe(
+      screen.getByRole('region', { name: 'Differenz ausbuchen' }),
+    );
     expect((screen.getByLabelText('Kategorie für den Ausgleich') as HTMLInputElement).value).toBe(
       label,
     );
-    expect(screen.getByText(/Eine echte Buchung/).textContent).toContain(label);
+    expect(screen.getByTestId('reconcile-adjustment').textContent).toBe(
+      `Neue Buchung: 30.09.2026 · Korrektur Kontoprüfung · ${label} · −5,00 €`,
+    );
     expect(sends).toEqual([]);
-    fireEvent.click(correction);
+    fireEvent.click(button('Ausbuchen und abgleichen'));
     await waitFor(() =>
-      expect(sends).toEqual([{ date: '2026-09-30', statementBalanceCents: -1234, adjust: true }]),
+      expect(sends).toEqual([
+        {
+          date: '2026-09-30',
+          statementBalanceCents: -500,
+          adjust: true,
+          expectedAdjustmentCents: -500,
+        },
+      ]),
     );
   },
 );
 
-it('confirms every pending booking up to the day in one step and names what then remains', async () => {
-  preview = {
-    ...preview,
-    statementBalanceCents: -5065,
-    bookedBalanceCents: -2000,
-    pendingCents: -3000,
-    differenceCents: -3065,
-    duplicates: [],
-    pendingMatches: [],
-    pendingBookings: [
-      { id: 'p1', date: '2026-09-20', payeeName: 'Synthetic one', amountCents: -1000 },
-      { id: 'p2', date: '2026-09-22', payeeName: 'Synthetic two', amountCents: -1500 },
-      { id: 'p3', date: '2026-09-25', payeeName: 'Synthetic three', amountCents: -500 },
-    ],
-  };
-  show(-5065);
-  const all = await screen.findByRole('button', {
-    name: 'Alle 3 vorgemerkten bis 30.09.2026 bestätigen',
-  });
-  expect(screen.getByText('App-Saldo mit Vorgemerkten')).toBeTruthy();
-  expect(screen.getByText(/Danach bleibt eine Differenz von [−-]0,65/)).toBeTruthy();
-  await act(async () => {
-    fireEvent.click(all);
-  });
-  await waitFor(() => expect(patches).toHaveLength(3));
-  expect(patches.map((p) => p.body)).toEqual([
-    { status: 'confirmed' },
-    { status: 'confirmed' },
-    { status: 'confirmed' },
-  ]);
-  expect(patches.map((p) => p.url.split('/').pop())).toEqual(['p1', 'p2', 'p3']);
-  expect(await screen.findByText('3 Buchungen bestätigt.')).toBeTruthy();
-  expect(sends).toEqual([]);
-});
-
-it('an ignored pending booking stays part of the difference named for confirm-all', async () => {
-  preview = {
-    ...preview,
-    statementBalanceCents: -5000,
-    bookedBalanceCents: -2000,
-    pendingCents: -3000,
-    differenceCents: -3000,
-    duplicates: [],
-    pendingMatches: [],
-    pendingBookings: [
-      { id: 'p1', date: '2026-09-20', payeeName: 'Synthetic one', amountCents: -1000 },
-      { id: 'p2', date: '2026-09-22', payeeName: 'Synthetic two', amountCents: -1500 },
-      { id: 'p3', date: '2026-09-25', payeeName: 'Synthetic three', amountCents: -500 },
-    ],
-  };
-  show(-5000);
-  expect(await screen.findByText('Danach stimmt der Saldo überein.')).toBeTruthy();
-  fireEvent.click(
-    within(screen.getByTestId('candidate-pending-p3')).getByRole('button', { name: 'Ignorieren' }),
+it('asks separately before a large difference and again when the amount changes', async () => {
+  show();
+  await screen.findByTestId('reconcile-difference');
+  bank('100');
+  fireEvent.click(button('Differenz ausbuchen …'));
+  expect(screen.getByText(/Große Differenz/)).toBeTruthy();
+  expect(button('Ausbuchen und abgleichen').disabled).toBe(true);
+  fireEvent.click(screen.getByLabelText('+100,00 € trotzdem ausbuchen'));
+  expect(button('Ausbuchen und abgleichen').disabled).toBe(false);
+  bank('101');
+  expect(button('Ausbuchen und abgleichen').disabled).toBe(true);
+  fireEvent.click(screen.getByLabelText('+101,00 € trotzdem ausbuchen'));
+  fireEvent.click(button('Ausbuchen und abgleichen'));
+  await waitFor(() =>
+    expect(sends).toEqual([
+      {
+        date: '2026-09-30',
+        statementBalanceCents: 10_100,
+        adjust: true,
+        expectedAdjustmentCents: 10_100,
+        confirmLargeDifference: true,
+      },
+    ]),
   );
-  expect(
-    screen.getByRole('button', { name: 'Alle 2 vorgemerkten bis 30.09.2026 bestätigen' }),
-  ).toBeTruthy();
-  expect(screen.getByText(/Danach bleibt eine Differenz von [−-]5,00/)).toBeTruthy();
 });

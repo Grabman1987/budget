@@ -318,6 +318,15 @@ export const ACCOUNT_PAGE: PageMeta = {
   spec: 'Einzelkonto mit 90-Tage-Stufenlinie, Buchungsliste und „Kontostand prüfen“.',
 };
 
+/** Konten › Alle Konten abgleichen (F23); reached from Konten and Heute, no register of its own. */
+export const KONTEN_ABGLEICHEN_META: PageMeta = {
+  title: 'Alle Konten abgleichen',
+  area: 'konten',
+  register: 'uebersicht',
+  fills: P2,
+  spec: 'Alle offenen Konten mit App-Saldo, Bankstand und Differenz, gemeinsam abgleichen.',
+};
+
 export const REPORT_PAGE_FILLS = P6;
 
 /** Einstellungen › Kategorien (built in P2c). */

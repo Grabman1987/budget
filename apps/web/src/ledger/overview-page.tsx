@@ -353,6 +353,7 @@ function OverviewLead({
             </span>
           )}
         </Link>
+        <AppLink to="/konten/abgleichen">Alle Konten abgleichen</AppLink>
         {!REDESIGN_ENABLED && <Link to="/vermoegen/nettovermoegen">Vermögen ansehen</Link>}
         {!REDESIGN_ENABLED && asOf && <span>Stand {longDay(asOf)}</span>}
       </div>

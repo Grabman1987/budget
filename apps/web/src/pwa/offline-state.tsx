@@ -514,7 +514,11 @@ export function OfflineState({ onCapture }: { onCapture: () => void }) {
                   <li key={item.accountId}>
                     <span>
                       {item.accountName} ·{' '}
-                      {item.action === 'reconcile' ? 'Kontostand prüfen' : 'Bewertung prüfen'}
+                      {item.unitsCheck
+                        ? 'Bestände prüfen'
+                        : item.action === 'reconcile'
+                          ? 'Kontostand prüfen'
+                          : 'Bewertung prüfen'}
                     </span>
                     <strong>{item.days} Tage</strong>
                   </li>

@@ -110,18 +110,17 @@ test('bank balances prefill checks, expose differences and confirm with grouped 
     lastReconciledOn: null,
   });
   await difference.getByRole('button', { name: 'Kontostand prüfen', exact: true }).click();
-  await expect(difference.getByLabel('Saldo laut Bank', { exact: true })).toHaveValue('98,00');
-  await expect(
-    difference.getByRole('button', { name: 'Ausgleich buchen und abschließen', exact: true }),
-  ).toBeEnabled();
-  await expect(difference.getByLabel('Grund f\u00fcr den Ausgleich')).toBeHidden();
+  await expect(difference.getByLabel('Saldo laut Bank', { exact: true })).toHaveValue('');
+  await difference
+    .getByRole('button', { name: /^Bankstand vom 30.09.2026 übernehmen: 98,00/ })
+    .click();
+  await expect(difference.getByRole('button', { name: 'Abgleichen', exact: true })).toBeDisabled();
   expect((await readAccounts()).find((a: { id: string }) => a.id === ids[1])).toMatchObject({
     balanceCents: 9900,
     lastReconciledOn: null,
   });
-  await difference
-    .getByRole('button', { name: 'Ausgleich buchen und abschlie\u00dfen', exact: true })
-    .click();
+  await difference.getByRole('button', { name: 'Differenz ausbuchen …' }).click();
+  await difference.getByRole('button', { name: 'Ausbuchen und abgleichen' }).click();
   await expect(difference.getByText('erledigt', { exact: true })).toBeVisible();
   const adjustments = (
     await (await page.request.get(origin + '/api/bookings?accountId=' + ids[1])).json()
@@ -166,12 +165,13 @@ test('bank balances prefill checks, expose differences and confirm with grouped 
   }
   await page.goto(`/konten/${ids[0]}?pruefen=reconcile`);
   const dialog = page.getByRole('dialog', { name: 'Kontostand prüfen · Giro Gleich', exact: true });
-  await expect(dialog.getByLabel('Saldo laut Bank', { exact: true })).toHaveValue('99,00');
+  await expect(dialog.getByLabel('Saldo laut Bank', { exact: true })).toHaveValue('');
+  await dialog.getByRole('button', { name: /^Bankstand vom 02.10.2026 übernehmen: 99,00/ }).click();
   await page.screenshot({
-    path: test.info().outputPath('prefilled-bank-dialog.png'),
+    path: test.info().outputPath('bank-dialog.png'),
     fullPage: true,
   });
-  await dialog.getByRole('button', { name: 'Abgleich sperren bis heute' }).click();
+  await dialog.getByRole('button', { name: 'Abgleichen' }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
   await expect

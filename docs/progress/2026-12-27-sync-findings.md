@@ -6,7 +6,7 @@ Findings F15–F31 from the owner's full account sync, continuing
 person names here.
 
 Work stops at each STOP until the owner decides. **Now: F4, F17, F18, F19, F20, F21 and F28 are live.
-F16 is built locally and waits for the owner's decision about its release.**
+F16 is live as well. STOP 4 (F22, F23): the owner approved the sketch; both are built, not live.**
 
 Evidence: a local read-only copy of the production database (2026-12-27), a static read of the code
 and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/sync-2026-12-27`.
@@ -28,14 +28,14 @@ and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/s
 | ID  | Class              | Status         | Root cause and evidence                                                                                                                                   | Effort | Phase |
 | --- | ------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----- |
 | F15 | Data error         | fixed in data  | An operator run on 2026-11-27 raised the opening balance because it summed bookings before the opening date. The API lock for checked accounts was bypassed. | S      | 1     |
-| F16 | Feature gap        | built, not released | The warning in Prüfen and on the account page names the cause (opening balance, its day, bookings, unlogged rest). Migrations compare all balances before the commit and roll back on a deviation; the deploy then returns to the previous image. | M      | 1     |
+| F16 | Feature gap        | live | The warning in Prüfen and on the account page names the cause (opening balance, its day, bookings, unlogged rest). Migrations compare all balances before the commit and roll back on a deviation; the deploy then returns to the previous image. | M      | 1     |
 | F17 | Bug / gap          | live           | The cash transfer of a trade is offered only for uploaded confirmations (`trade-panel.tsx`), not for manual entry.                                        | S–M    | 1     |
 | F18 | Bug                | live | Table, chart and Heute used three engines. They now read one source of planned dates (`account-upcoming.ts`); debits come before credits within a day; Heute and the account page warn at the agreed credit limit. | M–L    | 2     |
 | F19 | Bug + gap          | live | Planned payments are matched right after a write, by target account or by a counterparty the owner confirmed before; anything ambiguous stays a proposal. A card settlement can take the card balance or the last statement (migration 0065). | M      | 2     |
 | F20 | Bug                | live | Fixed: odd amounts never throw; a negative amount offers the other kind in one click; a negative transfer, a zero booking and more than 1 billion euro are refused; a render error stays in the dialog. | S–M    | 3     |
 | F21 | Unproven           | cause found, live | Lost characters not reproduced. The slow keys come from CSS, not React: each key in the note changed a DOM text node, which re-checked the page-wide `:root:has()` rules and restyled the whole page. | open   | 3     |
-| F22 | UX friction        | confirmed      | The headline leaves out pending bookings; the placeholder shows the confirmed balance; transfers carry no counter account.                               | M      | 4     |
-| F23 | Feature gap        | partly exists  | The month close has such a list, only inside a close.                                                                                                     | M      | 4     |
+| F22 | UX friction        | built, not live | The headline leaves out pending bookings; the placeholder shows the confirmed balance; transfers carry no counter account.                               | M      | 4     |
+| F23 | Feature gap        | built, not live | The month close has such a list, only inside a close.                                                                                                     | M      | 4     |
 | F24 | Feature gap        | confirmed      | No quantity check and no trade kind for fees in kind.                                                                                                     | L      | 5     |
 | F25 | Feature gap        | confirmed      | The valuation API takes one account at a time.                                                                                                            | S–M    | 5     |
 | F26 | Display bug + gap  | confirmed      | The register label looks at the category only, not at the income type; no suggestion for distributions.                                                  | S–M    | 5     |
@@ -98,6 +98,14 @@ the account list.
   about 0.5 s for 200,000 synthetic bookings, nothing on a normal start. Five operator commands run under
   the same comparison. No migration in this change.
 
+- 2026-12-28: owner approved the sketch for F22 and F23 (STOP 4). F22 built on `feat/reconcile-flow`, not
+  live: empty bank field, one difference that includes the selected pending bookings, one explanation, one
+  step to confirm and lock, a separate decision to book a difference off. The server confirms through the
+  single status change instead of a raw write and answers 409 when a selected booking changed. No migration.
+
+- 2026-12-28: F23 built on the same branch, not live: `/konten/abgleichen` with one row per open account,
+  one common write for all accounts without a difference, an older bank balance shown but never counted.
+
 ## Next action
 
-Ask the owner before the release of F16. After that STOP 4 (F22, F23).
+Review and release of F22 and F23 together; no migration.

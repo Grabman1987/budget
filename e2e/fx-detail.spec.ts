@@ -107,8 +107,11 @@ test('native detail, dated EUR history and reconciliation undo', async ({
     exact: true,
   });
   await panel.getByLabel('Saldo laut Bank · USD', { exact: true }).fill('102');
-  await expect(panel.locator('.kv-list')).toContainText('76,50 €');
-  await expect(panel.locator('.kv-list')).toContainText('+0,75 €');
+  // The pending USD booking counts only when it is selected; app minus bank, valued in EUR.
+  await panel.getByRole('checkbox', { name: 'Alle vorgemerkten auswählen' }).uncheck();
+  const difference = panel.getByTestId('reconcile-difference');
+  await expect(difference).toContainText('76,50 €');
+  await expect(difference).toContainText('−0,75 €');
   await expect(panel.locator('.amount-cur')).toHaveText('USD');
   const inputBox = (await panel
     .getByLabel('Saldo laut Bank · USD', { exact: true })
@@ -121,10 +124,8 @@ test('native detail, dated EUR history and reconciliation undo', async ({
   // Full-page capture resizes the native desktop dialog; keep its draft in the real viewport.
   await page.screenshot({ path: join(info.outputDir, 'fx-reconciliation.png') });
   await expect(panel.getByLabel('Saldo laut Bank · USD', { exact: true })).toHaveValue(/102/);
-  // The pending USD booking must be reviewed before the existing correction is offered.
-  await expect(panel.getByRole('heading', { name: 'Kandidaten zuerst prüfen' })).toBeVisible();
-  await panel.getByRole('button', { name: 'Ignorieren', exact: true }).click();
-  await panel.getByRole('button', { name: /Ausgleich buchen und abschließen/ }).click();
+  await panel.getByRole('button', { name: 'Differenz ausbuchen …' }).click();
+  await panel.getByRole('button', { name: 'Ausbuchen und abgleichen' }).click();
   await expect(page.getByTestId('account-balance')).toHaveText('76,43 €');
   await expect(toast(page)).toContainText('USD');
   await toast(page).getByRole('button', { name: 'Rückgängig' }).click();
@@ -193,13 +194,13 @@ test('missing FX stays explicit while the native check remains available', async
     exact: true,
   });
   await panel.getByLabel('Saldo laut Bank · CHF').fill('49');
-  await expect(panel.locator('.kv-list')).toContainText('EUR: Kurs fehlt');
+  await expect(panel.getByTestId('reconcile-difference')).toContainText('EUR: Kurs fehlt');
   await expect(panel.getByText(/stimmt überein/)).toContainText('CHF');
-  await expect(panel.getByRole('button', { name: 'Kontostand stimmt' })).toBeEnabled();
+  await expect(panel.getByRole('button', { name: 'Abgleichen' })).toBeEnabled();
   expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
   await page.screenshot({ path: join(info.outputDir, 'fx-missing-rate.png') });
   await expect(panel.getByLabel('Saldo laut Bank · CHF')).toHaveValue(/49/);
-  await panel.getByRole('button', { name: 'Kontostand stimmt' }).click();
+  await panel.getByRole('button', { name: 'Abgleichen' }).click();
   await expect(panel).not.toBeVisible();
   await expect(page.getByTestId('account-balance')).toHaveText('Kurs fehlt');
 });

@@ -304,20 +304,39 @@ export const payeeMerge = z.object({
 });
 export const undoBody = z.object({ groupId: id });
 
-export const reconcilePreview = z.object({ date: day, statementBalanceCents: cents });
+export const reconcilePreview = z.object({ date: day, statementBalanceCents: cents.optional() });
 export const reconcileUnitsBody = z.strictObject({
   date: day,
   units: z.array(z.strictObject({ securityId: id, unitsE8: z.int() })).max(1000),
 });
-export const reconcileBody = reconcilePreview.extend({
+export const reconcileBody = z.object({
+  date: day,
+  statementBalanceCents: cents,
   removeBookingIds: z.array(id).max(100).default([]),
-  confirmBookingIds: z.array(id).max(100).default([]),
+  /** Every pending booking of the account is preselected, so more than one page is normal. */
+  confirmBookingIds: z.array(id).max(1000).default([]),
   adjust: z.boolean().default(false),
+  expectedAdjustmentCents: cents.optional(),
+  confirmLargeDifference: z.boolean().optional(),
   adjustDate: day.optional(),
   categoryId: id.optional(),
   /** Allow `adjustDate` inside an already reconciled period. */
   unlockReconciled: z.boolean().optional(),
   note: nullableText.optional(),
+});
+/** Several accounts without a difference; an adjustment is never part of it. */
+export const reconcileAllBody = z.strictObject({
+  date: day,
+  accounts: z
+    .array(
+      z.strictObject({
+        accountId: id,
+        statementBalanceCents: cents,
+        confirmBookingIds: z.array(id).max(1000).default([]),
+      }),
+    )
+    .min(1)
+    .max(200),
 });
 
 // ---------- categories and budget (P2c) ----------

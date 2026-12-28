@@ -83,14 +83,15 @@ test('account forms cancel in their context; reconciliation writes only on confi
   await inspect(page, 'reconciliation');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Saldo laut Bank', { exact: true }).fill('99');
-  await expect(dialog.getByText(/Es fehlt eine Ausgabe/)).toBeVisible();
+  await expect(dialog.getByText('Keine einzelne Buchung erklärt diese Differenz.')).toBeVisible();
   expect(writes).toBe(0);
   await dialog.getByRole('button', { name: 'Schließen', exact: true }).click();
   await expect(opener).toBeFocused();
   await expect(page.getByTestId('account-balance')).toHaveText('100,00 €');
   await opener.click();
   await dialog.getByLabel('Saldo laut Bank', { exact: true }).fill('99');
-  await dialog.getByRole('button', { name: /Ausgleich buchen und abschließen/ }).click();
+  await dialog.getByRole('button', { name: 'Differenz ausbuchen …' }).click();
+  await dialog.getByRole('button', { name: 'Ausbuchen und abgleichen' }).click();
   await expect(page.getByTestId('account-balance')).toHaveText('99,00 €');
   await page.locator('.toast.is-open').getByRole('button', { name: 'Rückgängig' }).click();
   await expect(page.getByTestId('account-balance')).toHaveText('100,00 €');

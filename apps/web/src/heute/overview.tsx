@@ -710,9 +710,10 @@ function NextWork({
     tasks.push({
       id: 'accounts',
       title: `${data.accountReminders.length} Konten zu prüfen`,
-      label: 'Abgleichen',
-      to: '/konten/pruefen',
-      search: { teil: 'aufgaben' },
+      label: data.accountReminders.every((item) => item.unitsCheck)
+        ? 'Bestände prüfen'
+        : 'Abgleichen',
+      to: '/konten/abgleichen',
     });
   const model = data ? attentionModel(data, { count: 0, unavailable: false }) : { tasks: [] };
   if (tasks.length < 4 && data?.attention.inboxCount)

@@ -1,49 +1,51 @@
-import { useAmountPrivacy, AmountInput, Button, Field, TextInput, maskMoneyText } from '@budget/ui';
-import { cents, formatDecimal, isSettledDepot, parseAmount, todayInVienna } from '@budget/domain';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { TriangleAlert, CircleCheck } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { ApiError } from '../api/http';
+import { Button, Field, TextInput, maskMoneyText, useAmountPrivacy } from '@budget/ui';
 import {
-  patchBooking,
-  previewReconciliation,
-  reconcileAccount,
-  type ReconcileRequest,
-} from './api';
-import { nativeCurrency, pluralBookings, valuedCurrency, longDay, shortDay } from './format';
+  cashValuation,
+  cents,
+  formatDecimal,
+  isLargeDifference,
+  isSettledDepot,
+  parseAmount,
+  todayInVienna,
+} from '@budget/domain';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Pencil, Trash2, TriangleAlert } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ApiError } from '../api/http';
+import { useBookingEditor } from '../heute/booking-editor';
+import { previewReconciliation, reconcileAccount, type ReconcileRequest } from './api';
+import { longDay, nativeCurrency, pluralBookings, shortDay, valuedCurrencyParts } from './format';
 import { errorText } from './labels';
 import { useLedgerWrites } from './mutations';
 import { LEDGER_KEY, lookupsQuery } from './queries';
-import { candidatesOf, findingOf } from './reconcile-model';
+import {
+  explainDifference,
+  reconcileDifference,
+  reconcileRowName,
+  type Explanation,
+} from './reconcile-model';
+import { useReconciliationWarning } from './reconciliation-warning';
 import { ErrorNote, LoadingNote } from './states';
 import type { AccountRow, ReconcileResult } from './types';
 import { AccountFormDialog } from './account-form-dialog';
 import { CategoryCombobox } from './category-picker';
 import { pickableCategories } from './capture-model';
 import { defaultCorrectionCategoryLabel } from './reconcile-category';
-import { lockKnownBankBalance } from './bank-balance';
 import { UnitsCheck } from './units-check';
 import './reconcile-panel.css';
-
-/** Value that follows `value` after a pause (the preview is asked for when typing stops). */
-function useDebounced<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return settled;
-}
 
 /** Owner-triggered reconciliation in a form dialog. */
 export function ReconcilePanel({
   account,
   open,
   onClose,
+  initialBalance,
 }: {
   account: AccountRow;
   open: boolean;
   onClose: () => void;
+  /** What the owner already typed on "Alle Konten abgleichen"; never a retrieved balance. */
+  initialBalance?: string | undefined;
 }) {
   useAmountPrivacy();
   if (isSettledDepot(account))
@@ -54,20 +56,26 @@ export function ReconcilePanel({
     );
   return (
     <AccountFormDialog open={open} onClose={onClose} title={`Kontostand prüfen · ${account.name}`}>
-      <ReconcileFlow account={account} onDone={onClose} />
+      <ReconcileFlow account={account} onDone={onClose} initialBalance={initialBalance} />
     </AccountFormDialog>
   );
 }
+
+/** Why the single status change refuses a row; the owner releases it in the booking itself. */
+const BLOCKED = 'In Prüfen bestätigt, zuerst freigeben';
+const DEFAULT_NOTE = 'Differenz zum Bank-Saldo';
 
 export function ReconcileFlow({
   account,
   onDone,
   initialDate,
+  initialBalance = '',
   monthClose,
 }: {
   account: AccountRow;
   onDone: () => void;
   initialDate?: string | undefined;
+  initialBalance?: string | undefined;
   monthClose?: {
     asOf: string;
     confirm: (input: ReconcileRequest & { note?: string }) => Promise<{ result: ReconcileResult }>;
@@ -75,15 +83,13 @@ export function ReconcileFlow({
     onBusy: (busy: boolean) => void;
   };
 }) {
-  const hidden = useAmountPrivacy();
+  useAmountPrivacy();
   const qc = useQueryClient();
   const writes = useLedgerWrites();
-  const [confirming, setConfirming] = useState(false);
-  const [confirmedNote, setConfirmedNote] = useState('');
-  const today = todayInVienna();
+  const editor = useBookingEditor();
+  const lastCheck = useReconciliationWarning(account);
   // A dirty form retains the close revision captured when it was opened, never a silent refresh.
   const [closeContext] = useState(monthClose);
-  const [reason, setReason] = useState('');
   const [staleClose, setStaleClose] = useState(false);
   useEffect(
     () => () => {
@@ -91,23 +97,25 @@ export function ReconcileFlow({
     },
     [closeContext],
   );
-  const [date, setDate] = useState(closeContext ? (initialDate ?? closeContext.asOf) : today);
-  // Only the normal today check may suggest the already loaded booked balance. A historical
-  // check or month close needs its own statement value; pending money is never suggested.
-  const [suggestedBalance] = useState(() =>
-    !closeContext && initialDate === undefined && Number.isSafeInteger(account.clearedCents)
-      ? account.clearedCents
-      : null,
+  const [date, setDate] = useState(
+    closeContext ? (initialDate ?? closeContext.asOf) : todayInVienna(),
   );
-  const [text, setText] = useState(() => {
-    const bank = account.bankBalance;
-    return bank?.effectiveDate === date &&
-      bank.amountCents !== null &&
-      (!bank.currency || bank.currency === account.currency)
-      ? formatDecimal(cents(bank.amountCents))
-      : '';
-  });
+  const [text, setText] = useState(initialBalance);
+  /** Pending bookings the owner took out; everything else up to the day is selected. */
+  const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
+  const [adjusting, setAdjusting] = useState(false);
+  const [note, setNote] = useState(DEFAULT_NOTE);
   const [categoryId, setCategoryId] = useState('');
+  const [adjustDate, setAdjustDate] = useState<string | null>(null);
+  const [unlock, setUnlock] = useState(false);
+  /** The large difference that was confirmed; another amount needs a new confirmation. */
+  const [largeConfirmed, setLargeConfirmed] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const adjustSection = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (adjusting) adjustSection.current?.focus();
+  }, [adjusting]);
+
   const lookups = useQuery({ ...lookupsQuery(), enabled: !closeContext });
   const categories = pickableCategories(
     undefined,
@@ -116,11 +124,63 @@ export function ReconcileFlow({
       categories: lookups.data.categories.filter((category) => category.hiddenAt == null),
     },
   );
-  const [adjustDate, setAdjustDate] = useState<string | null>(null);
-  const [unlock, setUnlock] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const parsed = parseAmount(text);
+  const statement = parsed.ok && text.trim() !== '' ? parsed.cents : null;
+  const preview = useQuery({
+    queryKey: [...LEDGER_KEY, 'reconcile', account.id, date],
+    queryFn: () => previewReconciliation(account.id, { date }),
+    placeholderData: keepPreviousData,
+  });
+  const data = preview.data;
+  const current =
+    data?.date === date && !preview.isPlaceholderData && !preview.isFetching && !preview.isError;
+
+  const pending = data?.pendingBookings ?? [];
+  const selectable = pending.filter((row) => !row.blocked);
+  const selected = selectable.filter((row) => !left.has(row.id));
+  const { selectedCents, differenceCents } = reconcileDifference(
+    data?.bookedBalanceCents ?? 0,
+    selected,
+    data ? statement : null,
+  );
+  const explanation =
+    data && differenceCents !== null
+      ? explainDifference({
+          differenceCents,
+          selected,
+          left: pending.filter((row) => !selected.includes(row)),
+          confirmed: data.confirmedBookings,
+          duplicates: data.duplicates,
+          lastCheck,
+        })
+      : null;
+
+  const money = (amount: number, sign = false) => nativeCurrency(amount, account.currency, sign);
+  const rate = data?.valuations?.booked;
+  /** Native amount plus its EUR valuation at the day's rate for a foreign currency account. */
+  const valued = (amount: number, sign = false) =>
+    valuedCurrencyParts(
+      amount,
+      account.currency,
+      rate?.rateMicro && rate.rateDate
+        ? cashValuation(amount, account.currency, date, {
+            date: rate.rateDate,
+            rateMicro: rate.rateMicro,
+            source: rate.rateSource ?? 'Kurs',
+          })
+        : null,
+      sign && amount !== 0,
+    );
+  const describe = (row: { name: string; date: string; amountCents: number }) =>
+    `${row.name} am ${shortDay(row.date)}, ${money(row.amountCents, true)}`;
+
   const bank = account.bankBalance;
-  const bankDate = bank?.effectiveDate ?? null;
+  const bankDay = bank?.effectiveDate ?? null;
+  const bankUsable =
+    bank != null &&
+    bank.amountCents !== null &&
+    bankDay !== null &&
+    (!bank.currency || bank.currency === account.currency);
   const adjustmentDay = adjustDate ?? date;
   const adjustmentValid =
     /^\d{4}-\d{2}-\d{2}$/.test(adjustmentDay) &&
@@ -135,92 +195,28 @@ export function ReconcileFlow({
     adjustmentValid &&
     account.lastReconciledOn != null &&
     adjustmentDay <= account.lastReconciledOn;
-
-  const parsed = parseAmount(text);
-  const statement = parsed.ok && text.trim() !== '' ? parsed.cents : null;
-  const useBankLock =
-    !closeContext && bank?.canLock && bankDate === date && statement === bank.amountCents;
-  const asked = useDebounced({ date, statement }, 300);
-  // The bank balance of a day that has not happened yet does not exist: check up to today.
-  const future = date > today;
-  const ready =
-    asked.statement !== null && /^\d{4}-\d{2}-\d{2}$/.test(asked.date) && asked.date <= today;
-
-  const preview = useQuery({
-    queryKey: [...LEDGER_KEY, 'reconcile', account.id, asked.date, asked.statement],
-    queryFn: () =>
-      previewReconciliation(account.id, {
-        date: asked.date,
-        statementBalanceCents: asked.statement as number,
-      }),
-    enabled: ready,
-    placeholderData: keepPreviousData,
-  });
-  const data = preview.data;
-  const candidates = data ? candidatesOf(data) : [];
-  const candidateScope = JSON.stringify([account.id, date, statement, data]);
-  const [review, setReview] = useState<{ scope: string; ignored: string[] }>({
-    scope: '',
-    ignored: [],
-  });
-  if (review.scope !== candidateScope) setReview({ scope: candidateScope, ignored: [] });
-  const ignored = review.scope === candidateScope ? review.ignored : [];
-  const candidateBusy = writes.remove.isPending || writes.bulk.isPending;
-  const unresolvedCandidates = candidates.some((row) => !ignored.includes(row.key));
-  // Like a bank statement check elsewhere: everything the bank shows up to the day is confirmed in
-  // one step; what then remains is the one real difference.
-  const openPending = candidates.filter(
-    (row) => row.kind === 'pending' && !ignored.includes(row.key),
-  );
-  const openPendingIds = openPending.flatMap((row) => row.bookingIds);
-  // Only what the button confirms counts: an ignored pending booking stays part of the difference.
-  const withPendingDifference = data
-    ? data.statementBalanceCents -
-      data.bookedBalanceCents -
-      openPending.reduce((sum, row) => sum + row.amountCents, 0)
-    : 0;
-  const canCorrect = !unresolvedCandidates && !candidateBusy;
-  const money = (amount: number, sign = false) => nativeCurrency(amount, account.currency, sign);
-  const finding = data ? findingOf(data) : null;
+  const large =
+    differenceCents !== null && statement !== null && isLargeDifference(differenceCents, statement);
   const defaultCategoryLabel = defaultCorrectionCategoryLabel(account);
   const categoryLabel =
     categories.find((category) => category.id === categoryId)?.name ?? defaultCategoryLabel;
-  // The panel shows the answer for what is typed now, not for the previous input.
-  const current =
-    ready &&
-    asked.statement === statement &&
-    asked.date === date &&
-    data?.date === date &&
-    data.statementBalanceCents === statement &&
-    !preview.isPlaceholderData &&
-    !preview.isFetching &&
-    !preview.isError;
 
   const confirm = useMutation({
     onMutate: () => {
       closeContext?.onBusy(true);
     },
-    mutationFn: (extra: Partial<ReconcileRequest>) => {
-      const input = {
-        date: asked.date,
-        statementBalanceCents: asked.statement as number,
-        ...extra,
-        ...(extra.adjust && reason.trim() ? { note: reason.trim() } : {}),
-      };
-      if (closeContext) return closeContext.confirm(input);
-      if (useBankLock && Object.keys(extra).length === 0)
-        return lockKnownBankBalance(account.id).then((result) => ({ result }));
-      return reconcileAccount(account.id, input);
-    },
+    mutationFn: (input: ReconcileRequest) =>
+      closeContext ? closeContext.confirm(input) : reconcileAccount(account.id, input),
     onSettled: () => {
       closeContext?.onBusy(false);
+      // Also after a refusal: the numbers on screen were outdated.
+      void qc.invalidateQueries({ queryKey: LEDGER_KEY });
     },
     onSuccess: ({ result }) => {
-      void qc.invalidateQueries({ queryKey: LEDGER_KEY });
       writes.offerUndo(
         result.adjustmentBookingId
           ? `Kontostand geprüft, Ausgleich ${money(result.differenceCents, true)} gebucht.`
-          : `Kontostand geprüft: ${result.reconciledCount} Buchungen festgeschrieben.`,
+          : `Kontostand geprüft: ${pluralBookings(result.reconciledCount)} festgeschrieben.`,
         result.groupId,
       );
       onDone();
@@ -235,22 +231,37 @@ export function ReconcileFlow({
       setError(errorText(e));
     },
   });
+  const busy = confirm.isPending || writes.remove.isPending || staleClose || !current;
   const run = (extra: Partial<ReconcileRequest>) => {
-    if (closeContext && (confirm.isPending || staleClose)) return;
-    if (!current || confirm.isPending) return;
+    if (busy || statement === null) return;
     if (!closeContext && date !== todayInVienna()) {
       setDate(todayInVienna());
       setError('Der Tag hat gewechselt. Bitte den aktualisierten Vergleich erneut bestätigen.');
       return;
     }
     setError(null);
-    confirm.mutate(extra);
+    confirm.mutate({
+      date,
+      statementBalanceCents: statement,
+      ...(selected.length ? { confirmBookingIds: selected.map((row) => row.id) } : {}),
+      ...extra,
+    });
   };
-  const dropDuplicate = (id: string) => {
-    if (closeContext) {
-      run({ removeBookingIds: [id] });
-      return;
-    }
+  const bookOff = () => {
+    const memo = note.trim();
+    run({
+      adjust: true,
+      expectedAdjustmentCents: -differenceCents!,
+      ...(large ? { confirmLargeDifference: true } : {}),
+      ...(!closeContext && categoryId ? { categoryId } : {}),
+      ...(adjustDate === null ? {} : { adjustDate }),
+      ...(locked ? { unlockReconciled: true } : {}),
+      ...(memo && memo !== DEFAULT_NOTE ? { note: memo } : {}),
+    });
+  };
+  const removeDuplicate = (id: string) => {
+    // The month close has one immutable revision: removing and locking are one step there.
+    if (closeContext) return run({ removeBookingIds: [id] });
     setError(null);
     writes.remove.mutate(
       { id },
@@ -260,447 +271,340 @@ export function ReconcileFlow({
       },
     );
   };
-  // #1204: confirm row by row through the same single-booking write as the register's status
-  // change. The bulk route applies a stricter ownership policy (bank-linked, scheduled or
-  // transfer rows are skipped), which made "Bestätigen" fail on exactly the suggested bookings.
-  const confirmPending = async (ids: string[]) => {
-    if (confirming) return;
-    setError(null);
-    setConfirmedNote('');
-    setConfirming(true);
-    closeContext?.onBusy(true);
-    const changed: string[] = [];
-    const failures: string[] = [];
-    let lastGroup = '';
-    for (const id of ids) {
-      try {
-        lastGroup = (await patchBooking(id, { status: 'confirmed' })).groupId;
-        changed.push(id);
-      } catch (e) {
-        failures.push(`Buchung ${id.slice(0, 8)}: ${errorText(e, '')}`.trim());
-      }
-    }
-    if (changed.length) {
-      const text = `${pluralBookings(changed.length)} bestätigt.`;
-      if (changed.length === 1) writes.offerUndo(text, lastGroup);
-      else setConfirmedNote(text);
-      // The month-close token is intentionally immutable after a separate canonical write.
-      if (closeContext) setStaleClose(true);
-    }
-    if (failures.length)
-      setError(
-        `${changed.length} von ${ids.length} Buchungen bestätigt. Nicht geändert: ${failures.join('; ')}`,
-      );
-    closeContext?.onBusy(false);
-    setConfirming(false);
-    void qc.invalidateQueries({ queryKey: LEDGER_KEY });
+  const toggle = (ids: readonly string[], on: boolean) => {
+    const next = new Set(left);
+    for (const id of ids)
+      if (on) next.delete(id);
+      else next.add(id);
+    setLeft(next);
   };
 
   return (
     <div className="kform kreconcile">
-      <p className="text-muted">
-        Vergleicht den gebuchten App-Saldo mit dem Saldo laut Bank. Stimmt beides überein, werden
-        die bestätigten Buchungen als geprüft festgeschrieben. Vorgemerkte Buchungen zählen erst,
-        wenn du sie bestätigst – einzeln oder alle bis zum Stichtag in einem Schritt.
-      </p>
-      {!closeContext && <p className="kmeta">Stichtag: heute, {longDay(date)}.</p>}
-      {bank && bank.amountCents !== null && bankDate === date && (
-        <p className="kmeta">Bankstand vom {longDay(bankDate)}.</p>
-      )}
-      {bank && bank.amountCents !== null && bankDate && (
-        <Button
-          variant="ghost"
-          disabled={confirm.isPending || Boolean(closeContext && bankDate !== closeContext.asOf)}
-          onClick={() => {
-            if (closeContext) setDate(bankDate);
-            setText(formatDecimal(cents(bank.amountCents!)));
-          }}
-        >
-          Bankstand übernehmen ({money(bank.amountCents)} vom {longDay(bankDate)})
-        </Button>
-      )}
-      {closeContext && (
+      {closeContext ? (
         <Field label="Stichtag">
-          {({ id }) => (
+          {({ id }) => <TextInput id={id} type="date" disabled value={date} onChange={() => {}} />}
+        </Field>
+      ) : (
+        <p className="kmeta">Stichtag: heute, {longDay(date)}</p>
+      )}
+      {account.currency !== 'EUR' && (
+        <p className="kmeta">
+          Prüfung und Ausgleich in {account.currency}; EUR ist eine Bewertung zum Stichtag.
+        </p>
+      )}
+      <Field
+        label={`${account.type === 'brokerage' || account.type === 'crypto' ? 'Bargeld-Saldo (ohne Wertpapiere)' : 'Saldo laut Bank'}${account.currency === 'EUR' ? '' : ` · ${account.currency}`}`}
+        error={
+          text.trim() !== '' && !parsed.ok ? 'Bitte einen gültigen Betrag eingeben.' : undefined
+        }
+      >
+        {({ id, describedBy, invalid }) => (
+          <div className="reconcile-balance">
             <TextInput
               id={id}
-              type="date"
-              disabled={Boolean(closeContext)}
-              min={account.openingDate}
-              max={today}
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
+              money
+              inputMode="decimal"
+              autoComplete="off"
+              aria-describedby={describedBy}
+              aria-invalid={invalid}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              onBlur={() => {
+                if (statement !== null) setText(formatDecimal(statement));
+              }}
             />
-          )}
-        </Field>
-      )}
-      {confirmedNote && (
-        <p className="kmeta" role="status">
-          {confirmedNote}
-        </p>
-      )}
-      {future && (
-        <p className="field-error" role="alert">
-          Der Stichtag liegt in der Zukunft. Geprüft wird höchstens bis heute.
-        </p>
-      )}
-      <p className="kmeta">
-        Prüfung und Ausgleich in {account.currency}; EUR ist eine Bewertung zum Stichtag.
-      </p>
-      {closeContext ? (
-        <AmountInput
-          label={`${account.type === 'brokerage' || account.type === 'crypto' ? 'Bargeld-Saldo (ohne Wertpapiere)' : 'Saldo laut Bank'}${account.currency === 'EUR' ? '' : ` · ${account.currency}`}`}
-          currency={account.currency}
-          showOperators={false}
-          value={text}
-          onChange={setText}
-        />
-      ) : (
-        <Field
-          label={`${account.type === 'brokerage' || account.type === 'crypto' ? 'Bargeld-Saldo (ohne Wertpapiere)' : 'Saldo laut Bank'}${account.currency === 'EUR' ? '' : ` · ${account.currency}`}`}
-          error={
-            text.trim() !== '' && !parsed.ok ? 'Bitte einen gültigen Betrag eingeben.' : undefined
-          }
-        >
-          {({ id, describedBy, invalid }) => (
-            <div className="reconcile-balance">
-              <TextInput
-                id={id}
-                money
-                inputMode="decimal"
-                aria-describedby={describedBy}
-                aria-invalid={invalid}
-                placeholder={
-                  hidden || suggestedBalance === null
-                    ? undefined
-                    : formatDecimal(cents(suggestedBalance))
-                }
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                onBlur={() => {
-                  if (statement !== null) setText(formatDecimal(statement));
-                }}
-              />
-              <span className="amount-cur" aria-hidden="true">
-                {account.currency === 'EUR' ? '€' : account.currency}
-              </span>
-            </div>
-          )}
-        </Field>
-      )}
+            <span className="amount-cur" aria-hidden="true">
+              {account.currency === 'EUR' ? '€' : account.currency}
+            </span>
+          </div>
+        )}
+      </Field>
       {(account.type === 'credit_card' || account.type === 'loan') && (
         <p className="amount-hint">Schuld als Minus eingeben</p>
       )}
-      {data && current && (
-        <dl className="kv-list">
-          <div>
-            <dt>App-Saldo gebucht</dt>
-            <dd>
-              {valuedCurrency(data.bookedBalanceCents, account.currency, data.valuations?.booked)}
-            </dd>
-          </div>
-          <div>
-            <dt>vorgemerkt, nicht gezählt</dt>
-            <dd>
-              {valuedCurrency(data.pendingCents, account.currency, data.valuations?.pending, true)}
-            </dd>
-          </div>
-          {data.pendingCents !== 0 && (
-            <div>
-              <dt>App-Saldo mit Vorgemerkten</dt>
-              <dd>{money(data.bookedBalanceCents + data.pendingCents)}</dd>
-            </div>
-          )}
-          <div>
-            <dt>Saldo laut Bank</dt>
-            <dd>
-              {valuedCurrency(
-                data.statementBalanceCents,
-                account.currency,
-                data.valuations?.statement,
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Differenz</dt>
-            <dd>
-              {valuedCurrency(
-                data.differenceCents,
-                account.currency,
-                data.valuations?.difference,
-                true,
-              )}
-            </dd>
-          </div>
-        </dl>
+      {bankUsable && (
+        <Button
+          variant="ghost"
+          disabled={confirm.isPending || Boolean(closeContext && bankDay !== closeContext.asOf)}
+          onClick={() => setText(formatDecimal(cents(bank.amountCents!)))}
+        >
+          Bankstand vom {longDay(bankDay)} übernehmen: {money(bank.amountCents!)}
+        </Button>
       )}
-      <div aria-live="polite">
-        {ready && preview.isPending && <LoadingNote what="Vergleich" />}
-        {preview.isError && (
-          <ErrorNote
-            what="Vergleich"
-            error={preview.error}
-            onRetry={() => void preview.refetch()}
-          />
-        )}
-        {data && current && finding?.kind === 'ok' && (
-          <>
-            <p className="kdiff is-ok">
-              <CircleCheck
-                className="icon icon-sm"
-                size={16}
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              Differenz {money(0)} · stimmt überein
+      {preview.isPending && <LoadingNote what="Vergleich" />}
+      {preview.isError && (
+        <ErrorNote what="Vergleich" error={preview.error} onRetry={() => void preview.refetch()} />
+      )}
+      {data && !preview.isError && (
+        <>
+          <div aria-live="polite" data-testid="reconcile-difference">
+            <p
+              className={`reconcile-difference${differenceCents === null ? '' : differenceCents === 0 ? ' is-ok' : ' is-bad'}`}
+            >
+              <span>Differenz</span>
+              <strong>
+                {differenceCents === null
+                  ? '–'
+                  : differenceCents === 0
+                    ? `${valued(0).amount} · stimmt überein`
+                    : valued(differenceCents, true).amount}
+              </strong>
             </p>
-            <div className="panel-actions">
-              <Button
-                variant="primary"
-                disabled={confirm.isPending || candidateBusy || staleClose}
-                onClick={() => run({})}
-              >
-                {useBankLock ? 'Abgleich sperren bis heute' : 'Kontostand stimmt'}
-              </Button>
-            </div>
-          </>
-        )}
-        {data && current && finding && finding.kind !== 'ok' && (
-          <>
-            <p className="kdiff is-bad">
-              <TriangleAlert
-                className="icon icon-sm"
-                size={16}
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span>
-                {finding.kind === 'duplicate' && (
-                  <>
-                    <strong>Doppelt:</strong> {finding.candidate.payeeName ?? 'Buchung'}{' '}
-                    {valuedCurrency(
-                      finding.candidate.amountCents,
-                      account.currency,
-                      finding.candidate.valuation,
-                    )}{' '}
-                    am {shortDay(finding.candidate.date)} steht zweimal in der App, die Bank kennt
-                    sie einmal. Differenz {money(data.differenceCents, true)}.
-                  </>
-                )}
-                {finding.kind === 'pending' && (
-                  <>
-                    <strong>Fehlt:</strong>{' '}
-                    {finding.bookingIds.length === 1
-                      ? 'Eine vorgemerkte Buchung'
-                      : `${finding.bookingIds.length} vorgemerkte Buchungen`}{' '}
-                    ({money(finding.sumCents, true)}) hat die Bank schon gebucht. Bestätige sie,
-                    dann geht die Rechnung auf.
-                  </>
-                )}
-                {finding.kind === 'missing' && canCorrect && (
-                  <>
-                    <strong>
-                      Es fehlt {finding.type === 'expense' ? 'eine Ausgabe' : 'eine Einnahme'}
-                    </strong>{' '}
-                    über {money(finding.amountCents)}: Die Bank meldet{' '}
-                    {money(Math.abs(data.differenceCents))}{' '}
-                    {data.differenceCents < 0 ? 'weniger' : 'mehr'} als die App. Keine doppelte
-                    Buchung passt zu diesem Betrag.
-                  </>
-                )}
-                {finding.kind === 'other' && canCorrect && (
-                  <>
-                    <strong>Differenz {money(data.differenceCents, true)}.</strong> Keine Buchung
-                    erklärt sie.
-                  </>
-                )}
-                {!canCorrect && (finding.kind === 'missing' || finding.kind === 'other') && (
-                  <strong>
-                    Differenz {money(data.differenceCents, true)}. Zuerst Kandidaten prüfen.
-                  </strong>
-                )}
-              </span>
+            <p className="kmeta">
+              App bestätigt {valued(data.bookedBalanceCents).amount} · ausgewählt{' '}
+              {valued(selectedCents, true).amount}
+              {statement !== null && ` · Bank ${valued(statement).amount}`}
+              {valued(0).rate && ` · ${valued(0).rate}`}
             </p>
-            {candidates.length > 0 && (
-              <section className="kform" aria-label="Kandidaten zuerst prüfen">
-                <h3>Kandidaten zuerst prüfen</h3>
-                <p>
-                  Prüfe unbestätigte und möglicherweise doppelte Buchungen. Erst nach deiner Auswahl
-                  wird ein verbleibender Unterschied als Ausgleich angeboten.
-                </p>
-                {openPending.length > 1 && (
-                  <div className="panel-actions reconcile-confirm-all">
-                    <Button
-                      variant="primary"
-                      disabled={
-                        !current || candidateBusy || confirm.isPending || confirming || staleClose
-                      }
-                      onClick={() => void confirmPending(openPendingIds)}
-                    >
-                      Alle {openPendingIds.length} vorgemerkten bis {longDay(date)} bestätigen
-                    </Button>
-                    <span>
-                      {withPendingDifference === 0
-                        ? 'Danach stimmt der Saldo überein.'
-                        : `Danach bleibt eine Differenz von ${money(withPendingDifference, true)}.`}
-                    </span>
-                  </div>
-                )}
-                {candidates.map((row, index) => (
-                  <section
-                    className="kform"
-                    key={row.key}
-                    data-testid={`candidate-${row.key}`}
-                    aria-label={`Kandidat ${index + 1}`}
-                  >
-                    <p>
-                      <strong>
-                        {row.kind === 'duplicate'
-                          ? 'Mögliche doppelte Buchung'
-                          : 'Vorgemerkte Buchung'}
-                      </strong>{' '}
-                      · {maskMoneyText(row.payeeName ?? 'Ohne Empfänger')}
-                      {row.date && <> · {shortDay(row.date)}</>} ·{' '}
-                      {valuedCurrency(row.amountCents, account.currency, row.valuation, true)}
-                    </p>
-                    <div className="panel-actions">
-                      {ignored.includes(row.key) ? (
-                        <Button
-                          variant="ghost"
-                          disabled={candidateBusy || confirm.isPending}
-                          onClick={() =>
-                            setReview({
-                              scope: candidateScope,
-                              ignored: ignored.filter((key) => key !== row.key),
-                            })
-                          }
-                        >
-                          Ignorieren rückgängig
-                        </Button>
-                      ) : (
-                        <>
-                          <Button
-                            variant="primary"
-                            disabled={
-                              candidateBusy || confirm.isPending || confirming || staleClose
-                            }
-                            onClick={() =>
-                              row.kind === 'duplicate'
-                                ? dropDuplicate(row.bookingIds[0]!)
-                                : void confirmPending(row.bookingIds)
-                            }
-                          >
-                            {row.kind === 'duplicate'
-                              ? closeContext
-                                ? 'Doppelte Buchung entfernen und festschreiben'
-                                : 'Doppelte Buchung entfernen'
-                              : 'Bestätigen'}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            disabled={candidateBusy || confirm.isPending}
-                            onClick={() =>
-                              setReview({ scope: candidateScope, ignored: [...ignored, row.key] })
-                            }
-                          >
-                            Ignorieren
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </section>
-                ))}
-              </section>
-            )}
-            {canCorrect && (
-              <>
-                <div className="kform">
-                  <details className="reconcile-adjustment-date">
-                    <summary>Mehr</summary>
-                    <Field label="Grund für den Ausgleich">
-                      {({ id }) => (
-                        <TextInput
-                          id={id}
-                          value={reason}
-                          maxLength={500}
-                          disabled={confirm.isPending}
-                          onChange={(event) => setReason(event.target.value)}
-                        />
-                      )}
-                    </Field>
-                    <p className="kmeta">Der Grund ist optional.</p>
-                    <Field label="Ausgleichsdatum">
-                      {({ id }) => (
-                        <TextInput
-                          id={id}
-                          type="date"
-                          min={account.openingDate}
-                          max={date}
-                          value={adjustmentDay}
-                          onChange={(e) => setAdjustDate(e.target.value)}
-                        />
-                      )}
-                    </Field>
-                  </details>
-                  {!adjustmentValid && (
-                    <p className="field-error" role="alert">
-                      Das Ausgleichsdatum muss zwischen Kontoeröffnung und Stichtag liegen.
-                    </p>
-                  )}
-                  {locked && (
-                    <>
-                      <p className="field-error" role="alert">
-                        Dieses Datum liegt in einem bereits geprüften Zeitraum (bis{' '}
-                        {longDay(account.lastReconciledOn!)}). Der Ausgleich ändert diesen Zeitraum.
-                      </p>
-                      <label className="assignment-check">
+          </div>
+          {pending.length + data.duplicates.length > 0 && (
+            <table className="reconcile-rows">
+              <caption className="sr-only">Vorgemerkte und mögliche doppelte Buchungen</caption>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    {selectable.length > 0 && (
+                      <label className="reconcile-check">
                         <input
                           type="checkbox"
-                          checked={unlock}
-                          onChange={(e) => setUnlock(e.target.checked)}
-                        />{' '}
-                        Geprüften Zeitraum trotzdem ändern
+                          aria-label="Alle vorgemerkten auswählen"
+                          checked={selected.length === selectable.length}
+                          ref={(box) => {
+                            if (box)
+                              box.indeterminate =
+                                selected.length > 0 && selected.length < selectable.length;
+                          }}
+                          onChange={(event) =>
+                            toggle(
+                              selectable.map((row) => row.id),
+                              event.target.checked,
+                            )
+                          }
+                        />
                       </label>
-                    </>
-                  )}
-                  {!closeContext && (
-                    <CategoryCombobox
-                      label="Kategorie für den Ausgleich"
-                      categories={categories}
-                      leading={[{ id: '__none', label: defaultCategoryLabel, group: 'Einnahmen' }]}
-                      selectedName={categoryLabel}
-                      onSelect={(id) => setCategoryId(id === '__none' ? '' : id)}
-                    />
-                  )}
-                  <p className="text-muted">
-                    Eine echte Buchung über {money(data.differenceCents, true)} wird am{' '}
-                    {longDay(adjustmentDay)} mit {categoryLabel} erstellt und festgeschrieben.
-                  </p>
-                </div>
-                <div className="panel-actions reconcile-adjustment-actions">
-                  <span>Differenz {money(data.differenceCents, true)}</span>
-                  <Button
-                    variant="primary"
-                    disabled={
-                      confirm.isPending || staleClose || !adjustmentValid || (locked && !unlock)
-                    }
-                    onClick={() =>
-                      run({
-                        adjust: true,
-                        ...(!closeContext && categoryId ? { categoryId } : {}),
-                        ...(adjustDate === null ? {} : { adjustDate }),
-                        ...(locked ? { unlockReconciled: true } : {}),
-                      })
-                    }
-                  >
-                    Ausgleich buchen und abschließen
-                  </Button>
-                </div>
-              </>
+                    )}
+                  </th>
+                  <th scope="col">Datum</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Betrag</th>
+                  <th scope="col">
+                    <span className="sr-only">Aktion</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {pending.map((row) => {
+                  const name = maskMoneyText(reconcileRowName(row));
+                  return (
+                    <tr key={row.id} data-testid={`reconcile-row-${row.id}`}>
+                      <td>
+                        <label className="reconcile-check">
+                          <input
+                            type="checkbox"
+                            aria-label={`${name} am ${shortDay(row.date)}, ${money(row.amountCents, true)}`}
+                            disabled={Boolean(row.blocked) || confirm.isPending}
+                            checked={!row.blocked && !left.has(row.id)}
+                            onChange={(event) => toggle([row.id], event.target.checked)}
+                          />
+                        </label>
+                      </td>
+                      <td>{shortDay(row.date)}</td>
+                      <td title={name}>
+                        <span className="reconcile-name">{name}</span>
+                        {row.blocked && <small>{BLOCKED}</small>}
+                      </td>
+                      <td>{row.blocked ? BLOCKED : 'Vorgemerkt'}</td>
+                      <td>{money(row.amountCents)}</td>
+                      <td>
+                        {!closeContext && (
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            aria-label={`Bearbeiten: ${name}`}
+                            title="Bearbeiten"
+                            onClick={() => editor.open(row.id)}
+                          >
+                            <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {data.duplicates.map((row) => {
+                  const name = maskMoneyText(row.payeeName ?? 'Ohne Empfänger');
+                  const label = closeContext
+                    ? 'Doppelte Buchung entfernen und festschreiben'
+                    : 'Doppelte Buchung entfernen';
+                  return (
+                    <tr key={row.removeId} data-testid={`reconcile-duplicate-${row.removeId}`}>
+                      <td />
+                      <td>{shortDay(row.date)}</td>
+                      <td title={name}>
+                        <span className="reconcile-name">{name}</span>
+                        <small>Doppelt?</small>
+                      </td>
+                      <td>Doppelt?</td>
+                      <td>{money(row.amountCents)}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label={`${label}: ${name}`}
+                          title={label}
+                          disabled={
+                            busy || (Boolean(closeContext) && differenceCents !== row.amountCents)
+                          }
+                          onClick={() => removeDuplicate(row.removeId)}
+                        >
+                          <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+          {editor.panel}
+          <div aria-live="polite">
+            {explanation && (
+              <p className="kdiff is-bad" data-testid="reconcile-explanation">
+                <TriangleAlert
+                  className="icon icon-sm"
+                  size={16}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>{explanationText(explanation, describe)}</span>
+              </p>
             )}
-          </>
-        )}
-      </div>
+          </div>
+          <div className="panel-actions">
+            <Button
+              variant="primary"
+              disabled={busy || differenceCents !== 0}
+              onClick={() => run({})}
+            >
+              Abgleichen
+            </Button>
+            {differenceCents !== null && differenceCents !== 0 && !adjusting && (
+              <Button variant="ghost" disabled={busy} onClick={() => setAdjusting(true)}>
+                Differenz ausbuchen …
+              </Button>
+            )}
+          </div>
+          {adjusting && differenceCents !== null && differenceCents !== 0 && (
+            <section
+              ref={adjustSection}
+              tabIndex={-1}
+              className="kform reconcile-adjust"
+              aria-label="Differenz ausbuchen"
+            >
+              {!closeContext && (
+                <CategoryCombobox
+                  label="Kategorie für den Ausgleich"
+                  categories={categories}
+                  leading={[{ id: '__none', label: defaultCategoryLabel, group: 'Einnahmen' }]}
+                  selectedName={categoryLabel}
+                  onSelect={(id) => setCategoryId(id === '__none' ? '' : id)}
+                />
+              )}
+              <Field label="Notiz">
+                {({ id }) => (
+                  <TextInput
+                    id={id}
+                    value={note}
+                    maxLength={500}
+                    disabled={confirm.isPending}
+                    onChange={(event) => setNote(event.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label="Ausgleichsdatum">
+                {({ id }) => (
+                  <TextInput
+                    id={id}
+                    type="date"
+                    min={account.openingDate}
+                    max={date}
+                    value={adjustmentDay}
+                    onChange={(e) => setAdjustDate(e.target.value)}
+                  />
+                )}
+              </Field>
+              {!adjustmentValid && (
+                <p className="field-error" role="alert">
+                  Das Ausgleichsdatum muss zwischen Kontoeröffnung und Stichtag liegen.
+                </p>
+              )}
+              {locked && (
+                <>
+                  <p className="field-error" role="alert">
+                    Dieses Datum liegt in einem bereits geprüften Zeitraum (bis{' '}
+                    {longDay(account.lastReconciledOn!)}). Der Ausgleich ändert diesen Zeitraum.
+                  </p>
+                  <label className="assignment-check">
+                    <input
+                      type="checkbox"
+                      checked={unlock}
+                      onChange={(e) => setUnlock(e.target.checked)}
+                    />{' '}
+                    Geprüften Zeitraum trotzdem ändern
+                  </label>
+                </>
+              )}
+              <p data-testid="reconcile-adjustment">
+                Neue Buchung:{' '}
+                {adjustmentValid && (
+                  <>
+                    {longDay(adjustmentDay)} · Korrektur Kontoprüfung · {categoryLabel} ·{' '}
+                    <strong>{money(-differenceCents, true)}</strong>
+                  </>
+                )}
+              </p>
+              {large && (
+                <>
+                  <p className="field-error" role="alert">
+                    Große Differenz: Prüfe zuerst, ob eine Buchung fehlt oder falsch ist.
+                  </p>
+                  <label className="assignment-check">
+                    <input
+                      type="checkbox"
+                      checked={largeConfirmed === differenceCents}
+                      onChange={(e) => setLargeConfirmed(e.target.checked ? differenceCents : null)}
+                    />{' '}
+                    {money(-differenceCents, true)} trotzdem ausbuchen
+                  </label>
+                </>
+              )}
+              <div className="panel-actions">
+                <Button
+                  variant="primary"
+                  disabled={
+                    busy ||
+                    !adjustmentValid ||
+                    (locked && !unlock) ||
+                    (large && largeConfirmed !== differenceCents)
+                  }
+                  onClick={bookOff}
+                >
+                  Ausbuchen und abgleichen
+                </Button>
+                <Button
+                  variant="ghost"
+                  disabled={confirm.isPending}
+                  onClick={() => setAdjusting(false)}
+                >
+                  Nicht ausbuchen
+                </Button>
+              </div>
+            </section>
+          )}
+        </>
+      )}
       {staleClose && closeContext && (
         <Button variant="ghost" disabled={confirm.isPending} onClick={closeContext.onReload}>
           Prüfung schließen und Abschluss neu laden
@@ -718,4 +622,35 @@ export function ReconcileFlow({
       </p>
     </div>
   );
+}
+
+/** One line that names what could explain the difference; the owner decides what to do with it. */
+function explanationText(
+  explanation: Explanation,
+  describe: (row: { name: string; date: string; amountCents: number }) => string,
+): string {
+  if (explanation.kind === 'none') return 'Keine einzelne Buchung erklärt diese Differenz.';
+  if (explanation.kind === 'last-check') return maskMoneyText(explanation.text);
+  const named =
+    explanation.kind === 'duplicate'
+      ? explanation.rows.map((row) => ({ ...row, name: row.payeeName ?? 'Ohne Empfänger' }))
+      : explanation.rows.map((row) => ({ ...row, name: reconcileRowName(row) }));
+  const rows = named
+    .slice(0, 3)
+    .map((row) => describe({ ...row, name: maskMoneyText(row.name) }))
+    .join('; ');
+  const several = named.length > 1 ? `Mehrere Buchungen passen: ` : '';
+  const list = `${several}${rows}${named.length > 3 ? ' …' : ''}`;
+  switch (explanation.kind) {
+    case 'selected':
+      return `${list}. Ausgewählt, bei der Bank vielleicht noch nicht gebucht.`;
+    case 'left':
+      return `${list}. Nicht ausgewählt, bei der Bank vielleicht schon gebucht.`;
+    case 'duplicate':
+      return `Vielleicht doppelt erfasst: ${list}.`;
+    case 'confirmed':
+      return `${list}. In der App bestätigt, bei der Bank vielleicht nicht gebucht.`;
+    case 'sign':
+      return `Vielleicht mit falschem Vorzeichen erfasst: ${list}.`;
+  }
 }

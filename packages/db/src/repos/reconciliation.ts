@@ -1,11 +1,26 @@
-import { formatScaled, isSettledDepot, todayInVienna } from '@budget/domain';
-import { and, asc, eq, gt, gte, inArray, isNull, lte, or, sql, type AnyColumn } from 'drizzle-orm';
+import { formatScaled, isLargeDifference, isSettledDepot, todayInVienna } from '@budget/domain';
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+  type AnyColumn,
+} from 'drizzle-orm';
 import {
   account,
   accountReconciliation,
   accountReconciliationUnit,
   auditLog,
   booking,
+  bookingSplit,
   payee,
   security,
   SYSTEM_PAYEE_IDS,
@@ -18,7 +33,8 @@ import {
   type AuditContext,
   type GroupedContext,
 } from './audit';
-import { createBooking, deleteBooking } from './bookings';
+import { bookingReviewedOn } from './booking-review';
+import { createBooking, deleteBooking, updateBooking } from './bookings';
 import {
   BookingInvariantError,
   ConflictError,
@@ -52,6 +68,21 @@ export interface PendingMatch {
   sumCents: number;
 }
 
+/** A booking of the checked period, with what the dialog needs to name it. */
+export interface ReconcileRow {
+  id: string;
+  date: string;
+  payeeName: string | null;
+  /** Set for a transfer (whole booking or part): the account on the other side. */
+  transferId: string | null;
+  transferAccountName: string | null;
+  memo: string | null;
+  amountCents: number;
+}
+
+/** Newest confirmed rows sent along for the explanation of a difference; keeps the answer small. */
+const CONFIRMED_ROWS = 300;
+
 export interface ReconciliationPreview {
   accountId: string;
   date: string;
@@ -65,8 +96,13 @@ export interface ReconciliationPreview {
   /** Confirmed bookings that a successful check will stamp as `reconciled`. */
   toReconcileCount: number;
   duplicates: DuplicateCandidate[];
-  /** Already loaded unconfirmed rows, including partial/nonmatching amounts; no new matcher. */
-  pendingBookings: { id: string; date: string; payeeName: string | null; amountCents: number }[];
+  /**
+   * Every pending booking up to `date`. `blocked`: the single status change refuses it (already
+   * accepted in Prüfen), so it is shown but cannot be selected.
+   */
+  pendingBookings: (ReconcileRow & { blocked: 'reviewed' | null })[];
+  /** Confirmed bookings not checked yet (the newest ones); they only explain a difference. */
+  confirmedBookings: ReconcileRow[];
   /** Sets of pending bookings whose sum is the difference: the bank has booked them already. */
   pendingMatches: PendingMatch[];
   /** Neither a duplicate nor a pending set explains it: a booking is missing. */
@@ -389,22 +425,69 @@ function subsetsSumming(
   return found.slice(0, max);
 }
 
+/** The other account of every transfer among `rows`, whole bookings and transfer parts alike. */
+function transferSides(
+  db: Executor,
+  accountId: string,
+  rows: readonly { id: string; transferId: string | null }[],
+): Map<string, { transferId: string; accountName: string }> {
+  const ids = rows.map((r) => r.id);
+  const own = new Map<string, string>();
+  if (ids.length > 0)
+    for (const part of db
+      .select({ bookingId: bookingSplit.bookingId, transferId: bookingSplit.transferId })
+      .from(bookingSplit)
+      .where(and(inArray(bookingSplit.bookingId, ids), isNotNull(bookingSplit.transferId)))
+      .all())
+      own.set(part.bookingId, part.transferId!);
+  for (const row of rows) if (row.transferId) own.set(row.id, row.transferId);
+  const transferIds = [...new Set(own.values())];
+  if (transferIds.length === 0) return new Map();
+  const side = { accountId: booking.accountId, accountName: account.name };
+  const sides = [
+    ...db
+      .select({ transferId: booking.transferId, ...side })
+      .from(booking)
+      .innerJoin(account, eq(account.id, booking.accountId))
+      .where(and(isNull(booking.deletedAt), inArray(booking.transferId, transferIds)))
+      .all(),
+    ...db
+      .select({ transferId: bookingSplit.transferId, ...side })
+      .from(bookingSplit)
+      .innerJoin(booking, eq(booking.id, bookingSplit.bookingId))
+      .innerJoin(account, eq(account.id, booking.accountId))
+      .where(and(isNull(booking.deletedAt), inArray(bookingSplit.transferId, transferIds)))
+      .all(),
+  ];
+  return new Map(
+    [...own].flatMap(([id, transferId]) => {
+      const other = sides.find((s) => s.transferId === transferId && s.accountId !== accountId);
+      return other ? [[id, { transferId, accountName: other.accountName }] as const] : [];
+    }),
+  );
+}
+
 export function previewReconciliation(
   db: Executor,
   input: {
     accountId: string;
     date: string;
-    statementBalanceCents: number;
+    /** Omitted while the owner has not entered one: the booked balance, so no difference. */
+    statementBalanceCents?: number | undefined;
     /** `YYYY-MM-DD`, Europe/Vienna by default; the check day must not be later. */
     today?: string;
   },
 ): ReconciliationPreview {
   if (!isDay(input.date)) throw new BookingInvariantError(`Date "${input.date}" is not valid`);
   assertNotFuture(input.date, input.today ?? todayInVienna());
-  if (!Number.isSafeInteger(input.statementBalanceCents))
+  if (
+    input.statementBalanceCents !== undefined &&
+    !Number.isSafeInteger(input.statementBalanceCents)
+  )
     throw new BookingInvariantError('The bank balance is an integer number of cents');
   const acct = liveAccount(db, input.accountId);
   const booked = bookedBalance(db, acct.id, input.date);
+  const statement = input.statementBalanceCents ?? booked;
   const rows = db
     .select({ booking, payeeName: payee.name })
     .from(booking)
@@ -421,7 +504,7 @@ export function previewReconciliation(
     .all();
   const pending = rows.filter((r) => r.booking.status === 'pending');
   const pendingCents = pending.reduce((a, r) => a + r.booking.amountCents, 0);
-  const difference = input.statementBalanceCents - booked;
+  const difference = statement - booked;
 
   // "doppelt": same day, payee and amount twice among the booked bookings (plain, no transfer).
   const groups = new Map<string, typeof rows>();
@@ -462,22 +545,37 @@ export function previewReconciliation(
           ),
         }));
 
+  const confirmed = rows.filter((r) => r.booking.status === 'confirmed').slice(-CONFIRMED_ROWS);
+  const transfers = transferSides(
+    db,
+    acct.id,
+    [...pending, ...confirmed].map((r) => r.booking),
+  );
+  const named = (r: (typeof rows)[number]): ReconcileRow => ({
+    id: r.booking.id,
+    date: r.booking.date,
+    payeeName: r.payeeName,
+    transferId: transfers.get(r.booking.id)?.transferId ?? r.booking.transferId,
+    transferAccountName: transfers.get(r.booking.id)?.accountName ?? null,
+    memo: r.booking.memo,
+    amountCents: r.booking.amountCents,
+  });
+
   const explained = duplicates.some((d) => d.explainsDifference) || pendingMatches.length > 0;
   return {
     accountId: acct.id,
     date: input.date,
-    statementBalanceCents: input.statementBalanceCents,
+    statementBalanceCents: statement,
     bookedBalanceCents: booked,
     pendingCents,
     differenceCents: difference,
     toReconcileCount: rows.filter((r) => r.booking.status === 'confirmed').length,
     duplicates,
     pendingBookings: pending.map((r) => ({
-      id: r.booking.id,
-      date: r.booking.date,
-      payeeName: r.payeeName,
-      amountCents: r.booking.amountCents,
+      ...named(r),
+      blocked: bookingReviewedOn(db, r.booking.id) ? ('reviewed' as const) : null,
     })),
+    confirmedBookings: confirmed.map(named),
     pendingMatches,
     missing:
       difference === 0 || explained
@@ -496,6 +594,10 @@ export interface ReconcileInput {
   confirmBookingIds?: string[];
   /** Book the remaining difference as Ausgleich (payee "Korrektur Kontoprüfung"). */
   adjust?: boolean;
+  /** The Ausgleich the owner was shown (bank − app); another amount now is a `ConflictError`. */
+  expectedAdjustmentCents?: number;
+  /** The owner confirmed separately that a large difference (`isLargeDifference`) is booked off. */
+  confirmLargeDifference?: boolean;
   /** Day of the Ausgleich (account opening to check day); defaults to the check day. */
   adjustDate?: string;
   categoryId?: string;
@@ -504,6 +606,7 @@ export interface ReconcileInput {
    * `ReconciledLockedError`, because the Ausgleich would change a period the bank already confirmed.
    */
   unlockReconciled?: boolean;
+  /** Stored with the check; also the memo of the Ausgleich. */
   note?: string | null;
   /** `YYYY-MM-DD`, Europe/Vienna by default; the check day must not be later. */
   today?: string;
@@ -593,9 +696,17 @@ export function reconcileAccount(
       deleteBooking(tx, id, grouped);
     }
     for (const id of input.confirmBookingIds ?? []) {
-      if (own(id).status !== 'pending')
-        throw new BookingInvariantError(`Booking ${id} is not pending`);
-      updateTracked(tx, booking, [id], { status: 'confirmed' }, grouped);
+      const row = tx
+        .select()
+        .from(booking)
+        .where(and(eq(booking.id, id), isNull(booking.deletedAt)))
+        .get();
+      if (row?.accountId !== acct.id || row.date > input.date || row.status !== 'pending')
+        throw new ConflictError(
+          'Eine ausgewählte Buchung hat sich inzwischen geändert. Es wurde nichts gespeichert.',
+        );
+      // The register's single status change with all its guards, inside this one group.
+      updateBooking(tx, id, { status: 'confirmed' }, grouped);
     }
 
     const cleared = bookedBalance(tx, acct.id, input.date);
@@ -607,6 +718,20 @@ export function reconcileAccount(
           `The bank balance differs from the app by ${difference} cents; remove duplicates, confirm bookings or book the Ausgleich`,
         );
       }
+      if (
+        input.expectedAdjustmentCents !== undefined &&
+        input.expectedAdjustmentCents !== difference
+      )
+        throw new ConflictError(
+          'Die Differenz hat sich inzwischen geändert. Es wurde nichts gespeichert.',
+        );
+      if (
+        isLargeDifference(difference, input.statementBalanceCents) &&
+        input.confirmLargeDifference !== true
+      )
+        throw new ConflictError(
+          'Diese große Differenz muss gesondert bestätigt werden. Es wurde nichts gespeichert.',
+        );
       adjustmentBookingId = createBooking(
         tx,
         {
@@ -614,7 +739,7 @@ export function reconcileAccount(
           date: adjustDate,
           amountCents: difference,
           payeeId: SYSTEM_PAYEE_IDS.reconciliation_adjustment.id,
-          memo: 'Differenz zum Bank-Saldo',
+          memo: input.note?.trim() || 'Differenz zum Bank-Saldo',
           status: 'confirmed',
           source: 'system',
           splits: [{ amountCents: difference, categoryId: input.categoryId ?? null }],
@@ -648,6 +773,88 @@ export function reconcileAccount(
       adjustmentBookingId,
       reconciledCount,
     };
+  });
+}
+
+/** Account types with a closing balance; the others are valued, not reconciled. */
+const RECONCILABLE = new Set<string>([
+  'checking',
+  'cash',
+  'savings',
+  'credit_card',
+  'loan',
+  'other_liability',
+  'brokerage',
+  'crypto',
+]);
+
+/** One account of "Alle Konten abgleichen": what the app has up to the day. */
+export interface ReconcileOverviewRow {
+  accountId: string;
+  bookedBalanceCents: number;
+  /** Pending bookings up to the day that a check would confirm; blocked ones are left out. */
+  pendingIds: string[];
+  pendingCents: number;
+  /** Bookings up to the day that no check has locked yet, `pendingIds` included. */
+  openCount: number;
+}
+
+/** Every open account whose balance can be checked on `date`. Read-only. */
+export function reconcileOverview(db: Executor, date: string): ReconcileOverviewRow[] {
+  return db
+    .select()
+    .from(account)
+    .where(and(isNull(account.deletedAt), isNull(account.closedAt), lte(account.openingDate, date)))
+    .all()
+    .filter((row) => RECONCILABLE.has(row.type) && !isSettledDepot(row))
+    .map((row) => {
+      const open = db
+        .select({ id: booking.id, status: booking.status, amountCents: booking.amountCents })
+        .from(booking)
+        .where(
+          and(
+            eq(booking.accountId, row.id),
+            isNull(booking.deletedAt),
+            lte(booking.date, date),
+            ne(booking.status, 'reconciled'),
+          ),
+        )
+        .all();
+      const pending = open.filter((b) => b.status === 'pending' && !bookingReviewedOn(db, b.id));
+      return {
+        accountId: row.id,
+        bookedBalanceCents: bookedBalance(db, row.id, date),
+        pendingIds: pending.map((b) => b.id),
+        pendingCents: pending.reduce((sum, b) => sum + b.amountCents, 0),
+        openCount: open.filter((b) => b.status === 'confirmed').length + pending.length,
+      };
+    });
+}
+
+/**
+ * Check several accounts without a difference in one transaction and one audit group (one undo).
+ * Any refusal (a difference, a changed booking) rolls every account back; nothing is booked off.
+ */
+export function reconcileAccounts(
+  db: Executor,
+  date: string,
+  items: readonly Pick<
+    ReconcileInput,
+    'accountId' | 'statementBalanceCents' | 'confirmBookingIds'
+  >[],
+  today: string,
+  ctx: AuditContext,
+): { groupId: string; accountCount: number; reconciledCount: number } {
+  if (date !== today)
+    throw new ConflictError('Der Tag hat gewechselt. Es wurde nichts gespeichert.');
+  if (new Set(items.map((item) => item.accountId)).size !== items.length)
+    throw new BookingInvariantError('An account is listed twice');
+  const grouped = withGroup(ctx);
+  return runInTransaction(db, (tx) => {
+    let reconciledCount = 0;
+    for (const item of items)
+      reconciledCount += reconcileAccount(tx, { ...item, date, today }, grouped).reconciledCount;
+    return { groupId: grouped.groupId, accountCount: items.length, reconciledCount };
   });
 }
 

@@ -79,13 +79,14 @@ test('adjusts today from an undated bank balance and retains historical API bank
   await expect(dialog).toBeHidden();
   await page.goto(`/konten/${account.id}?pruefen=reconcile`);
   await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: /Bankstand übernehmen/ }).click();
+  await dialog.getByRole('button', { name: /^Bankstand vom 01.10.2026 übernehmen/ }).click();
   await expect(dialog.getByLabel('Stichtag')).toHaveCount(0);
-  await expect(dialog.getByText('Stichtag: heute, 02.10.2026.')).toBeVisible();
+  await expect(dialog.getByText('Stichtag: heute, 02.10.2026')).toBeVisible();
   await expect(dialog.getByLabel('Saldo laut Bank', { exact: true })).toHaveValue('87,66');
-  await expect(
-    dialog.getByRole('button', { name: 'Ausgleich buchen und abschließen', exact: true }),
-  ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Differenz ausbuchen …' }).click();
+  // More than 10 % of the bank balance: a separate confirmation comes first.
+  await expect(dialog.getByRole('button', { name: 'Ausbuchen und abgleichen' })).toBeDisabled();
+  await dialog.getByLabel('−12,34 € trotzdem ausbuchen').check();
   await expect(dialog.getByRole('button', { name: 'Fehlende Buchung erfassen' })).toHaveCount(0);
   const getBookings = async () =>
     (await (await request.get(origin + '/api/bookings?accountId=' + account.id)).json()).items;
@@ -107,9 +108,7 @@ test('adjusts today from an undated bank balance and retains historical API bank
     }
     await page.screenshot({ path: test.info().outputPath(`reconcile-${theme}.png`) });
   }
-  await dialog
-    .getByRole('button', { name: 'Ausgleich buchen und abschließen', exact: true })
-    .click();
+  await dialog.getByRole('button', { name: 'Ausbuchen und abgleichen' }).click();
   await expect(dialog).not.toBeVisible();
   expect(await getBookings()).toMatchObject([
     {
@@ -129,6 +128,7 @@ test('adjusts today from an undated bank balance and retains historical API bank
     date: '2026-10-01',
     statementBalanceCents: 8766,
     adjust: true,
+    confirmLargeDifference: true,
   });
   await post('/bookings', {
     type: 'booking',
@@ -179,16 +179,17 @@ test('today adjustment defaults to ready to assign and one Undo restores booking
   const dialog = page.getByRole('dialog', { name: /Kontostand prüfen/ });
   await expect(dialog.getByLabel('Stichtag')).toHaveCount(0);
   await expect(dialog.getByLabel('Saldo laut Bank', { exact: true })).toHaveValue('');
-  await expect(dialog.getByLabel('Saldo laut Bank', { exact: true })).toHaveAttribute(
+  await expect(dialog.getByLabel('Saldo laut Bank', { exact: true })).not.toHaveAttribute(
     'placeholder',
-    '100,00',
   );
-  await expect(dialog.getByRole('button', { name: 'Kontostand stimmt' })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Abgleichen' })).toBeDisabled();
   await dialog.getByLabel('Saldo laut Bank', { exact: true }).fill('99');
-  await expect(dialog.getByLabel('Ausgleichsdatum')).toBeHidden();
-  await expect(dialog.getByLabel('Grund für den Ausgleich')).toBeHidden();
-  await expect(dialog.getByText(/Eine echte Buchung.*02.10.2026.*Zu verteilen/)).toBeVisible();
-  await dialog.getByRole('button', { name: /Ausgleich buchen und abschließen/ }).click();
+  await expect(dialog.getByLabel('Ausgleichsdatum')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Differenz ausbuchen …' }).click();
+  await expect(dialog.getByTestId('reconcile-adjustment')).toHaveText(
+    'Neue Buchung: 02.10.2026 · Korrektur Kontoprüfung · Zu verteilen · −1,00 €',
+  );
+  await dialog.getByRole('button', { name: 'Ausbuchen und abgleichen' }).click();
   await expect(dialog).not.toBeVisible();
   const rows = (await (await request.get(origin + '/api/bookings?accountId=' + account.id)).json())
     .items;
@@ -212,11 +213,9 @@ test('today adjustment defaults to ready to assign and one Undo restores booking
   expect(restored.balanceCents).toBe(10000);
   await page.goto(`/konten/${account.id}?pruefen=reconcile`);
   await dialog.getByLabel('Saldo laut Bank', { exact: true }).fill('99');
-  await dialog.getByText('Mehr', { exact: true }).click();
-  await dialog.getByLabel('Grund f\u00fcr den Ausgleich').fill('Synthetic reason');
-  await dialog
-    .getByRole('button', { name: 'Ausgleich buchen und abschlie\u00dfen', exact: true })
-    .click();
+  await dialog.getByRole('button', { name: 'Differenz ausbuchen …' }).click();
+  await dialog.getByLabel('Notiz').fill('Synthetic reason');
+  await dialog.getByRole('button', { name: 'Ausbuchen und abgleichen' }).click();
   await expect(dialog).toBeHidden();
   const checks = (
     await (await request.get(origin + `/api/accounts/${account.id}/reconciliations`)).json()

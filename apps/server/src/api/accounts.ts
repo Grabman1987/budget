@@ -28,6 +28,8 @@ import {
   orderAccounts,
   previewReconciliation,
   reconcileAccount,
+  reconcileAccounts,
+  reconcileOverview,
   reconcileUnits,
   type AccountSummary,
   type Db,
@@ -56,6 +58,7 @@ import {
   accountPatch,
   accountOrder,
   asOfQuery,
+  reconcileAllBody,
   reconcileBody,
   reconcilePreview,
   reconcileUnitsBody,
@@ -322,6 +325,16 @@ export function accountRoutes(db: Db, today: () => string): Hono {
   };
   app.patch('/order', order);
   app.post('/sort', order);
+
+  /** "Alle Konten abgleichen": the app side of every open account, read in one call. */
+  app.get('/reconciliation', (c) =>
+    c.json({ date: today(), accounts: reconcileOverview(db, today()) }),
+  );
+  /** Checks all listed accounts or none; one undo. */
+  app.post('/reconciliation', async (c) => {
+    const input = await readBody(c, reconcileAllBody);
+    return c.json(reconcileAccounts(db, input.date, input.accounts, today(), audit()), 201);
+  });
 
   /**
    * The series of every live account (or of `ids`) in one answer: `{ series: { [accountId]: <the
