@@ -171,6 +171,12 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   - Ändert sich danach ein Bestand am geprüften Tag, meldet „Prüfen“ dringend „Kontoprüfung stimmt nicht mehr“ mit Wert, geprüfter und jetziger Stückzahl.
   - Bei einer Umbuchung zwischen Depot und eigenem Verrechnungskonto ist die Depotseite sofort bestätigt; die Seite des Verrechnungskontos behält ihren Status.
   - Depots ohne Verrechnungskonto und alle anderen Konten prüfen wie bisher den Saldo.
+- **Ergänzung Differenz mit Grund (F24):** gebaut, noch nicht live. Ergänzt „Bestände prüfen“.
+  1. Jede Zeile mit Differenz hat eine Auswahl „Grund“, nichts ist vorausgewählt: „Gebühr in Stück“ (nur wenn der Anbieter weniger hat), „Staking oder Bonus“ (nur wenn er mehr hat), „Sonstiges“, „Fehlender Trade“.
+  2. Bei „Fehlender Trade“ öffnet „Handel erfassen“ das Handelsformular mit Depot, Wertpapier, heutigem Tag und der Differenz als Stück. Danach zeigt die Prüfung die neuen Stückzahlen. Ein Wert, den die App nicht führt, lässt sich nur so lösen.
+  3. Für die anderen Gründe steht unter „Wird am <Tag> gebucht, Betrag 0“ je Wert genau, was gebucht wird: Ein- oder Auslieferung, Stück und Grund. „n Differenzen buchen und abgleichen“ bucht und prüft in einem Schritt; ein Rückgängig nimmt alles zurück.
+  4. Haben sich die Bestände der App inzwischen geändert, wird nichts gespeichert und der Dialog zeigt die neuen Zahlen.
+  5. Es fließt kein Geld. Eine Gebühr in Stück senkt die Rendite, ein Bonus erhöht sie; der Einstand entfernter Stücke geht anteilig mit, ein Bonus hat Einstand 0. Der Kostenbericht zeigt nur Gebühren in Geld.
 - **Ergänzung Hinweis am Konto (F16):** live (Nutzerabnahme offen). Stimmt der Saldo des letzten Prüftags nicht mehr, steht unter dem Kontosaldo derselbe Satz wie in „Prüfen“: bestätigter und jetziger Saldo, Differenz, Prüftag und Ursache, z. B. ein geänderter Startsaldo. Stimmt der Saldo wieder (auch durch Rückgängig oder eine neue Prüfung), verschwindet der Hinweis. Es wird nichts gebucht, angepasst oder entsperrt; Stückprüfungen zeigen hier keinen Hinweis.
 - **Ergänzung neuer Abgleich-Dialog (F22):** gebaut, noch nicht live. Ersetzt im Ablauf die Schritte 2 bis 5 und in den Abnahmekriterien die Punkte 2, 5 und 7.
   1. „Saldo laut Bank“ ist anfangs leer, ohne Zahl als Platzhalter. Einen abgerufenen Bankstand übernehme ich mit „Bankstand vom <Tag> übernehmen: <Betrag>“.

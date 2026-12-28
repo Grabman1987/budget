@@ -40,6 +40,12 @@ export {
   type BudgetClass,
 } from './alloc';
 export { isLargeDifference } from './large-difference';
+export {
+  UNITS_REASON_LABEL,
+  UNITS_REASONS,
+  unitsReasonsFor,
+  type UnitsReason,
+} from './units-reason';
 export { netWorthAttribution, netWorthSeries, type NetWorthPoint } from './networth';
 export {
   isSettledDepot,

@@ -36,7 +36,7 @@ and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/s
 | F21 | Unproven           | cause found, live | Lost characters not reproduced. The slow keys come from CSS, not React: each key in the note changed a DOM text node, which re-checked the page-wide `:root:has()` rules and restyled the whole page. | open   | 3     |
 | F22 | UX friction        | built, not live | The headline leaves out pending bookings; the placeholder shows the confirmed balance; transfers carry no counter account.                               | M      | 4     |
 | F23 | Feature gap        | built, not live | The month close has such a list, only inside a close.                                                                                                     | M      | 4     |
-| F24 | Feature gap        | confirmed      | No quantity check and no trade kind for fees in kind.                                                                                                     | L      | 5     |
+| F24 | Feature gap        | built, not live | No quantity check and no trade kind for fees in kind.                                                                                                     | L      | 5     |
 | F25 | Feature gap        | confirmed      | The valuation API takes one account at a time.                                                                                                            | S–M    | 5     |
 | F26 | Display bug + gap  | confirmed      | The register label looks at the category only, not at the income type; no suggestion for distributions.                                                  | S–M    | 5     |
 | F27 | Bug                | proven by test | The inline category is a native select that saves on first change and drops the focus, so a shortcut opens capture.                                       | M      | 6     |
@@ -105,6 +105,13 @@ the account list.
 
 - 2026-12-28: F23 built on the same branch, not live: `/konten/abgleichen` with one row per open account,
   one common write for all accounts without a difference, an older bank balance shown but never counted.
+
+- 2026-12-28: F24 built on `feat/investment-checks`, not live. A difference of the depot check gets a reason;
+  a fee, a reward or something else is booked as a delivery over the difference with amount 0, together with the
+  check in one undo. A missing trade opens the trade form. Tests on the existing figures: no external flow, a fee
+  lowers and a reward raises the return, cost leaves in proportion, a reward costs 0, no cash moves. Known effect,
+  left as it is: any delivery of a depot sets `basisKnown` to false in the project index (`project-index.ts`), so a
+  project tagged on transfers to that depot no longer gets a result there. No migration.
 
 ## Next action
 

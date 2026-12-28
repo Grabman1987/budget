@@ -1,5 +1,10 @@
 import type { Rhythm } from '../expected/api';
-import type { AccountPurpose, LiquidityHorizon, LiquidityLeverId } from '@budget/domain';
+import type {
+  AccountPurpose,
+  LiquidityHorizon,
+  LiquidityLeverId,
+  UnitsReason,
+} from '@budget/domain';
 import { queryString, request } from '../api/http';
 import type {
   AccountLimitNote,
@@ -446,7 +451,15 @@ export const reconcileAccounts = (input: {
 /** Check of a depot with a settlement account by quantity (1e-8 units). */
 export const reconcileUnits = (
   accountId: string,
-  input: { date: string; units: { securityId: string; unitsE8: number }[] },
+  input: {
+    date: string;
+    units: {
+      securityId: string;
+      unitsE8: number;
+      /** Books the difference first; `appUnitsE8` is the quantity on screen. */
+      adjust?: { reason: UnitsReason; appUnitsE8: number };
+    }[];
+  },
 ) =>
   request<{ result: ReconcileResult; account: AccountRow }>(
     'POST',

@@ -23,7 +23,8 @@ export type TradeDraft = {
   note: string;
 };
 export type TradeErrors = Partial<Record<keyof TradeDraft | 'form', string>>;
-const plainUnits = (unitsE8: number) => unitsText(unitsE8).replaceAll('.', '').replace('−', '-');
+export const plainUnits = (unitsE8: number) =>
+  unitsText(unitsE8).replaceAll('.', '').replace('−', '-');
 export const tradeDraft = (
   date: string,
   securityId = '',

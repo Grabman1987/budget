@@ -103,3 +103,35 @@ it('checks a depot by quantity, closes its month and warns after a backdated tra
   expect(await warnings()).toEqual([]);
   expect(await monthClose()).toMatchObject({ done: false });
 });
+
+it('books a difference with its reason and checks in one undo (F24)', async () => {
+  const send = (adjust: unknown, status: number) =>
+    request<{ message?: string; result?: { groupId: string } }>(
+      '/accounts/depot/reconciliation/units',
+      { date: TODAY, units: [{ securityId: 'fund', unitsE8: 140_000_000, adjust }] },
+      status,
+    );
+  const trades = async () =>
+    (await request<{ trades: { kind: string; note: string | null }[] }>('/trades?security=fund'))
+      .trades;
+  await send({ reason: 'gift', appUnitsE8: 150_000_000 }, 400);
+  await send({ reason: 'reward', appUnitsE8: 150_000_000 }, 422);
+  const stale = await send({ reason: 'fee', appUnitsE8: 160_000_000 }, 409);
+  expect(stale.message).toContain('Es wurde nichts gespeichert');
+  expect(await trades()).toHaveLength(1);
+
+  const { result } = await send({ reason: 'fee', appUnitsE8: 150_000_000 }, 201);
+  expect(await trades()).toMatchObject([
+    { kind: 'buy' },
+    {
+      kind: 'delivery_out',
+      date: TODAY,
+      unitsE8: -10_000_000,
+      amountCents: 0,
+      bookingId: null,
+      note: 'Gebühr in Stück',
+    },
+  ]);
+  await request('/undo', { groupId: result!.groupId });
+  expect(await trades()).toHaveLength(1);
+});

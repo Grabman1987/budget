@@ -1,4 +1,12 @@
-import { formatScaled, isLargeDifference, isSettledDepot, todayInVienna } from '@budget/domain';
+import {
+  formatScaled,
+  isLargeDifference,
+  isSettledDepot,
+  todayInVienna,
+  UNITS_REASON_LABEL,
+  unitsReasonsFor,
+  type UnitsReason,
+} from '@budget/domain';
 import {
   and,
   asc,
@@ -42,6 +50,7 @@ import {
   ReconciledLockedError,
 } from './errors';
 import { accountUnitsAsOf } from './portfolio';
+import { createTrade } from './trades';
 import { runInTransaction, type Executor } from './types';
 
 /**
@@ -864,7 +873,14 @@ export interface UnitsCheckInput {
   date: string;
   today?: string;
   /** Units at the provider, one line per security. */
-  units: readonly { securityId: string; unitsE8: number }[];
+  units: readonly UnitsCheckLine[];
+}
+
+export interface UnitsCheckLine {
+  securityId: string;
+  unitsE8: number;
+  /** Book the difference first, for this reason. `appUnitsE8`: the app quantity the owner saw. */
+  adjust?: { reason: UnitsReason; appUnitsE8: number } | undefined;
 }
 
 export interface UnitsDifference {
@@ -918,6 +934,10 @@ export function unitsCheckDifferences(
  * written. When all agree, the check with its lines is stored and the confirmed bookings up to the
  * day are stamped `reconciled`, in one audit group (one undo). Cash is never compared or balanced:
  * the stored balances are the booked cash of the depot.
+ *
+ * A line with `adjust` books its difference before the comparison (F24): one delivery in or out over
+ * exactly the difference, amount 0, dated on the check day, with the reason as note. No money moves
+ * and there is no external flow, so a fee in kind lowers the return and a reward raises it.
  */
 export function reconcileUnits(
   db: Executor,
@@ -938,6 +958,34 @@ export function reconcileUnits(
     const checked = new Map(input.units.map((line) => [line.securityId, line.unitsE8]));
     if (checked.size !== input.units.length)
       throw new ConflictError('Ein Wert ist doppelt angegeben. Es wurde nichts gespeichert.');
+    const before = accountUnitsAsOf(tx, acct.id, input.date);
+    for (const line of input.units) {
+      if (!line.adjust) continue;
+      const { reason, appUnitsE8 } = line.adjust;
+      const held = before.get(line.securityId);
+      if (held === undefined || held !== appUnitsE8 || held === line.unitsE8)
+        throw new ConflictError(
+          'Die Bestände der App haben sich inzwischen geändert. Es wurde nichts gespeichert.',
+        );
+      const unitsE8 = line.unitsE8 - held;
+      if (line.unitsE8 < 0 || !unitsReasonsFor(unitsE8).includes(reason))
+        throw new BookingInvariantError('Der Grund passt nicht zur Differenz.');
+      createTrade(
+        tx,
+        {
+          securityId: line.securityId,
+          accountId: acct.id,
+          date: input.date,
+          kind: unitsE8 < 0 ? 'delivery_out' : 'delivery_in',
+          unitsE8,
+          amountCents: 0,
+          note: UNITS_REASON_LABEL[reason],
+        },
+        grouped,
+      );
+      // Nothing left at the provider: the app holds nothing either, like a sold security.
+      if (line.unitsE8 === 0) checked.delete(line.securityId);
+    }
     const app = accountUnitsAsOf(tx, acct.id, input.date);
     const differences = unitsDifferences(tx, checked, app);
     if (differences.length > 0)
