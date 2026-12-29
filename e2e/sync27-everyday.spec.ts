@@ -172,6 +172,25 @@ test('register: searchable category cell, readable names and details (F27, F29, 
   const found = page.locator('tr[data-booking]').first();
   await expect(found.locator('.kname-s')).toHaveText('GARAGE MUSTERPLATZ');
   expect(await found.locator('.kname-s').evaluate((el) => el.clientWidth)).toBeGreaterThan(150);
+  // The account keeps its name as well; a wide window also shows a long one in full.
+  await page.goto('/konten/buchungen');
+  for (const [width, name] of [
+    [1280, 'Giro Muster'],
+    [1440, 'Giro Muster'],
+    [1800, OTHER],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const row = page
+      .locator('tr[data-booking]')
+      .filter({ has: page.locator('.kx-acct', { hasText: name }) })
+      .first();
+    const room = (selector: string) =>
+      row.locator(selector).evaluate((el) => el.scrollWidth <= el.clientWidth);
+    await expect(row).toBeVisible();
+    expect(await room('.kx-acct'), `account at ${width}`).toBe(true);
+    expect(await room('.kname-s'), `payee at ${width}`).toBe(true);
+  }
+  await page.goto(`/konten/buchungen?q=${encodeURIComponent('17.10.26 11:00')}`);
   await found.getByLabel(/^Buchungsdetails/).click();
   await expect(panel).toContainText(RAW);
 });
