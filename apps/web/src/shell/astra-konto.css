@@ -91,6 +91,9 @@
             .kname-btn {
             width: calc(100% - var(--control-height) * 2);
           }
+          & tr[data-booking]:not(:hover, :focus-within) .kcat-edit {
+            display: none;
+          }
           &
             tr[data-booking]:not(:hover, :focus-within)
             .kx-payee:has(.booking-inspect-trigger):has(.kpayee-inline) {

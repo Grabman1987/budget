@@ -146,6 +146,11 @@ test('register: searchable category cell, readable names and details (F27, F29, 
   }
 
   const card = page.locator('tr[data-booking]').filter({ hasText: 'GARAGE' });
+  await page.setViewportSize({ width: 1232, height: 900 });
+  await page.mouse.move(0, 0);
+  const missing = card.locator('.kx-cat .kcat');
+  await expect(missing).toContainText('ohne Kategorie');
+  expect(await missing.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(card.locator('.kname-s')).toHaveText('GARAGE MUSTERPLATZ');
   await page
     .locator(`[data-booking="${ids.split}"]`)
