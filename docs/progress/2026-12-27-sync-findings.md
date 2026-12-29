@@ -5,8 +5,8 @@ Findings F15–F31 from the owner's full account sync, continuing
 `budget-app-sync-prompt-2026-12-27.md`. The repository is public: no real amounts, account, payee or
 person names here.
 
-Work stops at each STOP until the owner decides. **Now: F4, F17, F18, F19, F20, F21 and F28 are live.
-F16 is live as well. STOP 4 (F22, F23): the owner approved the sketch; both are built, not live.**
+**All findings of the brief are live, the last ones (F5, F24–F27, F29–F31) with #1510.** Left are the owner's
+own checks, see the end.
 
 Evidence: a local read-only copy of the production database (2026-12-27), a static read of the code
 and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/sync-2026-12-27`.
@@ -17,7 +17,7 @@ and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/s
 | --------------------------- | --------------------------------------------------------------------------- |
 | F1, F2, F3                  | done and tested; the F2 headline continues in F22                           |
 | F4                          | live (option A)                                                             |
-| F5                          | partly: known payees are filled in; card lines stay raw because of F19      |
+| F5                          | live: card lines show the merchant, the raw text stays stored and in the details |
 | F6, F8, F9, F10, F11, F14   | done and tested; the original F9 balance case was never reproduced          |
 | F7                          | partly: sync button exists without its own test, pending rows by decision   |
 | F12                         | not reproduced                                                              |
@@ -34,16 +34,16 @@ and failing tests named `*.sync27.test.ts(x)` on the local branch `investigate/s
 | F19 | Bug + gap          | live | Planned payments are matched right after a write, by target account or by a counterparty the owner confirmed before; anything ambiguous stays a proposal. A card settlement can take the card balance or the last statement (migration 0065). | M      | 2     |
 | F20 | Bug                | live | Fixed: odd amounts never throw; a negative amount offers the other kind in one click; a negative transfer, a zero booking and more than 1 billion euro are refused; a render error stays in the dialog. | S–M    | 3     |
 | F21 | Unproven           | cause found, live | Lost characters not reproduced. The slow keys come from CSS, not React: each key in the note changed a DOM text node, which re-checked the page-wide `:root:has()` rules and restyled the whole page. | open   | 3     |
-| F22 | UX friction        | built, not live | The headline leaves out pending bookings; the placeholder shows the confirmed balance; transfers carry no counter account.                               | M      | 4     |
-| F23 | Feature gap        | built, not live | The month close has such a list, only inside a close.                                                                                                     | M      | 4     |
-| F24 | Feature gap        | built, not live | No quantity check and no trade kind for fees in kind.                                                                                                     | L      | 5     |
-| F25 | Feature gap        | built, not live | The valuation API takes one account at a time.                                                                                                            | S–M    | 5     |
-| F26 | Display bug + gap  | built, not live | The register label looks at the category only, not at the income type; no suggestion for distributions.                                                  | S–M    | 5     |
-| F27 | Bug                | proven by test | The inline category is a native select that saves on first change and drops the focus, so a shortcut opens capture.                                       | M      | 6     |
+| F22 | UX friction        | live | The headline leaves out pending bookings; the placeholder shows the confirmed balance; transfers carry no counter account.                               | M      | 4     |
+| F23 | Feature gap        | live | The month close has such a list, only inside a close.                                                                                                     | M      | 4     |
+| F24 | Feature gap        | live | No quantity check and no trade kind for fees in kind.                                                                                                     | L      | 5     |
+| F25 | Feature gap        | live | The valuation API takes one account at a time.                                                                                                            | S–M    | 5     |
+| F26 | Display bug + gap  | live | The register label looks at the category only, not at the income type; no suggestion for distributions.                                                  | S–M    | 5     |
+| F27 | Bug                | live | Built: searchable category list in the cell; only Enter or a click saves; plain shortcut keys stay silent in fields, lists and dialogs. | M      | 6     |
 | F28 | Bug                | live | Fixed: the exact, else the first payee match is highlighted and Enter takes it without saving; Esc or Tab keeps a new name. | S      | 6     |
-| F29 | UX friction        | read from CSS  | Fixed columns and the detail panel leave no room for the name; the transfer text has no title. Not measured yet.                                         | M      | 6     |
-| F30 | Feature gap        | confirmed      | The details panel shows neither splits nor note.                                                                                                          | S      | 6     |
-| F31 | UX friction        | confirmed      | Delete sits beside discard; undo exists, a confirmation only for protected or multi-row deletes.                                                         | S      | 6     |
+| F29 | UX friction        | live | Built: names get the room of the repeated limit and of the hidden pencil; a transfer shows the other account; full text by title and on focus. | M      | 6     |
+| F30 | Feature gap        | live | Built: the details panel starts with every split part and the note, if there are any. | S      | 6     |
+| F31 | UX friction        | live | Built: delete stands alone on the left in danger colour, discard and save on the right. | S      | 6     |
 
 Additional findings: the overdraft field exists but is empty everywhere, and alerts compare with
 zero; the matcher ignores the planned target account; a very large amount sent to the API can break
@@ -120,8 +120,18 @@ the account list.
   accounts only. Prüfen, Heute and the counts already left those accounts out, now covered by a test. A regular
   distribution that is overdue is a computed hint in Prüfen; it books nothing and never holds a month open.
   No migration.
+- 2026-12-28: F27, F29, F30, F31 and F5 built on `feat/everyday-usability`, not live, no migration.
+  Ctrl+K, Ctrl+Shift+H and Alt+Shift+arrow keep working in fields and dialogs (hiding amounts must stay
+  reachable); only keys that typing can trigger are blocked. `readableBankPayee` is display only: stored
+  payees, alias keys, rules and search are unchanged.
+
+- 2026-12-29: owner gave full authority to finish F24–F31 without further stops. Both branches merged into
+  `feat/investment-checks` (#1510) and released together. No migration.
 
 ## Next action
 
-Review and release of F22 and F23 together; no migration.
-Then review and release of F24, F25 and F26 (`feat/investment-checks`); no migration.
+Nothing left to build. With the owner: first quantity check of the depots, a new check of the accounts with an
+outdated one, and the acceptance of the stories marked "live (Nutzerabnahme offen)".
+
+Seen on the way, not changed: a delivery makes the cost basis of a project tagged on transfers to that depot
+unknown; the cost report shows fees in money only, not fees in kind.

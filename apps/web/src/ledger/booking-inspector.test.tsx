@@ -29,6 +29,8 @@ const booking = {
   currency: 'EUR',
 } as ListedBooking;
 const empty: BookingInspectorData = {
+  splits: [],
+  bankText: [],
   usualCategory: null,
   history: [],
   rules: [],
@@ -100,4 +102,49 @@ it('retains native currencies, exact links and amount privacy without mutation c
   await waitFor(() => expect(screen.queryByText(/23,45|12,34/)).toBeNull());
   expect(screen.queryByRole('button', { name: /speichern|übernehmen|bearbeiten/i })).toBeNull();
   expect(request).toHaveBeenCalledExactlyOnceWith('GET', '/api/bookings/synthetic/inspector');
+});
+
+it('F30: lists every split part and the note above the context, and neither without content', async () => {
+  const request = vi.spyOn(http, 'request').mockResolvedValue({
+    ...empty,
+    splits: [
+      { id: 'a', names: ['Synthetic category'], amountCents: -600, memo: 'Synthetic part note' },
+      { id: 'b', names: ['Synthetic advance', 'Synthetic contact'], amountCents: -400, memo: null },
+      { id: 'c', names: ['Umbuchung auf Synthetic savings'], amountCents: -200, memo: null },
+      { id: 'd', names: [], amountCents: -34, memo: null },
+    ],
+  });
+  const view = setup({ ...booking, memo: 'Synthetic note' });
+  const parts = await screen.findByRole('region', { name: 'Aufteilung' });
+  expect([...parts.querySelectorAll('li')].map((row) => row.textContent)).toEqual([
+    'Synthetic categorySynthetic part note−6,00 €',
+    'Synthetic advance · Synthetic contact−4,00 €',
+    'Umbuchung auf Synthetic savings−2,00 €',
+    'ohne Kategorie−0,34 €',
+  ]);
+  expect(screen.getAllByRole('region').map((node) => node.getAttribute('aria-label'))).toEqual([
+    'Aufteilung',
+    'Notiz',
+    'Übliche Kategorie',
+    'Empfänger-Historie',
+    'Zuordnungsregeln',
+    'Wiederholung',
+  ]);
+  expect(screen.getByRole('region', { name: 'Notiz' }).textContent).toContain('Synthetic note');
+  act(() => setAmountsHidden(true));
+  expect(parts.textContent).not.toMatch(/6,00|4,00|2,00|0,34/);
+  view.unmount();
+  request.mockResolvedValue(empty);
+  setup({ ...booking, memo: null });
+  await screen.findByText('Keine übliche Kategorie gespeichert.');
+  expect(screen.queryByRole('region', { name: 'Aufteilung' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Notiz' })).toBeNull();
+});
+
+it('F5: keeps the raw bank text in the details of a booking with a readable name', async () => {
+  const raw = 'AT 7,00 POS 20.12.26 11:00 K2, GARAGE MUSTERPLATZ 1010 WIEN';
+  vi.spyOn(http, 'request').mockResolvedValue({ ...empty, bankText: [raw] });
+  setup({ ...booking, payeeName: null, memo: raw });
+  expect((await screen.findByRole('region', { name: 'Banktext' })).textContent).toContain(raw);
+  expect(screen.getByText('GARAGE MUSTERPLATZ')).toBeTruthy();
 });

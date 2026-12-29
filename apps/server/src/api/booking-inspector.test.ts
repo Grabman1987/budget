@@ -1,4 +1,4 @@
-import { createTestDatabase, schema, type OpenedDatabase } from '@budget/db';
+import { createBooking, createTestDatabase, schema, type OpenedDatabase } from '@budget/db';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -163,4 +163,45 @@ it('only shows the stored recurrence link, including an older due date outside b
   });
   opened.db.update(schema.expectedOccurrence).set({ deletedAt: '2026-10-02T12:00:00Z' }).run();
   expect(read().repetition).toBeNull();
+});
+
+it('F30: names every part of a split booking and adds none for a single part', () => {
+  book('selected');
+  expect(read().splits).toEqual([]);
+  const id = createBooking(
+    opened.db,
+    {
+      accountId: 'giro',
+      date: '2026-10-01',
+      amountCents: -1000,
+      status: 'confirmed',
+      splits: [
+        { categoryId: 'essen', amountCents: -500, memo: 'Teil' },
+        { categoryId: 'auslagen', contactId: 'k1', amountCents: -300 },
+        { categoryId: null, transferAccountId: 'spar', amountCents: -150 },
+        { categoryId: null, amountCents: -50 },
+      ],
+    } as never,
+    { actor: 'synthetic' },
+  );
+  const spar = opened.db.select().from(schema.account).where(eq(schema.account.id, 'spar')).get()!;
+  const parts = read(id).splits;
+  expect(parts.map((part) => [part.amountCents, part.memo])).toEqual([
+    [-500, 'Teil'],
+    [-300, null],
+    [-150, null],
+    [-50, null],
+  ]);
+  expect(parts[0]!.names).toEqual(['Essen']);
+  expect(parts[1]!.names.at(-1)).toBe('Freund');
+  expect(parts[2]!.names).toEqual([`Umbuchung auf ${spar.name}`]);
+  expect(parts[3]!.names).toEqual([]);
+});
+
+it('F5: returns the raw bank payee and text unless the note already is that text', () => {
+  const raw = 'AT 7,00 POS 20.12.26 11:00 K2, GARAGE MUSTERPLATZ 1010 WIEN';
+  book('selected', { bankRawPayee: 'GARAGE', bankRawText: raw, memo: 'Parken' });
+  expect(read().bankText).toEqual(['GARAGE', raw]);
+  book('same', { bankRawText: raw, memo: raw });
+  expect(read('same').bankText).toEqual([]);
 });

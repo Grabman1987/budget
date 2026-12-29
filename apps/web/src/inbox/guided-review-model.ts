@@ -1,3 +1,4 @@
+import { readableBankPayee } from '@budget/domain';
 import type { InboxEntry } from './api';
 
 /** `?modus=gefuehrt` on /konten/pruefen opens the guided pass through the open Umsätze. */
@@ -36,7 +37,7 @@ export function toGuidedItem(entry: InboxEntry): GuidedItem | undefined {
       id: entry.id,
       kind: 'booking',
       refId: entry.bookingId,
-      payee: entry.payeeName || entry.memo || 'Buchung ohne Empfänger',
+      payee: readableBankPayee(entry.payeeName || entry.memo || 'Buchung ohne Empfänger'),
       amountCents: entry.amountCents,
       currency: entry.currency,
       date: entry.date,
@@ -51,7 +52,7 @@ export function toGuidedItem(entry: InboxEntry): GuidedItem | undefined {
       id: entry.id,
       kind: 'candidate',
       refId: entry.refId,
-      payee: data?.payeeName || data?.memo || entry.title,
+      payee: readableBankPayee(data?.payeeName || data?.memo || entry.title),
       amountCents: data?.amountCents ?? 0,
       currency: data?.currency ?? 'EUR',
       date: data?.date ?? entry.createdAt.slice(0, 10),

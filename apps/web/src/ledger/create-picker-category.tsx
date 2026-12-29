@@ -5,8 +5,6 @@ import { createPortal } from 'react-dom';
 import { CategoryPanel, type PanelState } from '../budget/category-panel';
 import { categoriesQuery } from '../budget/use-category-writes';
 
-export const CREATE_CATEGORY = '__create-category';
-
 /** Reuse the audited category form without nesting it inside the booking's form. */
 export function CreatePickerCategory({
   onSelect,

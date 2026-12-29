@@ -1548,14 +1548,6 @@ export function CaptureForm({
       <Button variant="ghost" className="bk-cancel" onClick={requestClose}>
         Verwerfen
       </Button>
-      {editing && (
-        <div className="bk-foot-extra">
-          <Button variant="ghost" onClick={() => void remove()} disabled={busy}>
-            <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
-            Löschen
-          </Button>
-        </div>
-      )}
       {!editing && !queued && (
         <Button
           variant="ghost"
@@ -1572,6 +1564,20 @@ export function CaptureForm({
         </Button>
       )}
       {saveButton}
+      {/* Last by keyboard, on the opposite side for the eye: never the neighbour of Verwerfen (F31). */}
+      {editing && (
+        <div className="bk-foot-extra">
+          <Button
+            variant="ghost"
+            className="bk-delete"
+            onClick={() => void remove()}
+            disabled={busy}
+          >
+            <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
+            Löschen
+          </Button>
+        </div>
+      )}
     </div>
   );
 

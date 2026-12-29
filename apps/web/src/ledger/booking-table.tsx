@@ -1,12 +1,22 @@
 import { useAmountPrivacy, cx, type SwatchKind } from '@budget/ui';
 import { usePhoneRows } from './use-phone-rows';
 import { InlineBookingCell } from './inline-booking-cell';
-import { CREATE_CATEGORY, CreatePickerCategory } from './create-picker-category';
+import { InlineCategoryCell } from './inline-category-cell';
+import { CreatePickerCategory } from './create-picker-category';
 import type { BookingPatch } from './api';
 import { keepSplit } from './booking-model';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, Info, Pencil } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
+  CalendarDays,
+  ChevronDown,
+  Info,
+  Pencil,
+} from 'lucide-react';
 import { Fragment, useId, useRef, useState, type ReactNode } from 'react';
+import { bookingCounterparty } from './booking-counterparty';
 import {
   CategoryCell,
   PayeeCell,
@@ -516,7 +526,7 @@ function UpcomingBookingPhoneRow({
         <div className="kschedule-m">
           <button type="button" className="kschedule-m-main" onClick={() => onOpen(b)}>
             <span className="kschedule-m-line">
-              <span className="kschedule-m-name">{b.payeeName ?? b.memo ?? 'Buchung'}</span>
+              <span className="kschedule-m-name">{bookingCounterparty(b)}</span>
               <span
                 className={cx(
                   'kschedule-m-amount',
@@ -598,12 +608,14 @@ function Row({
   const [creatingCategory, setCreatingCategory] = useState(false);
   const offBudget = useOffBudgetLabel(b.accountId);
   const categoryTrigger = useRef<HTMLButtonElement>(null);
+  const restoreCategoryFocus = useRef(false);
   const checked = selection?.selected.has(b.id) ?? false;
   const selectionMode = selection?.mode === true;
   const label = `${b.payeeName ?? 'Buchung'} am ${shortDay(b.date)}`;
   // A transfer without payee already carries "Umbuchung von …" as its title; do not repeat it.
-  const transferTitleOnly =
-    !!b.transferId && !b.payeeName?.trim() && b.splits.length <= 1 && !b.splits[0]?.categoryId;
+  const plainTransfer = !!b.transferId && b.splits.length <= 1 && !b.splits[0]?.categoryId;
+  const transferTitleOnly = plainTransfer && !b.payeeName?.trim();
+  const transferLabel = `Umbuchung ${b.amountCents < 0 ? 'auf' : 'von'}`;
   // Phone account history: balance after the booking, right-aligned under the amount.
   const phoneBalance =
     phone &&
@@ -759,7 +771,11 @@ function Row({
           <span title={b.memo ?? undefined}>{b.memo}</span>
         </td>
       )}
-      {variant === 'all' && <td className="kc-acct kx-acct">{b.accountName}</td>}
+      {variant === 'all' && (
+        <td className="kc-acct kx-acct">
+          <span title={b.accountName}>{b.accountName}</span>
+        </td>
+      )}
       <td className="kx-cat">
         {creatingCategory && (
           <CreatePickerCategory
@@ -774,63 +790,51 @@ function Row({
           />
         )}
         {editing && !selectionMode ? (
-          <select
-            className="select select-sm"
-            aria-label={`Kategorie für ${label}`}
-            // Opened by the user's click on the category; focus belongs in the field.
-            // eslint-disable-next-line jsx-a11y/no-autofocus
-            autoFocus
-            defaultValue={b.splits[0]?.categoryId ?? ''}
-            onBlur={() => setEditing(false)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                e.stopPropagation();
-                setEditing(false);
-              }
+          <InlineCategoryCell
+            label={`Kategorie für ${label}`}
+            categories={categories}
+            groups={groups}
+            noneLabel={offBudget ?? undefined}
+            selectedName={b.splits[0]?.categoryName ?? ''}
+            onSelect={(id) => {
+              if (id !== (b.splits[0]?.categoryId ?? null)) flashRows([b.id]);
+              onCategory(b, id);
             }}
-            onChange={(e) => {
+            onCreate={() => {
               setEditing(false);
-              if (e.target.value === CREATE_CATEGORY) {
-                setCreatingCategory(true);
-                return;
-              }
-              flashRows([b.id]);
-              onCategory(b, e.target.value || null);
+              setCreatingCategory(true);
             }}
-          >
-            <option value="">{offBudget ?? 'ohne Kategorie'}</option>
-            {groups.map((g) => (
-              <optgroup key={g.id} label={g.name}>
-                {categories
-                  .filter((c) => c.groupId === g.id)
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-            {categories
-              .filter((c) => !c.groupId)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            <option value={CREATE_CATEGORY}>Neue Kategorie …</option>
-          </select>
+            onClose={(focus) => {
+              restoreCategoryFocus.current = focus;
+              setEditing(false);
+            }}
+          />
         ) : canEditCategory(b) && !selectionMode ? (
           <button
-            ref={categoryTrigger}
+            ref={(el) => {
+              categoryTrigger.current = el;
+              // In the same commit that removes the field: no key may land on the page between.
+              if (el && restoreCategoryFocus.current) {
+                restoreCategoryFocus.current = false;
+                el.focus();
+              }
+            }}
             type="button"
             className="kcat-btn"
+            title={b.splits[0]?.categoryName ?? undefined}
             onClick={() => setEditing(true)}
           >
             <span className="sr-only">Kategorie ändern: {label} ·</span>{' '}
             <CategoryCell booking={b} classes={classes} showClass={false} />
             <Pencil className="icon kcat-edit" size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
+        ) : plainTransfer && !phone && b.transferAccountName ? (
+          // The column is narrow: the other account comes first, the arrows stand for the rest.
+          <span className="kcat" title={`${transferLabel} ${b.transferAccountName}`}>
+            <ArrowLeftRight className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span className="sr-only">{transferLabel} </span>
+            {b.transferAccountName}
+          </span>
         ) : (
           <span
             title={

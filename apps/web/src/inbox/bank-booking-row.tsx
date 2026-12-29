@@ -1,3 +1,4 @@
+import { readableBankPayee } from '@budget/domain';
 import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { QueuedChangeStatus } from './queued-change-status';
 import { Select, useAmountPrivacy } from '@budget/ui';
@@ -332,8 +333,12 @@ export function BankBookingRow({
     setEditing(cell);
   };
   // Without a payee the bank text is already the card title.
+  const shownName = readableBankPayee(payeeName || item.memo || 'Bankbuchung');
   const rawText =
-    item.memo && (payeeName ? item.memo !== payeeName : editing === 'payee') ? item.memo : null;
+    item.memo &&
+    (payeeName || shownName !== item.memo ? item.memo !== shownName : editing === 'payee')
+      ? item.memo
+      : null;
   const select = (
     <label className="bank-select">
       <input
@@ -396,15 +401,13 @@ export function BankBookingRow({
             type="button"
             className="bank-payee-btn"
             aria-label={
-              payeeName
-                ? `Empfänger ändern: ${payeeName}`
-                : `Empfänger wählen: ${item.memo || 'Bankbuchung'}`
+              payeeName ? `Empfänger ändern: ${shownName}` : `Empfänger wählen: ${shownName}`
             }
-            title={payeeName || 'Empfänger wählen'}
+            title={payeeName ? shownName : 'Empfänger wählen'}
             disabled={locked}
             onClick={() => openEditor('payee')}
           >
-            <strong>{payeeName || item.memo || 'Bankbuchung'}</strong>
+            <strong>{shownName}</strong>
           </button>
         )}
         <div className="bank-v1-meta">
@@ -453,7 +456,7 @@ export function BankBookingRow({
       <td className="bank-v1-amount num">{nativeCurrency(item.amountCents, item.currency)}</td>
       <td className="bank-v1-action">
         <BankRowConfirm
-          payee={payeeName || item.memo || 'Bankbuchung'}
+          payee={shownName}
           amount={nativeCurrency(item.amountCents, item.currency)}
           locked={locked}
           reason={reason}

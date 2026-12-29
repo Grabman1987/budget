@@ -1,5 +1,6 @@
 import { CalendarCheck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
+import { plainKeyBlocked } from './capture-shortcut';
 import { currentMonth, useMonth } from './use-month';
 
 /** Keys that must keep working inside editable or composite controls. */
@@ -19,8 +20,7 @@ export function useMonthKeys(shift: (delta: number) => void, enabled = true) {
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest(OWN_KEYS)) return;
       const idle = !target || target === document.body || target.closest('.month-switch');
-      if (!idle || document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]'))
-        return;
+      if (!idle || plainKeyBlocked(event.target)) return;
       event.preventDefault();
       shift(event.key === 'ArrowLeft' ? -1 : 1);
     };

@@ -298,3 +298,37 @@ export function cleanBankPayee(
     .replace(/^[\s·:/-]+|[\s·:/-]+$/gu, '')
     .trim();
 }
+
+const CARD_DATE = String.raw`\d{2}\.\d{2}\.(?:\d{4}|\d{2})?`;
+/** "AT 12,30 POS 11.03.26 18:04 K1," or "BANKOMAT 11.03. 18:04": everything before the merchant. */
+const CARD_LINE_HEAD = new RegExp(
+  String.raw`^(?:[a-z]{2}\s+[\d.]+,\d{2}\s+(?:(?:pos|atm)\b(?:\s+${CARD_DATE})?|\S+\s+${CARD_DATE})` +
+    String.raw`|(?:pos|atm|bankomat|kartenzahlung)\s+${CARD_DATE})` +
+    String.raw`(?:\s+(?:um\s+)?\d{2}:\d{2}(?::\d{2})?)?(?:\s+[a-z]\d{1,2}(?=[\s,]|$))?[\s,]*`,
+  'iu',
+);
+/** "SHOP 4711 0012 K1 11.03.UM 18:04,": card, date and time behind the merchant. */
+const CARD_LINE_TAIL = new RegExp(
+  String.raw`\s+[a-z]\d{1,2}\s+${CARD_DATE}\s*(?:um\s+)?\d{2}:\d{2}.*$`,
+  'iu',
+);
+
+/**
+ * Name to show for a payee text. Only a recognised card line is shortened to its merchant; any
+ * other text, and a card line without a merchant, comes back unchanged. Display only: stored
+ * payees, alias keys, rules and search keep the raw text.
+ */
+export function readableBankPayee(raw: string): string {
+  const text = raw.normalize('NFKC').replace(/\s+/gu, ' ').trim();
+  const line = text.replace(CARD_LINE_HEAD, '').replace(CARD_LINE_TAIL, '');
+  if (line === text) return raw;
+  // Terminal number, postcode and city follow the merchant; a leading number is a terminal too.
+  const words = line.split('//')[0]!.split(' ');
+  const code = (word: string) => /^[a-z]{0,2}-?\d{3,}/iu.test(word);
+  const start = code(words[0]!) && words.slice(1).some(code) ? 1 : 0;
+  const end = words.findIndex((word, i) => i >= start && code(word));
+  const merchant = cleanBankPayee(null, words.slice(start, end < 0 ? undefined : end).join(' '))
+    .replace(/^(?:paypal|sumup|sq|zettle_?)\s*\*\s*/iu, '')
+    .replace(/^[\s,;.*]+|[\s,;*]+$/gu, '');
+  return /\p{L}{2,}/u.test(merchant) ? merchant : raw;
+}

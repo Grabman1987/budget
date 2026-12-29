@@ -238,3 +238,5 @@ for inconsistent stored contact data. Physical-device acceptance remains open.
 - **Ergänzung Blueprint-Kontaktseite:** live (Nutzerabnahme offen). Der Kontoauszug eines Kontakts liegt wie die anderen Detailseiten auf einer weißen Karte statt direkt auf dem Raster; das Feld „Stand am“ sieht aus wie die übrigen Eingabefelder. Inhalte, Zahlen und Abläufe sind unverändert.
 
 - **Ergänzung Blueprint-Zeitraum im Vermögensreport (F4):** live (Nutzerabnahme offen). Die Gesamtübersicht im Vermögensreport wählt den Zeitraum mit derselben Leiste wie die anderen Reports: 1M, 3M, YTD, 1J, 3J, Alles, Schritte zurück und vor, Kalender für eigene Zeiträume. Zahlen und Zeiträume bleiben gleich.
+
+- **Ergänzung Tastenkürzel (#1499, F27):** live (Nutzerabnahme offen). Einfache Tasten (N, ?, G, C, Pfeile) lösen nichts aus, solange ein Feld, eine Liste oder ein Dialog den Fokus hat. Strg+K und Strg+Umschalt+H (Beträge ausblenden) funktionieren weiterhin überall.

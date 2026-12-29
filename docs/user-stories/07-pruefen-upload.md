@@ -107,7 +107,7 @@ Bildschirm Prüfen: `/konten/pruefen` (Konten › Prüfen). Zähler: „Umsätze
   1. Die App bucht nie selbst und schlägt keinen Betrag vor.
   2. Der Hinweis verschwindet auch, wenn rund um den Tag ein Kapitalertrag am Depot oder Verrechnungskonto gebucht ist, und spätestens 45 Tage nach dem erwarteten Tag.
   3. Bei unregelmäßigen Abständen oder ohne Bestand erscheint kein Hinweis. Ein Monatsabschluss wird durch ihn nicht aufgehalten.
-- **Status:** gebaut, noch nicht live — **Verweis:** F26
+- **Status:** live (Nutzerabnahme offen) — **Verweis:** F26
 
 ### I-01e – Zuordnungsregeln aus bestätigten Umsätzen automatisch lernen
 - **Story:** Als Nutzer möchte ich, dass die App aus meinen Bestätigungen Regeln lernt und eigene Konten erkennt, damit gleichartige Bankumsätze (auch über Zahlungsdienste) von selbst Empfänger, Kategorie oder Umbuchung vorgeschlagen bekommen.
@@ -230,7 +230,7 @@ Bildschirm Prüfen: `/konten/pruefen` (Konten › Prüfen). Zähler: „Umsätze
   3. Die Aufgabe verschwindet von selbst, sobald der Saldo wieder stimmt.
 - **Status:** live (Stand 26.11.2026: alle verknüpften Issues erledigt; Nutzerabnahme offen) — **Verweis:** #1203 (Teil B)
 - **Ergänzung Ursache (F16):** live (Nutzerabnahme offen). Die Aufgabe nennt die Ursache mit: geänderter Startsaldo oder Stichtag des Startsaldos (wann, von, auf), geänderte Buchungen oder eine nicht protokollierte Änderung. Bei mehreren Ursachen steht bei jeder ihre Wirkung; die Summe ergibt auf den Cent die Differenz. Derselbe Satz steht auf der Kontoseite (K-06). Stückprüfungen bleiben unverändert.
-- **Ergänzung Ursache im Abgleich-Dialog (F22):** gebaut, noch nicht live. „Kontostand prüfen“ nennt dieselbe Ursache, wenn keine einzelne Buchung die Differenz erklärt und die letzte Prüfung nicht mehr stimmt.
+- **Ergänzung Ursache im Abgleich-Dialog (F22):** live (Nutzerabnahme offen). „Kontostand prüfen“ nennt dieselbe Ursache, wenn keine einzelne Buchung die Differenz erklärt und die letzte Prüfung nicht mehr stimmt.
 
 ### I-05c – Kursquellen-Warnung nachvollziehen und bewusst abschalten
 - **Story:** Als Nutzer möchte ich bei „Kurse nicht abrufbar“ sehen, was die Quelle liefert, sie jetzt testen und notfalls mit Grund auf „nur manuelle Kurse“ stellen, damit die Warnung nicht ohne Ursache offen bleibt oder wegen eines manuellen Kurses nur scheinbar erledigt ist.
@@ -363,7 +363,7 @@ Bildschirm Prüfen: `/konten/pruefen` (Konten › Prüfen). Zähler: „Umsätze
   4. Zurück ist die gemeinsame linksbündige Taste „← Zurück“.
 - **Status:** live (Stand 26.11.2026: alle verknüpften Issues erledigt; Nutzerabnahme offen) — **Verweis:** #1345
   Umgesetzt im neuen Aufbau; Live-Abnahme durch Fabian offen. Der bisherige Aufbau bleibt unverändert.
-- **Ergänzung Depot mit Verrechnungskonto:** gebaut (Freigabe offen). Bei diesen Depots gibt es weder „Passt“ noch einen Kontostand in der Zeile; „Konto öffnen“ führt zur Prüfung nach Stückzahlen (K-06).
+- **Ergänzung Depot mit Verrechnungskonto:** live (Nutzerabnahme offen). Bei diesen Depots gibt es weder „Passt“ noch einen Kontostand in der Zeile; „Konto öffnen“ führt zur Prüfung nach Stückzahlen (K-06).
 
 ### Payment-provider funding (#1290)
 
@@ -427,3 +427,5 @@ For #1477, I expect the original bank text and salary split to stay intact
 when the bank supplies an IBAN, even if the row is posted later. Suggestions
 use at most 512 reviewed rows from the last 24 months and disappear when I
 confirm or delete the booking.
+
+- **Ergänzung Händlername statt Banktext (#1499, F5):** live (Nutzerabnahme offen). „Prüfen“ zeigt bei einer Kartenzeile den Händler als Namen und darunter den vollständigen Banktext. Der Empfänger wird weiterhin nur durch den Nutzer zugeordnet.

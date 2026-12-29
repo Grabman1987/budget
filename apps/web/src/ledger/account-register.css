@@ -146,7 +146,7 @@
   }
   /* The extra .ktx class outranks the stacked foreign-currency grid of ledger.css. */
   .kacct-register .ktx.ktx-account tr[data-booking]:not(.is-upcoming) {
-    grid-template-columns: minmax(0, 1fr) minmax(var(--touch), 35%) var(--touch);
+    grid-template-columns: minmax(0, 1fr) fit-content(35%) var(--touch);
     grid-template-areas: 'payee amount status';
     align-items: stretch;
     gap: 0 var(--space-xs);
