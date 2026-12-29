@@ -5,6 +5,7 @@ import {
   sourceMappingSchema,
   sourceInteger,
   informationalResolution,
+  isPlanTimingDifference,
   isAutomaticResolution,
   matchedResolution,
   explainHoldingDifference,
@@ -591,6 +592,21 @@ function compareSourceBalances(
           assetId: key.slice('asset:'.length),
         })
       : null;
+  // Bank debits of savings plans follow the platform credit by days. That is timing, not a
+  // difference, as long as no movement of the same currency is still waiting for its booking.
+  const planTiming = (balance: SourceBalance, difference: number) =>
+    !balance.amount.assetId &&
+    !openOperations.some((op) =>
+      op.transactions.some(
+        (t) => !t.amount.assetId && t.amount.currencyId === balance.amount.currencyId,
+      ),
+    ) &&
+    isPlanTimingDifference(
+      staged.map(({ op }) => op),
+      balance.key,
+      difference,
+      day,
+    );
   const ignoredKeys = new Set(readSourceIgnoredKeys(tx));
   const resolveBalance = (key: string, detail: string, text = matchText) => {
     const warning = getEntity(tx, inboxItem, itemId('balance:' + key));
@@ -684,7 +700,25 @@ function compareSourceBalances(
             (p) => p.accountId === mapping.accountId && p.securityId === mapping.securityId,
           )?.unitsE8 ?? 0)
         : acc.balanceCents;
-    if (local === null || source === null || local !== source) {
+    if (
+      local !== null &&
+      source !== null &&
+      local !== source &&
+      planTiming(balance, local - source)
+    ) {
+      resolveBalance(
+        balance.key,
+        JSON.stringify({
+          key: balance.key,
+          source: balance.amount.value,
+          local,
+          scale: 2,
+          accountId: mapping!.accountId,
+          reason: 'plan_timing',
+        }),
+        'Kein Fehler: Die Bank bucht den Sparplan erst einige Tage nach dem Kauf ab.',
+      );
+    } else if (local === null || source === null || local !== source) {
       const cause = causeOf(
         balance.key,
         Boolean(valid),

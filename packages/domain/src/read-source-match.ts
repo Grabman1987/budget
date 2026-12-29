@@ -57,9 +57,10 @@ export interface SourceMatchRef {
   kind: string;
   date: string;
 }
+export type InformationalReason = 'internal' | 'no_movement' | 'ignored' | 'in_transit';
 export type OperationVerdict =
   | { status: 'matched'; refs: SourceMatchRef[]; by?: 'id' }
-  | { status: 'informational'; reason: 'internal' | 'no_movement' | 'ignored' }
+  | { status: 'informational'; reason: InformationalReason }
   | {
       status: 'missing';
       ambiguous?: number;
@@ -96,7 +97,9 @@ export function matchedResolution(refs: SourceMatchRef[]): string {
   if (refs.length > 2) labels.push(`+${refs.length - 2} weitere`);
   return `${MATCHED_RESOLUTION} (${labels.join(', ')})`;
 }
-export function informationalResolution(reason: 'internal' | 'no_movement' | 'ignored'): string {
+export function informationalResolution(reason: InformationalReason): string {
+  if (reason === 'in_transit')
+    return `${INFORMATIONAL_RESOLUTION}: Sparplan-Abbuchung unterwegs, die Bank bucht erst einige Tage nach dem Kauf ab.`;
   if (reason === 'ignored')
     return `${INFORMATIONAL_RESOLUTION}: Bewusst nicht abgebildet, die Wallet ist in den Einstellungen als „Nicht abbilden“ markiert.`;
   return reason === 'internal'
@@ -122,7 +125,8 @@ export const isAutomaticResolution = (resolution: string | null) =>
     resolution === START_DAY_RESOLUTION ||
     resolution === informationalResolution('internal') ||
     resolution === informationalResolution('no_movement') ||
-    resolution === informationalResolution('ignored'));
+    resolution === informationalResolution('ignored') ||
+    resolution === informationalResolution('in_transit'));
 
 type Tx = SourceOperation['transactions'][number];
 /** Fee, tax and platform-internal legs accompany a movement but are none themselves. */
@@ -498,6 +502,8 @@ export function matchSourceOperations(
   ledger: SourceMatchLedger,
   /** Source keys the owner deliberately does not map ("Nicht abbilden"). */
   ignoredKeys: readonly string[] = [],
+  /** Vienna day of the check; without it no savings-plan debit counts as still under way. */
+  today: string | null = null,
 ): Map<string, OperationVerdict> {
   const ignored = new Set(ignoredKeys);
   const mapping = new Map(mappings.map((m) => [m.key, m]));
@@ -731,9 +737,62 @@ export function matchSourceOperations(
       }
     }
   }
+  const underWay = (leg: Leg) => leg.funding && leg.incoming && isPlanDebitUnderWay(leg.day, today);
+  // Bank debits of a savings plan arrive in the order of the purchases. An older funding leg left
+  // without a row takes the row of a later one, which looks for the next. The chain only counts
+  // if it ends at a free row or at a debit still under way, so it never leaves a new gap behind.
+  const holderOf = new Map<string, number>();
+  for (const [leg, ref] of matched) if (flat[leg]!.funding) holderOf.set('booking:' + ref.id, leg);
+  const rowsOf = new Map<number, Edge[]>();
+  for (const e of edges)
+    if (flat[e.leg]!.funding && e.ref.type === 'booking' && e.ref.date >= flat[e.leg]!.day!)
+      rowsOf.set(e.leg, [...(rowsOf.get(e.leg) ?? []), e]);
+  for (const rows of rowsOf.values())
+    rows.sort((a, b) => a.ref.date.localeCompare(b.ref.date) || a.claim.localeCompare(b.claim));
+  // Every row is tried once per search: a row that led nowhere leads nowhere again.
+  const settle = (leg: number, seen: Set<string>): Array<[number, Edge]> | null => {
+    for (const edge of rowsOf.get(leg) ?? []) {
+      if (seen.has(edge.claim)) continue;
+      seen.add(edge.claim);
+      if (!claimed.has(edge.claim)) return [[leg, edge]];
+      const holder = holderOf.get(edge.claim);
+      if (holder === undefined || flat[holder]!.day! <= flat[leg]!.day!) continue;
+      const rest = settle(holder, seen) ?? (underWay(flat[holder]!) ? [] : null);
+      if (rest) return [[leg, edge], ...rest];
+    }
+    return null;
+  };
+  flat
+    .map((leg, index) => ({ leg, index }))
+    .filter(({ leg, index }) => leg.funding && !matched.has(index) && !ambiguous.has(index))
+    .sort((a, b) => (a.leg.day ?? '').localeCompare(b.leg.day ?? '') || a.index - b.index)
+    .forEach(({ index }) => {
+      const chain = settle(index, new Set()) ?? [];
+      for (const [leg] of chain) {
+        const old = matched.get(leg);
+        if (old) holderOf.delete('booking:' + old.id);
+        matched.delete(leg);
+      }
+      // The last leg of a chain that ends under way gives up its row without getting a new one.
+      const last = chain.at(-1);
+      const displaced = last && holderOf.get(last[1].claim);
+      if (displaced !== undefined) matched.delete(displaced);
+      for (const [leg, edge] of chain) {
+        matched.set(leg, edge.ref);
+        holderOf.set(edge.claim, leg);
+        claimed.add(edge.claim);
+      }
+    });
   let index = 0;
   for (const { op, legs, linkedRefs } of todo) {
     const refs = legs.map(() => matched.get(index++));
+    if (
+      refs.some((r) => r === undefined) &&
+      legs.every((leg, i) => refs[i] || (underWay(leg) && !ambiguous.has(index - legs.length + i)))
+    ) {
+      verdicts.set(op.id, { status: 'informational', reason: 'in_transit' });
+      continue;
+    }
     const candidates = Math.max(
       0,
       ...legs.map((_, i) => ambiguous.get(index - legs.length + i) ?? 0),
@@ -762,6 +821,43 @@ export function matchSourceOperations(
     for (const member of members)
       if (member.id !== op.id) verdicts.set(member.id, verdicts.get(op.id)!);
   return verdicts;
+}
+
+/** A savings-plan purchase whose bank debit may still arrive within the matching window. */
+export const isPlanDebitUnderWay = (day: string | null, today: string | null): boolean =>
+  day !== null &&
+  today !== null &&
+  day <= today &&
+  daysBetween(day, today) <= MATCH_SAVINGS_PLAN_DAYS;
+
+/**
+ * The platform credits a savings plan at once, the bank debits it days later, so the cash account
+ * is off by the latest instalments in between. True if the difference is exactly the sum of the
+ * most recent instalments credited within the matching window; anything else stays a difference.
+ */
+export function isPlanTimingDifference(
+  operations: SourceOperation[],
+  key: string,
+  differenceCents: number,
+  today: string,
+): boolean {
+  const seen = new Set<string>();
+  const recent = operations
+    .filter((op) => SAVINGS_PLAN_TYPE.test(op.type))
+    .flatMap((op) => op.transactions)
+    .filter(
+      (t) =>
+        t.type === 'deposit' &&
+        t.flow === 'INCOMING' &&
+        t.amount.cents !== null &&
+        keyOf(t.amount) === key &&
+        isPlanDebitUnderWay(dayOf(t.creditedAt), today) &&
+        !seen.has(t.id) &&
+        seen.add(t.id),
+    )
+    .sort((a, b) => Date.parse(b.creditedAt) - Date.parse(a.creditedAt));
+  let sum = 0;
+  return recent.some((t) => (sum += Math.abs(t.amount.cents!)) === Math.abs(differenceCents));
 }
 
 /** Earliest day a source movement may be matched against (callers load ledger rows from there). */

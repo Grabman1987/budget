@@ -116,6 +116,12 @@ Savings-plan funding needs its own cash counterpart even when the trade is alrea
 recorded. On the mapped cash account, the booking can be up to ten days from the
 reservation and, when linked, the execution. The wider window follows the ordinary
 cash window. An unmatched funding leg remains visible alongside any matched trade.
+Bank debits follow the purchases in order: an older purchase without a debit takes the
+debit of a later one, as long as this leaves no new gap. A purchase of the last ten days
+without a debit is informational ("Sparplan-Abbuchung unterwegs") and opens again after
+that. A cash balance difference that is exactly the sum of the latest instalments of the
+last ten days is timing, not a warning, unless another cash movement of that currency is
+still open.
 Fee legs in another token, stake/unstake and reward commission stay part of their
 operation and never produce a fiat booking or a sale.
 `summarizeOperation` (`packages/domain/src/read-source-explain.ts`) states per operation and asset

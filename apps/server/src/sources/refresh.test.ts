@@ -1417,6 +1417,42 @@ describe('ledger matching (Abgleich)', () => {
     expect(ledger()).toEqual(before);
   });
 
+  it('treats a savings-plan debit under way as timing, but not a missing movement', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-12T10:00:00.000Z') });
+    try {
+      mapAll();
+      const reservation = deposit('synthetic-plan-under-way', '2026-03-10', 50);
+      reservation.type = 'savings_plan';
+      stage([reservation]);
+      expect(row(reservation.id)).toMatchObject({
+        resolution: informationalResolution('in_transit'),
+      });
+      const cashWarning = () =>
+        inbox().find((i) => i.kind === 'reconciliation' && i.detail?.includes('"currency:eur"'));
+      const local = (cents: number) =>
+        updateEntity(opened.db, schema.account, 'cash', { openingBalanceCents: cents }, ctx);
+      const before = opened.db.select().from(schema.booking).all();
+      local(1234 + 4999);
+      reconcileReadSource(opened.db, ctx);
+      expect(cashWarning()?.resolvedAt).toBeNull();
+      local(1234 - 5000);
+      reconcileReadSource(opened.db, ctx);
+      expect(cashWarning()).toMatchObject({
+        resolution: expect.stringContaining('einige Tage nach dem Kauf'),
+      });
+      const unbooked = deposit('synthetic-plain-deposit', '2026-03-11', 7);
+      stage([unbooked]);
+      reconcileReadSource(opened.db, ctx);
+      expect(cashWarning()?.resolvedAt).toBeNull();
+      expect(opened.db.select().from(schema.booking).all()).toEqual(before);
+      vi.setSystemTime(new Date('2026-03-25T10:00:00.000Z'));
+      reconcileReadSource(opened.db, ctx);
+      expect(row(reservation.id).resolvedAt).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('rechecks a former group member when a replay changes the provider trade reference', () => {
     mapAll();
     appTrade('2026-03-10', 50_000_000, 50);
