@@ -122,5 +122,6 @@ export function evaluateReadSource(
     mappings,
     loadMatchLedger(db, mappings),
     readSourceIgnoredKeys(db),
+    todayInVienna(new Date()),
   );
 }

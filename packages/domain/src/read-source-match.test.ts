@@ -4,6 +4,7 @@ import {
   describeMatchRef,
   informationalResolution,
   isAutomaticResolution,
+  isPlanTimingDifference,
   matchedResolution,
   matchSourceOperations,
   type OperationVerdict,
@@ -620,6 +621,84 @@ describe('savings plan across dates (#1205)', () => {
         ledger([], [booking({ date: '2026-03-21', amountCents: 2500 })]),
       ),
     ).toBe('missing');
+  });
+});
+
+describe('savings plan debits under way', () => {
+  const plan = (id: string, day: string, euro = '25') =>
+    op(id, 'savings_plan', {
+      type: 'deposit',
+      flow: 'INCOMING',
+      amount: cash(euro),
+      at: `${day}T10:00:00.000Z`,
+    });
+  const debit = (date: string) => booking({ date, amountCents: 2500 });
+  const run = (ops: SourceOperation[], rows: SourceMatchBooking[], today: string | null) =>
+    matchSourceOperations(ops, mappings, ledger([], rows), [], today);
+  const inTransit = { status: 'informational', reason: 'in_transit' };
+
+  it('gives late debits to the oldest purchase and leaves only the newest under way', () => {
+    const ops = [plan('a', '2026-03-10'), plan('b', '2026-03-13'), plan('c', '2026-03-20')];
+    const rows = [debit('2026-03-15'), debit('2026-03-20')];
+    const v = run(ops, rows, '2026-03-21');
+    expect(v.get('a')).toMatchObject({ status: 'matched', refs: [{ id: rows[0]!.id }] });
+    expect(v.get('b')).toMatchObject({ status: 'matched', refs: [{ id: rows[1]!.id }] });
+    expect(v.get('c')).toEqual(inTransit);
+    expect(run([...ops].reverse(), [...rows].reverse(), '2026-03-21')).toEqual(v);
+  });
+  it('moves the debits up when the last one arrives', () => {
+    const ops = [plan('a', '2026-03-10'), plan('b', '2026-03-17')];
+    const rows = [debit('2026-03-17'), debit('2026-03-28')];
+    const v = run(ops, rows, '2026-04-30');
+    // Eleven days are outside the window: the pairs stay, nothing is guessed.
+    expect(v.get('a')).toMatchObject({ status: 'missing' });
+    expect(v.get('b')).toMatchObject({ refs: [{ id: rows[0]!.id }] });
+    const closer = run(ops, [rows[0]!, debit('2026-03-27')], '2026-04-30');
+    expect([...closer.values()].map((x) => x.status)).toEqual(['matched', 'matched']);
+  });
+  it('never opens a newer purchase to close an older one', () => {
+    const ops = [plan('a', '2026-03-10'), plan('b', '2026-03-17')];
+    const v = run(ops, [debit('2026-03-17')], '2026-04-30');
+    expect(v.get('a')).toMatchObject({ status: 'missing' });
+    expect(v.get('b')).toMatchObject({ status: 'matched' });
+  });
+  it('searches a long history of unmatched purchases without exponential work', () => {
+    const at = (n: number) => new Date(Date.UTC(2024, 0, 1 + n)).toISOString().slice(0, 10);
+    const ops = Array.from({ length: 400 }, (_, i) => plan('h' + i, at(i)));
+    const rows = Array.from({ length: 300 }, (_, i) => debit(at(i)));
+    const v = run(ops, rows, '2026-03-20');
+    expect([...v.values()].filter((x) => x.status === 'matched')).toHaveLength(300);
+  });
+  it('counts as under way for ten days only, and only for savings plans', () => {
+    const one = [plan('a', '2026-03-10')];
+    expect(run(one, [], '2026-03-20').get('a')).toEqual(inTransit);
+    expect(run(one, [], '2026-03-21').get('a')).toMatchObject({ status: 'missing' });
+    expect(run(one, [], '2026-03-09').get('a')).toMatchObject({ status: 'missing' });
+    expect(run(one, [], null).get('a')).toMatchObject({ status: 'missing' });
+    const other = { ...one[0]!, type: 'deposit' };
+    expect(run([other], [], '2026-03-11').get('a')).toMatchObject({ status: 'missing' });
+    expect(isAutomaticResolution(informationalResolution('in_transit'))).toBe(true);
+  });
+  it('keeps a purchase open when its trade is missing', () => {
+    const purchase = buyOp('p', '25', '0.5', { type: 'savings_plan' });
+    const both = {
+      ...purchase,
+      transactions: [...plan('p0', '2026-03-10').transactions, ...purchase.transactions],
+    };
+    expect(run([both], [], '2026-03-11').get('p')).toMatchObject({ status: 'missing' });
+  });
+  it('explains a cash difference only by the latest whole instalments', () => {
+    const ops = [
+      plan('a', '2026-03-01', '40'),
+      plan('b', '2026-03-12', '30'),
+      plan('c', '2026-03-19'),
+    ];
+    const timing = (cents: number, today = '2026-03-20', key = 'currency:' + EUR) =>
+      isPlanTimingDifference(ops, key, cents, today);
+    expect([2500, -2500, 5500, -5500].map((c) => timing(c))).toEqual([true, true, true, true]);
+    expect([0, 2499, 3000, 9500].map((c) => timing(c))).toEqual([false, false, false, false]);
+    expect(timing(2500, '2026-03-30')).toBe(false);
+    expect(timing(2500, '2026-03-20', 'currency:usd')).toBe(false);
   });
 });
 
