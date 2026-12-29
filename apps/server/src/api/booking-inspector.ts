@@ -1,16 +1,20 @@
 import { bankAssignmentText, cleanBankPayee, matchesAssignment } from '@budget/domain';
 import {
+  account,
+  booking as bookingTable,
   category,
+  contact,
   expectedOccurrence,
   expectedPayment,
   getBooking,
+  incomeType,
   listAssignmentRules,
   payee,
   queryBookings,
   readPayeeCleanup,
   type Db,
 } from '@budget/db';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, ne } from 'drizzle-orm';
 import { ApiError } from './http';
 
 /** Read-only context, including locked bookings. Never runs assignment or schedule writers. */
@@ -43,6 +47,49 @@ export function readBookingInspector(db: Db, id: string, today: string) {
           accountName,
         }))
     : [];
+  const nameOf = (
+    table: typeof category | typeof contact | typeof incomeType,
+    key: string | null,
+  ): string | null =>
+    key
+      ? (db.select({ name: table.name }).from(table).where(eq(table.id, key)).get()?.name ?? null)
+      : null;
+  const transferAccount = (transferId: string): string | null =>
+    db
+      .select({ name: account.name })
+      .from(bookingTable)
+      .innerJoin(account, eq(account.id, bookingTable.accountId))
+      .where(
+        and(
+          eq(bookingTable.transferId, transferId),
+          ne(bookingTable.id, id),
+          isNull(bookingTable.deletedAt),
+        ),
+      )
+      .get()?.name ?? null;
+  // Every part of a split booking by name; `names` stays empty for a part nobody assigned yet.
+  const splits =
+    booking.splits.length < 2
+      ? []
+      : booking.splits.map((split) => ({
+          id: split.id,
+          names: [
+            nameOf(category, split.categoryId),
+            split.transferId
+              ? `Umbuchung ${split.amountCents < 0 ? 'auf' : 'von'} ${
+                  transferAccount(split.transferId) ?? 'anderes Konto'
+                }`
+              : null,
+            nameOf(contact, split.contactId),
+            nameOf(incomeType, split.incomeTypeId),
+          ].filter((name): name is string => name !== null),
+          amountCents: split.amountCents,
+          memo: split.memo,
+        }));
+  // The bank's own words, unless the note above already is exactly that text.
+  const bankText = [booking.bankRawPayee, booking.bankRawText]
+    .map((text) => text?.trim() ?? '')
+    .filter((text, i, all) => text && text !== booking.memo?.trim() && all.indexOf(text) === i);
   const matchRow = {
     ...booking,
     rawText: bankAssignmentText(booking.bankRawPayee, booking.bankRawText ?? booking.memo ?? ''),
@@ -85,5 +132,5 @@ export function readBookingInspector(db: Db, id: string, today: string) {
         ),
       )
       .get() ?? null;
-  return { usualCategory, history, rules, repetition };
+  return { splits, bankText, usualCategory, history, rules, repetition };
 }

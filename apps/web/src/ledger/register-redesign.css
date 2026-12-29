@@ -181,7 +181,7 @@
   }
   .ktx-redesign.ktx-all tr[data-booking]:not(.is-upcoming) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(44px, 30%) 44px;
+    grid-template-columns: minmax(0, 1fr) fit-content(30%) 44px;
     grid-template-areas: 'payee amount status';
     align-items: center;
     gap: 0 var(--space-xs);
@@ -620,4 +620,21 @@
     font-variant-numeric: tabular-nums;
     color: var(--ink-3);
   }
+}
+
+/* F27: the category cell while edited. The column heading names it; the list may be wider. */
+.kinline-category .field-row {
+  margin: 0;
+}
+.kinline-category .field-row > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.kinline-category .is-capture-category > .combo-list {
+  min-width: calc(var(--touch) * 6);
+  z-index: 30;
 }

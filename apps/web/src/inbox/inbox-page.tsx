@@ -41,7 +41,7 @@ import { ReadSourceSummaries } from './read-source-summaries';
 import { AccountReviewRows } from './account-review-rows';
 import { ContactQualityRows } from './contact-quality-rows';
 import { AutoResolvedHistory } from './auto-resolved-history';
-import { inboxCause, type InboxSegment } from '@budget/domain';
+import { distributionRhythmLabel, inboxCause, type InboxSegment } from '@budget/domain';
 import { useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { InboxBack, type InboxSearch } from './navigation';
 import {
@@ -100,6 +100,7 @@ import { ReceiptSection } from '../receipts/receipt-section';
 import { DocumentUploadButton } from '../document-intake/document-upload';
 import { TradePanel } from '../wealth/trade-panel';
 import type { SavingsExecutionProposal } from '../wealth/savings-api';
+import type { DistributionProposal } from '@budget/db';
 const META = PAGES.find((p) => p.path === '/konten/pruefen')!;
 
 function InboxHeaderItem({ slot, children }: { slot: string; children: ReactNode }) {
@@ -288,7 +289,9 @@ export function InboxWorkflow({
   useAmountPrivacy();
   const [editing, setEditing] = useState<ListedBooking | null>(null);
   const [learnTransferId, setLearnTransferId] = useState<string | null>(null);
-  const [proposal, setProposal] = useState<SavingsExecutionProposal | null>(null);
+  const [proposal, setProposal] = useState<SavingsExecutionProposal | DistributionProposal | null>(
+    null,
+  );
   const proposalTrigger = useRef<HTMLElement | null>(null);
   const closeProposal = () => {
     setProposal(null);
@@ -349,7 +352,22 @@ export function InboxWorkflow({
         }}
       />
       {proposal && (
-        <TradePanel id="neu" proposal={proposal} onClose={closeProposal} onSaved={closeProposal} />
+        <TradePanel
+          id="neu"
+          {...(proposal.type === 'savings'
+            ? { proposal }
+            : {
+                // The amount stays empty: only the statement knows it.
+                initial: {
+                  kind: 'dividend' as const,
+                  accountId: proposal.accountId,
+                  securityId: proposal.securityId,
+                  date: proposal.date,
+                },
+              })}
+          onClose={closeProposal}
+          onSaved={closeProposal}
+        />
       )}
     </>
   );
@@ -408,7 +426,7 @@ function InboxBody({
   onEdit: (id: string, prefill?: BookingPrefill) => void;
   onTransferConfirmed: (id: string) => void;
   loadingId: string | null;
-  onSavings: (proposal: SavingsExecutionProposal) => void;
+  onSavings: (proposal: SavingsExecutionProposal | DistributionProposal) => void;
 }) {
   if (bankAccountId)
     return (
@@ -478,7 +496,7 @@ type InboxBodyProps = {
   onEdit: (id: string, prefill?: BookingPrefill) => void;
   onTransferConfirmed: (id: string) => void;
   loadingId: string | null;
-  onSavings: (proposal: SavingsExecutionProposal) => void;
+  onSavings: (proposal: SavingsExecutionProposal | DistributionProposal) => void;
 };
 
 /** A separate account-keyed queue; account navigation never changes global Prüfen filters. */
@@ -1542,7 +1560,7 @@ function InboxRow({
   item: TaskEntry;
   busy: boolean;
   onEdit: (id: string, prefill?: BookingPrefill) => void;
-  onSavings: (proposal: SavingsExecutionProposal) => void;
+  onSavings: (proposal: SavingsExecutionProposal | DistributionProposal) => void;
   onResolve: () => void;
   onConfirm: (id: string) => void;
   onConfirmInline: (id: string, patch: BookingPatch) => void;
@@ -1612,9 +1630,11 @@ function InboxRow({
             ? `${item.payeeName ?? 'Buchung ohne Empfänger'} · ${nativeCurrency(item.amountCents, item.currency)}`
             : item.type === 'savings'
               ? `Sparplan: ${item.securityName} · ${nativeCurrency(item.amountCents, item.currency)}`
-              : item.payslipDocument
-                ? payslipDocumentTypeLabel(item.payslipDocument.documentType)
-                : item.title}
+              : item.type === 'distribution'
+                ? `Ausschüttung erwartet · ${item.securityName}`
+                : item.payslipDocument
+                  ? payslipDocumentTypeLabel(item.payslipDocument.documentType)
+                  : item.title}
         </strong>
         {item.type === 'stored' && item.payslipDocument ? (
           <PayslipDocumentCaption document={item.payslipDocument} />
@@ -1637,11 +1657,13 @@ function InboxRow({
               ? `${longDay(item.date)} · ${item.accountName} · ${item.missingSplits} ${item.missingSplits === 1 ? 'Anteil' : 'Anteile'} ohne Kategorie${item.status === 'pending' ? ' · vorgemerkt' : ''}${item.memo ? ` · ${item.memo}` : ''}`
               : item.type === 'savings'
                 ? `${longDay(item.date)} · ${item.accountName} · Ausführung anhand der Abrechnung prüfen`
-                : item.type === 'stored' &&
-                    item.refType === 'security' &&
-                    item.kind === 'stale_value'
-                  ? storedQuoteWarningText(item.detail)
-                  : maskMoneyText(item.detail ?? '')}
+                : item.type === 'distribution'
+                  ? `${longDay(item.date)} · ${item.accountName} · zuletzt ${longDay(item.lastDate)}, ${distributionRhythmLabel(item.months)}`
+                  : item.type === 'stored' &&
+                      item.refType === 'security' &&
+                      item.kind === 'stale_value'
+                    ? storedQuoteWarningText(item.detail)
+                    : maskMoneyText(item.detail ?? '')}
           </span>
         )}
         {item.type === 'booking' && <QueuedChangeStatus bookingId={item.bookingId} />}
@@ -1690,6 +1712,10 @@ function InboxRow({
           ) : item.type === 'savings' ? (
             <Button variant="ghost" onClick={() => onSavings(item)}>
               Ausführung prüfen
+            </Button>
+          ) : item.type === 'distribution' ? (
+            <Button variant="ghost" onClick={() => onSavings(item)}>
+              Ausschüttung erfassen
             </Button>
           ) : item.refType === 'payslip-intake' && item.refId ? (
             <AppLink className="btn btn-ghost btn-sm" to="/reports/gehalt">

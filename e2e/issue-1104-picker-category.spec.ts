@@ -108,7 +108,7 @@ test('capture saves the created category and desktop inline editing reuses the f
   if (info.project.name === 'desktop') {
     const row = page.locator(`[data-booking="${booking.id}"]`);
     await row.getByRole('button', { name: /^Kategorie ändern/ }).click();
-    await row.getByRole('combobox').selectOption({ label: 'Neue Kategorie …' });
+    await row.getByRole('button', { name: 'Neue Kategorie …', exact: true }).click();
     await page
       .getByRole('dialog', { name: 'Kategorie anlegen', exact: true })
       .getByRole('heading', { name: 'Kategorie anlegen', exact: true })

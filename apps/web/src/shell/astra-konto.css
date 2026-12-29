@@ -75,6 +75,60 @@
       & .ktx.ktx-account td.kc-run > span:not(.kfx-money) {
         display: inline;
       }
+      /* F29: names first. The pencil takes room only while the row is in use. */
+      & .ktx.ktx-redesign {
+        @media (hover: hover) and (pointer: fine) {
+          & .kpayee-inline {
+            right: var(--control-height);
+          }
+          & :is(.booking-inspect-trigger, .kpayee-inline > .kcell-edit) {
+            min-width: var(--control-height);
+            width: var(--control-height);
+          }
+          &
+            tr[data-booking]
+            .kx-payee:has(.booking-inspect-trigger):has(.kpayee-inline)
+            .kname-btn {
+            width: calc(100% - var(--control-height) * 2);
+          }
+          & tr[data-booking]:not(:hover, :focus-within) .kcat-edit {
+            display: none;
+          }
+          &
+            tr[data-booking]:not(:hover, :focus-within)
+            .kx-payee:has(.booking-inspect-trigger):has(.kpayee-inline) {
+            & .kname-btn {
+              width: calc(100% - var(--control-height));
+            }
+            & .kpayee-inline > .kcell-edit {
+              opacity: 0;
+            }
+          }
+        }
+        /* Keyboard: the focused name or category shows its full text above its neighbours. */
+        & :is(.kname-btn:focus-visible > .kname-s, .kcat-btn:focus-visible > .kcat) {
+          position: relative;
+          z-index: 3;
+          flex: none;
+          width: max-content;
+          overflow: visible;
+          background: var(--surface);
+        }
+      }
+      & .ktx.ktx-all {
+        & .kcol-account {
+          width: calc(var(--touch) * 2 + var(--space-lg));
+        }
+        & .kcol-category {
+          width: 15%;
+        }
+        & .kcol-note {
+          width: 10%;
+        }
+        & :is(.kc-num, .kc-date) {
+          padding-inline: var(--space-xs);
+        }
+      }
       & .ktx.ktx-account {
         & .kcol-run.has-dispo {
           width: calc(var(--touch) * 4 + var(--space-lg));
@@ -99,34 +153,23 @@
           white-space: nowrap;
           text-overflow: ellipsis;
         }
-        @media (hover: hover) and (pointer: fine) {
-          & .kpayee-inline {
-            right: var(--control-height);
-          }
-          & :is(.booking-inspect-trigger, .kpayee-inline > .kcell-edit) {
-            min-width: var(--control-height);
-            width: var(--control-height);
-          }
-          &
-            tr[data-booking]
-            .kx-payee:has(.booking-inspect-trigger):has(.kpayee-inline)
-            .kname-btn {
-            width: calc(100% - var(--control-height) * 2);
-          }
-          &
-            tr[data-booking]:not(:hover, :focus-within)
-            .kx-payee:has(.booking-inspect-trigger):has(.kpayee-inline) {
-            & .kname-btn {
-              width: calc(100% - var(--control-height));
-            }
-            & .kpayee-inline > .kcell-edit {
-              opacity: 0;
-            }
-          }
-        }
         & .kschedule-name {
           display: block;
           align-content: center;
+        }
+      }
+      /* The limit stands in the header; repeated in every row it costs the names their room. */
+      @media (max-width: 1399px) {
+        & .ktx.ktx-account {
+          & .kcol-run.has-dispo {
+            width: calc(var(--touch) * 2 + var(--space-md));
+          }
+          & .kcol-note {
+            width: 11%;
+          }
+          & td.kc-run > span.kdispo:not(.kfx-money) {
+            display: none;
+          }
         }
       }
     }

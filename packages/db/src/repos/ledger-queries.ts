@@ -208,7 +208,7 @@ export interface BookingQuery {
   /** Inclusive days. */
   from?: string;
   to?: string;
-  /** A category id, or `'none'` for bookings with an uncategorised split. */
+  /** A category id, or `'none'` for bookings with an uncategorised split on a budget account. */
   categoryId?: string;
   /** Classified Bedarf/Wunsch contributions of this stable report group. */
   categoryGroupId?: string;
@@ -366,6 +366,8 @@ export function queryBookings(
   if (query.status) conditions.push(eq(booking.status, query.status));
   if (query.flag === 'none') conditions.push(isNull(booking.flag));
   else if (query.flag) conditions.push(eq(booking.flag, query.flag));
+  // Accounts outside the budget need no category, so none is missing there (F26).
+  if (query.categoryId === 'none') conditions.push(eq(account.onBudget, true));
   if (query.categoryId && !contributions) {
     conditions.push(
       inArray(

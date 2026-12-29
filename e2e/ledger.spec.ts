@@ -113,7 +113,8 @@ test('accounts, bookings, split, transfer, undo and redo', async ({ page }, test
   const row = page.getByRole('row', { name: new RegExp(shop) });
   if (testInfo.project.name === 'desktop') {
     await row.getByRole('button', { name: /Kategorie ändern/ }).click();
-    await page.getByLabel(/Kategorie für/).selectOption({ label: 'Miete' });
+    await row.getByRole('combobox', { name: /Kategorie für/ }).fill('Miete');
+    await row.getByRole('combobox', { name: /Kategorie für/ }).press('Enter');
   } else {
     await expect(row.getByRole('button', { name: /Kategorie ändern/ })).toBeHidden();
     await row.getByRole('button', { name: /bearbeiten/ }).click();

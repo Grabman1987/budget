@@ -46,6 +46,7 @@ export * from './portfolio-performance';
 export * from './investment-preferences';
 export * from './explorer-views';
 export * from './savings-plans';
+export * from './expected-distributions';
 export * from './heute';
 export * from './planning-accuracy';
 

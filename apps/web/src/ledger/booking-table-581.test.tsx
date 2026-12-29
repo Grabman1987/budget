@@ -88,6 +88,7 @@ function setup(
   upcoming?: UpcomingModel,
   overdraftLimitCents?: number | null,
   selection?: Selection,
+  accounts: { id: string; role: string; onBudget: boolean }[] = [],
 ) {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
   client.setQueryData(lookupsQuery().queryKey, {
@@ -100,7 +101,7 @@ function setup(
   });
   client.setQueryData(accountsQuery().queryKey, {
     asOf: '2026-10-18',
-    accounts: [],
+    accounts: accounts as never[],
     netWorthEurCents: 0,
     missingFxCurrencies: [],
     missingPriceSecurityIds: [],
@@ -413,3 +414,41 @@ it('shows the Dispo hint behind the balance only for a positive limit, and masks
     act(() => setAmountsHidden(false));
   }
 });
+
+it.each([false, true])(
+  'shows no category warning outside the budget, also for splits and in the picker (%s, F26)',
+  (enabled) => {
+    flags.REDESIGN_ENABLED = enabled;
+    try {
+      const split = booking.splits[0]!;
+      const { container } = setup(
+        [
+          booking,
+          {
+            ...booking,
+            id: 'parts',
+            splits: [
+              { ...split, id: 'a', amountCents: -1000 },
+              { ...split, id: 'b', amountCents: -234 },
+            ],
+          },
+        ],
+        'account',
+        undefined,
+        undefined,
+        undefined,
+        [{ id: booking.accountId, role: 'investment', onBudget: false }],
+      );
+      expect(container.querySelector('.kcat.is-none')).toBeNull();
+      expect(container.textContent).not.toContain('ohne Kategorie');
+      expect(container.querySelector('[data-booking="parts"]')!.textContent).toContain(
+        'Aufgeteilt (2)',
+      );
+      const row = within(container.querySelector('[data-booking="sample"]') as HTMLElement);
+      fireEvent.click(row.getByRole('button', { name: /^Kategorie ändern: .*Investment$/ }));
+      expect(row.getByRole('option', { name: 'Investment' })).toBeTruthy();
+    } finally {
+      flags.REDESIGN_ENABLED = false;
+    }
+  },
+);

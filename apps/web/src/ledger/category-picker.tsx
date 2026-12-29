@@ -59,6 +59,8 @@ export function CategoryCombobox({
   placeholder = 'Kategorie suchen',
   pickFirst = true,
   allowCreate = false,
+  onCreate,
+  commitOnBlur = true,
   excludeIncome = false,
 }: {
   label: string;
@@ -80,6 +82,10 @@ export function CategoryCombobox({
   pickFirst?: boolean;
   /** Mutating category fields only; filters never offer creation. */
   allowCreate?: boolean;
+  /** The caller shows the creation form itself (the field is gone by then). */
+  onCreate?: () => void;
+  /** `false`: leaving the field never selects, not even a fully typed name. */
+  commitOnBlur?: boolean;
   excludeIncome?: boolean;
 }) {
   const hidden = useAmountPrivacy();
@@ -133,7 +139,9 @@ export function CategoryCombobox({
         emptyText="Keine Kategorie gefunden."
         options={options}
         action={
-          allowCreate ? { label: 'Neue Kategorie …', onSelect: () => setCreating(true) } : undefined
+          allowCreate
+            ? { label: 'Neue Kategorie …', onSelect: onCreate ?? (() => setCreating(true)) }
+            : undefined
         }
         {...(showsAvailable ? { hintHeading: 'Verfügbar' } : {})}
         onChange={(text) => {
@@ -142,7 +150,7 @@ export function CategoryCombobox({
         }}
         onFocusChange={(focused) => {
           if (focused) return;
-          if (capturePicker && typing !== null) {
+          if (commitOnBlur && capturePicker && typing !== null) {
             if (typing.trim() === '') {
               onSelect('');
               setTyping(null);

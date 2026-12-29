@@ -18,6 +18,7 @@ import {
   LIQUIDITY_HORIZONS,
   LIQUIDITY_LEVERS,
   MAX_AMOUNT_CENTS,
+  UNITS_REASONS,
 } from '@budget/domain';
 
 /** Integer cents. Amounts are never floats (SPEC §5); bounded so that sums stay safe integers. */
@@ -307,7 +308,31 @@ export const undoBody = z.object({ groupId: id });
 export const reconcilePreview = z.object({ date: day, statementBalanceCents: cents.optional() });
 export const reconcileUnitsBody = z.strictObject({
   date: day,
-  units: z.array(z.strictObject({ securityId: id, unitsE8: z.int() })).max(1000),
+  units: z
+    .array(
+      z.strictObject({
+        securityId: id,
+        unitsE8: z.int(),
+        /** Books this difference first (F24); `appUnitsE8` is the app quantity on screen. */
+        adjust: z.strictObject({ reason: z.enum(UNITS_REASONS), appUnitsE8: z.int() }).optional(),
+      }),
+    )
+    .max(1000),
+});
+/** Values of several manually valued accounts on one day; `previous…` is what the owner saw. */
+export const valuationsBody = z.strictObject({
+  date: day,
+  values: z
+    .array(
+      z.strictObject({
+        accountId: id,
+        valueCents: cents.min(0),
+        previousValueCents: cents,
+        previousDate: day.nullable(),
+      }),
+    )
+    .min(1)
+    .max(200),
 });
 export const reconcileBody = z.object({
   date: day,

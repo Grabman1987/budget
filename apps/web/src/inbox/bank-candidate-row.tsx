@@ -1,3 +1,4 @@
+import { readableBankPayee } from '@budget/domain';
 import { ASTRA_PREVIEW } from '../shell/astra-preview';
 import { Select, useAmountPrivacy } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -394,6 +395,7 @@ export const BankCandidateRow = memo(function BankCandidateRow({
       .finally(() => setSaving(false));
   };
   const rawName = item.bankCandidate?.payeeName || item.bankCandidate?.memo || item.title;
+  const shownName = readableBankPayee(rawName);
   const matchOptions = targets.map((match) => ({
     id: `${match.action}:${match.id}`,
     label: `${match.action === 'transfer' ? 'Umbuchung verbinden' : 'Mit Buchung zusammenführen'}: ${match.accountName} · ${shortDay(match.date)}`,
@@ -498,7 +500,7 @@ export const BankCandidateRow = memo(function BankCandidateRow({
       </td>
       <td className="bank-v1-payee">
         {transferring ? (
-          <strong>{rawName}</strong>
+          <strong>{shownName}</strong>
         ) : editing === 'payee' && !locked ? (
           <div className="bank-row-editor">
             <Select
@@ -530,17 +532,20 @@ export const BankCandidateRow = memo(function BankCandidateRow({
           <button
             type="button"
             className="bank-payee-btn"
-            aria-label={payee ? `Empfänger ändern: ${payee.name}` : `Empfänger wählen: ${rawName}`}
+            aria-label={
+              payee ? `Empfänger ändern: ${payee.name}` : `Empfänger wählen: ${shownName}`
+            }
             title={missing?.cell === 'payee' ? missing.reason : (payee?.name ?? 'Empfänger wählen')}
             disabled={locked}
             onClick={() => openEditor('payee')}
           >
-            <strong>{payee?.name ?? rawName}</strong>
+            <strong>{payee?.name ?? shownName}</strong>
           </button>
         )}
         <div className="bank-v1-meta">
           <span>{item.bankCandidate ? shortDay(item.bankCandidate.date) : ''}</span>
-          {!transferring && (payee ? rawName !== payee.name : editing === 'payee') && (
+          {(rawName !== shownName ||
+            (!transferring && (payee ? rawName !== payee.name : editing === 'payee'))) && (
             <small className="bank-v1-raw" title={rawName}>
               {rawName}
             </small>
@@ -606,7 +611,7 @@ export const BankCandidateRow = memo(function BankCandidateRow({
       </td>
       <td className="bank-v1-action">
         <BankRowConfirm
-          payee={payee?.name ?? rawName}
+          payee={payee?.name ?? shownName}
           amount={
             item.bankCandidate
               ? nativeCurrency(item.bankCandidate.amountCents, item.bankCandidate.currency)

@@ -40,6 +40,8 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   7. Jede Änderung ist protokolliert und rückgängig machbar. Eine Empfängeränderung übernimmt keine Standardkategorie und ändert weder Betrag noch Saldo.
 - **Status:** live (Stand 26.11.2026: alle verknüpften Issues erledigt; Nutzerabnahme offen) — **Verweis:** Y02, #1098, #1190
 
+- **Ergänzung Konten außerhalb des Budgets (F26):** live (Nutzerabnahme offen). Eine Buchung auf einem Konto außerhalb des Budgets braucht keine Kategorie. Statt der Warnung „ohne Kategorie“ steht dort die Einnahmeart, sonst „Investment“ (Anlagekonto) oder „Außerhalb des Budgets“; das gilt auch für geplante Zahlungen und aufgeteilte Buchungen. Eine gesetzte Kategorie bleibt sichtbar. Der Filter „ohne Kategorie“ zeigt nur Budgetkonten, für die sich nichts ändert.
+
 ### K-03 – Saldenverlauf mit Vorschau
 - **Story:** Als Nutzer möchte ich in einem Konto den Saldoverlauf mit Vorschau auf Geplantes sehen, damit ich künftige Kontostände abschätze und merke, wenn ein Limit berührt wird.
 - **Ausgangslage:** Ich will wissen, wie sich ein Konto in den nächsten Wochen entwickelt.
@@ -163,7 +165,7 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   7. „Bestätigen“ bei einer vorgemerkten Bankbuchung wendet dieselbe Regel an wie die Statusänderung in der Buchungsliste (Zeile für Zeile). Die Meldung nennt die Anzahl bestätigter Buchungen; scheitert eine, bleiben die übrigen bestätigt und die fehlgeschlagene wird mit Grund aufgeführt (#1204).
 - **Status:** live (bisherige Prüfung); Bankstand-Vorbelegung (#1095) und Ein-Klick-Ausgleich mit optionalem Grund (#1163) lokal implementiert, Veröffentlichung und Nutzerabnahme ausständig. — **Verweis:** Y05, #1095, #1163
 
-- **Ergänzung Depot mit Verrechnungskonto:** gebaut (Freigabe offen).
+- **Ergänzung Depot mit Verrechnungskonto:** live (Nutzerabnahme offen).
   - „Bestände prüfen“ ersetzt hier „Kontostand prüfen“. Der Dialog zeigt je Wert die Stückzahl der App und ein leeres Feld für die Stückzahl beim Anbieter (Komma, bis acht Nachkommastellen); geprüft wird heute. Ein verkaufter Wert ohne Stück erscheint nicht.
   - „Weiterer Wert beim Anbieter“ ergänzt einen Wert, den die App nicht führt; er ist immer eine Differenz.
   - „Bestände stimmen“ geht erst, wenn alle Stückzahlen gleich sind. Der Server vergleicht noch einmal selbst; bei einer Differenz nennt er Wert und beide Stückzahlen und speichert nichts. Es entsteht nie eine Ausgleichsbuchung.
@@ -171,8 +173,14 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   - Ändert sich danach ein Bestand am geprüften Tag, meldet „Prüfen“ dringend „Kontoprüfung stimmt nicht mehr“ mit Wert, geprüfter und jetziger Stückzahl.
   - Bei einer Umbuchung zwischen Depot und eigenem Verrechnungskonto ist die Depotseite sofort bestätigt; die Seite des Verrechnungskontos behält ihren Status.
   - Depots ohne Verrechnungskonto und alle anderen Konten prüfen wie bisher den Saldo.
+- **Ergänzung Differenz mit Grund (F24):** live (Nutzerabnahme offen). Ergänzt „Bestände prüfen“.
+  1. Jede Zeile mit Differenz hat eine Auswahl „Grund“, nichts ist vorausgewählt: „Gebühr in Stück“ (nur wenn der Anbieter weniger hat), „Staking oder Bonus“ (nur wenn er mehr hat), „Sonstiges“, „Fehlender Trade“.
+  2. Bei „Fehlender Trade“ öffnet „Handel erfassen“ das Handelsformular mit Depot, Wertpapier, heutigem Tag und der Differenz als Stück. Danach zeigt die Prüfung die neuen Stückzahlen. Ein Wert, den die App nicht führt, lässt sich nur so lösen.
+  3. Für die anderen Gründe steht unter „Wird am <Tag> gebucht, Betrag 0“ je Wert genau, was gebucht wird: Ein- oder Auslieferung, Stück und Grund. „n Differenzen buchen und abgleichen“ bucht und prüft in einem Schritt; ein Rückgängig nimmt alles zurück.
+  4. Haben sich die Bestände der App inzwischen geändert, wird nichts gespeichert und der Dialog zeigt die neuen Zahlen.
+  5. Es fließt kein Geld. Eine Gebühr in Stück senkt die Rendite, ein Bonus erhöht sie; der Einstand entfernter Stücke geht anteilig mit, ein Bonus hat Einstand 0. Der Kostenbericht zeigt nur Gebühren in Geld.
 - **Ergänzung Hinweis am Konto (F16):** live (Nutzerabnahme offen). Stimmt der Saldo des letzten Prüftags nicht mehr, steht unter dem Kontosaldo derselbe Satz wie in „Prüfen“: bestätigter und jetziger Saldo, Differenz, Prüftag und Ursache, z. B. ein geänderter Startsaldo. Stimmt der Saldo wieder (auch durch Rückgängig oder eine neue Prüfung), verschwindet der Hinweis. Es wird nichts gebucht, angepasst oder entsperrt; Stückprüfungen zeigen hier keinen Hinweis.
-- **Ergänzung neuer Abgleich-Dialog (F22):** gebaut, noch nicht live. Ersetzt im Ablauf die Schritte 2 bis 5 und in den Abnahmekriterien die Punkte 2, 5 und 7.
+- **Ergänzung neuer Abgleich-Dialog (F22):** live (Nutzerabnahme offen). Ersetzt im Ablauf die Schritte 2 bis 5 und in den Abnahmekriterien die Punkte 2, 5 und 7.
   1. „Saldo laut Bank“ ist anfangs leer, ohne Zahl als Platzhalter. Einen abgerufenen Bankstand übernehme ich mit „Bankstand vom <Tag> übernehmen: <Betrag>“.
   2. Die Hauptzahl ist „Differenz“: App samt ausgewählter Vorgemerkter minus Bank, positiv heißt, die App hat mehr. Ohne Differenz steht „0,00 € · stimmt überein“. Darunter stehen App bestätigt, ausgewählt und Bank.
   3. Alle vorgemerkten Buchungen bis zum Stichtag sind ausgewählt; jede Änderung wirkt sofort, ohne Abfrage. Umbuchungen heißen „Umbuchung von/auf <Gegenkonto>“. Bearbeiten und „Doppelte Buchung entfernen“ stehen als Symbol in der Zeile.
@@ -195,7 +203,21 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
   2. Hat sich ein Konto inzwischen geändert, wird für kein Konto etwas gespeichert; die Seite zeigt die neuen Zahlen.
   3. Fehlt ein App-Saldo, steht „–“ statt einer Null und es gibt nichts zu bestätigen.
   4. Die Seite ist nur mit der Tastatur bedienbar; nach dem Dialog steht der Fokus wieder in der Zeile. Bei 375 px gibt es kein seitliches Scrollen.
-- **Status:** gebaut, noch nicht live — **Verweis:** F23, #1499
+- **Status:** live (Nutzerabnahme offen) — **Verweis:** F23, #1499
+
+### K-06c – Werte mehrerer Konten in einer Tabelle aktualisieren (F25)
+- **Story:** Als Nutzer möchte ich die Werte meiner Kreditplattformen und Sachwerte in einer Tabelle eintragen, damit ich nicht jedes Konto einzeln öffnen muss.
+- **Ausgangslage:** Mindestens zwei offene Konten (P2P oder sonstiger Vermögenswert) werden von Hand bewertet und haben keine Wertpapiere.
+- **Ablauf:**
+  1. Ich öffne „Werte aktualisieren“ auf „Alle Konten abgleichen“ oder in der Kontenübersicht. „Wert“ in einer Zeile öffnet dieselbe Tabelle beim passenden Konto.
+  2. Je Konto steht eine Zeile: Konto, bisheriger Wert, sein Tag, neuer Wert (leer) und Änderung. Ein Stichtag gilt für alle, vorgegeben ist heute.
+  3. „n Werte speichern“ speichert die ausgefüllten Zeilen; leere Zeilen bleiben unverändert.
+- **Ergebnis:** Alle eingegebenen Werte sind gespeichert; ein „Rückgängig“ nimmt alle zurück.
+- **Abnahmekriterien:**
+  1. Es gelten dieselben Regeln wie beim einzelnen Wert: kein Tag in der Zukunft, vor der Kontoeröffnung oder in einem festgeschriebenen Zeitraum, kein negativer Wert.
+  2. Ist eine Zeile ungültig oder hat sich ein bisheriger Wert inzwischen geändert, wird nichts gespeichert und das Konto genannt.
+  3. Mit nur einem solchen Konto bleibt der bisherige Dialog „Wert aktualisieren“.
+- **Status:** live (Nutzerabnahme offen) — **Verweis:** F25
 
 ### K-07 – Zuordnungsregeln („Immer so zuordnen“)
 - **Story:** Als Nutzer möchte ich Zuordnungsregeln pflegen, damit wiederkehrende Bankbuchungen automatisch dem richtigen Empfänger und der richtigen Kategorie zugeordnet werden und ich sie nicht jeden Monat neu zuordne.
@@ -444,6 +466,11 @@ Bereich: Konten (`/konten`, `/konten/$id`), Alle Buchungen (`/konten/buchungen`)
 
 - **Ergänzung Tastaturweg im Buchungsdialog (#1467):** live (Nutzerabnahme offen). Am Desktop führt Tab durch Betrag → Empfänger → Datum → Kategorie → Notiz. Status, Kalender, Wiederholen, Konto und „Zeile hinzufügen“ liegen nicht mehr auf dem Vorwärtsweg; sie bleiben mit Umschalt+Tab und der Maus erreichbar, das Datum lässt sich im Textfeld tippen. Am Handy und bei Umbuchungen bleibt die Reihenfolge unverändert.
 - **Ergänzung Reihenfolge des Tastaturwegs (#1477):** live (Nutzerabnahme offen). Am Desktop führt Tab jetzt durch Datum → Empfänger → Kategorie → Notiz → Betrag. Der Dialog öffnet weiter im Betrag: ein Tab beginnt den Weg beim Datum; wer den Betrag zuerst tippt, wird nach der Notiz nicht noch einmal danach gefragt. Steht schon ein Empfänger, führt Tab aus dem Betrag zu „Speichern“.
-- **Ergänzung Beträge im Buchungsdialog (#1499, F20):** gebaut (Freigabe offen). Ein Minus im Betrag bricht die Maske nicht mehr ab: Bei „Einnahme“ steht am Feld „Negativer Betrag: als Ausgabe erfassen?“, bei „Ausgabe“ umgekehrt; „Ja, umstellen“ wechselt die Art, macht den Betrag positiv und behält alle anderen Eingaben. Eine Umbuchung mit Minus wird am Feld abgelehnt. Ein einzelner Betrag ist höchstens 1 Milliarde Euro; eine Buchung über 0 wird abgelehnt, außer ihre Zeilen heben sich auf. Fällt die Maske aus, bleibt die Seite dahinter bedienbar.
-- **Ergänzung Enter im Empfängerfeld (#1499, F28):** gebaut (Freigabe offen). Sobald Text im Feld steht, ist der gleichnamige, sonst der erste Vorschlag markiert; Enter übernimmt ihn und speichert nicht. Esc oder Tab behält den getippten Text als neuen Empfänger, Strg+Enter speichert wie bisher.
-- **Ergänzung Weitergegebene Einnahme (#1499, F4):** gebaut (Freigabe offen). Bei einer Ausgabe ist im Kategoriefeld „Zu verteilen“ wählbar; dann ist die Einnahmeart Pflicht (z. B. Geschenke). „Zu verteilen“ sinkt um genau diesen Betrag, die Reports zeigen eine kleinere Einnahme dieser Art und keine Ausgabe.
+- **Ergänzung Beträge im Buchungsdialog (#1499, F20):** live (Nutzerabnahme offen). Ein Minus im Betrag bricht die Maske nicht mehr ab: Bei „Einnahme“ steht am Feld „Negativer Betrag: als Ausgabe erfassen?“, bei „Ausgabe“ umgekehrt; „Ja, umstellen“ wechselt die Art, macht den Betrag positiv und behält alle anderen Eingaben. Eine Umbuchung mit Minus wird am Feld abgelehnt. Ein einzelner Betrag ist höchstens 1 Milliarde Euro; eine Buchung über 0 wird abgelehnt, außer ihre Zeilen heben sich auf. Fällt die Maske aus, bleibt die Seite dahinter bedienbar.
+- **Ergänzung Enter im Empfängerfeld (#1499, F28):** live (Nutzerabnahme offen). Sobald Text im Feld steht, ist der gleichnamige, sonst der erste Vorschlag markiert; Enter übernimmt ihn und speichert nicht. Esc oder Tab behält den getippten Text als neuen Empfänger, Strg+Enter speichert wie bisher.
+- **Ergänzung Weitergegebene Einnahme (#1499, F4):** live (Nutzerabnahme offen). Bei einer Ausgabe ist im Kategoriefeld „Zu verteilen“ wählbar; dann ist die Einnahmeart Pflicht (z. B. Geschenke). „Zu verteilen“ sinkt um genau diesen Betrag, die Reports zeigen eine kleinere Einnahme dieser Art und keine Ausgabe.
+- **Ergänzung Kategorie direkt in der Zeile (#1499, F27):** live (Nutzerabnahme offen). Ein Klick auf die Kategorie öffnet in der Zeile die durchsuchbare Kategorieliste. Tippen filtert nur; erst Enter oder ein Klick speichert. Esc oder das Verlassen des Feldes ändert nichts, der Fokus kehrt in die Zelle zurück. „Neue Kategorie …“ und „ohne Kategorie“ bleiben wählbar.
+- **Ergänzung Lesbare Namen (#1499, F29):** live (Nutzerabnahme offen). In „Alle Buchungen“ und im Konto bekommen Namen den Vorrang: Der Stift braucht nur Platz, wenn die Zeile benutzt wird, der Dispo-Rahmen steht bei schmalem Fenster nur noch im Kopf statt in jeder Zeile. Bei einer Umbuchung nennt die Kategorie-Spalte das andere Konto. Den vollen Text zeigen Darüberfahren und Tastaturfokus.
+- **Ergänzung Buchungsdetails (#1499, F30):** live (Nutzerabnahme offen). Die Buchungsdetails beginnen mit jeder Teilbuchung (Kategorie, Umbuchungskonto, Kontakt oder Einnahmeart, Betrag, Notiz), danach folgt die Notiz der Buchung; beides nur, wenn es vorhanden ist.
+- **Ergänzung Löschen im Buchungsdialog (#1499, F31):** live (Nutzerabnahme offen). „Löschen“ steht links in Rot, getrennt von „Verwerfen“ und „Speichern“ rechts; mit Tab ist es das letzte Feld. „Rückgängig“ bleibt, eine zweite Rückfrage gibt es nicht.
+- **Ergänzung Händlername statt Banktext (#1499, F5):** live (Nutzerabnahme offen). Eine Kartenzeile der Bank zeigt nur den Händler. Der vollständige Banktext steht in den Buchungsdetails und wird von der Suche weiter gefunden; gespeicherte Empfänger und Zuordnungen ändern sich nicht.

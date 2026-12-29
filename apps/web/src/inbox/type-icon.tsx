@@ -12,6 +12,7 @@ const GLYPHS = {
     path: 'M3 10 12 4l9 6 M5 10v8 M9.5 10v8 M14.5 10v8 M19 10v8 M3 20h18',
   },
   savings: { label: 'Sparplan', path: 'M3 17l6-6 4 4 8-8 M15 7h6v6' },
+  distribution: { label: 'Ausschüttung', path: 'M12 4v12 M7 11l5 5 5-5 M4 20h16' },
   check: {
     label: 'Datenprüfung',
     path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7.5v6 M12 16.5v.01',
@@ -60,6 +61,7 @@ export function inboxTypeLabel(entry: Entry): string {
 function glyphFor(entry: Entry): Glyph {
   if (entry.type === 'booking') return GLYPHS.booking;
   if (entry.type === 'savings') return GLYPHS.savings;
+  if (entry.type === 'distribution') return GLYPHS.distribution;
   if (entry.refType === 'bank-sync-candidate') return GLYPHS.bank;
   if (entry.refType === 'payslip-intake') return GLYPHS.payslip;
   switch (entry.kind) {

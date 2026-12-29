@@ -1,3 +1,4 @@
+import { bookingCounterparty } from './booking-counterparty';
 import { DetailPanel, useAmountPrivacy } from '@budget/ui';
 import { useQuery } from '@tanstack/react-query';
 import { request } from '../api/http';
@@ -9,6 +10,10 @@ import type { ListedBooking } from './types';
 import './booking-inspector.css';
 
 export interface BookingInspectorData {
+  /** Raw bank payee and text that the note does not repeat. */
+  bankText: string[];
+  /** Parts of a split booking; empty for a booking with one part. */
+  splits: { id: string; names: string[]; amountCents: number; memo: string | null }[];
   usualCategory: { id: string; name: string } | null;
   history: Pick<ListedBooking, 'id' | 'date' | 'amountCents' | 'currency' | 'accountName'>[];
   rules: { id: string; name: string; enabled: boolean; matches: boolean }[];
@@ -43,12 +48,43 @@ function InspectorBody({ booking, onClose }: { booking: ListedBooking; onClose: 
   return (
     <div className="booking-inspector">
       <header>
-        <h3>{booking.payeeName ?? 'Ohne Empfänger'}</h3>
+        <h3>{bookingCounterparty(booking)}</h3>
         <p>
           {longDay(booking.date)} · {booking.accountName}
         </p>
         <strong>{nativeCurrency(booking.amountCents, booking.currency, true)}</strong>
       </header>
+      {!query.isError && !!data?.splits?.length && (
+        <section aria-label="Aufteilung">
+          <h3>Aufteilung</h3>
+          <ul>
+            {data.splits.map((part) => (
+              <li key={part.id}>
+                <span>
+                  {part.names.join(' · ') ||
+                    (part.amountCents > 0 ? 'Zu verteilen' : 'ohne Kategorie')}
+                  {part.memo && <small>{part.memo}</small>}
+                </span>
+                <strong>{nativeCurrency(part.amountCents, booking.currency, true)}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {booking.memo?.trim() && (
+        <section aria-label="Notiz">
+          <h3>Notiz</h3>
+          <p>{booking.memo}</p>
+        </section>
+      )}
+      {!query.isError && !!data?.bankText?.length && (
+        <section aria-label="Banktext">
+          <h3>Banktext</h3>
+          {data.bankText.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+        </section>
+      )}
       {query.isPending && <LoadingNote what="Buchungsdetails" />}
       {query.isError && (
         <ErrorNote

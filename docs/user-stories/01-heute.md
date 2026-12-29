@@ -150,4 +150,4 @@ Bereich: Startseite „Heute“ (Route `/`). Status und Verweise wie in `docs/US
 - **Abnahmekriterien:** Karten 1–5 zeigen die Positionsnummer im Kreis vor dem Titel; jeder Verweis in die Vollansicht endet mit „→“ (auch „Details“ der Kontoprognose); der Deckungshinweis in „Fällig“ ist ein Status mit Symbol und Text und rückt bei Platzmangel unter den Titel, statt ihn zu überlagern; Zahlen, Reihenfolge und Ziele der Verweise sind unverändert.
 - **Status:** live (Nutzerabnahme offen) — **Verweis:** #1430
 
-- **Ergänzung „Konten zu prüfen“ (F23):** gebaut, noch nicht live. Der Eintrag öffnet „Alle Konten abgleichen“ (K-06b). Bei einem Depot, dessen Stückzahlen geprüft werden, heißt der Link „Bestände prüfen“ statt „Kontostand prüfen“.
+- **Ergänzung „Konten zu prüfen“ (F23):** live (Nutzerabnahme offen). Der Eintrag öffnet „Alle Konten abgleichen“ (K-06b). Bei einem Depot, dessen Stückzahlen geprüft werden, heißt der Link „Bestände prüfen“ statt „Kontostand prüfen“.

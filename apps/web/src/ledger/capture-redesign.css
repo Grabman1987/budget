@@ -292,7 +292,7 @@
   background: var(--quiet-soft);
   color: var(--ink-2);
 }
-.bkform-redesign .bk-foot > .bk-cancel:not(:has(+ .bk-foot-extra)),
+.bkform-redesign .bk-foot > .bk-cancel:not(:has(~ .bk-foot-extra)),
 .bkform-redesign .bk-foot > .bk-foot-extra {
   margin-inline-end: auto;
 }
@@ -1202,7 +1202,7 @@
   .bkform-redesign .bk-form-actions .btn {
     min-height: 44px;
   }
-  .bkform-redesign .bk-form-actions > .bk-cancel:not(:has(+ .bk-foot-extra)),
+  .bkform-redesign .bk-form-actions > .bk-cancel:not(:has(~ .bk-foot-extra)),
   .bkform-redesign .bk-form-actions > .bk-foot-extra {
     margin-inline-end: auto;
   }
@@ -1278,5 +1278,22 @@
   }
   .bk-focus-scope[data-compact-viewport] .bkform-redesign .bk-form-actions .btn {
     scroll-margin-block: 8px;
+  }
+}
+
+/* F31: delete reads as dangerous and stays on its own side, also on the phone. */
+:root:has([data-budget-redesign='1']) .bkform-redesign .bk-foot-extra > .bk-delete {
+  color: var(--red);
+}
+@media (max-width: 767px) {
+  :root:has([data-budget-redesign='1']) .bkform-redesign .bk-form-actions > .bk-foot-extra {
+    flex: none;
+  }
+  /* Speichern now lies where the check button would; only an open keyboard still needs that. */
+  :root:has([data-budget-redesign='1'])
+    .bk-focus-scope:not([data-compact-viewport])
+    .bkform-redesign:has(.bk-delete)
+    > .bk-keyboard-save {
+    display: none;
   }
 }

@@ -74,8 +74,9 @@ export function prepareMonthCloseSource(
   const state =
     context?.states.get(m) ?? monthCloseStateSchema.parse(stored ? JSON.parse(stored.value) : {});
   // Overspent envelopes are handled in the dedicated step 3, not as inbox work in step 1.
+  // An expected distribution is a guess the owner cannot dismiss, so it never holds a month open.
   const inbox = readInbox(db, asOf)
-    .entries.filter((e) => e.type !== 'envelope')
+    .entries.filter((e) => e.type !== 'envelope' && e.type !== 'distribution')
     .filter((e) => {
       let date = e.type === 'stored' ? e.createdAt.slice(0, 10) : e.date;
       if (e.type === 'stored' && e.refId) {

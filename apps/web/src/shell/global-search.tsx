@@ -17,7 +17,7 @@ import { LEDGER_KEY } from '../ledger/queries';
 import { AREAS } from '../nav/areas';
 import { REPORTS, LIQUIDITY_FORECAST } from '../nav/reports-catalog';
 import { hubReport } from '../reports/report-hub-model';
-import { isTyping } from './capture-shortcut';
+import { plainKeyBlocked } from './capture-shortcut';
 import { KeyboardShortcuts } from './keyboard-shortcuts';
 import { PrivacyButton } from './privacy-button';
 import { ThemeButton } from './theme-button';
@@ -198,7 +198,7 @@ export function GlobalSearch({
         !event.metaKey &&
         !event.altKey &&
         !event.repeat &&
-        !isTyping(event.target)
+        !plainKeyBlocked(event.target)
       ) {
         event.preventDefault();
         setHelp(true);
@@ -360,9 +360,8 @@ export function SearchResults({
         !event.metaKey &&
         !event.altKey &&
         !event.repeat &&
-        !isTyping(event.target) &&
-        !event.defaultPrevented &&
-        !document.querySelector('dialog[open]')
+        !plainKeyBlocked(event.target) &&
+        !event.defaultPrevented
       ) {
         event.preventDefault();
         setHelp(true);

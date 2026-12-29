@@ -50,6 +50,7 @@ import { monthLabel, shiftMonth } from '../nav/month';
 import { currentMonth, useMonth } from '../shell/use-month';
 import { useInboxCount } from '../shell/inbox';
 import { REDESIGN_ENABLED } from '../shell/redesign-flag';
+import { plainKeyBlocked } from '../shell/capture-shortcut';
 import { AppLink } from '../shell/app-link';
 import { setMonthSpan, useIsPhone, useMonthSpan } from './month-span';
 import { MultiTable } from './plan-multi';
@@ -548,12 +549,7 @@ function PlanBody({
     const keydown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || categoryForm || open)
         return;
-      const target = event.target;
-      if (
-        target instanceof Element &&
-        target.closest('input, textarea, select, [contenteditable], [role="textbox"], dialog[open]')
-      )
-        return;
+      if (event.defaultPrevented || plainKeyBlocked(event.target)) return;
       const key = event.key.toLowerCase();
       if (key === 'g') {
         event.preventDefault();

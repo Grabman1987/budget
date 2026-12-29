@@ -45,6 +45,7 @@ export function TradePanel({
   proposal,
   prefill,
   prefillNote,
+  initial,
   onClose,
   onSaved,
 }: {
@@ -55,6 +56,8 @@ export function TradePanel({
   prefill?: TradeConfirmationIntake | undefined;
   /** Extra line under the prefill note, e.g. why no savings plan was linked. */
   prefillNote?: string | undefined;
+  /** Values a new trade starts with, e.g. from the depot check or an expected distribution. */
+  initial?: Partial<TradeDraft> | undefined;
   onClose: () => void;
   onSaved: (securityId: string) => void;
 }) {
@@ -165,6 +168,7 @@ export function TradePanel({
             proposal={proposal}
             prefill={prefill}
             prefillNote={prefillNote}
+            initial={initial}
             accounts={accounts.data!.accounts}
             eligible={eligible ?? []}
             securities={securities.data!.securities}
@@ -218,6 +222,7 @@ function TradeForm({
   proposal,
   prefill,
   prefillNote,
+  initial,
   accounts,
   eligible,
   securities,
@@ -232,6 +237,7 @@ function TradeForm({
   proposal?: SavingsExecutionProposal | undefined;
   prefill?: TradeConfirmationIntake | undefined;
   prefillNote?: string | undefined;
+  initial?: Partial<TradeDraft> | undefined;
   accounts: AccountRow[];
   eligible: AccountRow[];
   securities: SecurityRecord[];
@@ -244,6 +250,7 @@ function TradeForm({
   const [prefilled] = useState(() => {
     const base = {
       ...tradeDraft(date, securityId, eligible.length === 1 ? eligible[0]!.id : '', trade),
+      ...(trade ? {} : initial),
       ...(proposal
         ? {
             accountId: proposal.accountId,

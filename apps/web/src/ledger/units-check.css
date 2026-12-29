@@ -1,6 +1,6 @@
 /* Room for the security names beside three columns of figures; the phone sheet is not a modal. */
 dialog.overlay.modal:has(.units-check) {
-  width: min(760px, calc(100vw - 48px));
+  width: min(920px, calc(100vw - 48px));
   max-width: none;
 }
 .units-check ul {
@@ -10,7 +10,7 @@ dialog.overlay.modal:has(.units-check) {
 }
 .units-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 8rem 9rem 8rem;
+  grid-template-columns: minmax(0, 1fr) 7rem 8rem 7rem 12rem;
   align-items: center;
   gap: var(--space-xs) var(--space-md);
   min-height: 52px;
@@ -50,6 +50,28 @@ dialog.overlay.modal:has(.units-check) {
   justify-content: flex-end;
   gap: var(--space-xs);
 }
+.units-reason {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.units-reason > select {
+  width: 100%;
+}
+.units-booking {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem 7rem 12rem;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+  min-height: 36px;
+  border-bottom: 1px solid var(--rule);
+}
+.units-booking > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 @media (max-width: 767px) {
   .units-row {
     grid-template-columns: minmax(0, 1fr) 8rem minmax(0, 1fr);
@@ -58,7 +80,17 @@ dialog.overlay.modal:has(.units-check) {
   .units-row > :first-child {
     grid-column: 1 / -1;
   }
-  .units-head > :first-child {
+  .units-head > :is(:first-child, :last-child) {
     display: none;
+  }
+  .units-reason {
+    grid-column: 1 / -1;
+  }
+  .units-booking {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding-block: var(--space-xs);
+  }
+  .units-booking > strong {
+    grid-column: 1 / -1;
   }
 }

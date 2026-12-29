@@ -1023,7 +1023,7 @@ function ContractRows({
               </td>
               <td className="col-name">
                 <button type="button" className="prow-btn xp-name" onClick={() => onOpen(p.id)}>
-                  <strong>{p.name}</strong>
+                  <strong title={ASTRA_PREVIEW ? p.name : undefined}>{p.name}</strong>
                   <span className="xp-sub">{cadenceText(p)}</span>
                 </button>
               </td>

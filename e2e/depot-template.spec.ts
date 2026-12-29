@@ -200,8 +200,10 @@ test('depot trade row reuses the editor, browser back and settlement navigation'
   await page.goto('/konten/buchungen');
   await expect(page.locator(`[data-booking="${trade.bookingId}"] .kcat.is-none`)).toHaveCount(0);
   await expect(page.locator(`[data-booking="${trade.bookingId}"]`)).toContainText('Trade');
-  await expect(page.locator(`[data-booking="${ordinary.id}"] .kcat.is-none:visible`)).toContainText(
-    'ohne Kategorie',
+  // Outside the budget no category is missing (F26).
+  await expect(page.locator(`[data-booking="${ordinary.id}"] .kcat.is-none`)).toHaveCount(0);
+  await expect(page.locator(`[data-booking="${ordinary.id}"] .kcat:visible`)).toContainText(
+    'Investment',
   );
 });
 

@@ -226,3 +226,22 @@ it('names the quantity check in the reminder of a depot', () => {
     'Bestände prüfen',
   ]);
 });
+
+it('opens one table for two valued accounts and keeps the link for a single one (F25)', async () => {
+  rows = [];
+  const value = (id: string) =>
+    account(id, { type: 'other_asset', hasHoldings: false, manualValueCents: 5_000 });
+  accounts = [value('x')];
+  await mount();
+  expect(screen.getByRole('link', { name: 'Wert aktualisieren: Muster x' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Werte aktualisieren' })).toBeNull();
+  cleanup();
+  accounts = [value('x'), value('y')];
+  const user = await mount();
+  expect(screen.getByRole('button', { name: 'Werte aktualisieren' })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Wert aktualisieren: Muster y' }));
+  expect(screen.getByRole('dialog', { name: 'Werte aktualisieren' })).toBeTruthy();
+  await waitFor(() =>
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Neuer Wert: Muster y in EUR'),
+  );
+});
