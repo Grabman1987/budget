@@ -117,7 +117,7 @@
       }
       & .ktx.ktx-all {
         & .kcol-account {
-          width: calc(var(--touch) * 2 + var(--space-lg));
+          width: 13%;
         }
         & .kcol-category {
           width: 15%;
@@ -127,6 +127,15 @@
         }
         & :is(.kc-num, .kc-date) {
           padding-inline: var(--space-xs);
+        }
+        /* Wide windows: payee names fit anyway, so account, category and note get the rest. */
+        @media (min-width: 1600px) {
+          & :is(.kcol-account, .kcol-category) {
+            width: 17%;
+          }
+          & .kcol-note {
+            width: 14%;
+          }
         }
       }
       & .ktx.ktx-account {
