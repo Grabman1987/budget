@@ -1297,18 +1297,32 @@ export function matchOccurrences(
       const version = versionOn(versions.get(payment.id) ?? [], occ.dueDate);
       const currency = version?.currency ?? 'EUR';
       const debit = payment.kind === 'outflow';
+      const occurrence = plannedOccurrence(occ, payment, version);
+      // Several unrelated debits move money between the same two accounts, so a transfer has only
+      // its amount to be told by: one more than a quarter off is another payment, not a change.
+      const near = (amountCents: number) => {
+        const gap = amountGap(occurrence, amountCents);
+        return (
+          !debit ||
+          payment.targetAccountId === null ||
+          payment.amountSource !== 'fixed' ||
+          gap <= payment.amountToleranceCents ||
+          gap * 4 <= Math.abs(occurrence.amountCents)
+        );
+      };
       const candidates: MatchCandidate[] = bookings
         .filter(
           (b) =>
             fits(payment, debit ? debitFacts(b) : b.facts) &&
             !(rejectable && isRejectedPair(rejected, occ.id, b.id)),
         )
-        .map((b) => ({ id: b.id, date: b.date, amountCents: bookedAmountIn(b, currency) }));
+        .map((b) => ({ id: b.id, date: b.date, amountCents: bookedAmountIn(b, currency) }))
+        .filter((c) => near(c.amountCents));
       return {
         key: occ.id,
         group: payment.id,
         status: occ.status,
-        occurrence: plannedOccurrence(occ, payment, version),
+        occurrence,
         candidates,
         toleranceCents: payment.amountToleranceCents,
         windowDays: payment.dateWindowDays,
