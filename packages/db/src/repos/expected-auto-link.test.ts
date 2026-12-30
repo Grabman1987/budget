@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestDatabase, type OpenedDatabase } from '../client';
 import { auditLog, booking, expectedOccurrence, inboxItem, payee } from '../schema';
 import { undo } from './audit';
-import { createBooking } from './bookings';
+import { createBooking, createTransfer } from './bookings';
 import {
   createExpectedPayment,
   linkOccurrence,
@@ -146,6 +146,33 @@ describe('automatic link of recurring debits (#1102)', () => {
     expect(summary).toMatchObject({ received: 0, deviating: 0, proposed: 1, links: [] });
     expect(march(rent.id)).toMatchObject({ status: 'expected', bookingId: null });
     expect(openOutflowCents()).toBe(40_000);
+  });
+
+  it('proposes a transfer only when its amount is roughly the planned one', () => {
+    const plan = payment('Umbuchung', 1_000, {
+      payeeId: null,
+      categoryId: null,
+      targetAccountId: 'spar',
+    });
+    const move = (amountCents: number, date = '2026-03-20') =>
+      createTransfer(
+        db,
+        { fromAccountId: 'giro', toAccountId: 'spar', date, amountCents, status: 'confirmed' },
+        ctx,
+      );
+    // Other payments through the same two accounts, nearer to the due date than the right one.
+    for (const other of [3_000, 40_000, 749, 1_251]) move(other);
+    expect(matchOccurrences(db, TODAY)).toMatchObject({ proposed: 0, links: [] });
+    expect(proposals()).toEqual([]);
+    expect(march(plan.id)).toMatchObject({ status: 'expected', bookingId: null });
+
+    // A price change is still put to the owner, and the exact amount still links by itself.
+    move(1_250, '2026-03-19');
+    expect(matchOccurrences(db, TODAY)).toMatchObject({ proposed: 1, links: [] });
+    expect(proposals()[0]!.detail).toContain('Betrag außerhalb der Toleranz');
+    move(1_000, '2026-03-19');
+    expect(matchOccurrences(db, TODAY).links).toHaveLength(1);
+    expect(march(plan.id).status).toBe('received');
   });
 
   it('links within the configured tolerance', () => {

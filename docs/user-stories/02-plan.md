@@ -179,7 +179,7 @@ Bereich: Plan (`/plan/monat`, `/plan/jahr`, `/plan/erwartet`, `/plan/sparziele`,
   2. Ich wähle „Wiederkehrende Zahlung anlegen“, fülle „Art der Zahlung“ (Ausgabe/Einnahme), Betrag, Konto, Kategorie, „Rhythmus“ und „Start“ und speichere.
   3. Ich öffne eine Zahlung: „Nächste Termine“ und „Letzte Fälligkeiten“ erscheinen.
   4. Ich wähle „Neue Version“ (Betrag „Gilt ab“), „Zahlung pausieren“ oder „Zahlung beenden“.
-  5. Eine eindeutige Abbuchung wird automatisch verknüpft (Konto, Gegenpart bzw. Bankname, Betrag innerhalb der Toleranz, Fälligkeit innerhalb des Datumsfensters); die Fälligkeit gilt als bezahlt. Ist die Zuordnung nicht eindeutig, steht unter „Konten › Prüfen“ der Vorschlag „Abbuchung zuordnen“ mit „Zuordnen“ und „Nicht zuordnen“. Von Hand geht es weiter mit „Buchung verknüpfen“.
+  5. Eine eindeutige Abbuchung wird automatisch verknüpft (Konto, Gegenpart bzw. Bankname, Betrag innerhalb der Toleranz, Fälligkeit innerhalb des Datumsfensters); die Fälligkeit gilt als bezahlt. Ist die Zuordnung nicht eindeutig, steht unter „Konten › Prüfen“ der Vorschlag „Abbuchung zuordnen“ mit „Zuordnen“ und „Nicht zuordnen“. Von Hand geht es weiter mit „Buchung verknüpfen“. Bei Umbuchungen mit festem Betrag schlägt die App nur Abbuchungen vor, die höchstens ein Viertel vom erwarteten Betrag abweichen.
 - **Ergebnis:** Die Zahlung steht im Plan und in der Prognose; die Aktion ist als Ganzes „Rückgängig“ machbar. Jede automatische Verknüpfung ist ein eigener Schritt im Verlauf und mit einem „Rückgängig“ zurückzunehmen.
 - **Abnahmekriterien:**
   1. Anlegen, ändern, beenden funktionieren; „Zahlung löschen“ fragt nach.
