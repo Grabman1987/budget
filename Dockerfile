@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- build: install workspaces, build web (Vite) and server (esbuild bundle) ----
-FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS build
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS build
 # Base images are pinned by digest (the tag is only for humans); Dependabot proposes new digests.
 # No compiler toolchain: .npmrc sets ignore-scripts=true and better-sqlite3 ships prebuilt binaries.
 WORKDIR /repo
@@ -25,7 +25,7 @@ COPY design/prototype/fonts design/prototype/fonts
 RUN VITE_BUDGET_REDESIGN=1 VITE_BUDGET_ASTRA=1 npm run build
 
 # ---- litestream: pinned release, checksum-verified, one binary per target architecture ----
-FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS litestream
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS litestream
 ARG TARGETARCH
 ARG LITESTREAM_VERSION=0.5.17
 # SHA-256 of litestream-<version>-linux-<arch>.tar.gz, from the release's checksums.txt.
@@ -47,7 +47,7 @@ RUN set -eu; \
     litestream version
 
 # ---- runtime: the server is one bundled file, the web app is static ----
-FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS runtime
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS runtime
 ARG BUDGET_BUILD_REVISION
 ENV NODE_ENV=production \
     PORT=3000 \
